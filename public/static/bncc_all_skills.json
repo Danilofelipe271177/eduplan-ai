@@ -20533,7 +20533,7 @@
     "eixo": "Pensamento Computacional",
     "unidade_tematica": "Pensamento Computacional",
     "objeto_conhecimento": "",
-    "habilidade": "Experienciar a execução de algoritmos brincando com objetos (des)plugados.",
+    "habilidade": "Experienciar a execução de algoritmos brincando com objetos desplugados.",
     "em_foco": false
   },
   {
@@ -20588,7 +20588,7 @@
     "eixo": "Mundo Digital",
     "unidade_tematica": "Mundo Digital",
     "objeto_conhecimento": "",
-    "habilidade": "Compreender o conceito de interfaces para comunicação com objetos (des)plugados.",
+    "habilidade": "Compreender o conceito de interfaces para comunicação com objetos desplugados.",
     "em_foco": false
   },
   {
@@ -22085,7 +22085,7 @@
     "ano_ou_faixa": "3º Ano (EI)",
     "unidade_tematica": "Mundo Digital",
     "objeto_conhecimento": "Interfaces",
-    "habilidade": "Compreender o conceito de interfaces para comunicação com objetos (des)plugados.",
+    "habilidade": "Compreender o conceito de interfaces para comunicação com objetos desplugados.",
     "em_foco": false,
     "tag": "Diretrizes do RN",
     "descricao": "Identificar as diferentes interfaces de aparelhos (micro-ondas, computadores, etc.) e diferenciar formas de comunicar ações."
