@@ -2309,6 +2309,7 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                   </article>
                 );
               })()}
+              </div>
             </div>
           </div>
         )}
