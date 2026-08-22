@@ -1800,7 +1800,7 @@ function App() {
                 </button>
                 <button 
                   onClick={exportPlanToA4PDF}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5"
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
                   <span>Exportar PDF (.pdf)</span>
@@ -2316,7 +2316,7 @@ function App() {
                         viewPlanDetail(plan);
                         setTimeout(() => window.print(), 300);
                       }}
-                      className="border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-3 py-2 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                      className="border border-red-200 dark:border-red-800/60 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 px-3 py-2 rounded-xl text-xs font-bold hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
                       title="Imprimir PDF"
                     >
                       <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
@@ -2597,7 +2597,7 @@ function App() {
                 {/* Card de Ação Flutuante */}
                 <div className="sticky top-6 bg-white dark:bg-slate-900/95 p-6 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 flex flex-col gap-4">
                   <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700">
-                    <span className="material-symbols-outlined text-indigo-600 text-[20px]">picture_as_pdf</span>
+                    <span className="material-symbols-outlined text-red-600 text-[20px]">picture_as_pdf</span>
                     <span>O material será diagramado em <strong>Folha A4 oficial</strong> pronto para download.</span>
                   </div>
 
