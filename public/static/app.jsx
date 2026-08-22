@@ -2541,85 +2541,92 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                     </button>
                   </div>
                 ) : (
-                  /* Lista moderna */
-                  <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/70 dark:border-slate-800 overflow-hidden shadow-sm">
-                    {filteredSavedPlans.map((plan, idx) => {
+                  /* Lista Minimalista & Moderna */
+                  <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800/80">
+                    {filteredSavedPlans.map((plan) => {
                       const colors = getSubjectColors(plan.disciplina);
                       return (
                         <div
                           key={plan.id}
-                          className={`group flex items-center gap-4 px-5 py-4 border-l-4 ${colors.border} hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all duration-200 ${idx !== 0 ? 'border-t border-t-slate-100 dark:border-t-slate-800' : ''}`}
+                          onClick={() => viewPlanDetail(plan)}
+                          className={`group relative flex items-center justify-between gap-4 px-5 py-4 border-l-4 ${colors.border} hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-all duration-150 cursor-pointer`}
                         >
-                          {/* Ícone da disciplina */}
-                          <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text}`}>
-                            <span className="material-symbols-outlined text-[18px]">{colors.icon || 'school'}</span>
-                          </div>
+                          {/* Lado Esquerdo: Ícone + Textos */}
+                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                            {/* Ícone da disciplina */}
+                            <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
+                              <span className="material-symbols-outlined text-[19px]">{colors.icon || 'school'}</span>
+                            </div>
 
-                          {/* Conteúdo principal */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                              <span className={`text-[10px] font-bold uppercase tracking-wide ${colors.text}`}>
-                                {plan.disciplina || 'Geral'}
-                              </span>
-                              {plan.habilidades?.length > 0 && (
-                                <span className="text-[10px] text-slate-400 font-medium">
-                                  • {plan.habilidades.length} habilidade{plan.habilidades.length > 1 ? 's' : ''}
+                            {/* Detalhes do Plano */}
+                            <div className="min-w-0 flex-1">
+                              {/* Linha superior: Tag Disciplina + Contagem + Data */}
+                              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                <span className={`text-[11px] font-bold uppercase tracking-wider ${colors.text}`}>
+                                  {plan.disciplina || 'Geral'}
                                 </span>
-                              )}
-                            </div>
-                            <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-slate-900 dark:text-white truncate">
-                              {plan.tema}
-                            </h3>
-                            <div className="flex items-center gap-3 mt-0.5">
-                              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
-                                <span className="material-symbols-outlined text-[12px]">school</span>
-                                {plan.serie}
-                              </span>
-                              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
-                                <span className="material-symbols-outlined text-[12px]">schedule</span>
-                                {plan.duracao}
-                              </span>
-                              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
-                                <span className="material-symbols-outlined text-[12px]">calendar_today</span>
-                                {plan.data || 'Hoje'}
-                              </span>
+                                {plan.habilidades?.length > 0 && (
+                                  <>
+                                    <span className="text-slate-300 dark:text-slate-700">•</span>
+                                    <span className="text-[11px] text-slate-400 font-medium">
+                                      {plan.habilidades.length} habilidade{plan.habilidades.length > 1 ? 's' : ''}
+                                    </span>
+                                  </>
+                                )}
+                                <span className="text-slate-300 dark:text-slate-700">•</span>
+                                <span className="text-[11px] text-slate-400 font-medium">
+                                  {plan.data || 'Hoje'}
+                                </span>
+                              </div>
+
+                              {/* Título com destaque no hover */}
+                              <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm sm:text-[15px] text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                                {plan.tema}
+                              </h3>
+
+                              {/* Linha de Metadados: Série e Duração */}
+                              <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                <span className="flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-[13px] text-slate-400">school</span>
+                                  <span>{plan.serie}</span>
+                                </span>
+                                <span className="text-slate-300 dark:text-slate-700">•</span>
+                                <span className="flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-[13px] text-slate-400">schedule</span>
+                                  <span>{plan.duracao}</span>
+                                </span>
+                              </div>
                             </div>
                           </div>
 
-                          {/* Botões de ação */}
-                          <div className="flex items-center gap-1.5 flex-shrink-0 relative">
+                          {/* Lado Direito: Ações Rápidas + 3 Pontinhos + Chevron */}
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            {/* Botão Exportar PDF Rápido */}
                             <button
-                              onClick={() => viewPlanDetail(plan)}
-                              className={`${colors.btn_bg || 'bg-indigo-600 hover:bg-indigo-700'} text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0 cursor-pointer`}
-                              title="Visualizar documento em formato Folha A4"
-                            >
-                              <span className="material-symbols-outlined text-[15px]">visibility</span>
-                              <span className="hidden sm:inline">Visualizar A4</span>
-                            </button>
-                            <button
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 viewPlanDetail(plan);
                                 setTimeout(() => window.print(), 300);
                               }}
-                              className="border border-red-200 dark:border-red-800/60 text-red-500 dark:text-red-400 bg-red-50 dark:bg-red-950/30 p-2 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/50 transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
-                              title="Exportar PDF"
+                              className="p-2 rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer"
+                              title="Imprimir / Exportar PDF"
                             >
-                              <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
+                              <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
                             </button>
 
-                            {/* Botão com 3 Pontinhos e Dropdown */}
+                            {/* Menu 3 Pontinhos */}
                             <div className="relative">
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setActiveDropdownPlanId(activeDropdownPlanId === plan.id ? null : plan.id);
                                 }}
-                                className={`p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer flex items-center justify-center ${
+                                className={`p-2 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer flex items-center justify-center ${
                                   activeDropdownPlanId === plan.id ? 'bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400' : ''
                                 }`}
                                 title="Mais opções"
                               >
-                                <span className="material-symbols-outlined text-[20px]">more_vert</span>
+                                <span className="material-symbols-outlined text-[19px]">more_vert</span>
                               </button>
 
                               {/* Menu Dropdown */}
@@ -2628,6 +2635,18 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                                   onClick={(e) => e.stopPropagation()}
                                   className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 animate-slide-up"
                                 >
+                                  {/* Opção Ver Detalhes A4 */}
+                                  <button
+                                    onClick={() => {
+                                      viewPlanDetail(plan);
+                                      setActiveDropdownPlanId(null);
+                                    }}
+                                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-2.5 transition cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[17px] text-indigo-500">visibility</span>
+                                    <span>Visualizar Detalhes</span>
+                                  </button>
+
                                   {/* Opção Editar */}
                                   <button
                                     onClick={() => {
@@ -2668,6 +2687,11 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                                 </div>
                               )}
                             </div>
+
+                            {/* Seta indicativa de abertura no clique */}
+                            <span className="material-symbols-outlined text-slate-300 dark:text-slate-600 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:translate-x-1 transition-all text-[20px] ml-1">
+                              chevron_right
+                            </span>
                           </div>
                         </div>
                       );
