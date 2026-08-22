@@ -461,22 +461,140 @@ function App() {
     setTimeout(() => setToastMessage(''), 4000);
   };
 
-  // Carregar Stats e Filtros
-  useEffect(() => {
-    fetch('/api/stats')
-      .then(res => res.json())
-      .then(data => setStatsData(data))
-      .catch(() => {});
+  const [allLocalSkills, setAllLocalSkills] = useState([]);
 
-    fetch('/api/filters')
-      .then(res => res.json())
-      .then(data => setFilterOptions(data))
-      .catch(() => {});
+  // Carregar Catálogo Completo de 3.005 Habilidades (BNCC, Computação e Diretrizes RN)
+  useEffect(() => {
+    fetch('./static/bncc_all_skills.json')
+      .then(res => {
+        if (!res.ok) throw new Error('Not static');
+        return res.json();
+      })
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setAllLocalSkills(data);
+          
+          // Extrair opções dinâmicas de filtros diretamente dos 3005 registros
+          const etapasSet = new Set();
+          const compSet = new Set();
+          const anosSet = new Set();
+          let compCount = 0;
+          let rnCount = 0;
+          let focoCount = 0;
+
+          data.forEach(item => {
+            if (item.etapa) etapasSet.add(item.etapa);
+            if (item.componente) compSet.add(item.componente);
+            if (item.ano_faixa) anosSet.add(item.ano_faixa);
+            if (Array.isArray(item.anos)) item.anos.forEach(a => anosSet.add(a));
+            if (item.em_foco) focoCount++;
+            if (item.componente === 'Computação' || (item.codigo && item.codigo.includes('CO')) || (item.codigo && item.codigo.startsWith('RN-COMP'))) compCount++;
+            if (item.tag === 'Diretrizes do RN' || (item.codigo && item.codigo.startsWith('RN-COMP'))) rnCount++;
+          });
+
+          setFilterOptions({
+            etapas: Array.from(etapasSet),
+            componentes: Array.from(compSet).sort(),
+            anos_grupos: Array.from(anosSet).sort()
+          });
+
+          setStatsData({
+            total_habilidades: data.length,
+            por_etapa: {
+              'Ensino Fundamental': data.filter(s => s.etapa === 'Ensino Fundamental').length,
+              'Ensino Médio': data.filter(s => s.etapa === 'Ensino Médio').length,
+              'Educação Infantil': data.filter(s => s.etapa === 'Educação Infantil').length,
+            },
+            computacao: compCount,
+            diretrizes_rn: rnCount,
+            em_foco: focoCount
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback via API caso o arquivo estático falhe
+        fetch('/api/stats').then(r => r.json()).then(d => setStatsData(d)).catch(() => {});
+        fetch('/api/filters').then(r => r.json()).then(d => setFilterOptions(d)).catch(() => {});
+      });
   }, []);
 
-  // Carregar Habilidades no Explorer
+  // Carregar e Filtrar Habilidades no Explorer (Instantâneo em Memória ou via API)
   const fetchSkills = useCallback(async () => {
     setLoadingSkills(true);
+
+    // 1. Executa Filtragem em Memória ultra-rápida (Zero Latência no Hugging Face)
+    if (allLocalSkills && allLocalSkills.length > 0) {
+      const norm = (s) => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      let res = allLocalSkills;
+
+      // Filtro de Texto (busca código, texto, componente, unidade, objeto, eixo)
+      if (filters.q && filters.q.trim()) {
+        const query = norm(filters.q.trim());
+        res = res.filter(item => {
+          return norm(item.codigo).includes(query) ||
+                 norm(item.habilidade).includes(query) ||
+                 norm(item.componente).includes(query) ||
+                 norm(item.unidade_tematica).includes(query) ||
+                 norm(item.objeto_conhecimento).includes(query) ||
+                 norm(item.eixo).includes(query) ||
+                 norm(item.campo_experiencia).includes(query);
+        });
+      }
+
+      // Filtro Etapa
+      if (filters.etapa) {
+        res = res.filter(item => item.etapa === filters.etapa);
+      }
+
+      // Filtro Componente
+      if (filters.componente) {
+        res = res.filter(item => item.componente === filters.componente);
+      }
+
+      // Filtro Ano
+      if (filters.ano) {
+        res = res.filter(item => {
+          if (Array.isArray(item.anos)) return item.anos.includes(filters.ano);
+          return item.ano_faixa === filters.ano;
+        });
+      }
+
+      // Filtro Mapa de Foco (Reúna)
+      if (filters.apenas_foco) {
+        res = res.filter(item => item.em_foco === true);
+      }
+
+      // Filtro Computação (BNCC Computação + Diretrizes RN)
+      if (filters.apenas_computacao) {
+        res = res.filter(item => {
+          const cod = item.codigo || '';
+          return item.componente === 'Computação' || cod.includes('CO') || cod.startsWith('RN-COMP');
+        });
+      }
+
+      // Filtro Diretrizes do RN
+      if (filters.apenas_rn_comp) {
+        res = res.filter(item => {
+          const cod = item.codigo || '';
+          return item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP');
+        });
+      }
+
+      const total = res.length;
+      const pageSize = 18;
+      const totalP = Math.max(1, Math.ceil(total / pageSize));
+      const page = Math.min(Math.max(1, currentPage), totalP);
+      const start = (page - 1) * pageSize;
+      const pagedItems = res.slice(start, start + pageSize);
+
+      setSkills(pagedItems);
+      setTotalSkills(total);
+      setTotalPages(totalP);
+      setLoadingSkills(false);
+      return;
+    }
+
+    // 2. Fallback via API se allLocalSkills ainda não carregou
     try {
       const params = new URLSearchParams({
         q: filters.q,
@@ -491,18 +609,20 @@ function App() {
       });
 
       const res = await fetch(`/api/skills?${params.toString()}`);
-      const data = await res.json();
-      if (data.items) {
-        setSkills(data.items);
-        setTotalSkills(data.total);
-        setTotalPages(data.total_pages);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.items) {
+          setSkills(data.items);
+          setTotalSkills(data.total);
+          setTotalPages(data.total_pages);
+        }
       }
     } catch (err) {
       console.error(err);
     } finally {
       setLoadingSkills(false);
     }
-  }, [filters, currentPage]);
+  }, [filters, currentPage, allLocalSkills]);
 
   useEffect(() => {
     fetchSkills();
@@ -1816,42 +1936,65 @@ function App() {
               </div>
 
               {/* Botões de Filtros Rápidos */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button 
-                  onClick={() => { setFilters(prev => ({ ...prev, apenas_foco: !prev.apenas_foco })); setCurrentPage(1); }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                    filters.apenas_foco 
-                      ? 'bg-amber-600 text-white border-amber-600 shadow-sm' 
-                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">target</span>
-                  <span>Mapa de Foco (Reúna)</span>
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button 
+                    onClick={() => { setFilters(prev => ({ ...prev, apenas_foco: !prev.apenas_foco })); setCurrentPage(1); }}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                      filters.apenas_foco 
+                        ? 'bg-amber-600 text-white border-amber-600 shadow-sm' 
+                        : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">target</span>
+                    <span>Mapa de Foco (Reúna)</span>
+                  </button>
 
-                <button 
-                  onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao })); setCurrentPage(1); }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                    filters.apenas_computacao 
-                      ? 'bg-sky-600 text-white border-sky-600 shadow-sm' 
-                      : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">memory</span>
-                  <span>Computação</span>
-                </button>
+                  <button 
+                    onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao })); setCurrentPage(1); }}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                      filters.apenas_computacao 
+                        ? 'bg-sky-600 text-white border-sky-600 shadow-sm' 
+                        : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">memory</span>
+                    <span>Computação</span>
+                  </button>
 
-                <button 
-                  onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp })); setCurrentPage(1); }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                    filters.apenas_rn_comp 
-                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
-                      : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">label</span>
-                  <span>Diretrizes RN</span>
-                </button>
+                  <button 
+                    onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp })); setCurrentPage(1); }}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                      filters.apenas_rn_comp 
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
+                        : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">label</span>
+                    <span>Diretrizes RN</span>
+                  </button>
+                </div>
+
+                {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && (
+                  <button 
+                    onClick={() => {
+                      setFilters({
+                        q: '',
+                        etapa: '',
+                        componente: '',
+                        ano: '',
+                        apenas_foco: false,
+                        apenas_computacao: false,
+                        apenas_rn_comp: false
+                      });
+                      setCurrentPage(1);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition-all flex items-center gap-1"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">filter_alt_off</span>
+                    <span>Limpar Filtros</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1872,8 +2015,28 @@ function App() {
                 <p className="text-sm font-semibold text-slate-500 mt-2">Carregando catálogo curricular...</p>
               </div>
             ) : skills.length === 0 ? (
-              <div className="p-12 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <p className="text-slate-500 text-sm">Nenhuma habilidade encontrada com os filtros selecionados.</p>
+              <div className="p-12 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-3">
+                <span className="material-symbols-outlined text-slate-400 text-[48px]">search_off</span>
+                <h3 className="font-bold text-slate-800 dark:text-slate-200 text-base">Nenhuma habilidade encontrada</h3>
+                <p className="text-slate-500 text-sm max-w-md">Os filtros selecionados não retornaram resultados combinados. Tente ajustar os filtros ou redefinir a busca.</p>
+                <button 
+                  onClick={() => {
+                    setFilters({
+                      q: '',
+                      etapa: '',
+                      componente: '',
+                      ano: '',
+                      apenas_foco: false,
+                      apenas_computacao: false,
+                      apenas_rn_comp: false
+                    });
+                    setCurrentPage(1);
+                  }}
+                  className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[16px]">refresh</span>
+                  <span>Ver Todas as 3.005 Habilidades</span>
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
