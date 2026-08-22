@@ -14,3 +14,10 @@ env/
 *.pdf
 *.xlsx
 ~$*
+
+.vercel
+*.log
+out2.json
+output.json
+vercel_api_out.json
+stitch_landing.png

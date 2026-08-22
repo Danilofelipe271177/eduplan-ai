@@ -17,7 +17,16 @@ classifiers = [
     "Operating System :: OS Independent",
     "Topic :: Education",
 ]
-dependencies = ["mcp>=1.2.0"]
+dependencies = [
+    "mcp>=1.2.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
+    "pydantic>=2.6.0",
+    "google-genai>=0.1.0",
+    "pypdf2>=3.0.0",
+    "python-multipart>=0.0.6",
+    "httpx>=0.24.0"
+]
 
 [project.urls]
 Homepage = "https://github.com/dfdb76/bncc-mcp"

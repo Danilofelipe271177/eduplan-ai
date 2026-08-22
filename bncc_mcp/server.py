@@ -15,16 +15,32 @@ from __future__ import annotations
 import csv
 import os
 import re
-from typing import Any
-
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.fastmcp import FastMCP
+    mcp = FastMCP("bncc")
+except (ImportError, ModuleNotFoundError, Exception):
+    class DummyMCP:
+        def tool(self, *args, **kwargs):
+            def decorator(f):
+                return f
+            return decorator
+        def resource(self, *args, **kwargs):
+            def decorator(f):
+                return f
+            return decorator
+        def prompt(self, *args, **kwargs):
+            def decorator(f):
+                return f
+            return decorator
+    mcp = DummyMCP()
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 HAB_CSV = os.path.join(DATA_DIR, "bncc_habilidades.csv")
 EM_CSV = os.path.join(DATA_DIR, "bncc_em.csv")
 COMP_CSV = os.path.join(DATA_DIR, "bncc_comp.csv")
+RN_JSON = os.path.join(DATA_DIR, "diretrizes_rn.json")
 
-mcp = FastMCP("bncc")
+
 
 # ----------------------------------------------------------------------------
 # Carga dos dados (em memória; ~1500 registros)
@@ -107,6 +123,15 @@ def _load() -> dict[str, dict[str, Any]]:
                 "habilidade": r.get("habilidade", "").strip(),
                 "em_foco": False,
             }
+    
+    # Diretrizes do RN
+    import json
+    if os.path.exists(RN_JSON):
+        with open(RN_JSON, encoding="utf-8") as f:
+            for rec in json.load(f):
+                cod = rec["codigo"]
+                registros[cod] = rec
+
     return registros
 
 
