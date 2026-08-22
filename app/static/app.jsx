@@ -927,7 +927,7 @@ function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-background text-on-surface w-full overflow-x-hidden">
+    <div className="flex min-h-screen bg-background text-on-surface w-full">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-primary text-on-primary px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 animate-fade-in">
@@ -1089,7 +1089,7 @@ function App() {
         {/* TELA 1: LANDING PAGE (Design Moderno Stitch com Microanimações) */}
         {/* ------------------------------------------------------------ */}
         {currentView === 'landing' && (
-          <div key="landing-view" className="w-full flex flex-col min-h-screen bg-[#f8faff] dark:bg-[#070b14] text-slate-900 dark:text-slate-100">
+          <div key="landing-view" className="w-full flex flex-col min-h-screen overflow-x-hidden bg-[#f8faff] dark:bg-[#070b14] text-slate-900 dark:text-slate-100">
             
             {/* HERO CONTAINER COM GRADIENTE VIBRANTE (Stitch Luminous Gradient Box) */}
             <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8">
