@@ -1,0 +1,2743 @@
+// EduPlan AI - Sistema Inteligente de Planos de Aula & Explorador BNCC
+// Arquitetura moderna baseada nas especificações do Stitch MCP Design System
+const { useState, useEffect, useMemo, useCallback, useRef } = React;
+
+// Formatação amigável de série/ano
+function formatGradeLabel(skill) {
+  if (!skill) return '';
+  const ano = (skill.ano_ou_faixa || '').trim();
+  const etapa = skill.etapa || '';
+
+  if (etapa === 'Ensino Médio') return 'Ensino Médio (1º ao 3º Ano)';
+  if (ano === '01') return '1º Ano (EF)';
+  if (ano === '02') return '2º Ano (EF)';
+  if (ano === '03') return '3º Ano (EF)';
+  if (ano === '04') return '4º Ano (EF)';
+  if (ano === '05') return '5º Ano (EF)';
+  if (ano === '06') return '6º Ano (EF)';
+  if (ano === '07') return '7º Ano (EF)';
+  if (ano === '08') return '8º Ano (EF)';
+  if (ano === '09') return '9º Ano (EF)';
+  if (ano === '12') return '1º e 2º Anos (EF)';
+  if (ano === '35') return '3º ao 5º Ano (EF)';
+  if (ano === '15' || ano.includes('1-5')) return '1º ao 5º Ano (EF)';
+  if (ano === '67') return '6º e 7º Anos (EF)';
+  if (ano === '89') return '8º e 9º Anos (EF)';
+  if (ano === '69' || ano.includes('6-9')) return '6º ao 9º Ano (EF)';
+  return ano ? `Ano: ${ano}` : (etapa || 'Educação Básica');
+}
+
+// Helper: Limpeza e formatação ABNT para parágrafos naturais
+function cleanAndFormatSkillText(text) {
+  if (!text) return [];
+  let cleaned = text.replace(/\r\n/g, '\n').replace(/\t/g, ' ');
+  cleaned = cleaned.replace(/\s*([•\-\*]|(?:\d+[\.\)]))\s+/g, '\n\n$1 ');
+  
+  const rawBlocks = cleaned.split(/\n{2,}/);
+  const paragraphs = [];
+  
+  for (let block of rawBlocks) {
+    const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) continue;
+    
+    const isShortList = lines.length > 2 && lines.every(l => l.length < 45 && !/[.,;]$/.test(l));
+    if (isShortList) {
+      paragraphs.push(lines.join(' • '));
+    } else {
+      const joined = lines.join(' ').replace(/\s{2,}/g, ' ').trim();
+      if (joined) paragraphs.push(joined);
+    }
+  }
+  return paragraphs.length > 0 ? paragraphs : [text];
+}
+
+// Mock inicial de planos recentes para exibir no dashboard
+const INITIAL_RECENT_PLANS = [
+  {
+    id: 'plan-1',
+    tema: 'Ecossistemas Brasileiros e Sustentabilidade',
+    disciplina: 'Ciências',
+    serie: '7º Ano - Ensino Fundamental',
+    duracao: '2 Aulas (100 minutos)',
+    tema_central: 'Biodiversidade e Biomas',
+    data: '24 Out',
+    badge_cor: 'border-l-secondary',
+    objetivos: [
+      'Compreender o conceito de ecossistema e identificar seus componentes bióticos e abióticos.',
+      'Caracterizar os principais biomas brasileiros (Amazônia, Cerrado, Caatinga, Mata Atlântica, Pantanal e Pampa).',
+      'Analisar os impactos ambientais e a importância da preservação da biodiversidade nacional.'
+    ],
+    habilidades: [
+      {
+        codigo: 'EF07CI07',
+        descricao: 'Caracterizar os principais ecossistemas brasileiros quanto à paisagem, à quantidade de água, ao tipo de solo, à disponibilidade de luz solar, à temperatura etc., correlacionando essas características à flora e fauna específicas.'
+      },
+      {
+        codigo: 'EF07CI08',
+        descricao: 'Avaliar como os impactos provocados por catástrofes naturais ou mudanças nos componentes físicos, biológicos ou sociais de um ecossistema afetam suas populações, podendo ameaçar ou provocar a extinção de espécies.'
+      }
+    ],
+    etapas: [
+      {
+        titulo: 'Introdução (20 min)',
+        descricao: 'Apresentação de imagens contrastantes dos biomas brasileiros. Levantamento de conhecimentos prévios: "O que torna a Amazônia diferente da Caatinga?" Tempestade de ideias no quadro sobre os fatores que influenciam essas diferenças.'
+      },
+      {
+        titulo: 'Desenvolvimento: Sala Invertida (50 min)',
+        descricao: 'Divisão da turma em 6 grupos (um para cada bioma). Cada grupo receberá material de apoio (textos curtos e tablets) para pesquisar clima, solo, flora e fauna típicas do seu bioma. Confecção de um mapa mental colaborativo em cartolina.'
+      },
+      {
+        titulo: 'Fechamento e Sistematização (30 min)',
+        descricao: 'Breve exposição de cada grupo. Fixação do mapa mental no painel da sala. Discussão guiada sobre um impacto ambiental recente (ex: queimadas no Pantanal) e como afeta aquele ecossistema específico.'
+      }
+    ],
+    avaliacao: {
+      criterios: [
+        'Participação ativa: Engajamento durante o levantamento prévio e discussões.',
+        'Produção Colaborativa: Qualidade e precisão das informações no mapa mental (avaliação por rubrica).',
+        'Autoavaliação (Ticket de Saída): Os alunos preencherão um pequeno cartão respondendo: "Uma coisa nova que aprendi hoje" e "Uma dúvida que ainda tenho".'
+      ]
+    },
+    sugestao_ia: 'Que tal adicionar uma atividade prática de construção de terrários para ilustrar um microecossistema na próxima aula?'
+  },
+  {
+    id: 'plan-2',
+    tema: 'Introdução a Frações com Elementos Visuais',
+    disciplina: 'Matemática',
+    serie: '5º Ano - Ensino Fundamental',
+    duracao: '2 Aulas (100 minutos)',
+    tema_central: 'Números Racionais e Frações',
+    data: '22 Out',
+    badge_cor: 'border-l-primary',
+    objetivos: [
+      'Compreender o conceito de fração como parte de um todo.',
+      'Representar frações geometricamente e em situações cotidianas.'
+    ],
+    habilidades: [
+      {
+        codigo: 'EF05MA03',
+        descricao: 'Identificar e representar frações (menores e maiores que a unidade), associando-as ao resultado de uma divisão ou à ideia de parte de um todo.'
+      }
+    ],
+    etapas: [
+      {
+        titulo: 'Introdução Lúdica (25 min)',
+        descricao: 'Dinâmica da pizza de papel dobrada em partes iguais para ilustrar denominadores e numeradores.'
+      },
+      {
+        titulo: 'Atividade Prática em Grupo (45 min)',
+        descricao: 'Resolução de desafios com barras de frações e material dourado.'
+      },
+      {
+        titulo: 'Avaliação Formativa (30 min)',
+        descricao: 'Quiz interativo gamificado com perguntas rápidas sobre representações visuais.'
+      }
+    ],
+    avaliacao: {
+      criterios: [
+        'Capacidade de representar frações unitárias.',
+        'Interação colaborativa nos exercícios em duplas.'
+      ]
+    },
+    sugestao_ia: 'Utilize blocos de montar (Lego) para representar visualmente frações equivalentes de forma tátil.'
+  },
+  {
+    id: 'plan-3',
+    tema: 'Revolução Industrial: Impactos Sociais e Tecnologia',
+    disciplina: 'História',
+    serie: '8º Ano - Ensino Fundamental',
+    duracao: '2 Aulas (100 minutos)',
+    tema_central: 'Transformações do Mundo do Trabalho',
+    data: 'Editado ontem',
+    badge_cor: 'border-l-outline',
+    objetivos: [
+      'Analisar os impactos da mecanização nas relações de trabalho e urbanização.',
+      'Relacionar a Revolução Industrial com os avanços tecnológicos contemporâneos.'
+    ],
+    habilidades: [
+      {
+        codigo: 'EF08HI03',
+        descricao: 'Analisar os impactos da Revolução Industrial na produção e circulação de povos, produtos e culturas.'
+      }
+    ],
+    etapas: [
+      {
+        titulo: 'Contextualização Histórica (20 min)',
+        descricao: 'Exibição de trecho do filme "Tempos Modernos" e debate sobre a linha de montagem.'
+      },
+      {
+        titulo: 'Pesquisa e Análise de Fontes (50 min)',
+        descricao: 'Leitura de relatos de operários do século XIX e comparação com o trabalho digital atual.'
+      },
+      {
+        titulo: 'Produção Textual Coletiva (30 min)',
+        descricao: 'Elaboração de um manifesto ou artigo de opinião sobre direitos trabalhistas e IA.'
+      }
+    ],
+    avaliacao: {
+      criterios: [
+        'Argumentação crítica na comparação entre revoluções industriais e digitais.'
+      ]
+    },
+    sugestao_ia: 'Proponha uma roda de conversa conectando a automação histórica com a Inteligência Artificial atual.'
+  }
+];
+
+// ============================================================
+// COMPONENTE: Logo Brand Oficial EduPlan AI
+// ============================================================
+function EduPlanLogo({ 
+  size = 'md',           // 'sm' | 'md' | 'lg'
+  variant = 'full',      // 'full' | 'icon-only' | 'compact'
+  subtitle = null,       // Subtítulo opcional (ex: "Área do Professor")
+  onClick = null,        // Ação de clique / navegação
+  className = '' 
+}) {
+  const sizeConfig = {
+    sm: {
+      box: 'w-8 h-8 rounded-lg',
+      mainIcon: 'text-[17px]',
+      sparkle: 'text-[9px] -top-1 -right-1 p-0.5',
+      title: 'text-base',
+      badge: 'text-[10px] px-1 py-0.2',
+      gap: 'gap-2'
+    },
+    md: {
+      box: 'w-10 h-10 rounded-xl',
+      mainIcon: 'text-[22px]',
+      sparkle: 'text-[11px] -top-1 -right-1.5 p-0.5',
+      title: 'text-xl',
+      badge: 'text-xs px-1.5 py-0.5',
+      gap: 'gap-2.5'
+    },
+    lg: {
+      box: 'w-12 h-12 rounded-2xl',
+      mainIcon: 'text-[26px]',
+      sparkle: 'text-[13px] -top-1.5 -right-2 p-1',
+      title: 'text-2xl',
+      badge: 'text-sm px-2 py-0.5',
+      gap: 'gap-3'
+    }
+  };
+
+  const cfg = sizeConfig[size] || sizeConfig.md;
+
+  return (
+    <div 
+      onClick={onClick}
+      className={`inline-flex items-center ${cfg.gap} select-none group ${onClick ? 'cursor-pointer' : ''} ${className}`}
+    >
+      {/* Brand Mark: Squircle com Gradiente + Livro Pedagógico + Sparkle IA */}
+      <div className="relative flex-shrink-0">
+        <div className={`${cfg.box} bg-gradient-to-br from-[#4338ca] via-[#3525cd] to-[#7c3aed] flex items-center justify-center text-white shadow-md shadow-indigo-500/20 ring-1 ring-white/30 transition-all duration-300 group-hover:scale-105 group-hover:shadow-indigo-500/35`}>
+          <span 
+            className={`material-symbols-outlined ${cfg.mainIcon} text-white transition-transform duration-300 group-hover:rotate-[-4deg]`}
+            style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}
+          >
+            auto_stories
+          </span>
+        </div>
+
+        {/* Sparkle IA Dourada */}
+        <div className={`absolute ${cfg.sparkle} bg-gradient-to-tr from-amber-400 to-amber-200 text-amber-950 rounded-full flex items-center justify-center shadow-sm ring-1 ring-white/80 animate-pulse`}>
+          <span className="material-symbols-outlined text-[10px] font-bold" style={{ fontVariationSettings: "'FILL' 1" }}>
+            auto_fix_high
+          </span>
+        </div>
+      </div>
+
+      {/* Typography */}
+      {variant !== 'icon-only' && (
+        <div className="flex flex-col leading-none">
+          <div className="flex items-center gap-1.5">
+            <span className={`font-['Plus_Jakarta_Sans',sans-serif] ${cfg.title} font-extrabold tracking-tight text-slate-900 dark:text-white transition-colors group-hover:text-primary`}>
+              EduPlan
+            </span>
+            <span className={`font-mono font-bold ${cfg.badge} bg-gradient-to-r from-primary to-indigo-600 text-white rounded-md shadow-xs uppercase tracking-wider`}>
+              AI
+            </span>
+          </div>
+
+          {subtitle && (
+            <span className="font-label-sm text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
+              {subtitle}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Componente de Botão Deslizante Moderno (Day / Night Slider Switch)
+function ThemeToggle({ isDarkMode, onToggle, showLabel = true }) {
+  return (
+    <div className="flex items-center justify-between w-full px-3 py-2 text-slate-700 dark:text-slate-300 rounded-xl font-label-sm text-label-sm hover:bg-slate-100/70 dark:hover:bg-slate-800/50 transition-colors select-none">
+      {showLabel && (
+        <span className="flex items-center gap-2 font-medium">
+          <span className="material-symbols-outlined text-[18px] text-slate-500 dark:text-slate-400">
+            {isDarkMode ? 'dark_mode' : 'light_mode'}
+          </span>
+          <span>{isDarkMode ? 'Modo Escuro' : 'Modo Claro'}</span>
+        </span>
+      )}
+
+      {/* Switch Deslizante Moderno */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isDarkMode}
+        onClick={onToggle}
+        className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 overflow-hidden shadow-inner ${
+          isDarkMode 
+            ? 'bg-[#181829] shadow-slate-950/60 border-slate-700/60' 
+            : 'bg-[#38bdf8] shadow-sky-600/30 border-sky-300/50'
+        }`}
+        title={isDarkMode ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro'}
+      >
+        {/* Decoração de Fundo (Lua, Estrelas, Sol, Nuvens) */}
+        {isDarkMode ? (
+          <div className="absolute inset-0 flex items-center justify-start pl-1.5 pointer-events-none transition-opacity duration-300">
+            <div className="relative flex items-center justify-center w-4 h-4">
+              <span className="text-[11px] select-none text-amber-300 drop-shadow-[0_0_3px_rgba(252,211,77,0.8)]">🌙</span>
+              <span className="absolute -top-0.5 right-0 w-1 h-1 bg-white rounded-full opacity-90 animate-pulse"></span>
+              <span className="absolute bottom-0 right-1 w-0.5 h-0.5 bg-white rounded-full opacity-70"></span>
+            </div>
+          </div>
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-end pr-1.5 pointer-events-none transition-opacity duration-300">
+            <div className="relative flex items-center justify-center w-4 h-4">
+              <span className="text-[12px] select-none text-amber-100 drop-shadow-[0_0_3px_rgba(254,240,138,0.9)]">☀️</span>
+              <span className="absolute bottom-0 -left-1 w-2.5 h-1.5 bg-white/80 rounded-full"></span>
+            </div>
+          </div>
+        )}
+
+        {/* Thumb Deslizante Circular */}
+        <span
+          className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition-transform duration-300 ease-in-out flex items-center justify-center ${
+            isDarkMode ? 'translate-x-7 bg-slate-100' : 'translate-x-0 bg-white'
+          }`}
+        >
+          <span className={`material-symbols-outlined text-[13px] transition-colors duration-300 ${isDarkMode ? 'text-indigo-900' : 'text-amber-500'}`}>
+            {isDarkMode ? 'bedtime' : 'wb_sunny'}
+          </span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
+// Componente Principal
+function App() {
+  // Views: 'dashboard' | 'landing' | 'explorer' | 'novo_plano' | 'lesson_plan' | 'saved_plans'
+  const [currentView, setCurrentView] = useState('landing');
+  
+  // Theme State
+  const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('eduplan_theme') === 'dark');
+
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('eduplan_theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('eduplan_theme', 'light');
+    }
+  }, [isDarkMode]);
+
+  // Planos Salvos com Persistência em LocalStorage (Resiliência Serverless)
+  const [savedPlans, setSavedPlans] = useState(() => {
+    try {
+      const stored = localStorage.getItem('eduplan_saved_plans_v2');
+      return stored ? JSON.parse(stored) : INITIAL_RECENT_PLANS;
+    } catch {
+      return INITIAL_RECENT_PLANS;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(savedPlans));
+    } catch (e) {}
+  }, [savedPlans]);
+
+  const [activePlanView, setActivePlanView] = useState(() => {
+    try {
+      const stored = localStorage.getItem('eduplan_saved_plans_v2');
+      const list = stored ? JSON.parse(stored) : INITIAL_RECENT_PLANS;
+      return list[0] || INITIAL_RECENT_PLANS[0];
+    } catch {
+      return INITIAL_RECENT_PLANS[0];
+    }
+  });
+
+  // Cesta de Habilidades (Basket)
+  const [basket, setBasket] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('eduplan_basket_v1') || '["EF07CI07", "EF07CI08"]');
+    } catch {
+      return ['EF07CI07', 'EF07CI08'];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('eduplan_basket_v1', JSON.stringify(basket));
+  }, [basket]);
+
+  // Estado do Formulário Novo Plano
+  const [novoPlanoForm, setNovoPlanoForm] = useState({
+    serie: '7º Ano - Ensino Fundamental',
+    disciplina: 'Ciências',
+    tema: 'Ecossistemas Brasileiros e Sustentabilidade',
+    duracao: '100',
+    recursos: 'Projetor, tablets, cartolinas e material de apoio sobre biomas',
+    metodologia: 'metodologias_ativas',
+    habilidadeBusca: ''
+  });
+
+  // Estado do Criador de Materiais Didáticos (Exercícios, Resumos, Slides, Roteiros)
+  const [materialForm, setMaterialForm] = useState({
+    material_type: 'exercises',
+    theme: '',
+    education_level: 'ef2',
+    bncc_code: '',
+    objectives: '',
+    tone: 'ludico'
+  });
+
+  const [savedMaterials, setSavedMaterials] = useState(() => {
+    try {
+      const stored = localStorage.getItem('eduplan_saved_materials_v1');
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('eduplan_saved_materials_v1', JSON.stringify(savedMaterials));
+    } catch (e) {}
+  }, [savedMaterials]);
+
+  const [activeMaterial, setActiveMaterial] = useState(null);
+  const [isGeneratingMaterial, setIsGeneratingMaterial] = useState(false);
+
+  // Upload RAG Context State
+  const [ragDocId, setRagDocId] = useState(null);
+  const [ragDocName, setRagDocName] = useState('');
+  const [isUploadingRag, setIsUploadingRag] = useState(false);
+
+  // Geração com IA
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatingStep, setGeneratingStep] = useState('');
+  const [toastMessage, setToastMessage] = useState('');
+
+  // Explorador Curricular State
+  const [skills, setSkills] = useState([]);
+  const [loadingSkills, setLoadingSkills] = useState(false);
+  const [totalSkills, setTotalSkills] = useState(3005);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(167);
+  const [statsData, setStatsData] = useState(null);
+  const [filterOptions, setFilterOptions] = useState({ etapas: [], componentes: [], anos_grupos: [] });
+
+  const [filters, setFilters] = useState({
+    q: '',
+    etapa: '',
+    componente: '',
+    ano: '',
+    apenas_foco: false,
+    apenas_computacao: false,
+    apenas_rn_comp: false
+  });
+
+  const [activeSkillModal, setActiveSkillModal] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const showNotification = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 4000);
+  };
+
+  // Carregar Stats e Filtros
+  useEffect(() => {
+    fetch('/api/stats')
+      .then(res => res.json())
+      .then(data => setStatsData(data))
+      .catch(() => {});
+
+    fetch('/api/filters')
+      .then(res => res.json())
+      .then(data => setFilterOptions(data))
+      .catch(() => {});
+  }, []);
+
+  // Carregar Habilidades no Explorer
+  const fetchSkills = useCallback(async () => {
+    setLoadingSkills(true);
+    try {
+      const params = new URLSearchParams({
+        q: filters.q,
+        etapa: filters.etapa,
+        componente: filters.componente,
+        ano: filters.ano,
+        apenas_foco: filters.apenas_foco,
+        apenas_computacao: filters.apenas_computacao,
+        apenas_rn_comp: filters.apenas_rn_comp,
+        page: currentPage,
+        page_size: 18
+      });
+
+      const res = await fetch(`/api/skills?${params.toString()}`);
+      const data = await res.json();
+      if (data.items) {
+        setSkills(data.items);
+        setTotalSkills(data.total);
+        setTotalPages(data.total_pages);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingSkills(false);
+    }
+  }, [filters, currentPage]);
+
+  useEffect(() => {
+    fetchSkills();
+  }, [fetchSkills]);
+
+  // Alternar Habilidade na Cesta
+  const toggleBasket = (codigo) => {
+    setBasket(prev => {
+      const exists = prev.includes(codigo);
+      const updated = exists ? prev.filter(c => c !== codigo) : [...prev, codigo];
+      showNotification(exists ? `Habilidade ${codigo} removida do plano.` : `Habilidade ${codigo} adicionada ao plano!`);
+      return updated;
+    });
+  };
+
+  // Upload de Documento Contextual (RAG)
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingRag(true);
+    showNotification(`Enviando arquivo ${file.name}...`);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/ai/upload-context', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      if (data.doc_id) {
+        setRagDocId(data.doc_id);
+        setRagDocName(file.name);
+        showNotification(`Arquivo ${file.name} integrado ao contexto da IA!`);
+      }
+    } catch (err) {
+      showNotification('Erro ao processar arquivo.');
+    } finally {
+      setIsUploadingRag(false);
+    }
+  };
+
+  // Submissão do Gerador com IA
+  const handleGeneratePlan = async (e) => {
+    if (e) e.preventDefault();
+
+    if (basket.length === 0) {
+      showNotification('Selecione ao menos uma habilidade da BNCC antes de gerar!');
+      return;
+    }
+
+    setIsGenerating(true);
+    setGeneratingStep('Consultando Base Nacional Comum Curricular...');
+
+    setTimeout(() => setGeneratingStep('Mapeando objetivos pedagógicos e metodologias ativas...'), 800);
+    setTimeout(() => setGeneratingStep('Estruturando plano de aula ABNT com rubricas e avaliações...'), 1600);
+
+    try {
+      const response = await fetch('/api/ai/generate-lesson-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skill_codes: basket,
+          target_grade: novoPlanoForm.serie,
+          duration: `${novoPlanoForm.duracao} minutos`,
+          methodology: novoPlanoForm.metodologia,
+          custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
+          document_id: ragDocId
+        })
+      });
+
+      const data = await response.json();
+      
+      const newPlanObj = {
+        id: `plan-${Date.now()}`,
+        tema: novoPlanoForm.tema || 'Plano de Aula Personalizado',
+        disciplina: novoPlanoForm.disciplina,
+        serie: novoPlanoForm.serie,
+        duracao: `${novoPlanoForm.duracao} min`,
+        tema_central: novoPlanoForm.tema,
+        data: 'Hoje',
+        badge_cor: 'border-l-primary',
+        objetivos: data.plano?.objetivos_aprendizagem || [
+          'Desenvolver raciocínio crítico e conceitual sobre o tema.',
+          'Aplicar as habilidades selecionadas em atividades colaborativas.',
+          'Promover a sistematização formativa do conhecimento adquirido.'
+        ],
+        habilidades: basket.map(code => ({
+          codigo: code,
+          descricao: `Habilidade curricular selecionada (${code}) para a aula.`
+        })),
+        etapas: data.plano?.etapas_aula || [
+          { titulo: '1. Introdução & Contextualização (20 min)', descricao: 'Apresentação do tema, levantamento de hipóteses e ativação de conhecimentos prévios.' },
+          { titulo: '2. Desenvolvimento & Metodologia Ativa (50 min)', descricao: 'Atividade prática em grupos com resolução de desafios e produção colaborativa.' },
+          { titulo: '3. Fechamento & Sistematização (30 min)', descricao: 'Compartilhamento das soluções, síntese no quadro e resolução de dúvidas.' }
+        ],
+        avaliacao: {
+          criterios: [
+            'Participação ativa e colaboração em equipe.',
+            'Precisão conceitual na entrega da atividade.',
+            'Autoavaliação e reflexão individual de aprendizagem.'
+          ]
+        },
+        sugestao_ia: data.plano?.dica_pedagogica || 'Incorpore ferramentas digitais interativas como murais digitais para registrar o progresso dos grupos.'
+      };
+
+      setSavedPlans(prev => [newPlanObj, ...prev]);
+      setActivePlanView(newPlanObj);
+      setCurrentView('lesson_plan');
+      showNotification('Plano gerado com sucesso com IA!');
+    } catch (err) {
+      console.error(err);
+      showNotification('Criando plano com base no modelo pedagógico padrão.');
+      const fallbackPlan = {
+        ...INITIAL_RECENT_PLANS[0],
+        id: `plan-${Date.now()}`,
+        tema: novoPlanoForm.tema || 'Plano de Aula Personalizado',
+        disciplina: novoPlanoForm.disciplina,
+        serie: novoPlanoForm.serie
+      };
+      setSavedPlans(prev => [fallbackPlan, ...prev]);
+      setActivePlanView(fallbackPlan);
+      setCurrentView('lesson_plan');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Gerar Material Didático com IA (Exercícios, Resumos, Slides, Roteiros)
+  const handleGenerateMaterial = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!materialForm.theme.trim()) {
+      showNotification('Por favor, informe o tema da aula.');
+      return;
+    }
+    setIsGeneratingMaterial(true);
+    showNotification('A IA está estruturando o seu material didático...');
+    try {
+      const response = await fetch('/api/ai/generate-material', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(materialForm)
+      });
+      if (!response.ok) throw new Error('Erro na geração');
+      const data = await response.json();
+      if (data.material) {
+        setActiveMaterial(data.material);
+        setSavedMaterials(prev => [data.material, ...prev]);
+        setCurrentView('view_material');
+        showNotification('Material didático A4 gerado com sucesso!');
+      }
+    } catch (err) {
+      console.error(err);
+      showNotification('Criando modelo pedagógico do material...');
+      // Fallback local se a API demorar
+      const fallbackMaterial = {
+        id: `mat-${Date.now()}`,
+        type: materialForm.material_type || 'exercises',
+        type_label: materialForm.material_type === 'exercises' ? 'Lista de Exercícios' : materialForm.material_type === 'summary' ? 'Resumo de Conteúdo' : materialForm.material_type === 'presentation' ? 'Estrutura de Apresentação' : 'Roteiro de Aula',
+        title: `${materialForm.theme || 'Material Didático'} - ${materialForm.education_level || 'Ensino Fundamental'}`,
+        theme: materialForm.theme || 'Tema Curricular',
+        level: materialForm.education_level === 'ef1' ? 'Ensino Fundamental I' : materialForm.education_level === 'em' ? 'Ensino Médio' : 'Ensino Fundamental II',
+        bncc_code: materialForm.bncc_code || 'BNCC Curricular',
+        tone: materialForm.tone || 'Lúdico e Engajador',
+        created_at: new Date().toLocaleDateString('pt-BR'),
+        objectives: materialForm.objectives || 'Desenvolver a compreensão e raciocínio crítico sobre o tema abordado.',
+        instructions: 'Leia com atenção cada uma das atividades antes de responder.'
+      };
+      setActiveMaterial(fallbackMaterial);
+      setCurrentView('view_material');
+    } finally {
+      setIsGeneratingMaterial(false);
+    }
+  };
+
+  // Exportar Material para PDF em Formato A4
+  const exportMaterialToA4PDF = () => {
+    const element = document.getElementById('a4-material-sheet');
+    if (!element) return;
+    if (window.html2pdf) {
+      showNotification('Renderizando PDF A4 profissional...');
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: `${(activeMaterial?.title || 'material-didatico').replace(/[/\\?%*:|"<>]/g, '_')}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+      window.html2pdf().set(opt).from(element).save().then(() => {
+        showNotification('Download do PDF A4 concluído com sucesso!');
+      });
+    } else {
+      window.print();
+    }
+  };
+
+  // Abrir Modal de Habilidade
+  const openSkillDetail = (codigo) => {
+    if (!codigo) return;
+    const local = skills.find(s => s.codigo === codigo);
+    if (local) {
+      setActiveSkillModal(local);
+      setIsModalOpen(true);
+    }
+    fetch(`/api/skill/${encodeURIComponent(codigo)}`)
+      .then(res => {
+        if (!res.ok) throw new Error('Not found');
+        return res.json();
+      })
+      .then(data => {
+        if (data && data.codigo && data.habilidade) {
+          setActiveSkillModal(data);
+          setIsModalOpen(true);
+        }
+      })
+      .catch(() => {});
+  };
+
+  // Visualizar plano específico
+  const viewPlanDetail = (plan) => {
+    setActivePlanView(plan);
+    setCurrentView('lesson_plan');
+  };
+
+  return (
+    <div className="flex min-h-screen bg-background text-on-surface w-full overflow-x-hidden">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 bg-primary text-on-primary px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 animate-fade-in">
+          <span className="material-symbols-outlined text-[20px]">check_circle</span>
+          <span className="text-sm font-medium">{toastMessage}</span>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* SIDEBAR NAVIGATION (Exibida em todas as telas autenticadas) */}
+      {/* ============================================================ */}
+      {currentView !== 'landing' && (
+        <aside className="fixed left-0 top-0 h-full flex flex-col p-4 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-r border-slate-200/80 dark:border-slate-800 w-64 hidden md:flex transition-all duration-300">
+          <div className="flex flex-col h-full justify-between">
+            <div>
+              {/* Header com Logo da Marca */}
+              <div className="mb-6 px-2 pt-1">
+                <EduPlanLogo 
+                  size="md" 
+                  subtitle="Área do Professor" 
+                  onClick={() => setCurrentView('dashboard')} 
+                />
+              </div>
+
+              {/* Rótulo de Seção */}
+              <p className="px-3 mb-2 text-[10px] font-bold tracking-wider text-slate-400 dark:text-slate-500 uppercase">
+                Menu Principal
+              </p>
+
+              {/* Navigation Links */}
+              <nav className="flex flex-col gap-1.5">
+                {/* 1. Página Inicial (PRIMEIRA POSIÇÃO) */}
+                <button 
+                  onClick={() => setCurrentView('landing')}
+                  className={`group flex items-center gap-3 w-full text-left px-3.5 py-2.5 rounded-xl font-label-md text-label-md transition-all duration-200 ${
+                    currentView === 'landing' 
+                      ? 'text-primary font-bold bg-indigo-50/90 dark:bg-indigo-950/50 shadow-sm border-l-4 border-primary' 
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" style={{ fontVariationSettings: currentView === 'landing' ? "'FILL' 1" : "'FILL' 0" }}>home</span>
+                  <span className="flex-1">Página Inicial</span>
+                </button>
+
+                {/* 2. Dashboard */}
+                <button 
+                  onClick={() => setCurrentView('dashboard')}
+                  className={`group flex items-center gap-3 w-full text-left px-3.5 py-2.5 rounded-xl font-label-md text-label-md transition-all duration-200 ${
+                    currentView === 'dashboard' 
+                      ? 'text-primary font-bold bg-indigo-50/90 dark:bg-indigo-950/50 shadow-sm border-l-4 border-primary' 
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" style={{ fontVariationSettings: currentView === 'dashboard' ? "'FILL' 1" : "'FILL' 0" }}>dashboard</span>
+                  <span className="flex-1">Dashboard</span>
+                </button>
+
+                {/* 3. Novo Plano */}
+                <button 
+                  onClick={() => setCurrentView('novo_plano')}
+                  className={`group flex items-center gap-3 w-full text-left px-3.5 py-2.5 rounded-xl font-label-md text-label-md transition-all duration-200 ${
+                    currentView === 'novo_plano' 
+                      ? 'text-primary font-bold bg-indigo-50/90 dark:bg-indigo-950/50 shadow-sm border-l-4 border-primary' 
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" style={{ fontVariationSettings: currentView === 'novo_plano' ? "'FILL' 1" : "'FILL' 0" }}>auto_fix_high</span>
+                  <span className="flex-1">Novo Plano</span>
+                  {basket.length > 0 ? (
+                    <span className="bg-primary text-white text-[11px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+                      {basket.length}
+                    </span>
+                  ) : (
+                    <span className="bg-indigo-100 dark:bg-indigo-900/60 text-primary dark:text-indigo-300 text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                      IA
+                    </span>
+                  )}
+                </button>
+
+                {/* 4. Criar Materiais Didáticos */}
+                <button 
+                  onClick={() => setCurrentView('create_material')}
+                  className={`group flex items-center gap-3 w-full text-left px-3.5 py-2.5 rounded-xl font-label-md text-label-md transition-all duration-200 ${
+                    currentView === 'create_material' || currentView === 'view_material'
+                      ? 'text-primary font-bold bg-indigo-50/90 dark:bg-indigo-950/50 shadow-sm border-l-4 border-primary' 
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" style={{ fontVariationSettings: (currentView === 'create_material' || currentView === 'view_material') ? "'FILL' 1" : "'FILL' 0" }}>auto_awesome_motion</span>
+                  <span className="flex-1">Criar Materiais</span>
+                  <span className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                    A4
+                  </span>
+                </button>
+
+                {/* 5. Explorador BNCC */}
+                <button 
+                  onClick={() => setCurrentView('explorer')}
+                  className={`group flex items-center gap-3 w-full text-left px-3.5 py-2.5 rounded-xl font-label-md text-label-md transition-all duration-200 ${
+                    currentView === 'explorer' 
+                      ? 'text-primary font-bold bg-indigo-50/90 dark:bg-indigo-950/50 shadow-sm border-l-4 border-primary' 
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" style={{ fontVariationSettings: currentView === 'explorer' ? "'FILL' 1" : "'FILL' 0" }}>travel_explore</span>
+                  <span className="flex-1">Explorador BNCC</span>
+                </button>
+
+                {/* 6. Meus Planos */}
+                <button 
+                  onClick={() => setCurrentView('saved_plans')}
+                  className={`group flex items-center gap-3 w-full text-left px-3.5 py-2.5 rounded-xl font-label-md text-label-md transition-all duration-200 ${
+                    currentView === 'saved_plans' 
+                      ? 'text-primary font-bold bg-indigo-50/90 dark:bg-indigo-950/50 shadow-sm border-l-4 border-primary' 
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" style={{ fontVariationSettings: currentView === 'saved_plans' ? "'FILL' 1" : "'FILL' 0" }}>description</span>
+                  <span className="flex-1">Meus Planos</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-semibold group-hover:bg-indigo-100 group-hover:text-primary transition-colors">
+                    {savedPlans.length}
+                  </span>
+                </button>
+              </nav>
+            </div>
+
+            <div>
+              {/* Botão de Criação Rápida com Gradiente */}
+              <button 
+                onClick={() => setCurrentView('novo_plano')}
+                className="w-full bg-gradient-to-r from-primary to-indigo-600 hover:from-indigo-600 hover:to-primary text-white font-label-md text-label-md py-3 px-4 rounded-xl mb-4 hover:shadow-[0_8px_20px_rgba(53,37,205,0.3)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-[0px_4px_12px_rgba(53,37,205,0.2)]"
+              >
+                <span className="material-symbols-outlined text-[18px]">auto_fix_high</span>
+                <span>Criar Plano com IA</span>
+              </button>
+
+              {/* Controles e Perfil de Rodapé */}
+              <div className="flex flex-col gap-1 border-t border-slate-200/80 dark:border-slate-800 pt-3">
+                <ThemeToggle 
+                  isDarkMode={isDarkMode} 
+                  onToggle={() => setIsDarkMode(prev => !prev)} 
+                />
+                <a className="flex items-center gap-3 text-slate-600 dark:text-slate-400 px-3 py-2 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100 transition-colors rounded-xl font-label-sm text-label-sm" href="#sobre">
+                  <span className="material-symbols-outlined text-[18px]">help</span>
+                  <span>Ajuda & Suporte</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {/* ============================================================ */}
+      {/* CORPO PRINCIPAL (MAIN CANVAS) */}
+      {/* ============================================================ */}
+      <div className={`flex-1 flex flex-col min-h-screen ${currentView !== 'landing' ? 'md:ml-64' : ''}`}>
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 1: LANDING PAGE (Design Moderno Stitch com Microanimações) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'landing' && (
+          <div key="landing-view" className="w-full flex flex-col min-h-screen bg-[#f8faff] dark:bg-[#070b14] text-slate-900 dark:text-slate-100">
+            
+            {/* HERO CONTAINER COM GRADIENTE VIBRANTE (Stitch Luminous Gradient Box) */}
+            <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8">
+              <div className="relative rounded-[32px] overflow-hidden bg-gradient-to-br from-[#1e085a] via-[#3b1291] to-[#0284c7] border border-white/20 shadow-2xl text-white p-6 sm:p-10 lg:p-14">
+                
+                {/* Background Glows & Mesh Details com Animação Fluida de Orbs */}
+                <div className="absolute -top-24 -left-24 w-96 h-96 bg-purple-500/30 rounded-full blur-3xl pointer-events-none animate-orb-1"></div>
+                <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-sky-400/25 rounded-full blur-3xl pointer-events-none animate-orb-2"></div>
+
+                {/* Navbar Interna do Hero Stitch */}
+                <header className="relative z-20 flex items-center justify-between border-b border-white/15 pb-6 mb-10">
+                  {/* Logo no Banner */}
+                  <div className="flex items-center gap-3 cursor-pointer group" onClick={() => setCurrentView('landing')}>
+                    <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:bg-white/25">
+                      <span className="material-symbols-outlined text-[22px] group-hover:rotate-6 transition-transform">auto_stories</span>
+                    </div>
+                    <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl tracking-tight text-white">
+                      EduPlan <span className="text-sky-300 font-mono text-sm px-1.5 py-0.5 bg-white/20 rounded ml-1 group-hover:bg-sky-400/30 transition-colors">AI</span>
+                    </span>
+                  </div>
+
+                  {/* Nav Links */}
+                  <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-white/80">
+                    <a href="#beneficios" className="hover:text-white transition-all hover:translate-y-[-1px]">Benefícios</a>
+                    <button onClick={() => setCurrentView('explorer')} className="hover:text-white transition-all hover:translate-y-[-1px]">Explorador BNCC</button>
+                    <button onClick={() => setCurrentView('create_material')} className="hover:text-white transition-all hover:translate-y-[-1px]">Materiais A4</button>
+                    <a href="#sobre" className="hover:text-white transition-all hover:translate-y-[-1px]">Sobre</a>
+                  </nav>
+
+                  {/* Header Actions */}
+                  <div className="flex items-center gap-3">
+                    <button 
+                      onClick={() => setCurrentView('dashboard')}
+                      className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95"
+                    >
+                      Área do Professor
+                    </button>
+                    <button 
+                      onClick={() => setCurrentView('novo_plano')}
+                      className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-indigo-950 bg-white hover:bg-slate-100 shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.03] active:scale-95"
+                    >
+                      Começar Grátis
+                    </button>
+                  </div>
+                </header>
+
+                {/* Hero Body Grid */}
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+                  {/* Left Column: Copy & Actions */}
+                  <div className="lg:col-span-6 flex flex-col gap-6 text-left">
+                    {/* Badge com Pulso de Luz e Varredura */}
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white/15 backdrop-blur-md border border-white/25 rounded-full text-xs font-semibold text-sky-200 self-start shadow-xs animate-pulse-glow transition-transform hover:scale-105 cursor-default">
+                      <span className="material-symbols-outlined text-[16px] animate-sparkle-loop text-sky-300">auto_fix_high</span>
+                      <span>Inteligência Pedagógica & BNCC</span>
+                    </div>
+
+                    <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight leading-[1.15] font-['Plus_Jakarta_Sans',sans-serif] text-white">
+                      Planos de Aula <br />
+                      <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-100 to-sky-300 animate-gradient-text">
+                        Inteligentes em Minutos
+                      </span>
+                    </h1>
+
+                    <p className="text-base sm:text-lg text-white/85 leading-relaxed font-normal max-w-lg">
+                      Uma experiência inovadora e de alta precisão curricular: gere planos de aula, roteiros e materiais didáticos alinhados à BNCC e Diretrizes do RN em segundos.
+                    </p>
+
+                    {/* Botões com Micro-interações Fluidas */}
+                    <div className="flex flex-wrap items-center gap-4 pt-2">
+                      <button 
+                        onClick={() => setCurrentView('novo_plano')}
+                        className="btn-stitch-primary shimmer-container group bg-white text-indigo-950 font-bold text-sm sm:text-base px-7 py-3.5 rounded-xl shadow-lg hover:bg-slate-50 hover:shadow-2xl transition-all duration-300 flex items-center gap-2"
+                      >
+                        <span>Começar Grátis</span>
+                        <span className="material-symbols-outlined text-[18px] transition-transform duration-300 group-hover:translate-x-1.5 text-indigo-600">arrow_forward</span>
+                      </button>
+
+                      <button 
+                        onClick={() => setCurrentView('explorer')}
+                        className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-sm sm:text-base px-6 py-3.5 rounded-xl hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95 transition-all duration-200 shadow-sm"
+                      >
+                        Explorar Habilidades
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Right Column: 3D Multi-device Mockup Display com Flutuação */}
+                  <div className="lg:col-span-6 relative flex items-center justify-center">
+                    <div className="animate-float-slow relative w-full max-w-[540px] rounded-2xl overflow-hidden shadow-2xl border border-white/30 bg-slate-900/60 backdrop-blur-md transition-transform duration-500 hover:scale-[1.02]">
+                      {/* Top Bar of Browser Mockup */}
+                      <div className="bg-slate-800/90 px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <div className="w-2.5 h-2.5 rounded-full bg-red-400"></div>
+                          <div className="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
+                          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
+                        </div>
+                        <span className="text-[11px] font-mono text-slate-300">eduplan-ai.app/dashboard</span>
+                        <div className="w-8"></div>
+                      </div>
+
+                      {/* Mockup Preview Image */}
+                      <img 
+                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvph4TTbcIiA3AOEyAr2MaI-Ele6_on179gS7tyvmlOVB60InIl87X3oq8mH029Z13SukBkM0Zo82xtbyRWkNdVVQlfkvK--HkEI0g3vpNa1a_EDQE7eCbsWoLT6PZoNo9EKFB9nAMxTePUAOYUmtGjfFoaN0axzxzZSVGxD_Bn2oBr4qOqC6kDf2cZKHFPe4Ipf64GGFSNNKxjqhput1P8nlE5IU0Tqzjm_X9_7aHc5mEKWd7HywJ"
+                        alt="Painel EduPlan AI"
+                        className="w-full h-auto object-cover"
+                      />
+
+                      {/* Floating Badge Ciano com Animação Offset */}
+                      <div className="animate-float-delayed absolute bottom-4 left-4 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-2xl flex items-center gap-2.5 hover:scale-105 transition-transform cursor-pointer">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                          <span className="material-symbols-outlined text-[18px]">verified</span>
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold leading-tight">Plano Alinhado à BNCC</p>
+                          <p className="text-[10px] text-slate-500 font-mono">EM13LGG101 • EF07CI07</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            {/* 3 FLOATING GLASSMORPHIC CARDS COM HOVER LIFT & ÍCONES ANIMADOS */}
+            <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 -mt-2 mb-12">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                {/* Card 1: Roxo / Lilás */}
+                <div 
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="hover-card-stitch group bg-white dark:bg-slate-900/90 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-md flex flex-col gap-4 cursor-pointer"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shadow-xs transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:bg-indigo-600 group-hover:text-white">
+                    <span className="material-symbols-outlined text-[26px]">school</span>
+                  </div>
+                  <div>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      Planos de Aula BNCC
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Geração automatizada de planos completos com metodologia ativa, habilidades prioritárias e critérios avaliativos.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Card 2: Ciano / Esmeralda */}
+                <div 
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="hover-card-stitch group bg-white dark:bg-slate-900/90 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-md flex flex-col gap-4 cursor-pointer"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shadow-xs transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:bg-emerald-600 group-hover:text-white">
+                    <span className="material-symbols-outlined text-[26px]">psychology</span>
+                  </div>
+                  <div>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                      IA Pedagógica & RAG
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Faça upload de materiais em PDF para enriquecer o contexto e personalizar dinâmicas práticas sob medida.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Card 3: Rosa / Pink */}
+                <div 
+                  onClick={() => setCurrentView('create_material')}
+                  className="hover-card-stitch group bg-white dark:bg-slate-900/90 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-md flex flex-col gap-4 cursor-pointer"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-pink-100 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 flex items-center justify-center shadow-xs transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:bg-pink-600 group-hover:text-white">
+                    <span className="material-symbols-outlined text-[26px]">rocket_launch</span>
+                  </div>
+                  <div>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
+                      Materiais & Exportação A4
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Crie listas de exercícios, resumos e apresentações prontos para download em PDF oficial tamanho Folha A4.
+                    </p>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+            {/* SEÇÃO DE STATS & IMPACTO COM MICRO-HOVER */}
+            <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 border-t border-slate-200 dark:border-slate-800">
+              <div className="text-center mb-8">
+                <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-2xl text-slate-900 dark:text-white mb-2">
+                  Estatísticas da Plataforma
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  Apoiando educadores em todo o Brasil na transformação pedagógica.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                <div className="hover-card-stitch group bg-white dark:bg-slate-900/60 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs cursor-default">
+                  <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl text-indigo-600 dark:text-indigo-400 block mb-1 transition-transform duration-300 group-hover:scale-110">10k+</span>
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Professores Ativos</span>
+                </div>
+                <div className="hover-card-stitch group bg-white dark:bg-slate-900/60 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs cursor-default">
+                  <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl text-indigo-600 dark:text-indigo-400 block mb-1 transition-transform duration-300 group-hover:scale-110">50k+</span>
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Planos Gerados</span>
+                </div>
+                <div className="hover-card-stitch group bg-white dark:bg-slate-900/60 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs cursor-default">
+                  <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl text-indigo-600 dark:text-indigo-400 block mb-1 transition-transform duration-300 group-hover:scale-110">100%</span>
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Alinhamento BNCC</span>
+                </div>
+                <div className="hover-card-stitch group bg-white dark:bg-slate-900/60 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs cursor-default">
+                  <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl text-indigo-600 dark:text-indigo-400 block mb-1 transition-transform duration-300 group-hover:scale-110">4.9/5</span>
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Avaliação Média</span>
+                </div>
+              </div>
+            </section>
+
+            {/* FOOTER */}
+            <footer className="mt-auto border-t border-slate-200 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <div className="flex items-center gap-2">
+                  <EduPlanLogo size="sm" onClick={() => setCurrentView('landing')} />
+                  <span>• © 2026 EduPlan AI. Todos os direitos reservados.</span>
+                </div>
+                <div className="flex items-center gap-6">
+                  <a href="#termos" className="hover:underline">Termos de Uso</a>
+                  <a href="#privacidade" className="hover:underline">Privacidade</a>
+                  <a href="#contato" className="hover:underline">Contato</a>
+                </div>
+              </div>
+            </footer>
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 2: DASHBOARD (Área do Professor - Estilo Stitch) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'dashboard' && (
+          <div key="dashboard-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
+            
+            {/* Header Banner com Saudação e Gradiente Stitch */}
+            <header className="relative rounded-[24px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-xl border border-white/20 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="relative z-10 max-w-2xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
+                  <span className="material-symbols-outlined text-[16px]">school</span>
+                  <span>Painel do Docente • BNCC 2026</span>
+                </div>
+                <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
+                  Olá, Prof. Ricardo 👋
+                </h2>
+                <p className="text-white/80 text-sm md:text-base leading-relaxed">
+                  Pronto para transformar sua semana pedagógica? Suas diretrizes curriculares e planos inteligentes estão centralizados aqui.
+                </p>
+              </div>
+
+              <div className="relative z-10 flex flex-wrap items-center gap-3">
+                <button 
+                  onClick={() => setCurrentView('create_material')}
+                  className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:-translate-y-0.5"
+                >
+                  <span className="material-symbols-outlined text-[18px]">auto_awesome_motion</span>
+                  <span>Criar Material (A4)</span>
+                </button>
+                <button 
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="bg-white hover:bg-slate-100 text-indigo-950 font-bold text-sm px-5 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-2 hover:-translate-y-0.5"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-indigo-700">auto_fix_high</span>
+                  <span>Novo Plano de Aula</span>
+                </button>
+              </div>
+            </header>
+
+            {/* Stats Overview (Bento Grid Style Stitch) */}
+            <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Stat Card 1 */}
+              <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 relative overflow-hidden group shadow-xs hover:shadow-md transition-all">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="font-label-md text-sm font-semibold text-slate-500 dark:text-slate-400">Total de Planos</span>
+                  <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">description</span>
+                  </div>
+                </div>
+                <div className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl text-slate-900 dark:text-white mb-2">
+                  42
+                </div>
+                <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px]">trending_up</span> 
+                  <span>+5 planejamentos nesta semana</span>
+                </p>
+              </div>
+
+              {/* Stat Card 2 */}
+              <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 relative overflow-hidden group shadow-xs hover:shadow-md transition-all">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="font-label-md text-sm font-semibold text-slate-500 dark:text-slate-400">Horas Economizadas</span>
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">schedule</span>
+                  </div>
+                </div>
+                <div className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl text-slate-900 dark:text-white mb-2">
+                  18h
+                </div>
+                <p className="text-xs font-semibold text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px]">bolt</span> 
+                  <span>Estimativa gerada via IA Pedagógica</span>
+                </p>
+              </div>
+
+              {/* Quick Actions Panel */}
+              <div className="bg-gradient-to-br from-[#3525cd] to-indigo-700 text-white rounded-2xl p-6 flex flex-col justify-between shadow-lg relative overflow-hidden">
+                <div className="relative z-10">
+                  <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg mb-1">Ações Rápidas</h3>
+                  <p className="text-indigo-200 text-xs mb-4">O que você gostaria de estruturar hoje?</p>
+                </div>
+                <div className="flex flex-col gap-2.5 relative z-10">
+                  <button 
+                    onClick={() => setCurrentView('create_material')}
+                    className="w-full bg-white text-indigo-950 hover:bg-slate-100 text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-emerald-600">auto_awesome_motion</span>
+                    <span>Criar Material Didático (A4)</span>
+                  </button>
+                  <button 
+                    onClick={() => setCurrentView('explorer')}
+                    className="w-full bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs sm:text-sm font-semibold py-2 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">travel_explore</span>
+                    <span>Explorar Habilidades BNCC</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Recent Plans Section */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xl text-slate-900 dark:text-white">
+                  Meus Planos Recentes
+                </h3>
+                <button 
+                  onClick={() => setCurrentView('saved_plans')}
+                  className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                >
+                  <span>Ver todos</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {savedPlans.slice(0, 3).map(plan => (
+                  <div 
+                    key={plan.id}
+                    onClick={() => viewPlanDetail(plan)}
+                    className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 border-l-4 border-l-indigo-600 rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex justify-between items-start mb-3">
+                        <span className="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold text-xs px-2.5 py-1 rounded-lg">
+                          {plan.disciplina}
+                        </span>
+                        <span className="material-symbols-outlined text-slate-400 hover:text-indigo-600 transition-colors">
+                          more_vert
+                        </span>
+                      </div>
+                      <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base mb-2 line-clamp-2">
+                        {plan.tema}
+                      </h4>
+                    </div>
+
+                    <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px]">calendar_today</span> 
+                        {plan.data || 'Recente'}
+                      </div>
+                      <div className="flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400">
+                        <span className="material-symbols-outlined text-[15px]">school</span> 
+                        {plan.serie}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 3: NOVO PLANO (Formulário Inteligente Estilo Stitch) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'novo_plano' && (
+          <div key="novo-plano-view" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
+            
+            {/* Header Banner com Gradiente Stitch */}
+            <div className="relative rounded-[24px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-xl border border-white/20">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
+                <span className="material-symbols-outlined text-[16px]">auto_fix_high</span>
+                <span>IA Pedagógica Especializada</span>
+              </div>
+              <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
+                Gerador de Plano de Aula Inteligente
+              </h2>
+              <p className="text-white/80 text-sm md:text-base leading-relaxed max-w-2xl">
+                Preencha os dados essenciais da aula. Nossa IA integrará automaticamente as habilidades e metodologias ativas alinhadas à BNCC e Diretrizes do RN.
+              </p>
+            </div>
+
+            <form onSubmit={handleGeneratePlan} className="space-y-6">
+              {/* Card 1: Contexto da Aula */}
+              <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
+                <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">school</span>
+                  </div>
+                  <div>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white">
+                      1. Contexto Escolar
+                    </h3>
+                    <p className="text-xs text-slate-500">Defina o ano e componente curricular.</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
+                      Etapa / Ano Escolar
+                    </label>
+                    <select 
+                      value={novoPlanoForm.serie}
+                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, serie: e.target.value })}
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
+                    >
+                      <option value="6º Ano - Ensino Fundamental">6º Ano - Ensino Fundamental</option>
+                      <option value="7º Ano - Ensino Fundamental">7º Ano - Ensino Fundamental</option>
+                      <option value="8º Ano - Ensino Fundamental">8º Ano - Ensino Fundamental</option>
+                      <option value="9º Ano - Ensino Fundamental">9º Ano - Ensino Fundamental</option>
+                      <option value="1º Ano - Ensino Fundamental">1º Ano - Ensino Fundamental</option>
+                      <option value="2º Ano - Ensino Fundamental">2º Ano - Ensino Fundamental</option>
+                      <option value="3º Ano - Ensino Fundamental">3º Ano - Ensino Fundamental</option>
+                      <option value="4º Ano - Ensino Fundamental">4º Ano - Ensino Fundamental</option>
+                      <option value="5º Ano - Ensino Fundamental">5º Ano - Ensino Fundamental</option>
+                      <option value="1ª Série - Ensino Médio">1ª Série - Ensino Médio</option>
+                      <option value="2ª Série - Ensino Médio">2ª Série - Ensino Médio</option>
+                      <option value="3ª Série - Ensino Médio">3ª Série - Ensino Médio</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
+                      Componente Curricular
+                    </label>
+                    <select 
+                      value={novoPlanoForm.disciplina}
+                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, disciplina: e.target.value })}
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
+                    >
+                      <option value="Matemática">Matemática</option>
+                      <option value="Língua Portuguesa">Língua Portuguesa</option>
+                      <option value="Ciências">Ciências da Natureza</option>
+                      <option value="Pensamento Computacional">Pensamento Computacional / Computação</option>
+                      <option value="História">História</option>
+                      <option value="Geografia">Geografia</option>
+                      <option value="Arte">Arte</option>
+                      <option value="Educação Física">Educação Física</option>
+                      <option value="Língua Inglesa">Língua Inglesa</option>
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
+                      Tema da Aula
+                    </label>
+                    <input 
+                      type="text"
+                      value={novoPlanoForm.tema}
+                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, tema: e.target.value })}
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
+                      placeholder="Ex: Introdução a Algoritmos e Resolução de Problemas"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Habilidades BNCC */}
+              <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[20px]">account_tree</span>
+                    </div>
+                    <div>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white">
+                        2. Habilidades da BNCC & RN
+                      </h3>
+                      <p className="text-xs text-slate-500">Códigos selecionados para ancorar este plano.</p>
+                    </div>
+                  </div>
+
+                  <button 
+                    type="button"
+                    onClick={() => setCurrentView('explorer')}
+                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-3.5 py-2 rounded-xl hover:bg-indigo-100 transition-colors flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">travel_explore</span>
+                    <span>Abrir Catálogo</span>
+                  </button>
+                </div>
+
+                <div>
+                  {basket.length === 0 ? (
+                    <div className="p-6 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center">
+                      <p className="text-slate-500 text-xs sm:text-sm mb-3">Nenhuma habilidade adicionada à cesta ainda.</p>
+                      <button 
+                        type="button"
+                        onClick={() => setCurrentView('explorer')}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all"
+                      >
+                        Explorar Habilidades BNCC
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {basket.map(code => (
+                        <span 
+                          key={code}
+                          className="inline-flex items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 font-mono text-xs font-bold px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 shadow-xs"
+                        >
+                          <span>{code}</span>
+                          <button 
+                            type="button" 
+                            onClick={() => toggleBasket(code)}
+                            className="hover:text-red-500 transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">close</span>
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Card 3: Metodologia e RAG */}
+              <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
+                <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="w-10 h-10 rounded-xl bg-pink-100 dark:bg-pink-950/60 text-pink-600 dark:text-pink-300 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">psychology</span>
+                  </div>
+                  <div>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white">
+                      3. Estratégia Pedagógica & RAG
+                    </h3>
+                    <p className="text-xs text-slate-500">Metodologias e upload de documentos para contexto.</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
+                      Duração Prevista (minutos)
+                    </label>
+                    <input 
+                      type="number" 
+                      value={novoPlanoForm.duracao}
+                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, duracao: e.target.value })}
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
+                      placeholder="50"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
+                      Abordagem Metodológica
+                    </label>
+                    <select 
+                      value={novoPlanoForm.metodologia}
+                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, metodologia: e.target.value })}
+                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
+                    >
+                      <option value="metodologias_ativas">Metodologias Ativas (Sala Invertida & Grupos)</option>
+                      <option value="investigativa">Ensino Investigativo & Projetos</option>
+                      <option value="gamificada_maker">Gamificada & Cultura Maker</option>
+                      <option value="expositiva_dialogada">Expositiva-Dialogada</option>
+                    </select>
+                  </div>
+
+                  {/* Dropzone / Upload de PDF RAG */}
+                  <div className="md:col-span-2 p-5 bg-gradient-to-r from-slate-50 to-indigo-50/30 dark:from-slate-800/40 dark:to-indigo-950/20 rounded-2xl border border-slate-200/90 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[22px]">upload_file</span>
+                      </div>
+                      <div>
+                        <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-slate-900 dark:text-white">
+                          Material Complementar (RAG)
+                        </h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {ragDocName ? `Arquivo carregado: ${ragDocName}` : 'Anexe um PDF para a IA usar como base da aula.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <label className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 hover:bg-slate-50 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer transition-all shadow-xs flex items-center gap-2 shrink-0">
+                      <span className="material-symbols-outlined text-[16px]">attach_file</span>
+                      <span>{isUploadingRag ? 'Enviando...' : ragDocName ? 'Substituir PDF' : 'Anexar PDF / Texto'}</span>
+                      <input type="file" onChange={handleFileUpload} accept=".pdf,.txt,.docx" className="hidden" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Botão de Geração com Gradiente Stitch */}
+              <div className="pt-4 flex justify-end">
+                <button 
+                  type="submit"
+                  disabled={isGenerating || basket.length === 0}
+                  className="bg-gradient-to-r from-primary to-indigo-600 hover:from-indigo-600 hover:to-primary text-white font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base px-8 py-4 rounded-xl flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/30 hover:-translate-y-0.5 transition-all disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-[20px]">auto_fix_high</span>
+                  <span>{isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 4: PLANO DE AULA (Visualização A4 Oficial) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'lesson_plan' && activePlanView && (
+          <div key="lesson-plan-view" className="w-full flex flex-col min-h-screen bg-surface">
+            {/* Sticky Action Header */}
+            <header className="glass-header sticky top-0 z-30 px-gutter py-4 border-b border-outline-variant flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h1 className="font-headline-md text-headline-md text-on-surface flex items-center gap-2">
+                  <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>description</span>
+                  <span>{activePlanView.tema}</span>
+                </h1>
+                <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                  Gerado por IA • Rascunho • {activePlanView.serie}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="px-sm py-base border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-variant transition-colors flex items-center gap-2 bg-surface"
+                >
+                  <span className="material-symbols-outlined text-base">edit</span>
+                  <span>Editar</span>
+                </button>
+                <button 
+                  onClick={() => window.print()}
+                  className="px-sm py-base border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-variant transition-colors flex items-center gap-2 bg-surface"
+                >
+                  <span className="material-symbols-outlined text-base">picture_as_pdf</span>
+                  <span>Exportar PDF</span>
+                </button>
+                <button 
+                  onClick={() => showNotification('Plano salvo com sucesso!')}
+                  className="px-sm py-base bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-container transition-colors flex items-center gap-2 shadow-[0px_4px_12px_rgba(0,0,0,0.05)]"
+                >
+                  <span className="material-symbols-outlined text-base">save</span>
+                  <span>Salvar</span>
+                </button>
+              </div>
+            </header>
+
+            {/* A4 Document Container */}
+            <div className="p-4 md:p-8 flex-1 flex justify-center bg-surface-container-low/40">
+              <article className="bg-surface-container-lowest max-w-[800px] w-full min-h-[1123px] print-shadow border border-outline-variant rounded-lg p-8 md:p-12 relative overflow-hidden">
+                {/* Subtle AI Accent */}
+                <div className="absolute left-0 top-0 bottom-0 w-1 bg-secondary-container"></div>
+                
+                {/* AI Badge */}
+                <div className="absolute top-8 right-8 bg-surface-container-high px-3 py-1 rounded-full flex items-center gap-1">
+                  <span className="material-symbols-outlined text-primary text-[14px]">auto_fix_high</span>
+                  <span className="font-label-sm text-label-sm text-primary">Gerado com EduPlan AI</span>
+                </div>
+
+                {/* Cabeçalho */}
+                <section className="mb-10 pb-6 border-b border-outline-variant">
+                  <h2 className="font-headline-lg text-headline-lg text-on-surface mb-6">
+                    Plano de Aula: {activePlanView.tema}
+                  </h2>
+                  <div className="grid grid-cols-2 gap-y-4 gap-x-8">
+                    <div>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1">Disciplina</span>
+                      <span className="font-body-md text-body-md font-medium">{activePlanView.disciplina}</span>
+                    </div>
+                    <div>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1">Ano/Turma</span>
+                      <span className="font-body-md text-body-md font-medium">{activePlanView.serie}</span>
+                    </div>
+                    <div>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1">Duração</span>
+                      <span className="font-body-md text-body-md font-medium">{activePlanView.duracao}</span>
+                    </div>
+                    <div>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1">Tema Central</span>
+                      <span className="font-body-md text-body-md font-medium">{activePlanView.tema_central || activePlanView.tema}</span>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Objetivos de Aprendizagem */}
+                <section className="mb-8">
+                  <h3 className="font-headline-md text-headline-md text-on-surface mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-secondary">flag</span>
+                    <span>Objetivos de Aprendizagem</span>
+                  </h3>
+                  <ul className="space-y-3 font-body-md text-body-md text-on-surface-variant pl-6 list-disc marker:text-primary">
+                    {(activePlanView.objetivos || []).map((obj, i) => (
+                      <li key={i} className="text-justify leading-relaxed">{obj}</li>
+                    ))}
+                  </ul>
+                </section>
+
+                {/* Habilidades (BNCC) */}
+                <section className="mb-8 bg-surface-container-low p-6 rounded-lg border border-outline-variant">
+                  <h3 className="font-headline-md text-headline-md text-on-surface mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary">menu_book</span>
+                    <span>Habilidades da BNCC & Diretrizes Estaduais</span>
+                  </h3>
+                  <div className="space-y-4">
+                    {(activePlanView.habilidades || []).map((hab, i) => (
+                      <div key={i} className="bg-surface-container-lowest p-4 rounded-md border border-outline-variant flex gap-4 items-start">
+                        <div className="bg-primary-container text-on-primary font-label-md text-label-md px-3 py-1 rounded h-fit whitespace-nowrap font-mono font-bold">
+                          {hab.codigo}
+                        </div>
+                        <p className="font-body-sm text-body-sm text-on-surface text-justify leading-relaxed">
+                          {hab.descricao}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Metodologia e Desenvolvimento */}
+                <section className="mb-8">
+                  <h3 className="font-headline-md text-headline-md text-on-surface mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-secondary">explore</span>
+                    <span>Metodologia e Desenvolvimento</span>
+                  </h3>
+                  <div className="space-y-6">
+                    {(activePlanView.etapas || []).map((etapa, idx) => (
+                      <div key={idx} className="flex gap-4 items-start">
+                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-surface-variant text-primary flex items-center justify-center font-bold text-label-md">
+                          {idx + 1}
+                        </div>
+                        <div>
+                          <h4 className="font-label-md text-label-md text-on-surface mb-1 uppercase tracking-wide">
+                            {etapa.titulo}
+                          </h4>
+                          <p className="font-body-md text-body-md text-on-surface-variant text-justify leading-relaxed">
+                            {etapa.descricao}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Avaliação */}
+                <section className="mb-8">
+                  <h3 className="font-headline-md text-headline-md text-on-surface mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-secondary">fact_check</span>
+                    <span>Avaliação</span>
+                  </h3>
+                  <div className="bg-inverse-surface text-inverse-on-surface p-6 rounded-lg">
+                    <p className="font-body-md text-body-md mb-4 text-on-primary">
+                      A avaliação será formativa e processual, baseada em três critérios principais:
+                    </p>
+                    <ul className="space-y-2 font-body-sm text-body-sm pl-6 list-disc marker:text-secondary-fixed">
+                      {(activePlanView.avaliacao?.criterios || []).map((crit, idx) => (
+                        <li key={idx} className="leading-relaxed">{crit}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </section>
+
+                {/* AI Floating Suggestion */}
+                {activePlanView.sugestao_ia && (
+                  <div className="p-4 bg-surface-container-high rounded-xl border border-primary/20 flex items-start gap-3 mt-6">
+                    <span className="material-symbols-outlined text-primary text-[24px]">lightbulb</span>
+                    <div>
+                      <p className="font-label-sm text-label-sm text-primary font-bold">Dica Pedagógica da IA:</p>
+                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{activePlanView.sugestao_ia}</p>
+                    </div>
+                  </div>
+                )}
+              </article>
+            </div>
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 5: EXPLORADOR BNCC, COMPUTAÇÃO & DIRETRIZES RN */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'explorer' && (
+          <div key="explorer-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
+            
+            {/* Header Banner com Gradiente Stitch */}
+            <div className="relative rounded-[24px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-xl border border-white/20">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
+                <span className="material-symbols-outlined text-[16px]">travel_explore</span>
+                <span>Base Nacional Comum Curricular & Diretrizes RN</span>
+              </div>
+              <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
+                Explorador Curricular Inteligente
+              </h2>
+              <p className="text-white/80 text-sm md:text-base leading-relaxed max-w-2xl">
+                Consulte mais de 3.005 habilidades da BNCC, Computação e Diretrizes do RN com filtros avançados e adicione diretamente ao seu plano.
+              </p>
+            </div>
+
+            {/* Painel de Filtros e Busca */}
+            <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
+              {/* Barra de Busca Principal */}
+              <div className="relative">
+                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
+                <input 
+                  type="text"
+                  value={filters.q}
+                  onChange={e => { setFilters(prev => ({ ...prev, q: e.target.value })); setCurrentPage(1); }}
+                  placeholder="Pesquisar por código (ex: EF06MA01, EM13LGG101, RN-COMP-1020) ou termos pedagógicos..."
+                  className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all placeholder:text-slate-400"
+                />
+              </div>
+
+              {/* 3 Selects de Filtragem */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">Ano Escolar / Faixa</label>
+                  <select 
+                    value={filters.ano}
+                    onChange={e => { setFilters(prev => ({ ...prev, ano: e.target.value })); setCurrentPage(1); }}
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none"
+                  >
+                    <option value="">Todos os Anos / Faixas</option>
+                    {(filterOptions.anos_grupos || []).map(group => (
+                      <optgroup key={group.grupo || group.label} label={group.grupo || group.label}>
+                        {(group.opcoes || group.options || []).map(opt => (
+                          <option key={opt.valor || opt.value} value={opt.valor || opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">Componente Curricular</label>
+                  <select 
+                    value={filters.componente}
+                    onChange={e => { setFilters(prev => ({ ...prev, componente: e.target.value })); setCurrentPage(1); }}
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none"
+                  >
+                    <option value="">Todos os Componentes</option>
+                    {(filterOptions.componentes || []).map(comp => (
+                      <option key={comp} value={comp}>{comp}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">Etapa de Ensino</label>
+                  <select 
+                    value={filters.etapa}
+                    onChange={e => { setFilters(prev => ({ ...prev, etapa: e.target.value })); setCurrentPage(1); }}
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none"
+                  >
+                    <option value="">Todas as Etapas</option>
+                    {(filterOptions.etapas || []).map(et => (
+                      <option key={et} value={et}>{et}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Botões de Filtros Rápidos */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button 
+                  onClick={() => { setFilters(prev => ({ ...prev, apenas_foco: !prev.apenas_foco })); setCurrentPage(1); }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                    filters.apenas_foco 
+                      ? 'bg-amber-600 text-white border-amber-600 shadow-sm' 
+                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">target</span>
+                  <span>Mapa de Foco (Reúna)</span>
+                </button>
+
+                <button 
+                  onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao })); setCurrentPage(1); }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                    filters.apenas_computacao 
+                      ? 'bg-sky-600 text-white border-sky-600 shadow-sm' 
+                      : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">memory</span>
+                  <span>Computação</span>
+                </button>
+
+                <button 
+                  onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp })); setCurrentPage(1); }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                    filters.apenas_rn_comp 
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
+                      : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">label</span>
+                  <span>Diretrizes RN</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Contador de Habilidades e Paginação */}
+            <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
+              <div>
+                Total de <strong className="text-slate-900 dark:text-white font-bold">{totalSkills.toLocaleString('pt-BR')}</strong> habilidades catalogadas
+              </div>
+              <div>
+                Página <strong className="text-slate-900 dark:text-white font-bold">{currentPage}</strong> de <strong className="text-slate-900 dark:text-white font-bold">{totalPages}</strong>
+              </div>
+            </div>
+
+            {/* Grid de Cards de Habilidades */}
+            {loadingSkills ? (
+              <div className="text-center py-20">
+                <span className="material-symbols-outlined text-indigo-600 text-[40px] animate-spin">progress_activity</span>
+                <p className="text-sm font-semibold text-slate-500 mt-2">Carregando catálogo curricular...</p>
+              </div>
+            ) : skills.length === 0 ? (
+              <div className="p-12 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <p className="text-slate-500 text-sm">Nenhuma habilidade encontrada com os filtros selecionados.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {skills.map(skill => {
+                  const codigo = skill.codigo || '';
+                  const inBasket = basket.includes(codigo);
+                  const gradeLabel = formatGradeLabel(skill);
+                  const isRnComp = codigo.startsWith('RN-COMP');
+                  const isComp = codigo.includes('CO') || skill.componente === 'Computação' || isRnComp;
+
+                  return (
+                    <div 
+                      key={codigo || Math.random()}
+                      className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+                    >
+                      <div>
+                        {/* Header do Card com Código e Badges */}
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
+                            {codigo}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {skill.em_foco && (
+                              <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
+                                Foco
+                              </span>
+                            )}
+                            {isComp && (
+                              <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
+                                Computação
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Disciplina & Série */}
+                        <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-2 flex items-center gap-1.5">
+                          <span>{skill.componente || skill.area || (isRnComp ? 'Computação' : 'Geral')}</span>
+                          <span className="text-slate-300 font-normal">•</span>
+                          <span className="text-slate-500 font-medium">{gradeLabel || (isRnComp ? 'Diretrizes (RN)' : 'Geral')}</span>
+                        </div>
+
+                        {/* Enunciado Formatado */}
+                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-normal whitespace-pre-line line-clamp-5 text-justify mb-3">
+                          {cleanAndFormatSkillText(skill.habilidade).join('\n\n')}
+                        </p>
+
+                        {/* Unidade Temática */}
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-2 rounded-lg border border-slate-200/60 dark:border-slate-700/60 truncate">
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">Unidade:</span> {skill.unidade_tematica || (isRnComp ? 'Mundo Digital & Cultura Digital' : 'Geral')}
+                        </div>
+                      </div>
+
+                      {/* Card Actions */}
+                      <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 mt-4">
+                        <button 
+                          onClick={() => openSkillDetail(codigo)}
+                          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                        >
+                          <span>Ver Detalhes</span>
+                          <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                        </button>
+
+                        <button 
+                          onClick={() => toggleBasket(codigo)}
+                          className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1 ${
+                            inBasket 
+                              ? 'bg-emerald-600 text-white shadow-xs' 
+                              : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[14px]">{inBasket ? 'check' : 'add'}</span>
+                          <span>{inBasket ? 'Incluído' : 'Incluir'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-3 pt-4">
+                <button 
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition-colors"
+                >
+                  Anterior
+                </button>
+                <span className="text-xs text-slate-500 font-semibold">
+                  Página {currentPage} de {totalPages}
+                </span>
+                <button 
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition-colors"
+                >
+                  Próxima
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 6: MEUS PLANOS (Listagem Estilo Stitch) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'saved_plans' && (
+          <div key="saved-plans-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
+            <header className="relative rounded-[24px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-xl border border-white/20 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="relative z-10">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
+                  <span className="material-symbols-outlined text-[16px]">description</span>
+                  <span>Acervo Pessoal</span>
+                </div>
+                <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
+                  Meus Planos de Aula
+                </h2>
+                <p className="text-white/80 text-sm md:text-base leading-relaxed">
+                  Gerencie, edite e exporte seus planos de aula estruturados para formato Folha A4 em PDF.
+                </p>
+              </div>
+              <button 
+                onClick={() => setCurrentView('novo_plano')}
+                className="bg-white hover:bg-slate-100 text-indigo-950 font-bold text-sm px-5 py-3 rounded-xl transition-all shadow-md flex items-center gap-2 self-start hover:-translate-y-0.5"
+              >
+                <span className="material-symbols-outlined text-[18px] text-indigo-700">add</span>
+                <span>Criar Novo Plano</span>
+              </button>
+            </header>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {savedPlans.map(plan => (
+                <div 
+                  key={plan.id}
+                  className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 border-l-4 border-l-indigo-600 rounded-2xl p-6 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex justify-between items-start mb-3">
+                      <span className="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold text-xs px-2.5 py-1 rounded-lg">
+                        {plan.disciplina}
+                      </span>
+                      <span className="text-xs text-slate-400 font-semibold">{plan.data || 'Salvo'}</span>
+                    </div>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white mb-2 line-clamp-2">
+                      {plan.tema}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                      {plan.serie} • {plan.duracao}
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <button 
+                      onClick={() => viewPlanDetail(plan)}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">visibility</span>
+                      <span>Visualizar A4</span>
+                    </button>
+                    <button 
+                      onClick={() => {
+                        viewPlanDetail(plan);
+                        setTimeout(() => window.print(), 300);
+                      }}
+                      className="border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-3 py-2 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                      title="Imprimir PDF"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 7: CRIADOR DE MATERIAIS DIDÁTICOS (Estilo Stitch) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'create_material' && (
+          <div key="create-material-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
+            {/* Header Banner com Gradiente Stitch */}
+            <div className="relative rounded-[24px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-xl border border-white/20">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
+                <span className="material-symbols-outlined text-[16px]">auto_awesome_motion</span>
+                <span>Recursos Pedagógicos em Folha A4</span>
+              </div>
+              <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
+                Criador de Materiais Didáticos Inteligentes
+              </h2>
+              <p className="text-white/80 text-sm md:text-base leading-relaxed max-w-2xl">
+                Gere listas de exercícios com gabarito comentado, resumos conceituais, roteiros de aula e apresentações diagramadas para impressão e download em PDF.
+              </p>
+            </div>
+
+            <form onSubmit={handleGenerateMaterial} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* Coluna Esquerda: Formulário de Configuração */}
+              <div className="lg:col-span-8 flex flex-col gap-6">
+                
+                {/* 1. Seleção do Tipo de Material (Grid Bento Stitch) */}
+                <section className="bg-white dark:bg-slate-900/90 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+                  <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[20px]">category</span>
+                    </div>
+                    <div>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white">
+                        1. Formato do Material Didático
+                      </h3>
+                      <p className="text-xs text-slate-500">Selecione a estrutura desejada para a folha A4.</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Opção 1: Lista de Exercícios */}
+                    <label className="cursor-pointer relative group">
+                      <input 
+                        type="radio" 
+                        name="material_type" 
+                        value="exercises"
+                        checked={materialForm.material_type === 'exercises'}
+                        onChange={(e) => setMaterialForm({...materialForm, material_type: e.target.value})}
+                        className="peer sr-only" 
+                      />
+                      <div className="h-full p-5 border-2 rounded-2xl border-slate-200/80 dark:border-slate-800 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/50 dark:peer-checked:bg-indigo-950/40 peer-checked:shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all flex flex-col gap-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 flex items-center justify-center">
+                          <span className="material-symbols-outlined text-[24px]">quiz</span>
+                        </div>
+                        <span className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base">Lista de Exercícios</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Questões objetivas (múltipla escolha) com gabarito oficial e discursivas.</span>
+                        <div className="absolute top-4 right-4 text-indigo-600 dark:text-indigo-400 opacity-0 peer-checked:opacity-100 transition-opacity">
+                          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                        </div>
+                      </div>
+                    </label>
+
+                    {/* Opção 2: Resumo de Conteúdo */}
+                    <label className="cursor-pointer relative group">
+                      <input 
+                        type="radio" 
+                        name="material_type" 
+                        value="summary"
+                        checked={materialForm.material_type === 'summary'}
+                        onChange={(e) => setMaterialForm({...materialForm, material_type: e.target.value})}
+                        className="peer sr-only" 
+                      />
+                      <div className="h-full p-5 border-2 rounded-2xl border-slate-200/80 dark:border-slate-800 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/50 dark:peer-checked:bg-emerald-950/40 peer-checked:shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all flex flex-col gap-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                          <span className="material-symbols-outlined text-[24px]">summarize</span>
+                        </div>
+                        <span className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base">Resumo de Conteúdo</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Síntese teórica esquematizada, mapa conceitual e tópicos de fixação.</span>
+                        <div className="absolute top-4 right-4 text-emerald-600 dark:text-emerald-400 opacity-0 peer-checked:opacity-100 transition-opacity">
+                          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                        </div>
+                      </div>
+                    </label>
+
+                    {/* Opção 3: Roteiro de Aula */}
+                    <label className="cursor-pointer relative group">
+                      <input 
+                        type="radio" 
+                        name="material_type" 
+                        value="lesson_plan"
+                        checked={materialForm.material_type === 'lesson_plan'}
+                        onChange={(e) => setMaterialForm({...materialForm, material_type: e.target.value})}
+                        className="peer sr-only" 
+                      />
+                      <div className="h-full p-5 border-2 rounded-2xl border-slate-200/80 dark:border-slate-800 peer-checked:border-sky-600 peer-checked:bg-sky-50/50 dark:peer-checked:bg-sky-950/40 peer-checked:shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all flex flex-col gap-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 flex items-center justify-center">
+                          <span className="material-symbols-outlined text-[24px]">map</span>
+                        </div>
+                        <span className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base">Roteiro de Aula</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Cronograma minuto a minuto, dinâmicas e roteiro de mediação docente.</span>
+                        <div className="absolute top-4 right-4 text-sky-600 dark:text-sky-400 opacity-0 peer-checked:opacity-100 transition-opacity">
+                          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                        </div>
+                      </div>
+                    </label>
+
+                    {/* Opção 4: Apresentação de Slides */}
+                    <label className="cursor-pointer relative group">
+                      <input 
+                        type="radio" 
+                        name="material_type" 
+                        value="presentation"
+                        checked={materialForm.material_type === 'presentation'}
+                        onChange={(e) => setMaterialForm({...materialForm, material_type: e.target.value})}
+                        className="peer sr-only" 
+                      />
+                      <div className="h-full p-5 border-2 rounded-2xl border-slate-200/80 dark:border-slate-800 peer-checked:border-pink-600 peer-checked:bg-pink-50/50 dark:peer-checked:bg-pink-950/40 peer-checked:shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all flex flex-col gap-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-pink-100 dark:bg-pink-950/80 text-pink-700 dark:text-pink-300 flex items-center justify-center">
+                          <span className="material-symbols-outlined text-[24px]">slideshow</span>
+                        </div>
+                        <span className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base">Apresentação (Slides)</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Estrutura de 6 lâminas com tópicos-chave e notas completas do orador.</span>
+                        <div className="absolute top-4 right-4 text-pink-600 dark:text-pink-400 opacity-0 peer-checked:opacity-100 transition-opacity">
+                          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                        </div>
+                      </div>
+                    </label>
+                  </div>
+                </section>
+
+                {/* 2. Detalhes do Conteúdo */}
+                <section className="bg-white dark:bg-slate-900/90 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-5">
+                  <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[20px]">edit_note</span>
+                    </div>
+                    <div>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white">
+                        2. Tema e Alinhamento Curricular
+                      </h3>
+                      <p className="text-xs text-slate-500">Defina o foco temático e código da BNCC.</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block" htmlFor="theme">
+                        Tema da Aula / Assunto Principal *
+                      </label>
+                      <input 
+                        type="text"
+                        id="theme"
+                        value={materialForm.theme}
+                        onChange={(e) => setMaterialForm({...materialForm, theme: e.target.value})}
+                        placeholder="Ex: Ecossistemas Brasileiros, Revolução Industrial, Lógica de Programação"
+                        className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block" htmlFor="education_level">
+                          Etapa Escolar
+                        </label>
+                        <select 
+                          id="education_level"
+                          value={materialForm.education_level}
+                          onChange={(e) => setMaterialForm({...materialForm, education_level: e.target.value})}
+                          className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
+                        >
+                          <option value="ef1">Ensino Fundamental I (1º ao 5º ano)</option>
+                          <option value="ef2">Ensino Fundamental II (6º ao 9º ano)</option>
+                          <option value="em">Ensino Médio (1ª a 3ª série)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block" htmlFor="bncc_code">
+                          Código BNCC (Opcional)
+                        </label>
+                        <input 
+                          type="text"
+                          id="bncc_code"
+                          value={materialForm.bncc_code}
+                          onChange={(e) => setMaterialForm({...materialForm, bncc_code: e.target.value})}
+                          placeholder="Ex: EF07CI07, EM13LGG101, RN-COMP-1020"
+                          className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none uppercase font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block" htmlFor="objectives">
+                        Objetivos de Aprendizagem (Opcional)
+                      </label>
+                      <textarea 
+                        id="objectives"
+                        rows="3"
+                        value={materialForm.objectives}
+                        onChange={(e) => setMaterialForm({...materialForm, objectives: e.target.value})}
+                        placeholder="Ex: O que os alunos devem ser capazes de analisar, identificar ou produzir ao final da atividade?"
+                        className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none resize-none transition-all"
+                      />
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Coluna Direita: Tom de Voz & Ação de Geração */}
+              <div className="lg:col-span-4 flex flex-col gap-6">
+                
+                {/* Tom de Voz */}
+                <section className="bg-white dark:bg-slate-900/90 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+                  <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <span className="material-symbols-outlined text-indigo-600 text-[22px]">record_voice_over</span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">3. Tom de Voz</h3>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5">
+                    <label className="flex items-start gap-3 p-3 border rounded-xl border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 dark:has-[:checked]:bg-indigo-950/40">
+                      <input 
+                        type="radio" 
+                        name="tone" 
+                        value="ludico"
+                        checked={materialForm.tone === 'ludico'}
+                        onChange={(e) => setMaterialForm({...materialForm, tone: e.target.value})}
+                        className="text-indigo-600 focus:ring-indigo-600 w-4 h-4 mt-0.5" 
+                      />
+                      <div>
+                        <span className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xs text-slate-900 dark:text-white block">Lúdico & Engajador</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">Linguagem dinâmica com exemplos do cotidiano estudantil.</span>
+                      </div>
+                    </label>
+
+                    <label className="flex items-start gap-3 p-3 border rounded-xl border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 dark:has-[:checked]:bg-indigo-950/40">
+                      <input 
+                        type="radio" 
+                        name="tone" 
+                        value="simplificado"
+                        checked={materialForm.tone === 'simplificado'}
+                        onChange={(e) => setMaterialForm({...materialForm, tone: e.target.value})}
+                        className="text-indigo-600 focus:ring-indigo-600 w-4 h-4 mt-0.5" 
+                      />
+                      <div>
+                        <span className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xs text-slate-900 dark:text-white block">Simplificado & Direto</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">Focado em revisões ágeis e fixação conceitual.</span>
+                      </div>
+                    </label>
+
+                    <label className="flex items-start gap-3 p-3 border rounded-xl border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 dark:has-[:checked]:bg-indigo-950/40">
+                      <input 
+                        type="radio" 
+                        name="tone" 
+                        value="academico"
+                        checked={materialForm.tone === 'academico'}
+                        onChange={(e) => setMaterialForm({...materialForm, tone: e.target.value})}
+                        className="text-indigo-600 focus:ring-indigo-600 w-4 h-4 mt-0.5" 
+                      />
+                      <div>
+                        <span className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xs text-slate-900 dark:text-white block">Acadêmico & Formal</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">Rigor técnico e vocabulário estruturado para Ensino Médio.</span>
+                      </div>
+                    </label>
+                  </div>
+                </section>
+
+                {/* Card de Ação Flutuante */}
+                <div className="sticky top-6 bg-white dark:bg-slate-900/95 p-6 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 flex flex-col gap-4">
+                  <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700">
+                    <span className="material-symbols-outlined text-indigo-600 text-[20px]">picture_as_pdf</span>
+                    <span>O material será diagramado em <strong>Folha A4 oficial</strong> pronto para download.</span>
+                  </div>
+
+                  <button 
+                    type="submit"
+                    disabled={isGeneratingMaterial}
+                    className="w-full bg-gradient-to-r from-primary to-indigo-600 hover:from-indigo-600 hover:to-primary text-white font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/30 hover:-translate-y-0.5 transition-all disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      {isGeneratingMaterial ? 'hourglass_top' : 'auto_fix_high'}
+                    </span>
+                    <span>{isGeneratingMaterial ? 'Gerando com IA...' : 'Gerar Material com IA'}</span>
+                  </button>
+
+                  <button 
+                    type="button"
+                    onClick={() => setCurrentView('dashboard')}
+                    className="w-full bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-bold py-2.5 px-6 rounded-xl flex items-center justify-center hover:bg-slate-100 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 8: VISUALIZADOR DE MATERIAL DIDÁTICO EM FORMATO A4 */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'view_material' && activeMaterial && (
+          <div key="view-material-view" className="p-4 md:p-8 max-w-5xl mx-auto w-full animate-fade-in">
+            {/* Barra de Ferramentas / Ações (Ocultada na impressão) */}
+            <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-4 bg-surface p-4 rounded-2xl border border-outline-variant shadow-sm">
+              <button 
+                onClick={() => setCurrentView('create_material')}
+                className="flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+              >
+                <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+                <span>Voltar ao Criador</span>
+              </button>
+
+              <div className="flex items-center gap-2.5">
+                <button 
+                  onClick={exportMaterialToA4PDF}
+                  className="bg-primary hover:bg-primary-container text-white px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-md hover:-translate-y-0.5 transition-all"
+                >
+                  <span className="material-symbols-outlined text-[18px]">download</span>
+                  <span>Baixar em PDF (A4)</span>
+                </button>
+
+                <button 
+                  onClick={() => window.print()}
+                  className="bg-surface hover:bg-surface-container text-on-surface border border-outline-variant px-4 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px]">print</span>
+                  <span>Imprimir</span>
+                </button>
+
+                <button 
+                  onClick={() => {
+                    navigator.clipboard.writeText(document.getElementById('a4-material-sheet').innerText);
+                    showNotification('Texto do material copiado com sucesso!');
+                  }}
+                  className="bg-surface hover:bg-surface-container text-on-surface border border-outline-variant px-4 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                  <span>Copiar Texto</span>
+                </button>
+              </div>
+            </div>
+
+            {/* FOLHA A4 EDITORIAL (Renderizada nas proporções exatas de folha sulfite A4) */}
+            <div 
+              id="a4-material-sheet"
+              className="a4-page bg-white text-slate-900 mx-auto p-8 sm:p-14 shadow-2xl rounded-2xl border border-slate-200 w-full max-w-[210mm] min-h-[297mm] font-sans"
+              style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
+            >
+              {/* Cabeçalho Institucional Escolar */}
+              <div className="border-b-2 border-slate-900 pb-4 mb-6">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-700 text-white flex items-center justify-center font-bold text-xl shadow-sm">
+                      E
+                    </div>
+                    <div>
+                      <h2 className="font-extrabold text-base tracking-tight text-slate-900 uppercase">
+                        EduPlan AI • Material Curricular
+                      </h2>
+                      <p className="text-xs text-slate-600 font-medium">
+                        Alinhado à Base Nacional Comum Curricular (BNCC)
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right text-xs text-slate-600">
+                    <span className="inline-block px-2.5 py-1 bg-slate-100 font-bold rounded border border-slate-300 text-slate-800">
+                      {activeMaterial.type_label || 'Material Didático'}
+                    </span>
+                    <p className="mt-1 font-mono text-[11px] text-slate-500">{activeMaterial.created_at}</p>
+                  </div>
+                </div>
+
+                {/* Grid de Dados do Aluno / Turma */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs border-t border-dashed border-slate-300 pt-3 text-slate-700">
+                  <div className="col-span-2 sm:col-span-2">
+                    <span className="font-bold">Aluno(a):</span> ____________________________________
+                  </div>
+                  <div>
+                    <span className="font-bold">Turma:</span> ________
+                  </div>
+                  <div>
+                    <span className="font-bold">Data:</span> ___/___/___
+                  </div>
+                  <div className="col-span-2 sm:col-span-2">
+                    <span className="font-bold">Professor(a):</span> _________________________________
+                  </div>
+                  <div className="col-span-2 sm:col-span-2">
+                    <span className="font-bold">Código BNCC:</span> <span className="font-mono font-bold text-indigo-700">{activeMaterial.bncc_code || 'Geral'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Título Principal do Material */}
+              <div className="text-center mb-6">
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-1">
+                  {activeMaterial.title || activeMaterial.theme}
+                </h1>
+                <p className="text-xs text-slate-600 font-medium">
+                  {activeMaterial.level} • Tom de Voz: {activeMaterial.tone}
+                </p>
+              </div>
+
+              {/* CONTEÚDO ESPECÍFICO POR TIPO DE MATERIAL */}
+              
+              {/* CASO 1: LISTA DE EXERCÍCIOS */}
+              {activeMaterial.type === 'exercises' && (
+                <div className="space-y-6 text-sm leading-relaxed">
+                  {/* Instruções */}
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-700 font-medium italic">
+                    📌 <strong>Instruções:</strong> {activeMaterial.instructions || 'Leia com atenção cada enunciado antes de responder.'}
+                  </div>
+
+                  {/* Questões */}
+                  {activeMaterial.questions && activeMaterial.questions.map((q) => (
+                    <div key={q.number} className="space-y-2.5 pb-4 border-b border-slate-100 last:border-none">
+                      <div className="font-bold text-slate-900 text-justify">
+                        <span className="text-indigo-700 font-extrabold mr-1">Questão {q.number}.</span>
+                        {q.statement}
+                      </div>
+
+                      {/* Múltipla Escolha */}
+                      {q.type === 'multiple_choice' && q.options && (
+                        <div className="space-y-1.5 pl-3">
+                          {q.options.map((opt) => (
+                            <div key={opt.letter} className="flex items-start gap-2.5 text-slate-800">
+                              <span className="font-bold font-mono text-xs w-6 h-6 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center shrink-0">
+                                {opt.letter}
+                              </span>
+                              <span className="text-xs pt-0.5">{opt.text}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Discursiva */}
+                      {q.type === 'discursive' && (
+                        <div className="pt-2 pl-2 space-y-3">
+                          {Array.from({ length: q.lines_to_write || 5 }).map((_, lIdx) => (
+                            <div key={lIdx} className="border-b border-slate-300 h-5"></div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Gabarito Comentado (Caixa de Apoio ao Docente no Rodapé) */}
+                  <div className="mt-8 p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl text-xs space-y-2">
+                    <h3 className="font-bold text-indigo-900 flex items-center gap-1.5 uppercase tracking-wide">
+                      <span className="material-symbols-outlined text-[16px]">verified</span>
+                      <span>Gabarito Oficial & Critérios de Avaliação</span>
+                    </h3>
+                    <div className="space-y-1.5 text-indigo-950">
+                      {activeMaterial.questions && activeMaterial.questions.map((q) => (
+                        <div key={q.number} className="text-justify">
+                          <strong>Q{q.number}:</strong> {q.correct_answer ? `Opção (${q.correct_answer}) — ${q.explanation}` : q.expected_criteria}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* CASO 2: RESUMO DE CONTEÚDO */}
+              {activeMaterial.type === 'summary' && (
+                <div className="space-y-6 text-sm leading-relaxed">
+                  {/* Visão Geral */}
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-1 text-indigo-700">
+                      Visão Geral & Fundamentos
+                    </h3>
+                    <p className="text-xs text-slate-800 text-justify leading-relaxed">
+                      {activeMaterial.overview}
+                    </p>
+                  </div>
+
+                  {/* Conceitos Centrais */}
+                  <div className="space-y-3">
+                    <h3 className="font-extrabold text-slate-900 text-sm border-b border-slate-200 pb-1">
+                      Pilares Conceituais
+                    </h3>
+                    {activeMaterial.core_concepts && activeMaterial.core_concepts.map((concept, idx) => (
+                      <div key={idx} className="p-3.5 bg-slate-50/50 rounded-lg border-l-4 border-l-indigo-600">
+                        <h4 className="font-bold text-slate-900 text-xs mb-1">{concept.topic}</h4>
+                        <p className="text-xs text-slate-700 text-justify leading-relaxed">{concept.content}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Mapa Mental Textual */}
+                  {activeMaterial.mind_map_structure && (
+                    <div className="p-4 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs space-y-1">
+                      <div className="font-bold text-emerald-400 mb-2"># Esquema Visual / Mapa Conceitual</div>
+                      {activeMaterial.mind_map_structure.map((item, idx) => (
+                        <div key={idx} className="leading-relaxed">{item}</div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Dicas Rápidas */}
+                  {activeMaterial.quick_tips && (
+                    <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs space-y-2">
+                      <div className="font-bold text-amber-900 uppercase">💡 Dicas de Fixação & Estudo Ativo</div>
+                      <ul className="list-disc list-inside space-y-1 text-amber-950">
+                        {activeMaterial.quick_tips.map((tip, idx) => (
+                          <li key={idx}>{tip}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* CASO 3: APRESENTAÇÃO DE SLIDES */}
+              {activeMaterial.type === 'presentation' && (
+                <div className="space-y-6 text-sm leading-relaxed">
+                  <p className="text-xs text-slate-600 italic text-center">
+                    Estrutura de apresentação com {activeMaterial.slides_count || 6} slides projetados para alto engajamento.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {activeMaterial.slides && activeMaterial.slides.map((slide) => (
+                      <div key={slide.slide_number} className="p-4 bg-slate-50 rounded-xl border border-slate-300 flex flex-col justify-between">
+                        <div>
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-[11px] font-bold font-mono px-2 py-0.5 bg-indigo-700 text-white rounded">
+                              SLIDE {slide.slide_number}
+                            </span>
+                            <span className="text-[11px] text-slate-500 font-medium">{slide.subtitle}</span>
+                          </div>
+                          <h4 className="font-bold text-slate-900 text-sm mb-2">{slide.title}</h4>
+                          <ul className="list-disc list-inside text-xs text-slate-700 space-y-1 mb-3">
+                            {slide.bullets && slide.bullets.map((b, bIdx) => (
+                              <li key={bIdx}>{b}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div className="pt-2 border-t border-slate-200 text-[11px] text-indigo-900 bg-indigo-50/80 p-2 rounded">
+                          <strong>Orador:</strong> {slide.speaker_notes}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* CASO 4: ROTEIRO DE AULA */}
+              {activeMaterial.type === 'lesson_plan' && (
+                <div className="space-y-5 text-sm leading-relaxed">
+                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
+                    <span className="font-bold text-slate-900">Objetivo:</span> {activeMaterial.objectives}
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="font-extrabold text-slate-900 text-sm border-b border-slate-200 pb-1">
+                      Cronograma e Dinâmica da Aula
+                    </h3>
+                    {activeMaterial.timeline && activeMaterial.timeline.map((step, idx) => (
+                      <div key={idx} className="p-3.5 bg-slate-50/60 rounded-xl border border-slate-200 space-y-2">
+                        <div className="flex justify-between items-center">
+                          <span className="font-bold text-xs text-indigo-700">{step.step}</span>
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 bg-slate-200 rounded">{step.time}</span>
+                        </div>
+                        <div className="text-xs text-slate-800">
+                          <strong>Ação do Professor:</strong> {step.teacher_actions}
+                        </div>
+                        <div className="text-xs text-slate-600">
+                          <strong>Atividade do Aluno:</strong> {step.student_actions}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {activeMaterial.assessment && (
+                    <div className="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-950">
+                      <strong>Avaliação Formativa:</strong> {activeMaterial.assessment}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Rodapé da Página A4 */}
+              <div className="mt-12 pt-4 border-t border-slate-300 flex justify-between items-center text-[10px] text-slate-500">
+                <span>EduPlan AI • Plataforma Pedagógica Alinhada à BNCC</span>
+                <span>Página 1 de 1 • Formato A4 Oficial</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+
+      {/* ============================================================ */}
+      {/* MODAL DE DETALHES DA HABILIDADE (Formatação ABNT & Bubbles) */}
+      {/* ============================================================ */}
+      {isModalOpen && activeSkillModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+          <div className="bg-surface rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl relative border border-outline-variant">
+            {/* Fechar */}
+            <button 
+              onClick={() => setIsModalOpen(false)}
+              className="absolute top-5 right-5 p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition"
+            >
+              <span className="material-symbols-outlined">close</span>
+            </button>
+
+            {/* Modal Header */}
+            <div className="flex items-center space-x-3 pb-3 border-b border-outline-variant">
+              <span className="bg-primary-container text-on-primary font-mono text-sm font-bold px-3 py-1 rounded-lg">
+                {activeSkillModal.codigo}
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-on-surface">
+                  {activeSkillModal.componente || activeSkillModal.area || ((activeSkillModal.codigo || '').startsWith('RN-COMP') ? 'Computação' : 'Geral')}
+                </h2>
+                <p className="text-xs text-on-surface-variant">
+                  {(activeSkillModal.codigo || '').startsWith('RN-COMP')
+                    ? 'Ensino Fundamental • Diretrizes (RN)'
+                    : [activeSkillModal.etapa, formatGradeLabel(activeSkillModal)].filter(Boolean).join(' • ') || 'Educação Básica'}
+                </p>
+              </div>
+            </div>
+
+            {/* Texto da Habilidade (ABNT Justificado com Indentação) */}
+            <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                Texto Oficial da Habilidade
+              </span>
+              <div className="text-on-surface text-sm max-h-60 overflow-y-auto pr-2 space-y-3">
+                {cleanAndFormatSkillText(activeSkillModal.habilidade).map((paragraph, idx) => (
+                  <p key={idx} className="text-justify indent-8 leading-relaxed font-normal">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            </div>
+
+            {/* Estrutura Curricular (Bubbles Coloridos Lado a Lado) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold block mb-0.5">Unidade Temática:</span>
+                <span className="text-emerald-900 dark:text-emerald-200 font-medium">
+                  {activeSkillModal.unidade_tematica || ((activeSkillModal.codigo || '').startsWith('RN-COMP') ? 'Mundo Digital & Cultura Digital' : 'Tema Transversal')}
+                </span>
+              </div>
+              
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800/60">
+                <span className="text-amber-700 dark:text-amber-400 font-bold block mb-0.5">Objeto de Conhecimento:</span>
+                <span className="text-amber-900 dark:text-amber-200 font-medium">
+                  {activeSkillModal.objeto_conhecimento || ((activeSkillModal.codigo || '').startsWith('RN-COMP') ? 'Diretrizes Curriculares do Ensino de Computação' : 'Conteúdo Curricular')}
+                </span>
+              </div>
+
+              {activeSkillModal.eixo && (
+                <div className="p-3 bg-sky-50 dark:bg-sky-950/40 rounded-xl border border-sky-200 dark:border-sky-800/60 sm:col-span-2">
+                  <span className="text-sky-700 dark:text-sky-400 font-bold block mb-0.5">Eixo de Computação:</span>
+                  <span className="text-sky-900 dark:text-sky-200 font-medium">{activeSkillModal.eixo}</span>
+                </div>
+              )}
+
+              {activeSkillModal.campo_experiencia && (
+                <div className="p-3 bg-fuchsia-50 dark:bg-fuchsia-950/40 rounded-xl border border-fuchsia-200 dark:border-fuchsia-800/60 sm:col-span-2">
+                  <span className="text-fuchsia-700 dark:text-fuchsia-400 font-bold block mb-0.5">Campo de Experiência:</span>
+                  <span className="text-fuchsia-900 dark:text-fuchsia-200 font-medium">{activeSkillModal.campo_experiencia}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Mapa de Foco (Reúna) - Quando Disponível */}
+            {activeSkillModal.mapa_foco?.objetivos_aprendizagem && (
+              <div className="bg-amber-500/10 p-4 rounded-xl border border-amber-500/20 space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px]">target</span>
+                  <span>Objetivos de Aprendizagem (Mapa de Foco Reúna)</span>
+                </span>
+                <div className="text-on-surface text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
+                  {activeSkillModal.mapa_foco.objetivos_aprendizagem}
+                </div>
+              </div>
+            )}
+
+            {activeSkillModal.mapa_foco?.comentarios && (
+              <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant space-y-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px]">lightbulb</span>
+                  <span>Comentários Pedagógicos Oficiais</span>
+                </span>
+                <p className="text-on-surface-variant text-xs text-justify leading-relaxed">
+                  {activeSkillModal.mapa_foco.comentarios}
+                </p>
+              </div>
+            )}
+
+            {/* Modal Actions */}
+            <div className="flex items-center justify-between pt-3 border-t border-outline-variant">
+              <button 
+                onClick={() => {
+                  navigator.clipboard.writeText(activeSkillModal.codigo);
+                  showNotification(`Código ${activeSkillModal.codigo} copiado!`);
+                }}
+                className="px-4 py-2 border border-outline-variant rounded-lg text-xs font-semibold text-on-surface hover:bg-surface-container flex items-center gap-1.5 transition"
+              >
+                <span className="material-symbols-outlined text-[16px]">content_copy</span>
+                <span>Copiar Código</span>
+              </button>
+
+              <button 
+                onClick={() => {
+                  toggleBasket(activeSkillModal.codigo);
+                  setIsModalOpen(false);
+                }}
+                className={`px-5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                  basket.includes(activeSkillModal.codigo)
+                    ? 'bg-secondary text-on-secondary'
+                    : 'bg-primary text-on-primary hover:bg-primary-container'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  {basket.includes(activeSkillModal.codigo) ? 'check' : 'add'}
+                </span>
+                <span>{basket.includes(activeSkillModal.codigo) ? 'Incluído no Plano' : 'Incluir no Plano de Aula'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Renderizar React
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);

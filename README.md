@@ -3,8 +3,7 @@ title: EduPlan AI - Planos de Aula Inteligentes & BNCC
 emoji: 📚
 colorFrom: indigo
 colorTo: blue
-sdk: docker
-app_port: 7860
+sdk: static
 pinned: false
 license: mit
 ---

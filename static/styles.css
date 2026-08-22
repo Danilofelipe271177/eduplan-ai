@@ -1,0 +1,401 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+
+:root {
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Surface & Canvas (Light) */
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-raised: #f1f5f9;
+  --bg-surface-subtle: #f8fafc;
+  --bg-input: #ffffff;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Typography Colors (Light) */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-tertiary: #94a3b8;
+
+  /* Brand & Accents */
+  --brand-primary: #4338ca;
+  --brand-primary-hover: #3730a3;
+  --brand-primary-subtle: #eef2ff;
+  --brand-primary-border: #c7d2fe;
+
+  --accent-focus: #b45309;
+  --accent-focus-subtle: #fef3c7;
+  --accent-focus-border: #fde68a;
+
+  --accent-tech: #0369a1;
+  --accent-tech-subtle: #e0f2fe;
+  --accent-tech-border: #bae6fd;
+}
+
+.dark {
+  /* Surface & Canvas (Dark - Stitch Luminous Theme) */
+  --bg-canvas: #090d16;
+  --bg-surface: #111827;
+  --bg-surface-raised: #1e293b;
+  --bg-surface-subtle: #0f172a;
+  --bg-input: #1e293b;
+  --border-subtle: #1f293d;
+  --border-strong: #334155;
+
+  /* Typography Colors (Dark - High Contrast) */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-tertiary: #94a3b8;
+
+  /* Brand & Accents (Dark) */
+  --brand-primary: #818cf8;
+  --brand-primary-hover: #6366f1;
+  --brand-primary-subtle: #1e1b4b;
+  --brand-primary-border: #3730a3;
+
+  --accent-focus: #fcd34d;
+  --accent-focus-subtle: #451a03;
+  --accent-focus-border: #78350f;
+
+  --accent-tech: #38bdf8;
+  --accent-tech-subtle: #082f49;
+  --accent-tech-border: #075985;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Surface Cards */
+.ui-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.ui-card-hover:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+  transform: translateY(-1px);
+}
+
+.dark .ui-card-hover:hover {
+  border-color: #3b4968;
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.5), 0 4px 12px -2px rgba(0, 0, 0, 0.3);
+}
+
+/* Navbar */
+.ui-navbar {
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Sliding Switch */
+.ui-theme-switch {
+  position: relative;
+  width: 52px;
+  height: 28px;
+  background-color: var(--bg-surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ui-theme-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.dark .ui-theme-switch-thumb {
+  transform: translateX(24px);
+  background-color: #4f46e5;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+/* Circular Progress Animation */
+.ring-track {
+  stroke: var(--border-subtle);
+}
+
+.ring-indicator {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+
+/* Badges */
+.badge-code {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5rem;
+  background-color: var(--brand-primary-subtle);
+  color: var(--brand-primary);
+  border: 1px solid var(--brand-primary-border);
+}
+
+.badge-focus {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.375rem;
+  background-color: var(--accent-focus-subtle);
+  color: var(--accent-focus);
+  border: 1px solid var(--accent-focus-border);
+}
+
+.badge-tech {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.375rem;
+  background-color: var(--accent-tech-subtle);
+  color: var(--accent-tech);
+  border: 1px solid var(--accent-tech-border);
+}
+
+/* ============================================================ */
+/* MICROANIMAÇÕES & TRANSIÇÕES FLUIDAS (60 FPS GPU ACCELERATED) */
+/* ============================================================ */
+
+/* 1. Flutuação Suave para Mockups e Elementos 3D */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(0.5deg);
+  }
+}
+
+@keyframes floatDelayed {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(-0.5deg);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatDelayed 5s ease-in-out 1.5s infinite;
+}
+
+/* 2. Brilho Pulsante e Glow Suave */
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.2), inset 0 0 10px rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(56, 189, 248, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.55);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 3.5s ease-in-out infinite;
+}
+
+/* 3. Sweeping Shimmer (Efeito de Varredura de Luz) */
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-100%) skewX(-15deg);
+  }
+  100% {
+    transform: translateX(200%) skewX(-15deg);
+  }
+}
+
+.shimmer-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-container::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.25),
+    transparent
+  );
+  transform: translateX(-100%) skewX(-15deg);
+  pointer-events: none;
+}
+
+.shimmer-container:hover::after {
+  animation: shimmerSweep 1.2s ease-in-out;
+}
+
+/* 4. Movimento Lento dos Orbs de Fundo (Ambient Mesh Glow) */
+@keyframes orbDrift1 {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate(25px, -20px) scale(1.12);
+    opacity: 0.55;
+  }
+}
+
+@keyframes orbDrift2 {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translate(-30px, 20px) scale(1.15);
+    opacity: 0.5;
+  }
+}
+
+.animate-orb-1 {
+  animation: orbDrift1 9s ease-in-out infinite;
+}
+
+.animate-orb-2 {
+  animation: orbDrift2 11s ease-in-out infinite;
+}
+
+/* 5. Micro-rotação e Brilho para Ícones de IA (Magic Sparkle) */
+@keyframes sparkleTwinkle {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.15) rotate(6deg);
+  }
+  75% {
+    transform: scale(0.95) rotate(-6deg);
+  }
+}
+
+.animate-sparkle-hover:hover {
+  animation: sparkleTwinkle 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animate-sparkle-loop {
+  animation: sparkleTwinkle 4s ease-in-out infinite;
+}
+
+/* 6. Texto com Gradiente Vivo */
+@keyframes gradientText {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-gradient-text {
+  background-size: 200% auto;
+  animation: gradientText 6s ease-in-out infinite;
+}
+
+/* 7. Hover Card Lift com Sombra Suave */
+.hover-card-stitch {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
+}
+
+.hover-card-stitch:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 32px -8px rgba(53, 37, 205, 0.12), 0 8px 16px -4px rgba(0, 0, 0, 0.04);
+}
+
+/* 8. Botão com Micro-transição de Escala */
+.btn-stitch-primary {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-stitch-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -3px rgba(67, 56, 202, 0.35);
+}
+
+.btn-stitch-primary:active {
+  transform: translateY(0px) scale(0.98);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+}
+
+/* Print Styles */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
