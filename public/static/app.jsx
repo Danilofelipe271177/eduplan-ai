@@ -474,6 +474,10 @@ function App() {
   const [generatingStep, setGeneratingStep] = useState('');
   const [toastMessage, setToastMessage] = useState('');
 
+  // Hugging Face BYOK (Bring Your Own Key) State
+  const [hfToken, setHfToken] = useState(() => localStorage.getItem('eduplan_hf_token') || '');
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+
   // Explorador Curricular State
   const [skills, setSkills] = useState([]);
   const [loadingSkills, setLoadingSkills] = useState(false);
@@ -777,20 +781,63 @@ function App() {
     setTimeout(() => setGeneratingStep('Estruturando plano de aula ABNT com rubricas e avaliações...'), 1600);
 
     try {
-      const response = await fetch('/api/ai/generate-lesson-plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          skill_codes: basket,
-          target_grade: novoPlanoForm.serie,
-          duration: `${novoPlanoForm.duracao} minutos`,
-          methodology: novoPlanoForm.metodologia,
-          custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
-          document_id: ragDocId
-        })
-      });
+      let data = {};
+      if (hfToken) {
+        // Usa API Gratuita do Hugging Face (BYOK)
+        const prompt = `Crie um plano de aula completo em formato JSON com a seguinte estrutura: 
+{"objetivos_aprendizagem": ["...", "..."], "etapas_aula": [{"titulo": "...", "descricao": "..."}], "criterios_avaliacao": ["..."], "dica_pedagogica": "..."}
 
-      const data = await response.json();
+Tema: ${novoPlanoForm.tema || 'Geral'}
+Série: ${novoPlanoForm.serie}
+Metodologia: ${novoPlanoForm.metodologia}
+Duração: ${novoPlanoForm.duracao} min
+Recursos: ${novoPlanoForm.recursos}
+Habilidades da BNCC/RN envolvidas: ${basket.join(', ')}
+
+Retorne ESTRITAMENTE o JSON, nada mais.`;
+
+        const response = await fetch('https://api-inference.huggingface.co/models/Qwen/Qwen2.5-72B-Instruct/v1/chat/completions', {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${hfToken}`
+          },
+          body: JSON.stringify({
+            messages: [{ role: "user", content: prompt }],
+            max_tokens: 2000,
+            temperature: 0.3
+          })
+        });
+
+        if (!response.ok) throw new Error("Erro na API da Hugging Face. Verifique seu Token.");
+        const jsonResult = await response.json();
+        
+        // Tentar extrair o JSON da resposta (às vezes a IA envolve em markdown)
+        let aiText = jsonResult.choices?.[0]?.message?.content || '{}';
+        aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(aiText);
+        
+        data.plano = {
+          objetivos_aprendizagem: parsed.objetivos_aprendizagem,
+          etapas_aula: parsed.etapas_aula,
+          dica_pedagogica: parsed.dica_pedagogica
+        };
+        data.avaliacao = parsed.criterios_avaliacao || [];
+      } else {
+        // Fallback para API local mockada se não tiver Token
+        const response = await fetch('/api/ai/generate-lesson-plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            skill_codes: basket,
+            target_grade: novoPlanoForm.serie,
+            duration: `${novoPlanoForm.duracao} minutos`,
+            methodology: novoPlanoForm.metodologia,
+            custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`
+          })
+        });
+        if (response.ok) data = await response.json();
+      }
       
       const newPlanObj = {
         id: `plan-${Date.now()}`,
@@ -816,7 +863,7 @@ function App() {
           { titulo: '3. Fechamento & Sistematização (30 min)', descricao: 'Compartilhamento das soluções, síntese no quadro e resolução de dúvidas.' }
         ],
         avaliacao: {
-          criterios: [
+          criterios: data.avaliacao?.length > 0 ? data.avaliacao : [
             'Participação ativa e colaboração em equipe.',
             'Precisão conceitual na entrega da atividade.',
             'Autoavaliação e reflexão individual de aprendizagem.'
@@ -828,7 +875,7 @@ function App() {
       setSavedPlans(prev => [newPlanObj, ...prev]);
       setActivePlanView(newPlanObj);
       setCurrentView('lesson_plan');
-      showNotification('Plano gerado com sucesso com IA!');
+      showNotification(hfToken ? 'Plano gerado com Qwen-72B da Hugging Face!' : 'Plano gerado com IA padrão!');
     } catch (err) {
       console.error(err);
       showNotification('Criando plano com base no modelo pedagógico padrão.');
@@ -1090,6 +1137,15 @@ function App() {
                   <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-semibold group-hover:bg-indigo-100 group-hover:text-primary transition-colors">
                     {savedPlans.length}
                   </span>
+                </button>
+
+                {/* 7. Configurações da IA (BYOK) */}
+                <button 
+                  onClick={() => setIsSettingsModalOpen(true)}
+                  className="group mt-2 flex items-center gap-3 w-full text-left px-3.5 py-2.5 rounded-xl font-label-md text-label-md transition-all duration-200 text-slate-600 dark:text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-400"
+                >
+                  <span className="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110 group-hover:rotate-45">settings</span>
+                  <span className="flex-1">Configurar IA Grátis</span>
                 </button>
               </nav>
             </div>
@@ -3052,6 +3108,69 @@ function App() {
           </div>
         </div>
       )}
+
+      {/* Modal de Configuração Hugging Face */}
+      {isSettingsModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsSettingsModalOpen(false)}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up">
+            <div className="p-6">
+              <div className="flex justify-between items-start mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white shadow-lg">
+                    <span className="material-symbols-outlined text-[20px]">smart_toy</span>
+                  </div>
+                  <div>
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white leading-tight">Configurar IA Gratuita</h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Traga sua própria chave (BYOK)</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsSettingsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+
+              <div className="text-sm text-slate-600 dark:text-slate-300 mb-6 space-y-3">
+                <p>
+                  Para usar a IA superinteligente sem pagar nada, você precisa de um <strong>Token de Acesso</strong> do Hugging Face.
+                </p>
+                <ol className="list-decimal pl-4 space-y-1 text-xs">
+                  <li>Crie uma conta grátis em <a href="https://huggingface.co" target="_blank" rel="noreferrer" className="text-indigo-600 font-bold hover:underline">huggingface.co</a>.</li>
+                  <li>Vá em <strong>Settings &gt; Access Tokens</strong>.</li>
+                  <li>Crie um token (tipo "Read") e cole abaixo.</li>
+                </ol>
+                <p className="text-[10px] text-slate-400 mt-2">
+                  * Sua chave fica salva apenas no seu navegador. Nós não temos acesso a ela.
+                </p>
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Seu Hugging Face Token (hf_...)</label>
+                <input 
+                  type="password"
+                  value={hfToken}
+                  onChange={(e) => setHfToken(e.target.value)}
+                  placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow"
+                />
+              </div>
+
+              <button 
+                onClick={() => {
+                  localStorage.setItem('eduplan_hf_token', hfToken);
+                  setIsSettingsModalOpen(false);
+                  showNotification('Token salvo com sucesso! O gerador com IA agora usará a API.');
+                }}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px]">save</span>
+                Salvar Configuração
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
