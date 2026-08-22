@@ -477,7 +477,7 @@ function App() {
   // Explorador Curricular State
   const [skills, setSkills] = useState([]);
   const [loadingSkills, setLoadingSkills] = useState(false);
-  const [totalSkills, setTotalSkills] = useState(3005);
+  const [totalSkills, setTotalSkills] = useState(1760);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(167);
   const [statsData, setStatsData] = useState(null);
@@ -1982,7 +1982,7 @@ function App() {
                   Explorador Curricular Inteligente
                 </h2>
                 <p className="text-white/80 text-sm md:text-base leading-relaxed max-w-2xl hidden md:block">
-                  Consulte mais de 3.005 habilidades da BNCC, Computação e Diretrizes do RN com filtros avançados e adicione diretamente ao seu plano.
+                  Consulte as {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.760'} habilidades da BNCC, Computação e Diretrizes do RN com filtros avançados e adicione diretamente ao seu plano.
                 </p>
               </div>
 
@@ -2142,7 +2142,7 @@ function App() {
                   className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">refresh</span>
-                  <span>Ver Todas as 3.005 Habilidades</span>
+                  <span>Ver Todas as {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.760'} Habilidades</span>
                 </button>
               </div>
             ) : (
