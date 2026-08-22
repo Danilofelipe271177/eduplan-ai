@@ -663,11 +663,12 @@ function App() {
         res = res.filter(item => item.em_foco === true);
       }
 
-      // Filtro Computação (BNCC Computação + Diretrizes RN)
+      // Filtro Computação (apenas BNCC Computação, sem Diretrizes RN)
       if (filters.apenas_computacao) {
         res = res.filter(item => {
           const cod = item.codigo || '';
-          return item.componente === 'Computação' || cod.includes('CO') || cod.startsWith('RN-COMP');
+          const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.endsWith('RN');
+          return !isDiretrizRN && (item.componente === 'Computação' || cod.includes('CO'));
         });
       }
 
@@ -675,7 +676,7 @@ function App() {
       if (filters.apenas_rn_comp) {
         res = res.filter(item => {
           const cod = item.codigo || '';
-          return item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP');
+          return item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP') || cod.endsWith('RN');
         });
       }
 
@@ -2213,8 +2214,8 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                   const codigo = skill.codigo || '';
                   const inBasket = basket.includes(codigo);
                   const gradeLabel = formatGradeLabel(skill);
-                  const isRnComp = codigo.startsWith('RN-COMP');
-                  const isComp = codigo.includes('CO') || skill.componente === 'Computação' || isRnComp;
+                  const isRnComp = skill.tag === 'Diretrizes do RN' || codigo.startsWith('RN-COMP') || codigo.endsWith('RN');
+                  const isComp = !isRnComp && (codigo.includes('CO') || skill.componente === 'Computação');
 
                   return (
                     <div 
@@ -3005,10 +3006,10 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
               </span>
               <div>
                 <h2 className="text-sm font-bold text-on-surface">
-                  {activeSkillModal.componente || activeSkillModal.area || ((activeSkillModal.codigo || '').startsWith('RN-COMP') ? 'Computação' : 'Geral')}
+                  {activeSkillModal.componente || activeSkillModal.area || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Computação (Diretrizes RN)' : 'Geral')}
                 </h2>
                 <p className="text-xs text-on-surface-variant">
-                  {(activeSkillModal.codigo || '').startsWith('RN-COMP')
+                  {(activeSkillModal.tag === 'Diretrizes do RN')
                     ? 'Ensino Fundamental • Diretrizes (RN)'
                     : [activeSkillModal.etapa, formatGradeLabel(activeSkillModal)].filter(Boolean).join(' • ') || 'Educação Básica'}
                 </p>
@@ -3034,14 +3035,14 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
               <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
                 <span className="text-emerald-700 dark:text-emerald-400 font-bold block mb-0.5">Unidade Temática:</span>
                 <span className="text-emerald-900 dark:text-emerald-200 font-medium">
-                  {activeSkillModal.unidade_tematica || ((activeSkillModal.codigo || '').startsWith('RN-COMP') ? 'Mundo Digital & Cultura Digital' : 'Tema Transversal')}
+                  {activeSkillModal.unidade_tematica || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Mundo Digital & Cultura Digital' : 'Tema Transversal')}
                 </span>
               </div>
               
               <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800/60">
                 <span className="text-amber-700 dark:text-amber-400 font-bold block mb-0.5">Objeto de Conhecimento:</span>
                 <span className="text-amber-900 dark:text-amber-200 font-medium">
-                  {activeSkillModal.objeto_conhecimento || ((activeSkillModal.codigo || '').startsWith('RN-COMP') ? 'Diretrizes Curriculares do Ensino de Computação' : 'Conteúdo Curricular')}
+                  {activeSkillModal.objeto_conhecimento || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Diretrizes Curriculares do Ensino de Computação' : 'Conteúdo Curricular')}
                 </span>
               </div>
 
