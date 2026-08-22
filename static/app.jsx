@@ -796,13 +796,14 @@ Habilidades da BNCC/RN envolvidas: ${basket.join(', ')}
 
 Retorne ESTRITAMENTE o JSON, nada mais.`;
 
-        const response = await fetch('https://api-inference.huggingface.co/models/Qwen/Qwen2.5-72B-Instruct/v1/chat/completions', {
+        const response = await fetch('https://router.huggingface.co/v1/chat/completions', {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${hfToken}`
           },
           body: JSON.stringify({
+            model: "Qwen/Qwen2.5-72B-Instruct",
             messages: [{ role: "user", content: prompt }],
             max_tokens: 2000,
             temperature: 0.3
