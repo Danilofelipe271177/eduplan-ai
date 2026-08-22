@@ -496,21 +496,41 @@ function App() {
             etapas: Array.from(etapasSet),
             componentes: Array.from(compSet).sort(),
             anos_grupos: [
-              "Educação Infantil - Bebês (0 a 1a6m)",
-              "Educação Infantil - Crianças bem pequenas (1a7m a 3a11m)",
-              "Educação Infantil - Crianças pequenas (4a a 5a11m)",
-              "1º Ano - Ensino Fundamental",
-              "2º Ano - Ensino Fundamental",
-              "3º Ano - Ensino Fundamental",
-              "4º Ano - Ensino Fundamental",
-              "5º Ano - Ensino Fundamental",
-              "6º Ano - Ensino Fundamental",
-              "7º Ano - Ensino Fundamental",
-              "8º Ano - Ensino Fundamental",
-              "9º Ano - Ensino Fundamental",
-              "1ª Série - Ensino Médio",
-              "2ª Série - Ensino Médio",
-              "3ª Série - Ensino Médio"
+              {
+                grupo: "Educação Infantil",
+                opcoes: [
+                  { valor: "Bebês (0 a 1a6m)", label: "Bebês (0 a 1 ano e 6 meses)" },
+                  { valor: "Crianças bem pequenas", label: "Crianças bem pequenas (1a7m a 3a11m)" },
+                  { valor: "Crianças pequenas", label: "Crianças pequenas (4a a 5a11m)" }
+                ]
+              },
+              {
+                grupo: "Ensino Fundamental - Anos Iniciais",
+                opcoes: [
+                  { valor: "1º Ano", label: "1º Ano" },
+                  { valor: "2º Ano", label: "2º Ano" },
+                  { valor: "3º Ano", label: "3º Ano" },
+                  { valor: "4º Ano", label: "4º Ano" },
+                  { valor: "5º Ano", label: "5º Ano" }
+                ]
+              },
+              {
+                grupo: "Ensino Fundamental - Anos Finais",
+                opcoes: [
+                  { valor: "6º Ano", label: "6º Ano" },
+                  { valor: "7º Ano", label: "7º Ano" },
+                  { valor: "8º Ano", label: "8º Ano" },
+                  { valor: "9º Ano", label: "9º Ano" }
+                ]
+              },
+              {
+                grupo: "Ensino Médio",
+                opcoes: [
+                  { valor: "1ª Série - Ensino Médio", label: "1ª Série" },
+                  { valor: "2ª Série - Ensino Médio", label: "2ª Série" },
+                  { valor: "3ª Série - Ensino Médio", label: "3ª Série" }
+                ]
+              }
             ]
           });
 
@@ -1501,18 +1521,29 @@ function App() {
                       onChange={e => setNovoPlanoForm({ ...novoPlanoForm, serie: e.target.value })}
                       className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
                     >
-                      <option value="6º Ano - Ensino Fundamental">6º Ano - Ensino Fundamental</option>
-                      <option value="7º Ano - Ensino Fundamental">7º Ano - Ensino Fundamental</option>
-                      <option value="8º Ano - Ensino Fundamental">8º Ano - Ensino Fundamental</option>
-                      <option value="9º Ano - Ensino Fundamental">9º Ano - Ensino Fundamental</option>
-                      <option value="1º Ano - Ensino Fundamental">1º Ano - Ensino Fundamental</option>
-                      <option value="2º Ano - Ensino Fundamental">2º Ano - Ensino Fundamental</option>
-                      <option value="3º Ano - Ensino Fundamental">3º Ano - Ensino Fundamental</option>
-                      <option value="4º Ano - Ensino Fundamental">4º Ano - Ensino Fundamental</option>
-                      <option value="5º Ano - Ensino Fundamental">5º Ano - Ensino Fundamental</option>
-                      <option value="1ª Série - Ensino Médio">1ª Série - Ensino Médio</option>
-                      <option value="2ª Série - Ensino Médio">2ª Série - Ensino Médio</option>
-                      <option value="3ª Série - Ensino Médio">3ª Série - Ensino Médio</option>
+                      <optgroup label="Educação Infantil">
+                        <option value="Bebês (0 a 1 ano e 6 meses)">Bebês (0 a 1 ano e 6 meses)</option>
+                        <option value="Crianças bem pequenas (1 a 3 anos)">Crianças bem pequenas (1 a 3 anos)</option>
+                        <option value="Crianças pequenas (4 a 5 anos)">Crianças pequenas (4 a 5 anos)</option>
+                      </optgroup>
+                      <optgroup label="Ensino Fundamental - Anos Iniciais">
+                        <option value="1º Ano - Ensino Fundamental">1º Ano - Ensino Fundamental</option>
+                        <option value="2º Ano - Ensino Fundamental">2º Ano - Ensino Fundamental</option>
+                        <option value="3º Ano - Ensino Fundamental">3º Ano - Ensino Fundamental</option>
+                        <option value="4º Ano - Ensino Fundamental">4º Ano - Ensino Fundamental</option>
+                        <option value="5º Ano - Ensino Fundamental">5º Ano - Ensino Fundamental</option>
+                      </optgroup>
+                      <optgroup label="Ensino Fundamental - Anos Finais">
+                        <option value="6º Ano - Ensino Fundamental">6º Ano - Ensino Fundamental</option>
+                        <option value="7º Ano - Ensino Fundamental">7º Ano - Ensino Fundamental</option>
+                        <option value="8º Ano - Ensino Fundamental">8º Ano - Ensino Fundamental</option>
+                        <option value="9º Ano - Ensino Fundamental">9º Ano - Ensino Fundamental</option>
+                      </optgroup>
+                      <optgroup label="Ensino Médio">
+                        <option value="1ª Série - Ensino Médio">1ª Série - Ensino Médio</option>
+                        <option value="2ª Série - Ensino Médio">2ª Série - Ensino Médio</option>
+                        <option value="3ª Série - Ensino Médio">3ª Série - Ensino Médio</option>
+                      </optgroup>
                     </select>
                   </div>
 
