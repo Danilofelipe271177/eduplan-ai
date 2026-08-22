@@ -495,7 +495,23 @@ function App() {
           setFilterOptions({
             etapas: Array.from(etapasSet),
             componentes: Array.from(compSet).sort(),
-            anos_grupos: Array.from(anosSet).sort()
+            anos_grupos: [
+              "Educação Infantil - Bebês (0 a 1a6m)",
+              "Educação Infantil - Crianças bem pequenas (1a7m a 3a11m)",
+              "Educação Infantil - Crianças pequenas (4a a 5a11m)",
+              "1º Ano - Ensino Fundamental",
+              "2º Ano - Ensino Fundamental",
+              "3º Ano - Ensino Fundamental",
+              "4º Ano - Ensino Fundamental",
+              "5º Ano - Ensino Fundamental",
+              "6º Ano - Ensino Fundamental",
+              "7º Ano - Ensino Fundamental",
+              "8º Ano - Ensino Fundamental",
+              "9º Ano - Ensino Fundamental",
+              "1ª Série - Ensino Médio",
+              "2ª Série - Ensino Médio",
+              "3ª Série - Ensino Médio"
+            ]
           });
 
           setStatsData({
@@ -554,8 +570,27 @@ function App() {
       // Filtro Ano
       if (filters.ano) {
         res = res.filter(item => {
-          if (Array.isArray(item.anos)) return item.anos.includes(filters.ano);
-          return item.ano_faixa === filters.ano;
+          const a = item.ano_ou_faixa || '';
+          const etapa = item.etapa || '';
+          const sel = filters.ano;
+          
+          if (sel.includes("Bebês")) return a.includes("Bebês");
+          if (sel.includes("Crianças bem pequenas")) return a.includes("Crianças bem pequenas");
+          if (sel.includes("Crianças pequenas")) return a.includes("Crianças pequenas") && !a.includes("bem pequenas");
+          
+          if (sel.includes("1º Ano")) return ['01', '12', '15', '1-3', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
+          if (sel.includes("2º Ano")) return ['02', '12', '15', '1-3', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
+          if (sel.includes("3º Ano")) return ['03', '35', '15', '1-3', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
+          if (sel.includes("4º Ano")) return ['04', '35', '15', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
+          if (sel.includes("5º Ano")) return ['05', '35', '15', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
+          if (sel.includes("6º Ano")) return ['06', '67', '69', '6-9 (Anos Finais)', '6-9'].some(x => a.includes(x));
+          if (sel.includes("7º Ano")) return ['07', '67', '69', '6-9 (Anos Finais)', '6-9'].some(x => a.includes(x));
+          if (sel.includes("8º Ano")) return ['08', '89', '69', '6-9 (Anos Finais)', '6-9'].some(x => a.includes(x));
+          if (sel.includes("9º Ano")) return ['09', '89', '69', '6-9 (Anos Finais)', '6-9'].some(x => a.includes(x));
+          
+          if (sel.includes("Ensino Médio")) return etapa === "Ensino Médio";
+          
+          return false;
         });
       }
 
