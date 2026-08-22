@@ -51,6 +51,134 @@ function cleanAndFormatSkillText(text) {
   return paragraphs.length > 0 ? paragraphs : [text];
 }
 
+// Helper: Normalização completa de dados do plano de aula para impressão e PDF 100% preenchidos
+function normalizePlanData(plan) {
+  if (!plan) return {
+    tema: 'Plano de Aula',
+    disciplina: 'Geral',
+    serie: 'Ensino Fundamental',
+    duracao: '2 Aulas (100 min)',
+    tema_central: 'Conteúdo Programático',
+    data: 'Hoje',
+    objetivos: [],
+    habilidades: [],
+    etapas: [],
+    avaliacao: { criterios: [] }
+  };
+
+  const disciplina = plan.disciplina || plan.componente || plan.area || 'Matemática';
+  const tema = plan.tema || plan.title || plan.tema_central || 'Plano de Aula Estruturado';
+  const serie = plan.serie || plan.ano || plan.grade || 'Ensino Fundamental';
+  const duracao = plan.duracao || plan.duration || '2 Aulas (100 minutos)';
+  const tema_central = plan.tema_central || plan.tema || tema;
+  const data = plan.data || plan.created_at || 'Hoje';
+
+  // 1. Normalizar Objetivos de Aprendizagem
+  let rawObj = plan.objetivos || plan.objetivos_aprendizagem || [];
+  if (typeof rawObj === 'string') rawObj = [rawObj];
+  let objetivos = [];
+  if (Array.isArray(rawObj) && rawObj.length > 0) {
+    objetivos = rawObj.filter(Boolean);
+  }
+  if (objetivos.length === 0) {
+    objetivos = [
+      `Compreender e consolidar os conceitos fundamentais de ${tema}.`,
+      `Desenvolver o raciocínio crítico, autonomia e resolução prática de situações-problema em ${disciplina}.`,
+      `Mobilizar as competências gerais e específicas da BNCC através de metodologias ativas.`
+    ];
+  }
+
+  // 2. Normalizar Habilidades BNCC
+  let rawHabs = plan.habilidades || plan.skills || plan.skill_codes || [];
+  if (typeof rawHabs === 'string') rawHabs = [rawHabs];
+  let habilidades = [];
+  if (Array.isArray(rawHabs) && rawHabs.length > 0) {
+    habilidades = rawHabs.map(h => {
+      if (typeof h === 'string') {
+        return {
+          codigo: h,
+          descricao: `Desenvolvimento das competências e objetos de conhecimento curriculares vinculados à habilidade ${h}.`
+        };
+      }
+      return {
+        codigo: h.codigo || h.code || 'BNCC',
+        descricao: h.descricao || h.habilidade || h.description || `Habilidade curricular prevista para o componente de ${disciplina}.`
+      };
+    });
+  }
+  if (habilidades.length === 0) {
+    habilidades = [
+      {
+        codigo: 'BNCC-APLICADA',
+        descricao: `Desenvolvimento de competências essenciais de ${disciplina} alinhadas ao tema "${tema}".`
+      }
+    ];
+  }
+
+  // 3. Normalizar Etapas Metodológicas
+  let rawEtapas = plan.etapas || plan.etapas_aula || plan.steps || [];
+  let etapas = [];
+  if (Array.isArray(rawEtapas) && rawEtapas.length > 0) {
+    etapas = rawEtapas.map((e, idx) => {
+      if (typeof e === 'string') {
+        return { titulo: `Momento ${idx + 1}`, descricao: e };
+      }
+      return {
+        titulo: e.titulo || e.title || `Etapa ${idx + 1}: Atividade Pedagógica`,
+        descricao: e.descricao || e.description || 'Desenvolvimento das práticas educativas previstas para esta fase da aula.'
+      };
+    });
+  }
+  if (etapas.length === 0) {
+    etapas = [
+      {
+        titulo: '1. Acolhimento e Levantamento Prévio (20 min)',
+        descricao: `Apresentação contextualizada do tema "${tema}". Questões norteadoras e tempestade de ideias para ativação dos conhecimentos prévios da turma.`
+      },
+      {
+        titulo: '2. Desenvolvimento Prático & Metodologia Ativa (50 min)',
+        descricao: `Atividade investigativa em grupos com resolução de desafios práticos aplicados a ${disciplina}, incentivando o trabalho colaborativo.`
+      },
+      {
+        titulo: '3. Sistematização e Fechamento (30 min)',
+        descricao: 'Socialização das resoluções dos grupos, síntese coletiva no quadro com os pontos centrais e autoavaliação formativa.'
+      }
+    ];
+  }
+
+  // 4. Normalizar Avaliação
+  let criterios = [];
+  if (plan.avaliacao) {
+    if (Array.isArray(plan.avaliacao)) criterios = plan.avaliacao;
+    else if (Array.isArray(plan.avaliacao.criterios)) criterios = plan.avaliacao.criterios;
+    else if (typeof plan.avaliacao === 'string') criterios = [plan.avaliacao];
+  }
+  if (!criterios || criterios.length === 0) {
+    criterios = [
+      'Participação ativa, colaboração e engajamento nas atividades individuais e em equipe.',
+      'Domínio conceitual e clareza argumentativa na entrega dos exercícios e produções.',
+      'Autoavaliação formativa e registro das conclusões alcançadas.'
+    ];
+  }
+
+  const sugestao_ia = plan.sugestao_ia || plan.dica_pedagogica || `Promova conexões interdisciplinares do tema "${tema}" com o cotidiano dos estudantes para potencializar a fixação do aprendizado.`;
+
+  return {
+    id: plan.id,
+    tema,
+    disciplina,
+    serie,
+    duracao,
+    tema_central,
+    data,
+    objetivos,
+    habilidades,
+    etapas,
+    avaliacao: { criterios },
+    sugestao_ia
+  };
+}
+
 // Mock inicial de planos recentes para exibir no dashboard
 const INITIAL_RECENT_PLANS = [
   {
@@ -1942,225 +2070,230 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
 
             {/* A4 Document Container */}
             <div className="p-4 sm:p-8 flex-1 flex justify-center bg-slate-200/60 dark:bg-slate-950/80">
-              <article 
-                id="a4-plan-sheet"
-                className="a4-page bg-white text-slate-900 max-w-[820px] w-full shadow-2xl rounded-2xl border border-slate-200 p-8 sm:p-12 relative"
-                style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-              >
-                {/* ── CABEÇALHO INSTITUCIONAL OFICIAL ── */}
-                <div className="border-b-2 border-indigo-950 pb-4 mb-5">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-indigo-950 text-white flex items-center justify-center font-bold text-xl shadow-sm shrink-0">
-                        <span className="material-symbols-outlined text-[26px]">school</span>
-                      </div>
-                      <div>
-                        <h2 className="font-extrabold text-sm sm:text-base tracking-wider text-indigo-950 uppercase">
-                          EduPlan AI • Sistema de Planejamento Pedagógico
-                        </h2>
-                        <p className="text-[11px] text-slate-600 font-medium">
-                          Documento Curricular Oficial Alinhado à BNCC
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col items-end text-right">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-800 text-[10px] font-bold">
-                        <span className="material-symbols-outlined text-[13px] text-indigo-600">verified</span>
-                        <span>Plano Validado BNCC</span>
-                      </span>
-                      <span className="text-[10px] text-slate-400 mt-1">Emissão: {activePlanView.data || 'Hoje'}</span>
-                    </div>
-                  </div>
-
-                  {/* Título Oficial do Plano de Aula */}
-                  <div className="mt-4 pt-3 border-t border-slate-100">
-                    <span className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest block mb-0.5">
-                      Plano de Aula Estruturado
-                    </span>
-                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
-                      {activePlanView.tema}
-                    </h1>
-                  </div>
-
-                  {/* ── FICHA TÉCNICA E IDENTIFICAÇÃO (TABELA ANTI-OVERLAP) ── */}
-                  <div className="mt-4 overflow-hidden rounded-xl border border-slate-300">
-                    <table className="w-full text-left text-xs border-collapse bg-white">
-                      <tbody>
-                        <tr className="border-b border-slate-200">
-                          <td className="w-1/4 p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                            Componente Curricular
-                          </td>
-                          <td className="w-1/4 p-2.5 font-bold text-indigo-950 text-xs border-r border-slate-200">
-                            {activePlanView.disciplina}
-                          </td>
-                          <td className="w-1/4 p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                            Ano / Etapa Escolar
-                          </td>
-                          <td className="w-1/4 p-2.5 font-bold text-slate-900 text-xs">
-                            {activePlanView.serie}
-                          </td>
-                        </tr>
-                        <tr className="border-b border-slate-200">
-                          <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                            Duração Estimada
-                          </td>
-                          <td className="p-2.5 font-semibold text-slate-800 text-xs border-r border-slate-200">
-                            {activePlanView.duracao}
-                          </td>
-                          <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                            Tema Central / Foco
-                          </td>
-                          <td className="p-2.5 font-semibold text-slate-800 text-xs">
-                            {activePlanView.tema_central || activePlanView.tema}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                            Docente Responsável
-                          </td>
-                          <td className="p-2.5 font-medium text-slate-600 text-xs border-r border-slate-200 italic">
-                            Professor(a) Titular
-                          </td>
-                          <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                            Unidade Escolar
-                          </td>
-                          <td className="p-2.5 font-medium text-slate-600 text-xs italic">
-                            Rede de Ensino
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* ── SEÇÃO 1: OBJETIVOS DE APRENDIZAGEM ── */}
-                <section className="mb-5 page-break-inside-avoid">
-                  <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                    <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                      1
-                    </span>
-                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                      Objetivos de Aprendizagem & Competências
-                    </h3>
-                  </div>
-                  <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80">
-                    <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed">
-                      {(activePlanView.objetivos || []).map((obj, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="material-symbols-outlined text-indigo-600 text-[15px] shrink-0 mt-0.5">check_circle</span>
-                          <span>{obj}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </section>
-
-                {/* ── SEÇÃO 2: HABILIDADES DA BNCC & DIRETRIZES ── */}
-                <section className="mb-5 page-break-inside-avoid">
-                  <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                    <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                      2
-                    </span>
-                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                      Habilidades Curriculares Obrigatórias (BNCC)
-                    </h3>
-                  </div>
-                  <div className="space-y-2">
-                    {(activePlanView.habilidades || []).map((hab, i) => (
-                      <div key={i} className="p-3 bg-white rounded-xl border border-slate-200 flex gap-3 items-start shadow-2xs">
-                        <div className="bg-indigo-950 text-white text-[10px] px-2 py-0.5 rounded font-mono font-bold shrink-0 mt-0.5">
-                          {hab.codigo}
+              {(() => {
+                const plan = normalizePlanData(activePlanView);
+                return (
+                  <article 
+                    id="a4-plan-sheet"
+                    className="a4-page bg-white text-slate-900 max-w-[820px] w-full shadow-2xl rounded-2xl border border-slate-200 p-8 sm:p-12 relative"
+                    style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                  >
+                    {/* ── CABEÇALHO INSTITUCIONAL OFICIAL ── */}
+                    <div className="border-b-2 border-indigo-950 pb-4 mb-5">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-xl bg-indigo-950 text-white flex items-center justify-center font-bold text-xl shadow-sm shrink-0">
+                            <span className="material-symbols-outlined text-[26px]">school</span>
+                          </div>
+                          <div>
+                            <h2 className="font-extrabold text-sm sm:text-base tracking-wider text-indigo-950 uppercase">
+                              EduPlan AI • Sistema de Planejamento Pedagógico
+                            </h2>
+                            <p className="text-[11px] text-slate-600 font-medium">
+                              Documento Curricular Oficial Alinhado à BNCC
+                            </p>
+                          </div>
                         </div>
-                        <div className="text-xs text-slate-800 leading-relaxed">
-                          {hab.descricao}
+
+                        <div className="flex flex-col items-end text-right">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-800 text-[10px] font-bold">
+                            <span className="material-symbols-outlined text-[13px] text-indigo-600">verified</span>
+                            <span>Plano Validado BNCC</span>
+                          </span>
+                          <span className="text-[10px] text-slate-400 mt-1">Emissão: {plan.data || 'Hoje'}</span>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </section>
 
-                {/* ── SEÇÃO 3: METODOLOGIA & ROTEIRO DA AULA ── */}
-                <section className="mb-5 page-break-inside-avoid">
-                  <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                    <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                      3
-                    </span>
-                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                      Desenvolvimento Metodológico & Roteiro Passo a Passo
-                    </h3>
-                  </div>
-                  <div className="space-y-2.5">
-                    {(activePlanView.etapas || []).map((etapa, idx) => (
-                      <div key={idx} className="p-3 bg-slate-50/90 rounded-xl border border-slate-200 flex gap-3 items-start">
-                        <div className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
-                          {idx + 1}
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="font-bold text-xs text-indigo-950 mb-0.5">
-                            {etapa.titulo}
-                          </h4>
-                          <p className="text-xs text-slate-700 leading-relaxed">
-                            {etapa.descricao}
-                          </p>
+                      {/* Título Oficial do Plano de Aula */}
+                      <div className="mt-4 pt-3 border-t border-slate-100">
+                        <span className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest block mb-0.5">
+                          Plano de Aula Estruturado
+                        </span>
+                        <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
+                          {plan.tema}
+                        </h1>
+                      </div>
+
+                      {/* ── FICHA TÉCNICA E IDENTIFICAÇÃO (TABELA ANTI-OVERLAP) ── */}
+                      <div className="mt-4 overflow-hidden rounded-xl border border-slate-300">
+                        <table className="w-full text-left text-xs border-collapse bg-white">
+                          <tbody>
+                            <tr className="border-b border-slate-200">
+                              <td className="w-1/4 p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                                Componente Curricular
+                              </td>
+                              <td className="w-1/4 p-2.5 font-bold text-indigo-950 text-xs border-r border-slate-200">
+                                {plan.disciplina}
+                              </td>
+                              <td className="w-1/4 p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                                Ano / Etapa Escolar
+                              </td>
+                              <td className="w-1/4 p-2.5 font-bold text-slate-900 text-xs">
+                                {plan.serie}
+                              </td>
+                            </tr>
+                            <tr className="border-b border-slate-200">
+                              <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                                Duração Estimada
+                              </td>
+                              <td className="p-2.5 font-semibold text-slate-800 text-xs border-r border-slate-200">
+                                {plan.duracao}
+                              </td>
+                              <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                                Tema Central / Foco
+                              </td>
+                              <td className="p-2.5 font-semibold text-slate-800 text-xs">
+                                {plan.tema_central}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                                Docente Responsável
+                              </td>
+                              <td className="p-2.5 font-medium text-slate-600 text-xs border-r border-slate-200 italic">
+                                Professor(a) Titular
+                              </td>
+                              <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                                Unidade Escolar
+                              </td>
+                              <td className="p-2.5 font-medium text-slate-600 text-xs italic">
+                                Rede de Ensino
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* ── SEÇÃO 1: OBJETIVOS DE APRENDIZAGEM ── */}
+                    <section className="mb-5 page-break-inside-avoid">
+                      <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
+                        <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
+                          1
+                        </span>
+                        <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
+                          Objetivos de Aprendizagem & Competências
+                        </h3>
+                      </div>
+                      <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80">
+                        <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed">
+                          {plan.objetivos.map((obj, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <span className="material-symbols-outlined text-indigo-600 text-[15px] shrink-0 mt-0.5">check_circle</span>
+                              <span>{obj}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </section>
+
+                    {/* ── SEÇÃO 2: HABILIDADES DA BNCC & DIRETRIZES ── */}
+                    <section className="mb-5 page-break-inside-avoid">
+                      <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
+                        <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
+                          2
+                        </span>
+                        <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
+                          Habilidades Curriculares Obrigatórias (BNCC)
+                        </h3>
+                      </div>
+                      <div className="space-y-2">
+                        {plan.habilidades.map((hab, i) => (
+                          <div key={i} className="p-3 bg-white rounded-xl border border-slate-200 flex gap-3 items-start shadow-2xs">
+                            <div className="bg-indigo-950 text-white text-[10px] px-2 py-0.5 rounded font-mono font-bold shrink-0 mt-0.5">
+                              {hab.codigo}
+                            </div>
+                            <div className="text-xs text-slate-800 leading-relaxed">
+                              {hab.descricao}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+
+                    {/* ── SEÇÃO 3: METODOLOGIA & ROTEIRO DA AULA ── */}
+                    <section className="mb-5 page-break-inside-avoid">
+                      <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
+                        <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
+                          3
+                        </span>
+                        <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
+                          Desenvolvimento Metodológico & Roteiro Passo a Passo
+                        </h3>
+                      </div>
+                      <div className="space-y-2.5">
+                        {plan.etapas.map((etapa, idx) => (
+                          <div key={idx} className="p-3 bg-slate-50/90 rounded-xl border border-slate-200 flex gap-3 items-start">
+                            <div className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+                              {idx + 1}
+                            </div>
+                            <div className="flex-1">
+                              <h4 className="font-bold text-xs text-indigo-950 mb-0.5">
+                                {etapa.titulo}
+                              </h4>
+                              <p className="text-xs text-slate-700 leading-relaxed">
+                                {etapa.descricao}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+
+                    {/* ── SEÇÃO 4: AVALIAÇÃO FORMATIVA ── */}
+                    <section className="mb-5 page-break-inside-avoid">
+                      <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
+                        <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
+                          4
+                        </span>
+                        <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
+                          Critérios de Avaliação & Evidências de Aprendizagem
+                        </h3>
+                      </div>
+                      <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/90">
+                        <ul className="space-y-1.5 text-xs text-slate-800 pl-4 list-disc marker:text-indigo-600">
+                          {plan.avaliacao.criterios.map((crit, idx) => (
+                            <li key={idx} className="leading-relaxed">{crit}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </section>
+
+                    {/* ── SEÇÃO 5: DICA PEDAGÓGICA DA IA ── */}
+                    {plan.sugestao_ia && (
+                      <div className="p-3.5 bg-indigo-50/90 rounded-xl border border-indigo-200 flex items-start gap-3 mt-4 page-break-inside-avoid">
+                        <span className="material-symbols-outlined text-indigo-700 text-[18px] shrink-0 mt-0.5">lightbulb</span>
+                        <div>
+                          <p className="text-xs text-indigo-950 font-bold">Orientação Pedagógica Complementar:</p>
+                          <p className="text-xs text-indigo-900 mt-0.5 leading-relaxed">{plan.sugestao_ia}</p>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </section>
+                    )}
 
-                {/* ── SEÇÃO 4: AVALIAÇÃO FORMATIVA ── */}
-                <section className="mb-5 page-break-inside-avoid">
-                  <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                    <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                      4
-                    </span>
-                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                      Critérios de Avaliação & Evidências de Aprendizagem
-                    </h3>
-                  </div>
-                  <div className="bg-slate-900 text-white p-3.5 rounded-xl">
-                    <ul className="space-y-1.5 text-xs text-slate-200 pl-4 list-disc marker:text-sky-400">
-                      {(activePlanView.avaliacao?.criterios || []).map((crit, idx) => (
-                        <li key={idx} className="leading-relaxed">{crit}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </section>
-
-                {/* ── SEÇÃO 5: DICA PEDAGÓGICA DA IA ── */}
-                {activePlanView.sugestao_ia && (
-                  <div className="p-3.5 bg-indigo-50/90 rounded-xl border border-indigo-200 flex items-start gap-3 mt-4 page-break-inside-avoid">
-                    <span className="material-symbols-outlined text-indigo-700 text-[18px] shrink-0 mt-0.5">lightbulb</span>
-                    <div>
-                      <p className="text-xs text-indigo-950 font-bold">Orientação Pedagógica Complementar:</p>
-                      <p className="text-xs text-indigo-900 mt-0.5 leading-relaxed">{activePlanView.sugestao_ia}</p>
+                    {/* ── SEÇÃO 6: ASSINATURAS & VALIDAÇÃO ESCOLAR ── */}
+                    <div className="mt-8 pt-6 border-t-2 border-slate-300 page-break-inside-avoid">
+                      <div className="grid grid-cols-2 gap-8 text-center text-xs">
+                        <div>
+                          <div className="border-b border-slate-400 pb-1 mb-1"></div>
+                          <span className="font-bold text-slate-700 block">Assinatura do(a) Professor(a)</span>
+                          <span className="text-[10px] text-slate-400">Docente Responsável</span>
+                        </div>
+                        <div>
+                          <div className="border-b border-slate-400 pb-1 mb-1"></div>
+                          <span className="font-bold text-slate-700 block">Coordenação Pedagógica</span>
+                          <span className="text-[10px] text-slate-400">Visto / Homologação</span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                )}
 
-                {/* ── SEÇÃO 6: ASSINATURAS & VALIDAÇÃO ESCOLAR ── */}
-                <div className="mt-8 pt-6 border-t-2 border-slate-300 page-break-inside-avoid">
-                  <div className="grid grid-cols-2 gap-8 text-center text-xs">
-                    <div>
-                      <div className="border-b border-slate-400 pb-1 mb-1"></div>
-                      <span className="font-bold text-slate-700 block">Assinatura do(a) Professor(a)</span>
-                      <span className="text-[10px] text-slate-400">Docente Responsável</span>
+                    {/* ── RODAPÉ INSTITUCIONAL ── */}
+                    <div className="mt-6 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-[9px] text-slate-400 gap-1">
+                      <span>EduPlan AI • Plataforma Nacional de Planejamento Curricular Integrado à BNCC</span>
+                      <span>Documento Pedagógico Válido para Registro de Classe</span>
                     </div>
-                    <div>
-                      <div className="border-b border-slate-400 pb-1 mb-1"></div>
-                      <span className="font-bold text-slate-700 block">Coordenação Pedagógica</span>
-                      <span className="text-[10px] text-slate-400">Visto / Homologação</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── RODAPÉ INSTITUCIONAL ── */}
-                <div className="mt-6 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-[9px] text-slate-400 gap-1">
-                  <span>EduPlan AI • Plataforma Nacional de Planejamento Curricular Integrado à BNCC</span>
-                  <span>Documento Pedagógico Válido para Registro de Classe</span>
-                </div>
-              </article>
+                  </article>
+                );
+              })()}
             </div>
           </div>
         )}
