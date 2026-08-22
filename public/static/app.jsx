@@ -906,11 +906,41 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
       }
       
       const fallbackPlan = {
-        ...INITIAL_RECENT_PLANS[0],
         id: `plan-${Date.now()}`,
         tema: novoPlanoForm.tema || 'Plano de Aula Personalizado',
-        disciplina: novoPlanoForm.disciplina,
-        serie: novoPlanoForm.serie
+        disciplina: novoPlanoForm.disciplina || 'Geral',
+        serie: novoPlanoForm.serie || 'Ensino Fundamental',
+        duracao: `${novoPlanoForm.duracao || 100} minutos`,
+        tema_central: novoPlanoForm.tema || 'Conteúdo Programático',
+        data: 'Hoje',
+        badge_cor: 'border-l-primary',
+        objetivos: [
+          `Compreender e aplicar os conceitos fundamentais de ${novoPlanoForm.tema || 'nesta aula'}.`,
+          `Desenvolver autonomia no raciocínio e resolução de problemas práticos na disciplina de ${novoPlanoForm.disciplina || 'estudo'}.`,
+          `Construir conexões interdisciplinares e consolidar os conhecimentos previstos na BNCC.`
+        ],
+        habilidades: basket.length > 0 ? basket.map(code => {
+          const found = skills.find(s => s.codigo === code);
+          return {
+            codigo: code,
+            descricao: found?.habilidade || found?.descricao || `Habilidade curricular BNCC ${code} aplicada ao tema.`
+          };
+        }) : [
+          { codigo: 'BNCC-GERAL', descricao: `Desenvolvimento de competências gerais de ${novoPlanoForm.disciplina} com foco em metodologias ativas.` }
+        ],
+        etapas: [
+          { titulo: '1. Acolhimento & Sensibilização (20 min)', descricao: `Apresentação contextualizada do tema "${novoPlanoForm.tema}". Levantamento de conhecimentos prévios e perguntas norteadoras para instigar a curiosidade dos alunos.` },
+          { titulo: '2. Prática & Metodologia Ativa (50 min)', descricao: `Atividade investigativa em grupos com materiais didáticos (${novoPlanoForm.recursos || 'material de apoio'}). Resolução orientada de situações-problema e aplicação prática dos conceitos.` },
+          { titulo: '3. Sistematização & Fechamento (30 min)', descricao: 'Compartilhamento das conclusões pelos grupos, síntese coletiva no quadro e alinhamento dos pontos-chave aprendidos na aula.' }
+        ],
+        avaliacao: {
+          criterios: [
+            'Participação e engajamento nas discussões e trabalho em equipe.',
+            'Domínio conceitual e capacidade de argumentação na entrega da atividade.',
+            'Autoavaliação formativa ao final da aula.'
+          ]
+        },
+        sugestao_ia: `Promova uma reflexão conectando o tema "${novoPlanoForm.tema}" com situações reais do cotidiano dos estudantes para aumentar o engajamento.`
       };
       setSavedPlans(prev => [fallbackPlan, ...prev]);
       setActivePlanView(fallbackPlan);
@@ -1918,10 +1948,10 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                 style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
               >
                 {/* ── CABEÇALHO INSTITUCIONAL OFICIAL ── */}
-                <div className="border-b-2 border-indigo-950 pb-4 mb-6">
+                <div className="border-b-2 border-indigo-950 pb-4 mb-5">
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-indigo-900 text-white flex items-center justify-center font-bold text-xl shadow-sm shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-indigo-950 text-white flex items-center justify-center font-bold text-xl shadow-sm shrink-0">
                         <span className="material-symbols-outlined text-[26px]">school</span>
                       </div>
                       <div>
@@ -1929,23 +1959,23 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                           EduPlan AI • Sistema de Planejamento Pedagógico
                         </h2>
                         <p className="text-[11px] text-slate-600 font-medium">
-                          Documento Curricular Alinhado à Base Nacional Comum Curricular (BNCC)
+                          Documento Curricular Oficial Alinhado à BNCC
                         </p>
                       </div>
                     </div>
 
-                    <div className="hidden sm:flex flex-col items-end text-right">
+                    <div className="flex flex-col items-end text-right">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-800 text-[10px] font-bold">
                         <span className="material-symbols-outlined text-[13px] text-indigo-600">verified</span>
-                        <span>Plano Certificado BNCC</span>
+                        <span>Plano Validado BNCC</span>
                       </span>
-                      <span className="text-[10px] text-slate-400 mt-1">Data: {activePlanView.data || 'Hoje'}</span>
+                      <span className="text-[10px] text-slate-400 mt-1">Emissão: {activePlanView.data || 'Hoje'}</span>
                     </div>
                   </div>
 
                   {/* Título Oficial do Plano de Aula */}
-                  <div className="mt-5 pt-3 border-t border-slate-100">
-                    <span className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest block mb-1">
+                  <div className="mt-4 pt-3 border-t border-slate-100">
+                    <span className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest block mb-0.5">
                       Plano de Aula Estruturado
                     </span>
                     <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
@@ -1953,7 +1983,7 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                     </h1>
                   </div>
 
-                  {/* ── FICHA TÉCNICA (TABELA ANTI-SOBREPOSIÇÃO) ── */}
+                  {/* ── FICHA TÉCNICA E IDENTIFICAÇÃO (TABELA ANTI-OVERLAP) ── */}
                   <div className="mt-4 overflow-hidden rounded-xl border border-slate-300">
                     <table className="w-full text-left text-xs border-collapse bg-white">
                       <tbody>
@@ -1971,7 +2001,7 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                             {activePlanView.serie}
                           </td>
                         </tr>
-                        <tr>
+                        <tr className="border-b border-slate-200">
                           <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
                             Duração Estimada
                           </td>
@@ -1985,26 +2015,40 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                             {activePlanView.tema_central || activePlanView.tema}
                           </td>
                         </tr>
+                        <tr>
+                          <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                            Docente Responsável
+                          </td>
+                          <td className="p-2.5 font-medium text-slate-600 text-xs border-r border-slate-200 italic">
+                            Professor(a) Titular
+                          </td>
+                          <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                            Unidade Escolar
+                          </td>
+                          <td className="p-2.5 font-medium text-slate-600 text-xs italic">
+                            Rede de Ensino
+                          </td>
+                        </tr>
                       </tbody>
                     </table>
                   </div>
                 </div>
 
                 {/* ── SEÇÃO 1: OBJETIVOS DE APRENDIZAGEM ── */}
-                <section className="mb-6 page-break-inside-avoid">
-                  <div className="flex items-center gap-2 mb-3 pb-1.5 border-b border-slate-200">
-                    <span className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                <section className="mb-5 page-break-inside-avoid">
+                  <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
+                    <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
                       1
                     </span>
-                    <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
                       Objetivos de Aprendizagem & Competências
                     </h3>
                   </div>
-                  <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/80">
-                    <ul className="space-y-2 text-xs text-slate-700 leading-relaxed">
+                  <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80">
+                    <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed">
                       {(activePlanView.objetivos || []).map((obj, i) => (
-                        <li key={i} className="flex items-start gap-2.5">
-                          <span className="material-symbols-outlined text-indigo-600 text-[16px] shrink-0 mt-0.5">check_circle</span>
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="material-symbols-outlined text-indigo-600 text-[15px] shrink-0 mt-0.5">check_circle</span>
                           <span>{obj}</span>
                         </li>
                       ))}
@@ -2013,19 +2057,19 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                 </section>
 
                 {/* ── SEÇÃO 2: HABILIDADES DA BNCC & DIRETRIZES ── */}
-                <section className="mb-6 page-break-inside-avoid">
-                  <div className="flex items-center gap-2 mb-3 pb-1.5 border-b border-slate-200">
-                    <span className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                <section className="mb-5 page-break-inside-avoid">
+                  <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
+                    <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
                       2
                     </span>
-                    <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
                       Habilidades Curriculares Obrigatórias (BNCC)
                     </h3>
                   </div>
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {(activePlanView.habilidades || []).map((hab, i) => (
                       <div key={i} className="p-3 bg-white rounded-xl border border-slate-200 flex gap-3 items-start shadow-2xs">
-                        <div className="bg-indigo-900 text-white text-[11px] px-2.5 py-1 rounded-md whitespace-nowrap font-mono font-bold shrink-0">
+                        <div className="bg-indigo-950 text-white text-[10px] px-2 py-0.5 rounded font-mono font-bold shrink-0 mt-0.5">
                           {hab.codigo}
                         </div>
                         <div className="text-xs text-slate-800 leading-relaxed">
@@ -2037,23 +2081,23 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                 </section>
 
                 {/* ── SEÇÃO 3: METODOLOGIA & ROTEIRO DA AULA ── */}
-                <section className="mb-6 page-break-inside-avoid">
-                  <div className="flex items-center gap-2 mb-3 pb-1.5 border-b border-slate-200">
-                    <span className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                <section className="mb-5 page-break-inside-avoid">
+                  <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
+                    <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
                       3
                     </span>
-                    <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
                       Desenvolvimento Metodológico & Roteiro Passo a Passo
                     </h3>
                   </div>
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {(activePlanView.etapas || []).map((etapa, idx) => (
-                      <div key={idx} className="p-3.5 bg-slate-50/90 rounded-xl border border-slate-200 flex gap-3.5 items-start">
-                        <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                      <div key={idx} className="p-3 bg-slate-50/90 rounded-xl border border-slate-200 flex gap-3 items-start">
+                        <div className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                           {idx + 1}
                         </div>
                         <div className="flex-1">
-                          <h4 className="font-bold text-xs text-indigo-950 mb-1">
+                          <h4 className="font-bold text-xs text-indigo-950 mb-0.5">
                             {etapa.titulo}
                           </h4>
                           <p className="text-xs text-slate-700 leading-relaxed">
@@ -2066,16 +2110,16 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                 </section>
 
                 {/* ── SEÇÃO 4: AVALIAÇÃO FORMATIVA ── */}
-                <section className="mb-6 page-break-inside-avoid">
-                  <div className="flex items-center gap-2 mb-3 pb-1.5 border-b border-slate-200">
-                    <span className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                <section className="mb-5 page-break-inside-avoid">
+                  <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
+                    <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
                       4
                     </span>
-                    <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
                       Critérios de Avaliação & Evidências de Aprendizagem
                     </h3>
                   </div>
-                  <div className="bg-slate-900 text-white p-4 rounded-xl">
+                  <div className="bg-slate-900 text-white p-3.5 rounded-xl">
                     <ul className="space-y-1.5 text-xs text-slate-200 pl-4 list-disc marker:text-sky-400">
                       {(activePlanView.avaliacao?.criterios || []).map((crit, idx) => (
                         <li key={idx} className="leading-relaxed">{crit}</li>
@@ -2086,8 +2130,8 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
 
                 {/* ── SEÇÃO 5: DICA PEDAGÓGICA DA IA ── */}
                 {activePlanView.sugestao_ia && (
-                  <div className="p-4 bg-indigo-50/90 rounded-xl border border-indigo-200 flex items-start gap-3 mt-4 page-break-inside-avoid">
-                    <span className="material-symbols-outlined text-indigo-700 text-[20px] shrink-0 mt-0.5">lightbulb</span>
+                  <div className="p-3.5 bg-indigo-50/90 rounded-xl border border-indigo-200 flex items-start gap-3 mt-4 page-break-inside-avoid">
+                    <span className="material-symbols-outlined text-indigo-700 text-[18px] shrink-0 mt-0.5">lightbulb</span>
                     <div>
                       <p className="text-xs text-indigo-950 font-bold">Orientação Pedagógica Complementar:</p>
                       <p className="text-xs text-indigo-900 mt-0.5 leading-relaxed">{activePlanView.sugestao_ia}</p>
@@ -2095,10 +2139,26 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                   </div>
                 )}
 
+                {/* ── SEÇÃO 6: ASSINATURAS & VALIDAÇÃO ESCOLAR ── */}
+                <div className="mt-8 pt-6 border-t-2 border-slate-300 page-break-inside-avoid">
+                  <div className="grid grid-cols-2 gap-8 text-center text-xs">
+                    <div>
+                      <div className="border-b border-slate-400 pb-1 mb-1"></div>
+                      <span className="font-bold text-slate-700 block">Assinatura do(a) Professor(a)</span>
+                      <span className="text-[10px] text-slate-400">Docente Responsável</span>
+                    </div>
+                    <div>
+                      <div className="border-b border-slate-400 pb-1 mb-1"></div>
+                      <span className="font-bold text-slate-700 block">Coordenação Pedagógica</span>
+                      <span className="text-[10px] text-slate-400">Visto / Homologação</span>
+                    </div>
+                  </div>
+                </div>
+
                 {/* ── RODAPÉ INSTITUCIONAL ── */}
-                <div className="mt-8 pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-[10px] text-slate-400 gap-2">
-                  <span>EduPlan AI • Plataforma de Planejamento Curricular Alinhado à BNCC</span>
-                  <span>Documento Pedagógico Válido para Planejamento Escolar</span>
+                <div className="mt-6 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-[9px] text-slate-400 gap-1">
+                  <span>EduPlan AI • Plataforma Nacional de Planejamento Curricular Integrado à BNCC</span>
+                  <span>Documento Pedagógico Válido para Registro de Classe</span>
                 </div>
               </article>
             </div>
