@@ -406,6 +406,21 @@ function App() {
   const [savedPlansSearch, setSavedPlansSearch] = useState('');
   const [savedPlansFilterDisc, setSavedPlansFilterDisc] = useState('todas');
 
+  // Estados para o Menu de 3 Pontinhos (Ações: Editar, Compartilhar, Deletar)
+  const [activeDropdownPlanId, setActiveDropdownPlanId] = useState(null);
+  const [editingPlanModal, setEditingPlanModal] = useState(null);
+  const [sharePlanModal, setSharePlanModal] = useState(null);
+  const [deleteConfirmPlan, setDeleteConfirmPlan] = useState(null);
+
+  // Fechar dropdown ao clicar fora
+  useEffect(() => {
+    const handleGlobalClick = () => setActiveDropdownPlanId(null);
+    if (activeDropdownPlanId) {
+      window.addEventListener('click', handleGlobalClick);
+      return () => window.removeEventListener('click', handleGlobalClick);
+    }
+  }, [activeDropdownPlanId]);
+
   const [activePlanView, setActivePlanView] = useState(() => {
     try {
       const stored = localStorage.getItem('eduplan_saved_plans_v2');
@@ -2572,12 +2587,13 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                           </div>
 
                           {/* Botões de ação */}
-                          <div className="flex items-center gap-2 flex-shrink-0">
+                          <div className="flex items-center gap-1.5 flex-shrink-0 relative">
                             <button
                               onClick={() => viewPlanDetail(plan)}
-                              className={`${colors.btn_bg || 'bg-indigo-600 hover:bg-indigo-700'} text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0 cursor-pointer`}
+                              className={`${colors.btn_bg || 'bg-indigo-600 hover:bg-indigo-700'} text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0 cursor-pointer`}
+                              title="Visualizar documento em formato Folha A4"
                             >
-                              <span className="material-symbols-outlined text-[14px]">visibility</span>
+                              <span className="material-symbols-outlined text-[15px]">visibility</span>
                               <span className="hidden sm:inline">Visualizar A4</span>
                             </button>
                             <button
@@ -2590,6 +2606,68 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                             >
                               <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
                             </button>
+
+                            {/* Botão com 3 Pontinhos e Dropdown */}
+                            <div className="relative">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveDropdownPlanId(activeDropdownPlanId === plan.id ? null : plan.id);
+                                }}
+                                className={`p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer flex items-center justify-center ${
+                                  activeDropdownPlanId === plan.id ? 'bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400' : ''
+                                }`}
+                                title="Mais opções"
+                              >
+                                <span className="material-symbols-outlined text-[20px]">more_vert</span>
+                              </button>
+
+                              {/* Menu Dropdown */}
+                              {activeDropdownPlanId === plan.id && (
+                                <div 
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 animate-slide-up"
+                                >
+                                  {/* Opção Editar */}
+                                  <button
+                                    onClick={() => {
+                                      setEditingPlanModal({ ...plan });
+                                      setActiveDropdownPlanId(null);
+                                    }}
+                                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-2.5 transition cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[17px] text-indigo-500">edit</span>
+                                    <span>Editar Plano</span>
+                                  </button>
+
+                                  {/* Opção Compartilhar */}
+                                  <button
+                                    onClick={() => {
+                                      setSharePlanModal(plan);
+                                      setActiveDropdownPlanId(null);
+                                    }}
+                                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-sky-950/50 hover:text-sky-600 dark:hover:text-sky-300 flex items-center gap-2.5 transition cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[17px] text-sky-500">share</span>
+                                    <span>Compartilhar</span>
+                                  </button>
+
+                                  <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
+
+                                  {/* Opção Deletar */}
+                                  <button
+                                    onClick={() => {
+                                      setDeleteConfirmPlan(plan);
+                                      setActiveDropdownPlanId(null);
+                                    }}
+                                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 transition cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[17px] text-rose-500">delete</span>
+                                    <span>Deletar Plano</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -3382,6 +3460,264 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
               >
                 <span className="material-symbols-outlined text-[18px]">save</span>
                 Salvar Configuração
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Edição de Plano de Aula */}
+      {editingPlanModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setEditingPlanModal(null)}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/30">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[20px]">edit_note</span>
+                </div>
+                <div>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white leading-tight">
+                    Editar Plano de Aula
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Atualize as informações do plano estruturado</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setEditingPlanModal(null)} 
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSavedPlans(prev => prev.map(p => p.id === editingPlanModal.id ? editingPlanModal : p));
+                if (activePlanView?.id === editingPlanModal.id) {
+                  setActivePlanView(editingPlanModal);
+                }
+                setEditingPlanModal(null);
+                showNotification('Plano de aula atualizado com sucesso!');
+              }}
+              className="p-6 space-y-4 overflow-y-auto flex-1 text-xs"
+            >
+              {/* Tema / Título */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Tema Central / Título da Aula:
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingPlanModal.tema || ''}
+                  onChange={(e) => setEditingPlanModal({ ...editingPlanModal, tema: e.target.value })}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              {/* Disciplina e Série */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Disciplina / Componente:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingPlanModal.disciplina || ''}
+                    onChange={(e) => setEditingPlanModal({ ...editingPlanModal, disciplina: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Ano / Série Escolar:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingPlanModal.serie || ''}
+                    onChange={(e) => setEditingPlanModal({ ...editingPlanModal, serie: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {/* Duração */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Duração Estimada:
+                </label>
+                <input
+                  type="text"
+                  value={editingPlanModal.duracao || ''}
+                  onChange={(e) => setEditingPlanModal({ ...editingPlanModal, duracao: e.target.value })}
+                  placeholder="Ex: 2 Aulas (100 minutos)"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              {/* Dica Pedagógica / Sugestão */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Dica Pedagógica / Sugestão da IA:
+                </label>
+                <textarea
+                  rows="3"
+                  value={editingPlanModal.sugestao_ia || ''}
+                  onChange={(e) => setEditingPlanModal({ ...editingPlanModal, sugestao_ia: e.target.value })}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                ></textarea>
+              </div>
+
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEditingPlanModal(null)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">save</span>
+                  Salvar Alterações
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Compartilhamento */}
+      {sharePlanModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setSharePlanModal(null)}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up">
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/30">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-sky-600 dark:text-sky-300 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[20px]">share</span>
+                </div>
+                <div>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white leading-tight">
+                    Compartilhar Plano de Aula
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Envie para colegas ou compartilhe nas redes</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setSharePlanModal(null)} 
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {/* Card Resumo do Plano */}
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  {sharePlanModal.disciplina} • {sharePlanModal.serie}
+                </span>
+                <h4 className="font-bold text-sm text-slate-900 dark:text-white mt-0.5 mb-1">
+                  {sharePlanModal.tema}
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Duração: {sharePlanModal.duracao} • {sharePlanModal.habilidades?.length || 0} habilidade(s) BNCC
+                </p>
+              </div>
+
+              {/* Botões de Ação de Compartilhamento */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* WhatsApp */}
+                <button
+                  onClick={() => {
+                    const text = `📚 *Plano de Aula - EduPlan AI*\n\n*Tema:* ${sharePlanModal.tema}\n*Disciplina:* ${sharePlanModal.disciplina}\n*Série:* ${sharePlanModal.serie}\n*Duração:* ${sharePlanModal.duracao}\n\nGerado com IA e alinhado à BNCC no EduPlan AI!`;
+                    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+                  }}
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">chat</span>
+                  <span>Enviar no WhatsApp</span>
+                </button>
+
+                {/* Copiar Texto Completo */}
+                <button
+                  onClick={() => {
+                    const text = `PLANO DE AULA: ${sharePlanModal.tema}\nDisciplina: ${sharePlanModal.disciplina}\nSérie/Ano: ${sharePlanModal.serie}\nDuração: ${sharePlanModal.duracao}\n\nOBJETIVOS:\n${(sharePlanModal.objetivos || []).map(o => '• ' + o).join('\n')}\n\nETAPAS:\n${(sharePlanModal.etapas || []).map(e => e.titulo + ':\n' + e.descricao).join('\n\n')}\n\nEduPlan AI - Plataforma Pedagógica BNCC`;
+                    navigator.clipboard.writeText(text);
+                    showNotification('Texto completo do plano copiado para a área de transferência!');
+                    setSharePlanModal(null);
+                  }}
+                  className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                  <span>Copiar Texto Completo</span>
+                </button>
+              </div>
+
+              {/* Copiar Link */}
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(window.location.href);
+                  showNotification('Link da aplicação copiado com sucesso!');
+                  setSharePlanModal(null);
+                }}
+                className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">link</span>
+                <span>Copiar Link do EduPlan AI</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Confirmação de Exclusão */}
+      {deleteConfirmPlan && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setDeleteConfirmPlan(null)}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0">
+                <span className="material-symbols-outlined text-[24px]">delete_forever</span>
+              </div>
+              <div>
+                <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white leading-tight">
+                  Excluir Plano de Aula?
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Esta ação não poderá ser desfeita</p>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+              Você tem certeza de que deseja excluir permanentemente o plano de aula <strong className="text-slate-900 dark:text-white">"{deleteConfirmPlan.tema}"</strong>?
+            </p>
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmPlan(null)}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSavedPlans(prev => prev.filter(p => p.id !== deleteConfirmPlan.id));
+                  showNotification('Plano de aula excluído com sucesso!');
+                  setDeleteConfirmPlan(null);
+                }}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">delete</span>
+                Sim, Excluir Plano
               </button>
             </div>
           </div>
