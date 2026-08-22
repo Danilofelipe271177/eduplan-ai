@@ -2233,11 +2233,15 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                                 Foco
                               </span>
                             )}
-                            {isComp && (
+                            {isRnComp ? (
+                              <span className="bg-indigo-600 dark:bg-indigo-700 text-white text-[11px] font-bold px-2 py-0.5 rounded-md">
+                                Diretrizes RN
+                              </span>
+                            ) : isComp ? (
                               <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
                                 Computação
                               </span>
-                            )}
+                            ) : null}
                           </div>
                         </div>
 
