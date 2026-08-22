@@ -328,6 +328,46 @@ function ThemeToggle({ isDarkMode, onToggle, showLabel = true }) {
   );
 }
 
+// Helper para obter cores baseadas na disciplina
+const getSubjectColors = (disciplina) => {
+  const d = (disciplina || '').toLowerCase();
+  if (d.includes('matemática') || d.includes('matematica')) {
+    return { border: 'border-l-blue-600', bg: 'bg-blue-50 dark:bg-blue-950/60', text: 'text-blue-700 dark:text-blue-300' };
+  }
+  if (d.includes('ciência') || d.includes('ciencia') || d.includes('biologia')) {
+    return { border: 'border-l-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-950/60', text: 'text-emerald-700 dark:text-emerald-300' };
+  }
+  if (d.includes('história') || d.includes('historia')) {
+    return { border: 'border-l-amber-600', bg: 'bg-amber-50 dark:bg-amber-950/60', text: 'text-amber-700 dark:text-amber-300' };
+  }
+  if (d.includes('geografia')) {
+    return { border: 'border-l-orange-600', bg: 'bg-orange-50 dark:bg-orange-950/60', text: 'text-orange-700 dark:text-orange-300' };
+  }
+  if (d.includes('português') || d.includes('portugues') || d.includes('linguagem')) {
+    return { border: 'border-l-rose-600', bg: 'bg-rose-50 dark:bg-rose-950/60', text: 'text-rose-700 dark:text-rose-300' };
+  }
+  if (d.includes('artes') || d.includes('arte')) {
+    return { border: 'border-l-fuchsia-600', bg: 'bg-fuchsia-50 dark:bg-fuchsia-950/60', text: 'text-fuchsia-700 dark:text-fuchsia-300' };
+  }
+  if (d.includes('física') || d.includes('fisica')) {
+    return { border: 'border-l-sky-600', bg: 'bg-sky-50 dark:bg-sky-950/60', text: 'text-sky-700 dark:text-sky-300' };
+  }
+  if (d.includes('química') || d.includes('quimica')) {
+    return { border: 'border-l-cyan-600', bg: 'bg-cyan-50 dark:bg-cyan-950/60', text: 'text-cyan-700 dark:text-cyan-300' };
+  }
+  if (d.includes('inglês') || d.includes('ingles') || d.includes('espanhol')) {
+    return { border: 'border-l-violet-600', bg: 'bg-violet-50 dark:bg-violet-950/60', text: 'text-violet-700 dark:text-violet-300' };
+  }
+  if (d.includes('computação') || d.includes('tecnologia')) {
+    return { border: 'border-l-slate-600', bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-700 dark:text-slate-300' };
+  }
+  if (d.includes('educação física') || d.includes('educacao fisica')) {
+    return { border: 'border-l-teal-600', bg: 'bg-teal-50 dark:bg-teal-950/60', text: 'text-teal-700 dark:text-teal-300' };
+  }
+  // Default
+  return { border: 'border-l-indigo-600', bg: 'bg-indigo-50 dark:bg-indigo-950/60', text: 'text-indigo-700 dark:text-indigo-300' };
+};
+
 // Componente Principal
 function App() {
   // Views: 'dashboard' | 'landing' | 'explorer' | 'novo_plano' | 'lesson_plan' | 'saved_plans'
@@ -1441,17 +1481,19 @@ function App() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {savedPlans.slice(0, 3).map(plan => (
-                  <div 
-                    key={plan.id}
-                    onClick={() => viewPlanDetail(plan)}
-                    className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 border-l-4 border-l-indigo-600 rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold text-xs px-2.5 py-1 rounded-lg">
-                          {plan.disciplina}
-                        </span>
+                {savedPlans.slice(0, 3).map(plan => {
+                  const colors = getSubjectColors(plan.disciplina);
+                  return (
+                    <div 
+                      key={plan.id}
+                      onClick={() => viewPlanDetail(plan)}
+                      className={`bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 border-l-4 ${colors.border} rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between`}
+                    >
+                      <div>
+                        <div className="flex justify-between items-start mb-3">
+                          <span className={`${colors.bg} ${colors.text} font-semibold text-xs px-2.5 py-1 rounded-lg`}>
+                            {plan.disciplina}
+                          </span>
                         <span className="material-symbols-outlined text-slate-400 hover:text-indigo-600 transition-colors">
                           more_vert
                         </span>
@@ -1472,7 +1514,8 @@ function App() {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           </div>
@@ -2238,17 +2281,19 @@ function App() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {savedPlans.map(plan => (
-                <div 
-                  key={plan.id}
-                  className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 border-l-4 border-l-indigo-600 rounded-2xl p-6 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex justify-between items-start mb-3">
-                      <span className="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold text-xs px-2.5 py-1 rounded-lg">
-                        {plan.disciplina}
-                      </span>
-                      <span className="text-xs text-slate-400 font-semibold">{plan.data || 'Salvo'}</span>
+              {savedPlans.map(plan => {
+                const colors = getSubjectColors(plan.disciplina);
+                return (
+                  <div 
+                    key={plan.id}
+                    className={`bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 border-l-4 ${colors.border} rounded-2xl p-6 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between`}
+                  >
+                    <div>
+                      <div className="flex justify-between items-start mb-3">
+                        <span className={`${colors.bg} ${colors.text} font-semibold text-xs px-2.5 py-1 rounded-lg`}>
+                          {plan.disciplina}
+                        </span>
+                        <span className="text-xs text-slate-400 font-semibold">{plan.data || 'Salvo'}</span>
                     </div>
                     <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white mb-2 line-clamp-2">
                       {plan.tema}
@@ -2278,7 +2323,8 @@ function App() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
