@@ -332,40 +332,40 @@ function ThemeToggle({ isDarkMode, onToggle, showLabel = true }) {
 const getSubjectColors = (disciplina) => {
   const d = (disciplina || '').toLowerCase();
   if (d.includes('matemática') || d.includes('matematica')) {
-    return { border: 'border-l-blue-600', bg: 'bg-blue-50 dark:bg-blue-950/60', text: 'text-blue-700 dark:text-blue-300' };
+    return { border: 'border-l-blue-500', bg: 'bg-blue-50 dark:bg-blue-950/60', text: 'text-blue-700 dark:text-blue-300', dot: 'bg-blue-400', gradient: 'from-blue-400 to-blue-600', icon: 'calculate', btn_bg: 'bg-blue-600 hover:bg-blue-700', border_light: 'border-blue-200 dark:border-blue-800' };
   }
   if (d.includes('ciência') || d.includes('ciencia') || d.includes('biologia')) {
-    return { border: 'border-l-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-950/60', text: 'text-emerald-700 dark:text-emerald-300' };
+    return { border: 'border-l-emerald-500', bg: 'bg-emerald-50 dark:bg-emerald-950/60', text: 'text-emerald-700 dark:text-emerald-300', dot: 'bg-emerald-400', gradient: 'from-emerald-400 to-emerald-600', icon: 'science', btn_bg: 'bg-emerald-600 hover:bg-emerald-700', border_light: 'border-emerald-200 dark:border-emerald-800' };
   }
   if (d.includes('história') || d.includes('historia')) {
-    return { border: 'border-l-amber-600', bg: 'bg-amber-50 dark:bg-amber-950/60', text: 'text-amber-700 dark:text-amber-300' };
+    return { border: 'border-l-amber-500', bg: 'bg-amber-50 dark:bg-amber-950/60', text: 'text-amber-700 dark:text-amber-300', dot: 'bg-amber-400', gradient: 'from-amber-400 to-amber-600', icon: 'history_edu', btn_bg: 'bg-amber-600 hover:bg-amber-700', border_light: 'border-amber-200 dark:border-amber-800' };
   }
   if (d.includes('geografia')) {
-    return { border: 'border-l-orange-600', bg: 'bg-orange-50 dark:bg-orange-950/60', text: 'text-orange-700 dark:text-orange-300' };
+    return { border: 'border-l-orange-500', bg: 'bg-orange-50 dark:bg-orange-950/60', text: 'text-orange-700 dark:text-orange-300', dot: 'bg-orange-400', gradient: 'from-orange-400 to-orange-600', icon: 'public', btn_bg: 'bg-orange-600 hover:bg-orange-700', border_light: 'border-orange-200 dark:border-orange-800' };
   }
   if (d.includes('português') || d.includes('portugues') || d.includes('linguagem')) {
-    return { border: 'border-l-rose-600', bg: 'bg-rose-50 dark:bg-rose-950/60', text: 'text-rose-700 dark:text-rose-300' };
+    return { border: 'border-l-rose-500', bg: 'bg-rose-50 dark:bg-rose-950/60', text: 'text-rose-700 dark:text-rose-300', dot: 'bg-rose-400', gradient: 'from-rose-400 to-rose-600', icon: 'menu_book', btn_bg: 'bg-rose-600 hover:bg-rose-700', border_light: 'border-rose-200 dark:border-rose-800' };
   }
   if (d.includes('artes') || d.includes('arte')) {
-    return { border: 'border-l-fuchsia-600', bg: 'bg-fuchsia-50 dark:bg-fuchsia-950/60', text: 'text-fuchsia-700 dark:text-fuchsia-300' };
+    return { border: 'border-l-fuchsia-500', bg: 'bg-fuchsia-50 dark:bg-fuchsia-950/60', text: 'text-fuchsia-700 dark:text-fuchsia-300', dot: 'bg-fuchsia-400', gradient: 'from-fuchsia-400 to-fuchsia-600', icon: 'palette', btn_bg: 'bg-fuchsia-600 hover:bg-fuchsia-700', border_light: 'border-fuchsia-200 dark:border-fuchsia-800' };
   }
   if (d.includes('física') || d.includes('fisica')) {
-    return { border: 'border-l-sky-600', bg: 'bg-sky-50 dark:bg-sky-950/60', text: 'text-sky-700 dark:text-sky-300' };
+    return { border: 'border-l-sky-500', bg: 'bg-sky-50 dark:bg-sky-950/60', text: 'text-sky-700 dark:text-sky-300', dot: 'bg-sky-400', gradient: 'from-sky-400 to-sky-600', icon: 'bolt', btn_bg: 'bg-sky-600 hover:bg-sky-700', border_light: 'border-sky-200 dark:border-sky-800' };
   }
   if (d.includes('química') || d.includes('quimica')) {
-    return { border: 'border-l-cyan-600', bg: 'bg-cyan-50 dark:bg-cyan-950/60', text: 'text-cyan-700 dark:text-cyan-300' };
+    return { border: 'border-l-cyan-500', bg: 'bg-cyan-50 dark:bg-cyan-950/60', text: 'text-cyan-700 dark:text-cyan-300', dot: 'bg-cyan-400', gradient: 'from-cyan-400 to-cyan-600', icon: 'biotech', btn_bg: 'bg-cyan-600 hover:bg-cyan-700', border_light: 'border-cyan-200 dark:border-cyan-800' };
   }
   if (d.includes('inglês') || d.includes('ingles') || d.includes('espanhol')) {
-    return { border: 'border-l-violet-600', bg: 'bg-violet-50 dark:bg-violet-950/60', text: 'text-violet-700 dark:text-violet-300' };
+    return { border: 'border-l-violet-500', bg: 'bg-violet-50 dark:bg-violet-950/60', text: 'text-violet-700 dark:text-violet-300', dot: 'bg-violet-400', gradient: 'from-violet-400 to-violet-600', icon: 'translate', btn_bg: 'bg-violet-600 hover:bg-violet-700', border_light: 'border-violet-200 dark:border-violet-800' };
   }
-  if (d.includes('computação') || d.includes('tecnologia')) {
-    return { border: 'border-l-slate-600', bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-700 dark:text-slate-300' };
+  if (d.includes('computação') || d.includes('tecnologia') || d.includes('pensamento')) {
+    return { border: 'border-l-indigo-500', bg: 'bg-indigo-50 dark:bg-indigo-950/60', text: 'text-indigo-700 dark:text-indigo-300', dot: 'bg-indigo-400', gradient: 'from-indigo-400 to-indigo-600', icon: 'computer', btn_bg: 'bg-indigo-600 hover:bg-indigo-700', border_light: 'border-indigo-200 dark:border-indigo-800' };
   }
   if (d.includes('educação física') || d.includes('educacao fisica')) {
-    return { border: 'border-l-teal-600', bg: 'bg-teal-50 dark:bg-teal-950/60', text: 'text-teal-700 dark:text-teal-300' };
+    return { border: 'border-l-teal-500', bg: 'bg-teal-50 dark:bg-teal-950/60', text: 'text-teal-700 dark:text-teal-300', dot: 'bg-teal-400', gradient: 'from-teal-400 to-teal-600', icon: 'directions_run', btn_bg: 'bg-teal-600 hover:bg-teal-700', border_light: 'border-teal-200 dark:border-teal-800' };
   }
   // Default
-  return { border: 'border-l-indigo-600', bg: 'bg-indigo-50 dark:bg-indigo-950/60', text: 'text-indigo-700 dark:text-indigo-300' };
+  return { border: 'border-l-indigo-600', bg: 'bg-indigo-50 dark:bg-indigo-950/60', text: 'text-indigo-700 dark:text-indigo-300', dot: 'bg-indigo-400', gradient: 'from-indigo-400 to-indigo-600', icon: 'school', btn_bg: 'bg-indigo-600 hover:bg-indigo-700', border_light: 'border-indigo-200 dark:border-indigo-800' };
 };
 
 // Componente Principal
@@ -2321,80 +2321,167 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
         {/* TELA 6: MEUS PLANOS (Listagem Estilo Stitch) */}
         {/* ------------------------------------------------------------ */}
         {currentView === 'saved_plans' && (
-          <div key="saved-plans-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
-            {/* Header com Gradiente Stitch (Fixo) */}
+          <div key="saved-plans-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full">
+
+            {/* ── HEADER STICKY ── */}
             <div className="sticky top-0 z-40 -mt-6 md:-mt-8 pt-6 md:pt-8 pb-4 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-xl -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
-              <header className="relative rounded-[24px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-xl border border-white/20 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="relative z-10">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
-                    <span className="material-symbols-outlined text-[16px]">description</span>
-                    <span>Acervo Pessoal</span>
-                  </div>
-                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
-                    Meus Planos de Aula
-                  </h2>
-                  <p className="text-white/80 text-sm md:text-base leading-relaxed">
-                    Gerencie, edite e exporte seus planos de aula estruturados para formato Folha A4 em PDF.
-                  </p>
+              <header className="relative rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-2xl border border-white/10">
+                {/* Decoração de fundo */}
+                <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                  <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/5 rounded-full blur-2xl"></div>
+                  <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-sky-400/10 rounded-full blur-2xl"></div>
                 </div>
-                <button 
-                  onClick={() => setCurrentView('novo_plano')}
-                  className="bg-white hover:bg-slate-100 text-indigo-950 font-bold text-sm px-5 py-3 rounded-xl transition-all shadow-md flex items-center gap-2 self-start md:self-center hover:-translate-y-0.5"
-                >
-                  <span className="material-symbols-outlined text-[18px] text-indigo-700">add</span>
-                  <span>Criar Novo Plano</span>
-                </button>
+                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  <div>
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
+                      <span className="material-symbols-outlined text-[14px]">collections_bookmark</span>
+                      <span>Acervo Pessoal</span>
+                    </div>
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-1">
+                      Meus Planos de Aula
+                    </h2>
+                    <p className="text-white/70 text-sm">
+                      {savedPlans.length === 0 ? 'Nenhum plano criado ainda' : `${savedPlans.length} plano${savedPlans.length > 1 ? 's' : ''} criado${savedPlans.length > 1 ? 's' : ''}`}
+                    </p>
+                  </div>
+                  {/* Estatísticas rápidas */}
+                  <div className="flex items-center gap-3 flex-wrap">
+                    {savedPlans.length > 0 && (
+                      <>
+                        {[...new Set(savedPlans.map(p => p.disciplina).filter(Boolean))].slice(0,3).map(disc => {
+                          const colors = getSubjectColors(disc);
+                          return (
+                            <div key={disc} className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10">
+                              <div className={`w-2 h-2 rounded-full ${colors.dot || 'bg-white'}`}></div>
+                              <span className="text-white/80 text-xs font-semibold">{disc}</span>
+                              <span className="text-white/50 text-xs">({savedPlans.filter(p => p.disciplina === disc).length})</span>
+                            </div>
+                          );
+                        })}
+                      </>
+                    )}
+                    <button
+                      onClick={() => setCurrentView('novo_plano')}
+                      className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl"
+                    >
+                      <span className="material-symbols-outlined text-[18px] text-indigo-700">add</span>
+                      <span>Criar Novo Plano</span>
+                    </button>
+                  </div>
+                </div>
               </header>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {savedPlans.map(plan => {
-                const colors = getSubjectColors(plan.disciplina);
-                return (
-                  <div 
-                    key={plan.id}
-                    className={`bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 border-l-4 ${colors.border} rounded-2xl p-6 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between`}
+            {/* ── CONTEÚDO ── */}
+            <div className="mt-6">
+              {savedPlans.length === 0 ? (
+                /* Empty State */
+                <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
+                  <div className="w-24 h-24 rounded-[28px] bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-950/60 dark:to-purple-950/60 flex items-center justify-center mb-6 shadow-lg">
+                    <span className="material-symbols-outlined text-[44px] text-indigo-400">description</span>
+                  </div>
+                  <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xl text-slate-800 dark:text-white mb-2">Nenhum plano ainda</h3>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm mb-8">Crie seu primeiro plano de aula com a ajuda da IA. Selecione habilidades da BNCC e gere em segundos!</p>
+                  <button
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-all hover:-translate-y-0.5 flex items-center gap-2"
                   >
-                    <div>
-                      <div className="flex justify-between items-start mb-3">
-                        <span className={`${colors.bg} ${colors.text} font-semibold text-xs px-2.5 py-1 rounded-lg`}>
-                          {plan.disciplina}
-                        </span>
-                        <span className="text-xs text-slate-400 font-semibold">{plan.data || 'Salvo'}</span>
-                    </div>
-                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white mb-2 line-clamp-2">
-                      {plan.tema}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                      {plan.serie} • {plan.duracao}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                    <button 
-                      onClick={() => viewPlanDetail(plan)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">visibility</span>
-                      <span>Visualizar A4</span>
-                    </button>
-                    <button 
-                      onClick={() => {
-                        viewPlanDetail(plan);
-                        setTimeout(() => window.print(), 300);
-                      }}
-                      className="border border-red-200 dark:border-red-800/60 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 px-3 py-2 rounded-xl text-xs font-bold hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
-                      title="Imprimir PDF"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
-                    </button>
-                  </div>
+                    <span className="material-symbols-outlined text-[18px]">auto_fix_high</span>
+                    Criar Primeiro Plano com IA
+                  </button>
                 </div>
-                );
-              })}
+              ) : (
+                /* Cards Grid */
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {savedPlans.map((plan, idx) => {
+                    const colors = getSubjectColors(plan.disciplina);
+                    return (
+                      <div
+                        key={plan.id}
+                        className={`group relative bg-white dark:bg-slate-900/90 rounded-[20px] shadow-sm hover:shadow-xl border border-slate-200/70 dark:border-slate-800 border-l-[5px] ${colors.border} transition-all duration-300 hover:-translate-y-1.5 flex flex-col overflow-hidden`}
+                      >
+                        {/* Shimmer top accent */}
+                        <div className={`absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r ${colors.gradient || 'from-indigo-400 to-indigo-600'} opacity-0 group-hover:opacity-100 transition-opacity duration-300`}></div>
+
+                        <div className="p-5 flex flex-col flex-1">
+                          {/* Top row: badge + date */}
+                          <div className="flex items-start justify-between gap-2 mb-4">
+                            <span className={`inline-flex items-center gap-1.5 ${colors.bg} ${colors.text} font-bold text-[11px] px-2.5 py-1 rounded-lg border ${colors.border_light || 'border-transparent'}`}>
+                              <span className="material-symbols-outlined text-[12px]">{colors.icon || 'school'}</span>
+                              {plan.disciplina || 'Geral'}
+                            </span>
+                            <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded-lg">
+                              {plan.data || 'Hoje'}
+                            </span>
+                          </div>
+
+                          {/* Título */}
+                          <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[17px] leading-snug text-slate-900 dark:text-white mb-2 line-clamp-2 flex-1">
+                            {plan.tema}
+                          </h3>
+
+                          {/* Metadata */}
+                          <div className="flex items-center gap-2 mt-1 mb-4 flex-wrap">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                              <span className="material-symbols-outlined text-[13px] text-slate-400">school</span>
+                              {plan.serie}
+                            </span>
+                            <span className="text-slate-300 dark:text-slate-700">•</span>
+                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                              <span className="material-symbols-outlined text-[13px] text-slate-400">schedule</span>
+                              {plan.duracao}
+                            </span>
+                            {plan.habilidades?.length > 0 && (
+                              <>
+                                <span className="text-slate-300 dark:text-slate-700">•</span>
+                                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                                  <span className="material-symbols-outlined text-[13px] text-slate-400">task_alt</span>
+                                  {plan.habilidades.length} habilidade{plan.habilidades.length > 1 ? 's' : ''}
+                                </span>
+                              </>
+                            )}
+                          </div>
+
+                          {/* Objetivos preview (se existir) */}
+                          {plan.objetivos?.length > 0 && (
+                            <div className="bg-slate-50 dark:bg-slate-800/40 rounded-xl px-3 py-2 mb-4 border border-slate-100 dark:border-slate-700/60">
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                                <span className="font-bold text-slate-600 dark:text-slate-300">Objetivo: </span>
+                                {plan.objetivos[0]}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Action Row */}
+                        <div className="px-5 pb-5 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+                          <button
+                            onClick={() => viewPlanDetail(plan)}
+                            className={`flex-1 ${colors.btn_bg || 'bg-indigo-600 hover:bg-indigo-700'} text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all hover:shadow-md`}
+                          >
+                            <span className="material-symbols-outlined text-[15px]">visibility</span>
+                            <span>Visualizar A4</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              viewPlanDetail(plan);
+                              setTimeout(() => window.print(), 300);
+                            }}
+                            className="border border-red-200 dark:border-red-800/60 text-red-500 dark:text-red-400 bg-red-50 dark:bg-red-950/30 px-3 py-2.5 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/50 transition-all group-hover:border-red-300"
+                            title="Exportar PDF"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}
+
 
         {/* ------------------------------------------------------------ */}
         {/* TELA 7: CRIADOR DE MATERIAIS DIDÁTICOS (Estilo Stitch) */}
