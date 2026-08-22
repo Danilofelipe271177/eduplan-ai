@@ -809,7 +809,7 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
           })
         });
 
-        if (!response.ok) throw new Error("Erro na API da Hugging Face. Verifique seu Token.");
+        if (!response.ok) throw new Error("Erro na API da Hugging Face. Verifique seu Token ou o modelo escolhido.");
         const jsonResult = await response.json();
         
         // Tentar extrair o JSON da resposta (às vezes a IA envolve em markdown)
@@ -878,7 +878,12 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
       showNotification(hfToken ? 'Plano gerado com Qwen-72B da Hugging Face!' : 'Plano gerado com IA padrão!');
     } catch (err) {
       console.error(err);
-      showNotification('Criando plano com base no modelo pedagógico padrão.');
+      if (err.message.includes('Failed to fetch')) {
+        showNotification('ERRO: O Hugging Face foi bloqueado pelo seu navegador/antivírus (ERR_NAME_NOT_RESOLVED). Desative o AdBlock!');
+      } else {
+        showNotification('Erro na IA: ' + err.message + '. Usando modelo padrão.');
+      }
+      
       const fallbackPlan = {
         ...INITIAL_RECENT_PLANS[0],
         id: `plan-${Date.now()}`,
