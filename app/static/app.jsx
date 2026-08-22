@@ -1144,7 +1144,21 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
           margin: [8, 8, 8, 8],
           filename: `plano_aula_${(plan?.tema || 'bncc').replace(/[/\\?%*:|"<>]/g, '_').toLowerCase()}.pdf`,
           image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2.5, useCORS: true, letterRendering: true, scrollY: 0 },
+          html2canvas: { 
+            scale: 2.5, 
+            useCORS: true, 
+            letterRendering: true, 
+            scrollY: 0,
+            onclone: (clonedDoc) => {
+              const el = clonedDoc.getElementById('a4-plan-sheet');
+              if (el) {
+                el.style.border = 'none';
+                el.style.borderRadius = '0px';
+                el.style.boxShadow = 'none';
+                el.style.outline = 'none';
+              }
+            }
+          },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
         };
@@ -2070,14 +2084,15 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
 
             {/* A4 Document Container */}
             <div className="p-4 sm:p-8 flex-1 flex justify-center bg-slate-200/60 dark:bg-slate-950/80">
-              {(() => {
-                const plan = normalizePlanData(activePlanView);
-                return (
-                  <article 
-                    id="a4-plan-sheet"
-                    className="a4-page bg-white text-slate-900 max-w-[820px] w-full shadow-2xl rounded-2xl border border-slate-200 p-8 sm:p-12 relative"
-                    style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-                  >
+              <div className="max-w-[820px] w-full shadow-2xl rounded-2xl overflow-hidden border border-slate-200/80 bg-white">
+                {(() => {
+                  const plan = normalizePlanData(activePlanView);
+                  return (
+                    <article 
+                      id="a4-plan-sheet"
+                      className="a4-page bg-white text-slate-900 w-full p-8 sm:p-12 relative border-0 rounded-none shadow-none"
+                      style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", border: 'none', borderRadius: '0', boxShadow: 'none' }}
+                    >
                     {/* ── CABEÇALHO INSTITUCIONAL OFICIAL ── */}
                     <div className="border-b-2 border-indigo-950 pb-4 mb-5">
                       <div className="flex items-center justify-between gap-4">
