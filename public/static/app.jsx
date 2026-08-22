@@ -2391,83 +2391,66 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                   </button>
                 </div>
               ) : (
-                /* Cards Grid */
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                /* Lista moderna */
+                <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/70 dark:border-slate-800 overflow-hidden shadow-sm">
                   {savedPlans.map((plan, idx) => {
                     const colors = getSubjectColors(plan.disciplina);
                     return (
                       <div
                         key={plan.id}
-                        className={`group relative bg-white dark:bg-slate-900/90 rounded-[20px] shadow-sm hover:shadow-xl border border-slate-200/70 dark:border-slate-800 border-l-[5px] ${colors.border} transition-all duration-300 hover:-translate-y-1.5 flex flex-col overflow-hidden`}
+                        className={`group flex items-center gap-4 px-5 py-4 border-l-4 ${colors.border} hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all duration-200 ${idx !== 0 ? 'border-t border-t-slate-100 dark:border-t-slate-800' : ''}`}
                       >
-                        {/* Shimmer top accent */}
-                        <div className={`absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r ${colors.gradient || 'from-indigo-400 to-indigo-600'} opacity-0 group-hover:opacity-100 transition-opacity duration-300`}></div>
+                        {/* Ícone da disciplina */}
+                        <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text}`}>
+                          <span className="material-symbols-outlined text-[18px]">{colors.icon || 'school'}</span>
+                        </div>
 
-                        <div className="p-5 flex flex-col flex-1">
-                          {/* Top row: badge + date */}
-                          <div className="flex items-start justify-between gap-2 mb-4">
-                            <span className={`inline-flex items-center gap-1.5 ${colors.bg} ${colors.text} font-bold text-[11px] px-2.5 py-1 rounded-lg border ${colors.border_light || 'border-transparent'}`}>
-                              <span className="material-symbols-outlined text-[12px]">{colors.icon || 'school'}</span>
+                        {/* Conteúdo principal */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                            <span className={`text-[10px] font-bold uppercase tracking-wide ${colors.text}`}>
                               {plan.disciplina || 'Geral'}
                             </span>
-                            <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded-lg">
+                            {plan.habilidades?.length > 0 && (
+                              <span className="text-[10px] text-slate-400 font-medium">
+                                • {plan.habilidades.length} habilidade{plan.habilidades.length > 1 ? 's' : ''}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-slate-900 dark:text-white truncate">
+                            {plan.tema}
+                          </h3>
+                          <div className="flex items-center gap-3 mt-0.5">
+                            <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                              <span className="material-symbols-outlined text-[12px]">school</span>
+                              {plan.serie}
+                            </span>
+                            <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                              <span className="material-symbols-outlined text-[12px]">schedule</span>
+                              {plan.duracao}
+                            </span>
+                            <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                              <span className="material-symbols-outlined text-[12px]">calendar_today</span>
                               {plan.data || 'Hoje'}
                             </span>
                           </div>
-
-                          {/* Título */}
-                          <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[17px] leading-snug text-slate-900 dark:text-white mb-2 line-clamp-2 flex-1">
-                            {plan.tema}
-                          </h3>
-
-                          {/* Metadata */}
-                          <div className="flex items-center gap-2 mt-1 mb-4 flex-wrap">
-                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                              <span className="material-symbols-outlined text-[13px] text-slate-400">school</span>
-                              {plan.serie}
-                            </span>
-                            <span className="text-slate-300 dark:text-slate-700">•</span>
-                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                              <span className="material-symbols-outlined text-[13px] text-slate-400">schedule</span>
-                              {plan.duracao}
-                            </span>
-                            {plan.habilidades?.length > 0 && (
-                              <>
-                                <span className="text-slate-300 dark:text-slate-700">•</span>
-                                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                                  <span className="material-symbols-outlined text-[13px] text-slate-400">task_alt</span>
-                                  {plan.habilidades.length} habilidade{plan.habilidades.length > 1 ? 's' : ''}
-                                </span>
-                              </>
-                            )}
-                          </div>
-
-                          {/* Objetivos preview (se existir) */}
-                          {plan.objetivos?.length > 0 && (
-                            <div className="bg-slate-50 dark:bg-slate-800/40 rounded-xl px-3 py-2 mb-4 border border-slate-100 dark:border-slate-700/60">
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
-                                <span className="font-bold text-slate-600 dark:text-slate-300">Objetivo: </span>
-                                {plan.objetivos[0]}
-                              </p>
-                            </div>
-                          )}
                         </div>
 
-                        {/* Action Row */}
-                        <div className="px-5 pb-5 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+                        {/* Botões de ação */}
+                        <div className="flex items-center gap-2 flex-shrink-0">
                           <button
                             onClick={() => viewPlanDetail(plan)}
-                            className={`flex-1 ${colors.btn_bg || 'bg-indigo-600 hover:bg-indigo-700'} text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all hover:shadow-md`}
+                            className={`${colors.btn_bg || 'bg-indigo-600 hover:bg-indigo-700'} text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0`}
                           >
-                            <span className="material-symbols-outlined text-[15px]">visibility</span>
-                            <span>Visualizar A4</span>
+                            <span className="material-symbols-outlined text-[14px]">visibility</span>
+                            <span className="hidden sm:inline">Visualizar A4</span>
                           </button>
                           <button
                             onClick={() => {
                               viewPlanDetail(plan);
                               setTimeout(() => window.print(), 300);
                             }}
-                            className="border border-red-200 dark:border-red-800/60 text-red-500 dark:text-red-400 bg-red-50 dark:bg-red-950/30 px-3 py-2.5 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/50 transition-all group-hover:border-red-300"
+                            className="border border-red-200 dark:border-red-800/60 text-red-500 dark:text-red-400 bg-red-50 dark:bg-red-950/30 p-2 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/50 transition-all opacity-0 group-hover:opacity-100"
                             title="Exportar PDF"
                           >
                             <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
