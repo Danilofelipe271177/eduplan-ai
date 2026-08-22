@@ -3637,12 +3637,14 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
               )}
             </div>
 
-            {/* Mapa de Foco (Reúna) - Quando Disponível */}
+            {/* Mapa de Foco / Objetivos de Aprendizagem */}
             {activeSkillModal.mapa_foco?.objetivos_aprendizagem && (
               <div className="bg-amber-500/10 p-4 rounded-xl border border-amber-500/20 space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">target</span>
-                  <span>Objetivos de Aprendizagem (Mapa de Foco Reúna)</span>
+                  <span>
+                    Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : '(Mapa de Foco Reúna)'}
+                  </span>
                 </span>
                 <div className="text-on-surface text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
                   {activeSkillModal.mapa_foco.objetivos_aprendizagem}
@@ -3654,7 +3656,9 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
               <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant space-y-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">lightbulb</span>
-                  <span>Comentários Pedagógicos Oficiais</span>
+                  <span>
+                    Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : '(BNCC / MEC)'}
+                  </span>
                 </span>
                 <p className="text-on-surface-variant text-xs text-justify leading-relaxed">
                   {activeSkillModal.mapa_foco.comentarios}
