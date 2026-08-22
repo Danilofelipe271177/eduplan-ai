@@ -968,25 +968,38 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
   };
 
   // Exportar Plano de Aula para PDF em Formato A4 Profissional
-  const exportPlanToA4PDF = () => {
-    const element = document.getElementById('a4-plan-sheet');
-    if (!element) return;
-    if (window.html2pdf) {
-      showNotification('Renderizando PDF A4 do Plano de Aula...');
-      const opt = {
-        margin: [10, 10, 10, 10],
-        filename: `plano_de_aula_${(activePlanView?.tema || 'bncc').replace(/[/\\?%*:|"<>]/g, '_').toLowerCase()}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, letterRendering: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-      };
-      window.html2pdf().set(opt).from(element).save().then(() => {
-        showNotification('Download do PDF do Plano concluído com sucesso!');
-      });
-    } else {
-      window.print();
+  const exportPlanToA4PDF = (planToExport) => {
+    const plan = planToExport || activePlanView;
+    if (planToExport && planToExport.id !== activePlanView?.id) {
+      setActivePlanView(planToExport);
+      setCurrentView('lesson_plan');
     }
+    showNotification('Gerando arquivo PDF A4 profissional com alta resolução...');
+    setTimeout(() => {
+      const element = document.getElementById('a4-plan-sheet');
+      if (!element) {
+        window.print();
+        return;
+      }
+      if (window.html2pdf) {
+        const opt = {
+          margin: [8, 8, 8, 8],
+          filename: `plano_aula_${(plan?.tema || 'bncc').replace(/[/\\?%*:|"<>]/g, '_').toLowerCase()}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2.5, useCORS: true, letterRendering: true, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+        window.html2pdf().set(opt).from(element).save().then(() => {
+          showNotification('Download do PDF do Plano concluído com sucesso!');
+        }).catch((err) => {
+          console.error('Erro no html2pdf, abrindo impressão nativa:', err);
+          window.print();
+        });
+      } else {
+        window.print();
+      }
+    }, 200);
   };
 
   // Exportar Material para PDF em Formato A4
@@ -1901,109 +1914,149 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
             <div className="p-4 sm:p-8 flex-1 flex justify-center bg-slate-200/60 dark:bg-slate-950/80">
               <article 
                 id="a4-plan-sheet"
-                className="a4-page bg-white text-slate-900 max-w-[800px] w-full min-h-[1123px] shadow-2xl rounded-2xl border border-slate-200 p-8 sm:p-14 relative"
-                style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
+                className="a4-page bg-white text-slate-900 max-w-[820px] w-full shadow-2xl rounded-2xl border border-slate-200 p-8 sm:p-12 relative"
+                style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
               >
-                {/* Cabeçalho Institucional Escolar */}
-                <div className="border-b-2 border-slate-900 pb-4 mb-6">
-                  <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-3">
+                {/* ── CABEÇALHO INSTITUCIONAL OFICIAL ── */}
+                <div className="border-b-2 border-indigo-950 pb-4 mb-6">
+                  <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-700 text-white flex items-center justify-center font-bold text-xl shadow-sm">
-                        <span className="material-symbols-outlined text-[22px]">auto_stories</span>
+                      <div className="w-12 h-12 rounded-xl bg-indigo-900 text-white flex items-center justify-center font-bold text-xl shadow-sm shrink-0">
+                        <span className="material-symbols-outlined text-[26px]">school</span>
                       </div>
                       <div>
-                        <h2 className="font-extrabold text-base tracking-tight text-slate-900 uppercase">
-                          EduPlan AI • Plano de Aula
+                        <h2 className="font-extrabold text-sm sm:text-base tracking-wider text-indigo-950 uppercase">
+                          EduPlan AI • Sistema de Planejamento Pedagógico
                         </h2>
-                        <p className="text-xs text-slate-600 font-medium">
-                          Alinhado à Base Nacional Comum Curricular (BNCC)
+                        <p className="text-[11px] text-slate-600 font-medium">
+                          Documento Curricular Alinhado à Base Nacional Comum Curricular (BNCC)
                         </p>
                       </div>
                     </div>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-700 text-xs font-bold shrink-0 self-start">
-                      <span className="material-symbols-outlined text-[14px]">auto_fix_high</span>
-                      <span>Gerado com EduPlan AI</span>
+
+                    <div className="hidden sm:flex flex-col items-end text-right">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-800 text-[10px] font-bold">
+                        <span className="material-symbols-outlined text-[13px] text-indigo-600">verified</span>
+                        <span>Plano Certificado BNCC</span>
+                      </span>
+                      <span className="text-[10px] text-slate-400 mt-1">Data: {activePlanView.data || 'Hoje'}</span>
                     </div>
                   </div>
 
-                  {/* Título do Plano */}
-                  <div className="mt-4 pt-4 border-t border-slate-200">
-                    <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">
-                      Plano de Aula: {activePlanView.tema}
+                  {/* Título Oficial do Plano de Aula */}
+                  <div className="mt-5 pt-3 border-t border-slate-100">
+                    <span className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest block mb-1">
+                      Plano de Aula Estruturado
+                    </span>
+                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
+                      {activePlanView.tema}
                     </h1>
                   </div>
 
-                  {/* Grid de Metadados */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-4 mt-3 text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                    <div>
-                      <span className="font-bold text-slate-500 uppercase tracking-wider block text-[10px]">Disciplina</span>
-                      <span className="font-bold text-slate-900 text-sm">{activePlanView.disciplina}</span>
-                    </div>
-                    <div>
-                      <span className="font-bold text-slate-500 uppercase tracking-wider block text-[10px]">Ano/Turma</span>
-                      <span className="font-bold text-slate-900 text-sm">{activePlanView.serie}</span>
-                    </div>
-                    <div>
-                      <span className="font-bold text-slate-500 uppercase tracking-wider block text-[10px]">Duração</span>
-                      <span className="font-bold text-slate-900 text-sm">{activePlanView.duracao}</span>
-                    </div>
-                    <div>
-                      <span className="font-bold text-slate-500 uppercase tracking-wider block text-[10px]">Tema Central</span>
-                      <span className="font-bold text-slate-900 text-sm">{activePlanView.tema_central || activePlanView.tema}</span>
-                    </div>
+                  {/* ── FICHA TÉCNICA (TABELA ANTI-SOBREPOSIÇÃO) ── */}
+                  <div className="mt-4 overflow-hidden rounded-xl border border-slate-300">
+                    <table className="w-full text-left text-xs border-collapse bg-white">
+                      <tbody>
+                        <tr className="border-b border-slate-200">
+                          <td className="w-1/4 p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                            Componente Curricular
+                          </td>
+                          <td className="w-1/4 p-2.5 font-bold text-indigo-950 text-xs border-r border-slate-200">
+                            {activePlanView.disciplina}
+                          </td>
+                          <td className="w-1/4 p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                            Ano / Etapa Escolar
+                          </td>
+                          <td className="w-1/4 p-2.5 font-bold text-slate-900 text-xs">
+                            {activePlanView.serie}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                            Duração Estimada
+                          </td>
+                          <td className="p-2.5 font-semibold text-slate-800 text-xs border-r border-slate-200">
+                            {activePlanView.duracao}
+                          </td>
+                          <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
+                            Tema Central / Foco
+                          </td>
+                          <td className="p-2.5 font-semibold text-slate-800 text-xs">
+                            {activePlanView.tema_central || activePlanView.tema}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
 
-                {/* Objetivos de Aprendizagem */}
-                <section className="mb-8">
-                  <h3 className="font-bold text-base text-slate-900 mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
-                    <span className="material-symbols-outlined text-indigo-600 text-[20px]">flag</span>
-                    <span>Objetivos de Aprendizagem</span>
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-slate-700 pl-5 list-disc marker:text-indigo-600">
-                    {(activePlanView.objetivos || []).map((obj, i) => (
-                      <li key={i} className="text-left leading-relaxed">{obj}</li>
-                    ))}
-                  </ul>
+                {/* ── SEÇÃO 1: OBJETIVOS DE APRENDIZAGEM ── */}
+                <section className="mb-6 page-break-inside-avoid">
+                  <div className="flex items-center gap-2 mb-3 pb-1.5 border-b border-slate-200">
+                    <span className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                      1
+                    </span>
+                    <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                      Objetivos de Aprendizagem & Competências
+                    </h3>
+                  </div>
+                  <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/80">
+                    <ul className="space-y-2 text-xs text-slate-700 leading-relaxed">
+                      {(activePlanView.objetivos || []).map((obj, i) => (
+                        <li key={i} className="flex items-start gap-2.5">
+                          <span className="material-symbols-outlined text-indigo-600 text-[16px] shrink-0 mt-0.5">check_circle</span>
+                          <span>{obj}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </section>
 
-                {/* Habilidades (BNCC) */}
-                <section className="mb-8 bg-slate-50 p-5 rounded-xl border border-slate-200">
-                  <h3 className="font-bold text-base text-slate-900 mb-3 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-indigo-600 text-[20px]">menu_book</span>
-                    <span>Habilidades da BNCC & Diretrizes Estaduais</span>
-                  </h3>
-                  <div className="space-y-3">
+                {/* ── SEÇÃO 2: HABILIDADES DA BNCC & DIRETRIZES ── */}
+                <section className="mb-6 page-break-inside-avoid">
+                  <div className="flex items-center gap-2 mb-3 pb-1.5 border-b border-slate-200">
+                    <span className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                      2
+                    </span>
+                    <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                      Habilidades Curriculares Obrigatórias (BNCC)
+                    </h3>
+                  </div>
+                  <div className="space-y-2.5">
                     {(activePlanView.habilidades || []).map((hab, i) => (
-                      <div key={i} className="bg-white p-3.5 rounded-lg border border-slate-200 flex gap-3.5 items-start shadow-xs">
-                        <div className="bg-indigo-100 text-indigo-800 text-xs px-2.5 py-1 rounded h-fit whitespace-nowrap font-mono font-bold">
+                      <div key={i} className="p-3 bg-white rounded-xl border border-slate-200 flex gap-3 items-start shadow-2xs">
+                        <div className="bg-indigo-900 text-white text-[11px] px-2.5 py-1 rounded-md whitespace-nowrap font-mono font-bold shrink-0">
                           {hab.codigo}
                         </div>
-                        <p className="text-xs text-slate-800 text-left leading-relaxed">
+                        <div className="text-xs text-slate-800 leading-relaxed">
                           {hab.descricao}
-                        </p>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </section>
 
-                {/* Metodologia e Desenvolvimento */}
-                <section className="mb-8">
-                  <h3 className="font-bold text-base text-slate-900 mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
-                    <span className="material-symbols-outlined text-indigo-600 text-[20px]">explore</span>
-                    <span>Metodologia e Desenvolvimento</span>
-                  </h3>
-                  <div className="space-y-4">
+                {/* ── SEÇÃO 3: METODOLOGIA & ROTEIRO DA AULA ── */}
+                <section className="mb-6 page-break-inside-avoid">
+                  <div className="flex items-center gap-2 mb-3 pb-1.5 border-b border-slate-200">
+                    <span className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                      3
+                    </span>
+                    <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                      Desenvolvimento Metodológico & Roteiro Passo a Passo
+                    </h3>
+                  </div>
+                  <div className="space-y-3">
                     {(activePlanView.etapas || []).map((etapa, idx) => (
-                      <div key={idx} className="flex gap-3.5 items-start">
-                        <div className="flex-shrink-0 w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                      <div key={idx} className="p-3.5 bg-slate-50/90 rounded-xl border border-slate-200 flex gap-3.5 items-start">
+                        <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
                           {idx + 1}
                         </div>
                         <div className="flex-1">
-                          <h4 className="font-bold text-xs text-slate-900 mb-1 uppercase tracking-wide">
+                          <h4 className="font-bold text-xs text-indigo-950 mb-1">
                             {etapa.titulo}
                           </h4>
-                          <p className="text-sm text-slate-700 text-left leading-relaxed">
+                          <p className="text-xs text-slate-700 leading-relaxed">
                             {etapa.descricao}
                           </p>
                         </div>
@@ -2012,17 +2065,18 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                   </div>
                 </section>
 
-                {/* Avaliação */}
-                <section className="mb-8">
-                  <h3 className="font-bold text-base text-slate-900 mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
-                    <span className="material-symbols-outlined text-indigo-600 text-[20px]">fact_check</span>
-                    <span>Critérios de Avaliação</span>
-                  </h3>
-                  <div className="bg-slate-900 text-white p-5 rounded-xl">
-                    <p className="text-xs text-slate-300 mb-3">
-                      A avaliação será formativa e processual, baseada em critérios pedagógicos:
-                    </p>
-                    <ul className="space-y-2 text-xs text-slate-200 pl-5 list-disc marker:text-sky-400">
+                {/* ── SEÇÃO 4: AVALIAÇÃO FORMATIVA ── */}
+                <section className="mb-6 page-break-inside-avoid">
+                  <div className="flex items-center gap-2 mb-3 pb-1.5 border-b border-slate-200">
+                    <span className="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                      4
+                    </span>
+                    <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                      Critérios de Avaliação & Evidências de Aprendizagem
+                    </h3>
+                  </div>
+                  <div className="bg-slate-900 text-white p-4 rounded-xl">
+                    <ul className="space-y-1.5 text-xs text-slate-200 pl-4 list-disc marker:text-sky-400">
                       {(activePlanView.avaliacao?.criterios || []).map((crit, idx) => (
                         <li key={idx} className="leading-relaxed">{crit}</li>
                       ))}
@@ -2030,16 +2084,22 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                   </div>
                 </section>
 
-                {/* AI Floating Suggestion */}
+                {/* ── SEÇÃO 5: DICA PEDAGÓGICA DA IA ── */}
                 {activePlanView.sugestao_ia && (
-                  <div className="p-4 bg-indigo-50/80 rounded-xl border border-indigo-200 flex items-start gap-3 mt-6">
-                    <span className="material-symbols-outlined text-indigo-600 text-[22px]">lightbulb</span>
+                  <div className="p-4 bg-indigo-50/90 rounded-xl border border-indigo-200 flex items-start gap-3 mt-4 page-break-inside-avoid">
+                    <span className="material-symbols-outlined text-indigo-700 text-[20px] shrink-0 mt-0.5">lightbulb</span>
                     <div>
-                      <p className="text-xs text-indigo-900 font-bold">Dica Pedagógica da IA:</p>
-                      <p className="text-xs text-indigo-800 mt-0.5 leading-relaxed">{activePlanView.sugestao_ia}</p>
+                      <p className="text-xs text-indigo-950 font-bold">Orientação Pedagógica Complementar:</p>
+                      <p className="text-xs text-indigo-900 mt-0.5 leading-relaxed">{activePlanView.sugestao_ia}</p>
                     </div>
                   </div>
                 )}
+
+                {/* ── RODAPÉ INSTITUCIONAL ── */}
+                <div className="mt-8 pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-[10px] text-slate-400 gap-2">
+                  <span>EduPlan AI • Plataforma de Planejamento Curricular Alinhado à BNCC</span>
+                  <span>Documento Pedagógico Válido para Planejamento Escolar</span>
+                </div>
               </article>
             </div>
           </div>
@@ -2605,11 +2665,10 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                viewPlanDetail(plan);
-                                setTimeout(() => window.print(), 300);
+                                exportPlanToA4PDF(plan);
                               }}
                               className="p-2 rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer"
-                              title="Imprimir / Exportar PDF"
+                              title="Baixar PDF (.pdf)"
                             >
                               <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
                             </button>

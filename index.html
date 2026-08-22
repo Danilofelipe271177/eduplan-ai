@@ -137,30 +137,48 @@
     .print-shadow {
       box-shadow: 0 4px 20px -2px rgba(53, 37, 205, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
     }
-    /* Estilos A4 e de Impressão */
+    /* Estilos A4 e de Impressão de Alta Fidelidade */
     @media print {
-      body {
-        background: white !important;
-        color: black !important;
+      *, *::before, *::after {
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+      html, body {
+        background: #ffffff !important;
+        color: #0f172a !important;
         margin: 0 !important;
         padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
       }
-      aside, header, nav, .no-print, button, .action-bar {
+      #root, #root > div, main {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+      aside, header, nav, footer, .no-print, button, input, .topbar, [role="navigation"], .action-bar {
         display: none !important;
       }
-      .a4-page {
+      .a4-page, #a4-plan-sheet, #a4-material-sheet {
         width: 100% !important;
-        max-width: 210mm !important;
-        min-height: 297mm !important;
-        margin: 0 auto !important;
-        padding: 15mm !important;
+        max-width: 100% !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
         box-shadow: none !important;
         border: none !important;
-        page-break-after: always;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        page-break-inside: auto;
+      }
+      .page-break-inside-avoid {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
       @page {
         size: A4 portrait;
-        margin: 10mm;
+        margin: 10mm 12mm;
       }
     }
   </style>
@@ -171,6 +189,6 @@
   <div id="root" class="flex-1 flex flex-col w-full min-h-screen"></div>
 
   <!-- React Application Source -->
-  <script type="text/babel" src="./static/app.jsx?v=3.07"></script>
+  <script type="text/babel" src="./static/app.jsx?v=3.08"></script>
 </body>
 </html>
