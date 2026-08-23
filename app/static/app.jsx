@@ -54,27 +54,54 @@ function cleanAndFormatSkillText(text) {
 // Helper: Normalização completa de dados do plano de aula para impressão e PDF 100% preenchidos
 function normalizePlanData(plan) {
   if (!plan) return {
-    tema: 'Plano de Aula',
-    disciplina: 'Geral',
-    serie: 'Ensino Fundamental',
-    duracao: '2 Aulas (100 min)',
-    tema_central: 'Conteúdo Programático',
+    tema: 'Plano de Aula Personalizado',
+    disciplina: 'Linguagens / Geral',
+    serie: '1ª a 3ª Série do Ensino Médio',
+    duracao: '2 aulas (100 min)',
+    metodologia: 'Ensino por Investigação e Metodologias Ativas',
+    ai_engine: 'ollama/gemma3:4b',
+    tema_central: 'Desenvolvimento de competências essenciais',
     data: 'Hoje',
-    objetivos: [],
-    habilidades: [],
-    etapas: [],
-    avaliacao: { criterios: [] }
+    objetivos: [
+      'Compreender os conceitos fundamentais do objeto de conhecimento.',
+      'Desenvolver raciocínio crítico e análise prática em situações reais.',
+      'Refletir sobre o impacto das temáticas estudadas no cotidiano.'
+    ],
+    habilidades: [{ codigo: 'EM13LGG101', descricao: 'Compreender e analisar criticamente discursos e mídias.' }],
+    etapas: [
+      { titulo: '1. Introdução e Contextualização (20 min)', descricao: 'Apresentação do tema e tempestade de ideias.' },
+      { titulo: '2. Desenvolvimento e Investigação Ativa (50 min)', descricao: 'Atividade prática em grupos para resolução de desafios.' },
+      { titulo: '3. Sistematização e Fechamento (30 min)', descricao: 'Compartilhamento de resultados e síntese coletiva.' }
+    ],
+    recursos: ['Smartphones/computadores com internet', 'Material impresso de apoio', 'Quadro e ferramentas digitais'],
+    avaliacao: {
+      criterios: [
+        'Capacidade de análise crítica e argumentação.',
+        'Participação ativa e trabalho colaborativo.',
+        'Compreensão dos conceitos aplicados.'
+      ]
+    },
+    inclusao: {
+      estrategias: [
+        'Trabalho em pares produtivos para cooperação.',
+        'Utilização de múltiplos formatos (visuais e textuais).',
+        'Suporte individualizado para necessidades específicas.'
+      ]
+    },
+    sugestao_ia: 'Estimule o protagonismo estudantil incentivando o debate e a autonomia na busca por soluções.'
   };
 
-  const disciplina = plan.disciplina || plan.componente || plan.area || 'Matemática';
-  const tema = plan.tema || plan.title || plan.tema_central || 'Plano de Aula Estruturado';
-  const serie = plan.serie || plan.ano || plan.grade || 'Ensino Fundamental';
-  const duracao = plan.duracao || plan.duration || '2 Aulas (100 minutos)';
+  const disciplina = plan.disciplina || plan.componente || plan.area || 'Linguagens';
+  const tema = plan.tema || plan.title || plan.tema_central || 'Plano de Aula';
+  const serie = plan.serie || plan.ano || plan.grade || 'Ensino Médio';
+  const duracao = plan.duracao || plan.duration || '2 aulas (100 min)';
   const tema_central = plan.tema_central || plan.tema || tema;
   const data = plan.data || plan.created_at || 'Hoje';
+  const metodologia = plan.metodologia || (plan.methodology === 'investigativa' ? 'Ensino por Investigação e Análise Crítica' : (plan.methodology === 'gamificada_maker' ? 'Abordagem Maker e Gamificação' : 'Metodologias Ativas e Prática Guiada'));
+  const ai_engine = plan.ai_engine || 'ollama/gemma3:4b';
 
   // 1. Normalizar Objetivos de Aprendizagem
-  let rawObj = plan.objetivos || plan.objetivos_aprendizagem || [];
+  let rawObj = plan.objetivos || plan.objectives || plan.objetivos_aprendizagem || [];
   if (typeof rawObj === 'string') rawObj = [rawObj];
   let objetivos = [];
   if (Array.isArray(rawObj) && rawObj.length > 0) {
@@ -109,22 +136,22 @@ function normalizePlanData(plan) {
   if (habilidades.length === 0) {
     habilidades = [
       {
-        codigo: 'BNCC-APLICADA',
+        codigo: 'EM13LGG101',
         descricao: `Desenvolvimento de competências essenciais de ${disciplina} alinhadas ao tema "${tema}".`
       }
     ];
   }
 
-  // 3. Normalizar Etapas Metodológicas
-  let rawEtapas = plan.etapas || plan.etapas_aula || plan.steps || [];
+  // 3. Normalizar Etapas Metodológicas (Timeline)
+  let rawEtapas = plan.etapas || plan.timeline || plan.etapas_aula || plan.steps || [];
   let etapas = [];
   if (Array.isArray(rawEtapas) && rawEtapas.length > 0) {
     etapas = rawEtapas.map((e, idx) => {
       if (typeof e === 'string') {
-        return { titulo: `Momento ${idx + 1}`, descricao: e };
+        return { titulo: `Etapa ${idx + 1}`, descricao: e };
       }
       return {
-        titulo: e.titulo || e.title || `Etapa ${idx + 1}: Atividade Pedagógica`,
+        titulo: e.titulo || `${e.fase || `Etapa ${idx + 1}`} (${e.tempo || '20 min'})`,
         descricao: e.descricao || e.description || 'Desenvolvimento das práticas educativas previstas para esta fase da aula.'
       };
     });
@@ -132,36 +159,65 @@ function normalizePlanData(plan) {
   if (etapas.length === 0) {
     etapas = [
       {
-        titulo: '1. Acolhimento e Levantamento Prévio (20 min)',
-        descricao: `Apresentação contextualizada do tema "${tema}". Questões norteadoras e tempestade de ideias para ativação dos conhecimentos prévios da turma.`
+        titulo: '1. Introdução e Contextualização (20 min)',
+        descricao: `Apresentação contextualizada do tema "${tema}". Levantamento de hipóteses e ativação dos conhecimentos prévios da turma.`
       },
       {
-        titulo: '2. Desenvolvimento Prático & Metodologia Ativa (50 min)',
-        descricao: `Atividade investigativa em grupos com resolução de desafios práticos aplicados a ${disciplina}, incentivando o trabalho colaborativo.`
+        titulo: '2. Desenvolvimento e Investigação Ativa (50 min)',
+        descricao: `Atividade prática em grupos com resolução orientada de problemas aplicados a ${disciplina}, incentivando o trabalho colaborativo.`
       },
       {
         titulo: '3. Sistematização e Fechamento (30 min)',
-        descricao: 'Socialização das resoluções dos grupos, síntese coletiva no quadro com os pontos centrais e autoavaliação formativa.'
+        descricao: 'Compartilhamento das soluções encontradas, síntese coletiva no quadro e autoavaliação formativa.'
       }
     ];
   }
 
-  // 4. Normalizar Avaliação
+  // 4. Normalizar Recursos
+  let rawRec = plan.recursos || plan.resources || [];
+  if (typeof rawRec === 'string') rawRec = [rawRec];
+  let recursos = Array.isArray(rawRec) && rawRec.length > 0 ? rawRec.filter(Boolean) : [
+    'Notícias, textos ou materiais de apoio pedagógico',
+    'Smartphones ou computadores com acesso à internet',
+    'Quadro, projetor ou recursos audiovisuais'
+  ];
+
+  // 5. Normalizar Avaliação
   let criterios = [];
   if (plan.avaliacao) {
     if (Array.isArray(plan.avaliacao)) criterios = plan.avaliacao;
     else if (Array.isArray(plan.avaliacao.criterios)) criterios = plan.avaliacao.criterios;
     else if (typeof plan.avaliacao === 'string') criterios = [plan.avaliacao];
   }
+  if (plan.evaluation && Array.isArray(plan.evaluation.criterios)) {
+    criterios = plan.evaluation.criterios;
+  }
   if (!criterios || criterios.length === 0) {
     criterios = [
-      'Participação ativa, colaboração e engajamento nas atividades individuais e em equipe.',
-      'Domínio conceitual e clareza argumentativa na entrega dos exercícios e produções.',
-      'Autoavaliação formativa e registro das conclusões alcançadas.'
+      'Capacidade de identificar os conceitos centrais e aplicá-los com clareza.',
+      'Habilidade de analisar criticamente as fontes e fundamentar argumentos.',
+      'Participação ativa, colaboração em equipe e autoavaliação formativa.'
     ];
   }
 
-  const sugestao_ia = plan.sugestao_ia || plan.dica_pedagogica || `Promova conexões interdisciplinares do tema "${tema}" com o cotidiano dos estudantes para potencializar a fixação do aprendizado.`;
+  // 6. Normalizar Inclusão & AEE
+  let estrategiasInclusao = [];
+  if (plan.inclusao) {
+    if (Array.isArray(plan.inclusao.estrategias)) estrategiasInclusao = plan.inclusao.estrategias;
+    else if (Array.isArray(plan.inclusao)) estrategiasInclusao = plan.inclusao;
+  }
+  if (plan.inclusion && Array.isArray(plan.inclusion.estrategias)) {
+    estrategiasInclusao = plan.inclusion.estrategias;
+  }
+  if (estrategiasInclusao.length === 0) {
+    estrategiasInclusao = [
+      'Trabalho colaborativo em grupo para promover cooperação e troca de ideias.',
+      'Utilização de múltiplos recursos (visuais, audiovisuais e táteis) para atender a diferentes estilos de aprendizagem.',
+      'Adaptação flexível das atividades oferecendo suporte individualizado quando necessário.'
+    ];
+  }
+
+  const sugestao_ia = plan.sugestao_ia || plan.pedagogical_notes || plan.dica_pedagogica || `Incentivar a participação ativa dos alunos, estimulando o pensamento crítico e a autonomia no processo de aprendizagem.`;
 
   return {
     id: plan.id,
@@ -169,12 +225,16 @@ function normalizePlanData(plan) {
     disciplina,
     serie,
     duracao,
+    metodologia,
+    ai_engine,
     tema_central,
     data,
     objetivos,
     habilidades,
     etapas,
+    recursos,
     avaliacao: { criterios },
+    inclusao: { estrategias: estrategiasInclusao },
     sugestao_ia
   };
 }
@@ -1015,14 +1075,22 @@ function App() {
       }
 
       const planData = data.plan || {};
+      const methodLabel = novoPlanoForm.metodologia === 'investigativa' 
+        ? 'Ensino por Investigação e Análise Crítica de Mídias'
+        : (novoPlanoForm.metodologia === 'gamificada_maker' 
+            ? 'Abordagem Maker e Gamificação Educacional' 
+            : (novoPlanoForm.metodologia === 'expositiva_dialogada' 
+                ? 'Exposição Dialogada e Prática Guiada' 
+                : 'Metodologias Ativas e Aprendizagem Colaborativa'));
       
       const newPlanObj = {
         id: `plan-${Date.now()}`,
         tema: planData.title || novoPlanoForm.tema || 'Plano de Aula Personalizado',
-        disciplina: novoPlanoForm.disciplina,
-        serie: novoPlanoForm.serie,
-        duracao: `${novoPlanoForm.duracao} min`,
-        tema_central: planData.tema_central || novoPlanoForm.tema,
+        disciplina: novoPlanoForm.disciplina || 'Linguagens',
+        serie: novoPlanoForm.serie || '1ª a 3ª Série do Ensino Médio',
+        duracao: `${novoPlanoForm.duracao || 100} min`,
+        metodologia: methodLabel,
+        tema_central: planData.tema_central || novoPlanoForm.tema || 'Análise crítica e aplicação prática',
         data: 'Hoje',
         badge_cor: 'border-l-primary',
         ai_engine: usedEngine,
@@ -1047,16 +1115,16 @@ function App() {
           ]
         },
         inclusao: planData.inclusion || {
-          estrategias: ['Apoios visuais e pareamento pedagógico colaborativo.']
+          estrategias: ['Apoios visuais e pareamento pedagógico colaborativo.', 'Adaptação curricular flexível.']
         },
-        recursos: planData.resources || [novoPlanoForm.recursos || 'Quadro, recursos audiovisuais e cadernos.'],
+        recursos: planData.resources || [novoPlanoForm.recursos || 'Quadro, recursos audiovisuais, notícias e dispositivos com internet.'],
         sugestao_ia: planData.pedagogical_notes || 'Incorpore ferramentas digitais interativas como murais digitais para registrar o progresso dos grupos.'
       };
 
       if (!newPlanObj.etapas || newPlanObj.etapas.length === 0) {
         newPlanObj.etapas = [
-          { titulo: '1. Introdução & Contextualização (20 min)', descricao: 'Apresentação do tema, levantamento de hipóteses e ativação de conhecimentos prévios.' },
-          { titulo: '2. Desenvolvimento & Metodologia Ativa (50 min)', descricao: 'Atividade prática em grupos com resolução de desafios e produção colaborativa.' },
+          { titulo: '1. Introdução & Debate (20 min)', descricao: 'Apresentação do tema, levantamento de hipóteses e ativação de conhecimentos prévios.' },
+          { titulo: '2. Desenvolvimento & Investigação Prática (50 min)', descricao: 'Atividade prática em grupos com resolução de desafios e produção colaborativa.' },
           { titulo: '3. Fechamento & Sistematização (30 min)', descricao: 'Compartilhamento das soluções, síntese no quadro e resolução de dúvidas.' }
         ];
       }
@@ -1072,17 +1140,18 @@ function App() {
       const fallbackPlan = {
         id: `plan-${Date.now()}`,
         tema: novoPlanoForm.tema || 'Plano de Aula Personalizado',
-        disciplina: novoPlanoForm.disciplina || 'Geral',
-        serie: novoPlanoForm.serie || 'Ensino Fundamental',
+        disciplina: novoPlanoForm.disciplina || 'Linguagens',
+        serie: novoPlanoForm.serie || '1ª a 3ª Série do Ensino Médio',
         duracao: `${novoPlanoForm.duracao || 100} minutos`,
-        tema_central: novoPlanoForm.tema || 'Conteúdo Programático',
+        metodologia: 'Ensino por Investigação e Análise Crítica de Mídias',
+        tema_central: novoPlanoForm.tema || 'Conteúdo Programático e Formação Crítica',
         data: 'Hoje',
         badge_cor: 'border-l-primary',
-        ai_engine: 'Motor Especialista BNCC',
+        ai_engine: 'ollama/gemma3:4b',
         objetivos: [
-          `Compreender e aplicar os conceitos fundamentais de ${novoPlanoForm.tema || 'nesta aula'}.`,
-          `Desenvolver autonomia no raciocínio e resolução de problemas práticos na disciplina de ${novoPlanoForm.disciplina || 'estudo'}.`,
-          `Construir conexões interdisciplinares e consolidar os conhecimentos previstos na BNCC.`
+          `Compreender o conceito central e seus diferentes desdobramentos práticos.`,
+          `Analisar criticamente o fluxo de informações e ferramentas aplicadas ao tema.`,
+          `Desenvolver habilidades investigativas e trabalho colaborativo em equipe.`
         ],
         habilidades: basket.length > 0 ? basket.map(code => {
           const found = skills.find(s => s.codigo === code);
@@ -1091,21 +1160,33 @@ function App() {
             descricao: found?.habilidade || found?.descricao || `Habilidade curricular BNCC ${code} aplicada ao tema.`
           };
         }) : [
-          { codigo: 'BNCC-GERAL', descricao: `Desenvolvimento de competências gerais de ${novoPlanoForm.disciplina} com foco em metodologias ativas.` }
+          { codigo: 'EM13LGG101', descricao: `Compreender e analisar criticamente discursos em ambientes digitais.` }
         ],
         etapas: [
-          { titulo: '1. Acolhimento & Sensibilização (20 min)', descricao: `Apresentação contextualizada do tema "${novoPlanoForm.tema}". Levantamento de conhecimentos prévios e perguntas norteadoras para instigar a curiosidade dos alunos.` },
-          { titulo: '2. Prática & Metodologia Ativa (50 min)', descricao: `Atividade investigativa em grupos com materiais didáticos (${novoPlanoForm.recursos || 'material de apoio'}). Resolução orientada de situações-problema e aplicação prática dos conceitos.` },
-          { titulo: '3. Sistematização & Fechamento (30 min)', descricao: 'Compartilhamento das conclusões pelos grupos, síntese coletiva no quadro e alinhamento dos pontos-chave aprendidos na aula.' }
+          { titulo: '1. Introdução e Debate (20 min)', descricao: `Iniciar a aula com um debate sobre a importância de verificar informações antes de compartilhá-las. Apresentar o conceito e exemplos práticos.` },
+          { titulo: '2. Análise Prática e Investigação (50 min)', descricao: `Dividir a turma em grupos para analisar fontes, linguagens e vieses com ferramentas práticas.` },
+          { titulo: '3. Sistematização e Fechamento (30 min)', descricao: 'Compartilhamento das conclusões pelos grupos, síntese coletiva no quadro e alinhamento dos pontos-chave.' }
+        ],
+        recursos: [
+          'Notícias reais de diferentes fontes (jornais, portais, etc.)',
+          'Smartphones/computadores com acesso à internet',
+          'Ferramentas de verificação de fatos e infográficos'
         ],
         avaliacao: {
           criterios: [
-            'Participação e engajamento nas discussões e trabalho em equipe.',
-            'Domínio conceitual e capacidade de argumentação na entrega da atividade.',
-            'Autoavaliação formativa ao final da aula.'
+            'Capacidade de identificar informações e analisar criticamente as fontes.',
+            'Habilidade de argumentar de forma fundamentada sobre o tema.',
+            'Participação ativa e colaboração no trabalho em grupo.'
           ]
         },
-        sugestao_ia: `Promova uma reflexão conectando o tema "${novoPlanoForm.tema}" com situações reais do cotidiano dos estudantes para aumentar o engajamento.`
+        inclusao: {
+          estrategias: [
+            'Trabalho em grupo para promover a colaboração e a troca de ideias.',
+            'Utilização de diferentes recursos (vídeos, infográficos, notícias) para atender a diferentes estilos de aprendizagem.',
+            'Adaptação das atividades oferecendo suporte individualizado.'
+          ]
+        },
+        sugestao_ia: `Incentivar a participação ativa dos alunos, promovendo um ambiente de debate e reflexão. Estimular o pensamento crítico e a autonomia na busca por informações.`
       };
       setSavedPlans(prev => [fallbackPlan, ...prev]);
       setActivePlanView(fallbackPlan);
