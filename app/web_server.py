@@ -275,6 +275,7 @@ def _ollama_available(base_url: Optional[str] = None, model: Optional[str] = Non
             available = any(target_model in m for m in models) or len(models) > 0
             return available, models
     except Exception as e:
+        logger.warning(f"[Ollama] _ollama_available falhou em {target_url}: {type(e).__name__} - {e}")
         return False, []
 
 
