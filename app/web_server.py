@@ -1,18 +1,88 @@
 # -*- coding: utf-8 -*-
 """Servidor Web FastAPI para a aplicação BNCC Explorer & Dashboard com IA Pedagógica.
 Integrado com a base de dados do bncc-mcp e motor de Engenharia de Prompts e RAG Curricular.
+Motor de IA: Ollama (gemma3:4b) rodando localmente via API REST.
 """
 from __future__ import annotations
 
 import collections
+import json
+import logging
 import os
 import re
+import time
+import urllib.request
+import urllib.error
 from typing import Any, Optional, List, Dict
 from fastapi import FastAPI, Query, HTTPException, Body, UploadFile, File, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("eduplan-ai")
+
+# ============================================================
+# CONFIGURAÇÃO DO MOTOR DE IA: Ollama (gemma3:4b)
+# ============================================================
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
+OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "120"))  # segundos
+
+
+def _call_ollama(prompt: str, system: str = "", temperature: float = 0.7) -> str:
+    """
+    Chama a API REST do Ollama localmente com o modelo configurado.
+    Retorna a resposta textual gerada pelo modelo.
+    Faz fallback para geração estática caso o Ollama não esteja disponível.
+    """
+    url = f"{OLLAMA_BASE_URL}/api/generate"
+    payload = {
+        "model": OLLAMA_MODEL,
+        "prompt": prompt,
+        "system": system,
+        "stream": False,
+        "options": {
+            "temperature": temperature,
+            "num_predict": 2048,
+            "top_p": 0.9,
+        }
+    }
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+            text = result.get("response", "").strip()
+            logger.info(f"[Ollama] Geração concluída com {len(text)} chars. Modelo: {OLLAMA_MODEL}")
+            return text
+    except urllib.error.URLError as e:
+        logger.warning(f"[Ollama] Serviço indisponível: {e}. Usando fallback estático.")
+        return ""
+    except Exception as e:
+        logger.error(f"[Ollama] Erro inesperado: {e}")
+        return ""
+
+
+def _ollama_available() -> bool:
+    """Verifica rapidamente se o Ollama está acessível."""
+    try:
+        req = urllib.request.Request(f"{OLLAMA_BASE_URL}/api/tags", method="GET")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            data = json.loads(r.read().decode())
+            models = [m["name"] for m in data.get("models", [])]
+            available = any(OLLAMA_MODEL in m for m in models)
+            logger.info(f"[Ollama] Status: {'disponível ✓' if available else 'modelo não encontrado'} | Modelos: {models[:3]}")
+            return available
+    except Exception:
+        return False
+
 
 # Importa o módulo do bncc_mcp
 from bncc_mcp.server import REGISTROS, _INDICE, _norm
@@ -276,114 +346,8 @@ def get_skill(codigo: str, response: Response):
 
 
 # ----------------------------------------------------------------------------
-# AI Pedagogical Engine (Motor de Geração de Planos de Aula com IA)
+# AI Pedagogical Engine — Motor de Geração de Planos com Ollama (gemma3:4b)
 # ----------------------------------------------------------------------------
-
-def _generate_pedagogical_lesson_plan(skills_data: List[dict], target_grade: str, duration: str, methodology: str, custom_instructions: str = "") -> dict:
-    """Gera um plano de aula altamente estruturado, enriquecido com o contexto da BNCC e Mapa de Foco."""
-    primary_skill = skills_data[0] if skills_data else {}
-    component = primary_skill.get("componente") or primary_skill.get("area") or "Interdisciplinar"
-    thematic_unit = primary_skill.get("unidade_tematica") or "Desenvolvimento Curricular"
-    knowledge_obj = primary_skill.get("objeto_conhecimento") or "Conceitos Fundamentais"
-    
-    # Extrai dados do Mapa de Foco
-    reuna_goals = []
-    reuna_prereqs = []
-    reuna_tips = []
-    for s in skills_data:
-        if s.get("em_foco") and s.get("mapa_foco"):
-            mf = s["mapa_foco"]
-            if mf.get("objetivos_aprendizagem"):
-                reuna_goals.append(mf["objetivos_aprendizagem"])
-            if mf.get("conhecimento_previo"):
-                reuna_prereqs.append(f"{s['codigo']}: requer {mf['conhecimento_previo']}")
-            if mf.get("comentarios"):
-                reuna_tips.append(mf["comentarios"])
-
-    # Estilos metodológicos
-    methodology_titles = {
-        "metodologias_ativas": "Metodologias Ativas e Aprendizagem Colaborativa",
-        "investigativa": "Ensino por Investigação e Resolução de Problemas",
-        "gamificada_maker": "Abordagem Maker, Prática e Gamificação Educacional",
-        "expositiva_dialogada": "Exposição Dialogada com Mediação e Prática Guiada"
-    }
-    method_name = methodology_titles.get(methodology, "Metodologia Ativa e Prática Guiada")
-
-    title = f"{thematic_unit}: {knowledge_obj}" if (thematic_unit and knowledge_obj) else f"Plano de Aula: {component}"
-    if custom_instructions and len(custom_instructions) < 50:
-        title = f"{custom_instructions} - {title}"
-
-    objectives = [
-        f"Compreender e aplicar o conceito de {knowledge_obj or thematic_unit} em situações contextualizadas.",
-        f"Desenvolver a habilidade {primary_skill.get('codigo', '')} por meio de atividades práticas e reflexão crítica.",
-        "Mobilizar o pensamento autônomo e a colaboração entre pares durante a resolução de desafios propostos."
-    ]
-    if reuna_goals:
-        objectives.extend([g.replace("•", "").strip() for g in reuna_goals[0].split("\n") if g.strip()][:2])
-
-    # Sequência Didática Minutada
-    timeline = [
-        {
-            "fase": "1. Acolhimento e Problematização Inicial",
-            "tempo": "15 a 20 min",
-            "descricao": f"Abertura com levantamento de conhecimentos prévios e questão disparadora: como o conceito de {knowledge_obj or 'tema'} se manifesta no cotidiano dos estudantes? Breve tempestade de ideias coletiva para engajamento e sondagem diagnóstica inicial."
-        },
-        {
-            "fase": "2. Desenvolvimento e Atividade Prática / Investigativa",
-            "tempo": "45 a 55 min",
-            "descricao": f"Aplicação da metodologia ({method_name}). Os estudantes, organizados em pequenos grupos ou duplas produtivas, recebem desafios contextualizados e materiais para experimentação e registro, promovendo a mobilização direta da habilidade {primary_skill.get('codigo', '')}."
-        },
-        {
-            "fase": "3. Sistematização, Compartilhamento e Fechamento",
-            "tempo": "20 a 25 min",
-            "descricao": "Socialização das soluções encontradas pelos grupos, mediação docente para consolidação dos conceitos-chave no caderno/mural coletivo e autoavaliação reflexiva da turma."
-        }
-    ]
-
-    resources = [
-        "Quadro, projetor multimídia ou cartazes ilustrativos",
-        f"Materiais manipulativos / impressos com desafios contextualizados de {component}",
-        "Caderno de registro do estudante e instrumentos de anotação em grupo"
-    ]
-    if any("CO" in s.get("codigo", "") for s in skills_data):
-        resources.append("Dispositivos digitais, computadores ou kits de computação desplugada")
-
-    evaluation = {
-        "tipo": "Formativa, Contínua e Processual",
-        "criterios": [
-            f"Capacidade de articular os conceitos de {knowledge_obj or 'tema'} nas atividades propostas.",
-            "Engajamento, escuta ativa e cooperação no trabalho coletivo entre pares.",
-            "Clareza no registro individual e na justificativa dos caminhos de resolução adotados."
-        ]
-    }
-
-    inclusion = {
-        "estrategias": [
-            "Disponibilização de apoios visuais, esquemas gráficos e comandos verbais fragmentados em etapas curtas.",
-            "Pareamento pedagógico estratégico com colegas para mediação colaborativa.",
-            "Flexibilização do tempo de resposta e aceitação de múltiplas formas de registro (oral, escrito ou pictórico)."
-        ]
-    }
-
-    extension = f"Pesquisa de campo ou desafio investigativo simples para observar como {knowledge_obj or 'este conteúdo'} está presente no ambiente familiar ou comunitário."
-
-    return {
-        "title": title,
-        "target_grade": target_grade,
-        "component": component,
-        "duration": duration,
-        "methodology": method_name,
-        "skills": skills_data,
-        "objectives": objectives,
-        "prerequisites": reuna_prereqs if reuna_prereqs else [f"Revisão diagnóstica de conceitos introdutórios de {component}."],
-        "resources": resources,
-        "timeline": timeline,
-        "evaluation": evaluation,
-        "inclusion": inclusion,
-        "extension": extension,
-        "pedagogical_notes": reuna_tips[0] if reuna_tips else "Estimular o protagonismo discente e valorizar os diferentes caminhos de raciocínio apresentados pelos estudantes."
-    }
-
 
 import uuid
 import io
@@ -395,11 +359,261 @@ except ImportError:
 
 rag_documents = {}
 
+
+def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, duration: str,
+                               methodology: str, custom_instructions: str = "",
+                               rag_context: str = "") -> str:
+    """Constrói o prompt pedagógico detalhado para o Ollama."""
+    primary_skill = skills_data[0] if skills_data else {}
+    skill_lines = []
+    for s in skills_data:
+        skill_lines.append(
+            f"- [{s.get('codigo','')}] {s.get('habilidade','')} "
+            f"(Componente: {s.get('componente') or s.get('area','')}, "
+            f"Eixo/UT: {s.get('unidade_tematica') or s.get('eixo','')}, "
+            f"Objeto: {s.get('objeto_conhecimento','')})"
+        )
+
+    methodology_map = {
+        "metodologias_ativas": "Metodologias Ativas e Aprendizagem Colaborativa",
+        "investigativa": "Ensino por Investigação e Resolução de Problemas",
+        "gamificada_maker": "Abordagem Maker e Gamificação Educacional",
+        "expositiva_dialogada": "Exposição Dialogada com Mediação e Prática Guiada"
+    }
+    method_name = methodology_map.get(methodology, methodology)
+
+    skills_block = "\n".join(skill_lines)
+    rag_block = f"\n\n### Contexto Adicional (Documento do Professor):\n{rag_context[:2000]}" if rag_context else ""
+
+    prompt = f"""Você é um especialista em pedagogia brasileira e planejamento curricular alinhado à BNCC.
+Gere um plano de aula COMPLETO e DETALHADO em JSON válido baseado nas seguintes especificações:
+
+### Habilidades BNCC Selecionadas:
+{skills_block}
+
+### Parâmetros do Plano:
+- Nível de Ensino: {target_grade}
+- Duração Total: {duration}
+- Abordagem Metodológica: {method_name}
+- Instruções Personalizadas do Professor: {custom_instructions or "Nenhuma"}
+{rag_block}
+
+### Instruções para o JSON de saída:
+Retorne SOMENTE um objeto JSON válido com esta estrutura exata:
+
+{{
+  "title": "Título criativo e contextualizado do plano",
+  "tema_central": "Tema central da aula em uma frase",
+  "objectives": ["objetivo 1", "objetivo 2", "objetivo 3", "objetivo 4"],
+  "prerequisites": ["pré-requisito 1", "pré-requisito 2"],
+  "resources": ["recurso 1", "recurso 2", "recurso 3"],
+  "timeline": [
+    {{"fase": "1. Nome da Fase", "tempo": "X min", "descricao": "Descrição detalhada e contextualizada"}},
+    {{"fase": "2. Nome da Fase", "tempo": "X min", "descricao": "Descrição detalhada e contextualizada"}},
+    {{"fase": "3. Nome da Fase", "tempo": "X min", "descricao": "Descrição detalhada e contextualizada"}}
+  ],
+  "evaluation": {{
+    "tipo": "Tipo de avaliação",
+    "criterios": ["critério 1", "critério 2", "critério 3"]
+  }},
+  "inclusion": {{
+    "estrategias": ["estratégia 1", "estratégia 2", "estratégia 3"]
+  }},
+  "extension": "Atividade de extensão ou pesquisa",
+  "pedagogical_notes": "Orientações pedagógicas específicas para o professor"
+}}
+
+IMPORTANTE: Retorne APENAS o JSON, sem texto adicional, sem markdown, sem comentários."""
+    return prompt
+
+
+def _parse_ollama_plan_json(raw: str, skills_data: List[dict], target_grade: str,
+                             duration: str, methodology: str) -> dict:
+    """Tenta extrair JSON válido da resposta do Ollama."""
+    # Limpar marcadores de código
+    text = raw.strip()
+    for marker in ["```json", "```JSON", "```"]:
+        text = text.replace(marker, "")
+    text = text.strip()
+
+    # Tentar parsear diretamente
+    try:
+        parsed = json.loads(text)
+        return parsed
+    except json.JSONDecodeError:
+        pass
+
+    # Tenta encontrar o bloco JSON via regex
+    match = re.search(r'\{[\s\S]*\}', text)
+    if match:
+        try:
+            parsed = json.loads(match.group())
+            return parsed
+        except json.JSONDecodeError:
+            pass
+
+    logger.warning("[Ollama] Não foi possível parsear o JSON da resposta. Usando fallback.")
+    return {}
+
+
+def _generate_pedagogical_lesson_plan(skills_data: List[dict], target_grade: str, duration: str,
+                                       methodology: str, custom_instructions: str = "",
+                                       rag_context: str = "") -> dict:
+    """
+    Motor Principal: tenta gerar via Ollama (gemma3:4b).
+    Se o Ollama não estiver disponível, usa o gerador estruturado de fallback.
+    """
+    primary_skill = skills_data[0] if skills_data else {}
+    component = primary_skill.get("componente") or primary_skill.get("area") or "Interdisciplinar"
+    thematic_unit = primary_skill.get("unidade_tematica") or "Desenvolvimento Curricular"
+    knowledge_obj = primary_skill.get("objeto_conhecimento") or "Conceitos Fundamentais"
+
+    methodology_titles = {
+        "metodologias_ativas": "Metodologias Ativas e Aprendizagem Colaborativa",
+        "investigativa": "Ensino por Investigação e Resolução de Problemas",
+        "gamificada_maker": "Abordagem Maker, Prática e Gamificação Educacional",
+        "expositiva_dialogada": "Exposição Dialogada com Mediação e Prática Guiada"
+    }
+    method_name = methodology_titles.get(methodology, "Metodologia Ativa e Prática Guiada")
+
+    # Extrai dados do Mapa de Foco (para contexto)
+    reuna_goals, reuna_prereqs, reuna_tips = [], [], []
+    for s in skills_data:
+        if s.get("mapa_foco"):
+            mf = s["mapa_foco"]
+            if mf.get("objetivos_aprendizagem"):
+                reuna_goals.append(mf["objetivos_aprendizagem"])
+            if mf.get("conhecimento_previo"):
+                reuna_prereqs.append(f"{s['codigo']}: requer {mf['conhecimento_previo']}")
+            if mf.get("comentarios"):
+                reuna_tips.append(mf["comentarios"])
+
+    # === TENTATIVA VIA OLLAMA ===
+    ai_generated = {}
+    if _ollama_available():
+        logger.info(f"[Ollama] Gerando plano com {OLLAMA_MODEL} para {[s.get('codigo') for s in skills_data]}")
+        system_prompt = (
+            "Você é um especialista em educação brasileira, BNCC e didática. "
+            "Responda sempre em português do Brasil. "
+            "Retorne APENAS JSON válido, sem nenhum texto adicional."
+        )
+        prompt = _build_lesson_plan_prompt(
+            skills_data, target_grade, duration, methodology,
+            custom_instructions, rag_context
+        )
+        raw_response = _call_ollama(prompt, system=system_prompt, temperature=0.72)
+        if raw_response:
+            ai_generated = _parse_ollama_plan_json(raw_response, skills_data, target_grade, duration, methodology)
+
+    # === CONSTRUÇÃO DO PLANO FINAL ===
+    # Prioriza dados do Ollama, preenche lacunas com fallback estruturado
+    title = (
+        ai_generated.get("title")
+        or (f"{thematic_unit}: {knowledge_obj}" if thematic_unit and knowledge_obj else f"Plano de Aula: {component}")
+    )
+    if custom_instructions and len(custom_instructions) < 60 and not ai_generated.get("title"):
+        title = f"{custom_instructions} — {title}"
+
+    objectives = ai_generated.get("objectives") or [
+        f"Compreender e aplicar o conceito de {knowledge_obj or thematic_unit} em situações contextualizadas.",
+        f"Desenvolver a habilidade {primary_skill.get('codigo', '')} por meio de atividades práticas e reflexão crítica.",
+        "Mobilizar o pensamento autônomo e a colaboração entre pares durante a resolução de desafios propostos."
+    ]
+    if reuna_goals and len(objectives) < 5:
+        objectives.extend([g.replace("•", "").strip() for g in reuna_goals[0].split("\n") if g.strip()][:2])
+
+    timeline = ai_generated.get("timeline") or [
+        {"fase": "1. Acolhimento e Problematização Inicial", "tempo": "15 a 20 min",
+         "descricao": f"Abertura com levantamento de conhecimentos prévios e questão disparadora: como o conceito de {knowledge_obj or 'tema'} se manifesta no cotidiano dos estudantes?"},
+        {"fase": "2. Desenvolvimento e Atividade Prática", "tempo": "45 a 55 min",
+         "descricao": f"Aplicação da metodologia ({method_name}). Os estudantes recebem desafios contextualizados para mobilização da habilidade {primary_skill.get('codigo', '')}."},
+        {"fase": "3. Sistematização e Fechamento", "tempo": "20 a 25 min",
+         "descricao": "Socialização das soluções, consolidação dos conceitos-chave e autoavaliação reflexiva da turma."}
+    ]
+
+    resources = ai_generated.get("resources") or [
+        "Quadro, projetor multimídia ou cartazes ilustrativos",
+        f"Materiais impressos com desafios contextualizados de {component}",
+        "Caderno de registro do estudante"
+    ]
+    if any("CO" in s.get("codigo", "") for s in skills_data):
+        resources.append("Dispositivos digitais ou kits de computação desplugada")
+
+    evaluation = ai_generated.get("evaluation") or {
+        "tipo": "Formativa, Contínua e Processual",
+        "criterios": [
+            f"Articulação dos conceitos de {knowledge_obj or 'tema'} nas atividades.",
+            "Engajamento e cooperação no trabalho coletivo.",
+            "Clareza no registro e justificativa das soluções."
+        ]
+    }
+
+    inclusion = ai_generated.get("inclusion") or {
+        "estrategias": [
+            "Apoios visuais, esquemas gráficos e comandos verbais fragmentados.",
+            "Pareamento pedagógico estratégico com colegas.",
+            "Flexibilização do tempo e múltiplas formas de registro."
+        ]
+    }
+
+    extension = (
+        ai_generated.get("extension")
+        or f"Pesquisa investigativa sobre como {knowledge_obj or 'este conteúdo'} está presente no cotidiano familiar ou comunitário."
+    )
+
+    pedagogical_notes = (
+        ai_generated.get("pedagogical_notes")
+        or (reuna_tips[0] if reuna_tips else "Estimular o protagonismo discente e valorizar os diferentes caminhos de raciocínio.")
+    )
+
+    ai_engine = f"ollama/{OLLAMA_MODEL}" if ai_generated else "fallback/static"
+    logger.info(f"[EduPlan] Plano gerado via: {ai_engine}")
+
+    return {
+        "title": title,
+        "tema_central": ai_generated.get("tema_central", f"{thematic_unit} — {knowledge_obj}"),
+        "target_grade": target_grade,
+        "component": component,
+        "duration": duration,
+        "methodology": method_name,
+        "skills": skills_data,
+        "objectives": objectives,
+        "prerequisites": ai_generated.get("prerequisites") or reuna_prereqs or [f"Revisão diagnóstica de {component}."],
+        "resources": resources,
+        "timeline": timeline,
+        "evaluation": evaluation,
+        "inclusion": inclusion,
+        "extension": extension,
+        "pedagogical_notes": pedagogical_notes,
+        "_ai_engine": ai_engine,
+    }
+
+
+@app.get("/api/ai/status")
+def ai_status():
+    """Verifica o status do motor de IA (Ollama) e retorna os modelos disponíveis."""
+    available = _ollama_available()
+    try:
+        req = urllib.request.Request(f"{OLLAMA_BASE_URL}/api/tags", method="GET")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            data = json.loads(r.read().decode())
+            models = [{"name": m["name"], "size": m.get("details", {}).get("parameter_size", "?")}
+                      for m in data.get("models", [])]
+    except Exception:
+        models = []
+    return {
+        "ollama_available": available,
+        "model": OLLAMA_MODEL,
+        "ollama_url": OLLAMA_BASE_URL,
+        "models_installed": models,
+        "status": "ready" if available else "unavailable"
+    }
+
+
 @app.post("/api/ai/upload-context")
 async def upload_context(file: UploadFile = File(...)):
     doc_id = str(uuid.uuid4())
     content_text = ""
-    
     try:
         content_bytes = await file.read()
         if file.filename.lower().endswith(".pdf"):
@@ -408,23 +622,21 @@ async def upload_context(file: UploadFile = File(...)):
                 for page in pdf_reader.pages:
                     content_text += page.extract_text() + "\n"
             else:
-                content_text = "PyPDF2 não instalado. Arquivo anexado: " + file.filename
+                content_text = "PyPDF2 não instalado. Arquivo: " + file.filename
         else:
-            # Assume text or ignore
             content_text = content_bytes.decode("utf-8", errors="ignore")
-            
         rag_documents[doc_id] = {
             "filename": file.filename,
-            "text": content_text[:5000] # Limita a 5000 chars por segurança no mock
+            "text": content_text[:8000]
         }
-        
-        return {"status": "success", "doc_id": doc_id, "filename": file.filename}
+        return {"status": "success", "doc_id": doc_id, "filename": file.filename, "chars": len(content_text)}
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+
 @app.post("/api/ai/generate-lesson-plan")
 def generate_ai_lesson_plan(req: GeneratePlanRequest):
-    """Endpoint que orquestra a geração assistida por IA para o plano de aula."""
+    """Endpoint que orquestra a geração via Ollama (gemma3:4b) com fallback estruturado."""
     if not req.skill_codes:
         raise HTTPException(status_code=400, detail="Selecione ao menos uma habilidade para gerar o plano.")
 
@@ -441,17 +653,19 @@ def generate_ai_lesson_plan(req: GeneratePlanRequest):
     rag_context = ""
     doc_id = getattr(req, "document_id", None)
     if doc_id and doc_id in rag_documents:
-        rag_context = f"\n[RAG Contexto do Documento {rag_documents[doc_id]['filename']}]: {rag_documents[doc_id]['text']}"
+        doc = rag_documents[doc_id]
+        rag_context = f"[Documento: {doc['filename']}]\n{doc['text']}"
 
     plan = _generate_pedagogical_lesson_plan(
         skills_data=skills_data,
         target_grade=req.target_grade or "Ensino Fundamental",
         duration=req.duration or "2 aulas (100 min)",
         methodology=req.methodology or "metodologias_ativas",
-        custom_instructions=(req.custom_instructions or "") + rag_context
+        custom_instructions=req.custom_instructions or "",
+        rag_context=rag_context
     )
 
-    return {"status": "success", "plan": plan}
+    return {"status": "success", "plan": plan, "ai_engine": plan.get("_ai_engine", "unknown")}
 
 
 
