@@ -621,9 +621,58 @@ function App() {
   const [generatingStep, setGeneratingStep] = useState('');
   const [toastMessage, setToastMessage] = useState('');
 
-  // Hugging Face BYOK (Bring Your Own Key) State
+  // Estados do Motor de IA Multi-Provedor Universal
+  const [aiProvider, setAiProvider] = useState(() => localStorage.getItem('eduplan_ai_provider') || 'auto');
+  const [ollamaUrl, setOllamaUrl] = useState(() => localStorage.getItem('eduplan_ollama_url') || 'http://localhost:11434');
+  const [ollamaModel, setOllamaModel] = useState(() => localStorage.getItem('eduplan_ollama_model') || 'gemma3:4b');
+  const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('eduplan_gemini_key') || '');
   const [hfToken, setHfToken] = useState(() => localStorage.getItem('eduplan_hf_token') || '');
+  const [aiActiveEngineName, setAiActiveEngineName] = useState('gemma3:4b (Ollama / Auto)');
+  const [isTestingAi, setIsTestingAi] = useState(false);
+  const [aiTestResult, setAiTestResult] = useState(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+
+  // Teste de Conexão com o Motor de IA
+  const handleTestAiConnection = async (customProvider) => {
+    setIsTestingAi(true);
+    setAiTestResult(null);
+    const prov = customProvider || aiProvider;
+    try {
+      const resp = await fetch('/api/ai/test-connection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: prov,
+          ollama_url: ollamaUrl,
+          ollama_model: ollamaModel,
+          gemini_key: geminiApiKey,
+          hf_token: hfToken
+        })
+      });
+      const data = await resp.json();
+      setAiTestResult(data);
+      if (data.success) {
+        showNotification(`✓ ${data.message} (${data.latency_ms}ms)`);
+      } else {
+        showNotification(`⚠️ ${data.message || 'Não foi possível conectar.'}`);
+      }
+    } catch (err) {
+      setAiTestResult({ success: false, message: 'Erro de rede ao conectar com o endpoint de teste.' });
+      showNotification('⚠️ Erro ao testar conexão.');
+    } finally {
+      setIsTestingAi(false);
+    }
+  };
+
+  const saveAiSettings = () => {
+    localStorage.setItem('eduplan_ai_provider', aiProvider);
+    localStorage.setItem('eduplan_ollama_url', ollamaUrl);
+    localStorage.setItem('eduplan_ollama_model', ollamaModel);
+    localStorage.setItem('eduplan_gemini_key', geminiApiKey);
+    localStorage.setItem('eduplan_hf_token', hfToken);
+    setIsSettingsModalOpen(false);
+    showNotification('Configurações de IA salvas com sucesso!');
+  };
 
   // Explorador Curricular State
   const [skills, setSkills] = useState([]);
@@ -930,74 +979,51 @@ function App() {
 
     try {
       let data = {};
-      if (hfToken) {
-        // Usa API Gratuita do Hugging Face (BYOK)
-        const prompt = `Crie um plano de aula completo em formato JSON com a seguinte estrutura: 
-{"objetivos_aprendizagem": ["...", "..."], "etapas_aula": [{"titulo": "...", "descricao": "..."}], "criterios_avaliacao": ["..."], "dica_pedagogica": "..."}
+      let usedEngine = 'Motor Pedagógico BNCC';
 
-Tema: ${novoPlanoForm.tema || 'Geral'}
-Série: ${novoPlanoForm.serie}
-Metodologia: ${novoPlanoForm.metodologia}
-Duração: ${novoPlanoForm.duracao} min
-Recursos: ${novoPlanoForm.recursos}
-Habilidades da BNCC/RN envolvidas: ${basket.join(', ')}
+      // 1. Tenta chamada ao endpoint universal do backend
+      const response = await fetch('/api/ai/generate-lesson-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skill_codes: basket,
+          target_grade: novoPlanoForm.serie,
+          duration: `${novoPlanoForm.duracao} minutos`,
+          methodology: novoPlanoForm.metodologia,
+          custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
+          document_id: ragDocId || null,
+          ai_provider: aiProvider,
+          ollama_url: ollamaUrl,
+          ollama_model: ollamaModel,
+          gemini_key: geminiApiKey,
+          hf_token: hfToken
+        })
+      });
 
-Retorne ESTRITAMENTE o JSON, nada mais.`;
-
-        const response = await fetch('https://router.huggingface.co/v1/chat/completions', {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${hfToken}`
-          },
-          body: JSON.stringify({
-            model: "Qwen/Qwen2.5-72B-Instruct",
-            messages: [{ role: "user", content: prompt }],
-            max_tokens: 2000,
-            temperature: 0.3
-          })
-        });
-
-        if (!response.ok) throw new Error("Erro na API da Hugging Face. Verifique seu Token ou o modelo escolhido.");
-        const jsonResult = await response.json();
-        
-        // Tentar extrair o JSON da resposta (às vezes a IA envolve em markdown)
-        let aiText = jsonResult.choices?.[0]?.message?.content || '{}';
-        aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
-        const parsed = JSON.parse(aiText);
-        
-        data.plano = {
-          objetivos_aprendizagem: parsed.objetivos_aprendizagem,
-          etapas_aula: parsed.etapas_aula,
-          dica_pedagogica: parsed.dica_pedagogica
-        };
-        data.avaliacao = parsed.criterios_avaliacao || [];
+      if (response.ok) {
+        data = await response.json();
+        if (data.ai_engine) {
+          usedEngine = data.ai_engine.includes('ollama')
+            ? `Ollama (${ollamaModel})`
+            : (data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('huggingface') ? 'Hugging Face Router' : 'Motor Especialista BNCC'));
+        }
       } else {
-        // Fallback para API local mockada se não tiver Token
-        const response = await fetch('/api/ai/generate-lesson-plan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            skill_codes: basket,
-            target_grade: novoPlanoForm.serie,
-            duration: `${novoPlanoForm.duracao} minutos`,
-            methodology: novoPlanoForm.metodologia,
-            custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`
-          })
-        });
-        if (response.ok) data = await response.json();
+        throw new Error("Erro na geração pelo servidor.");
       }
+
+      const planData = data.plan || {};
       
       const newPlanObj = {
         id: `plan-${Date.now()}`,
-        tema: novoPlanoForm.tema || 'Plano de Aula Personalizado',
+        tema: planData.title || novoPlanoForm.tema || 'Plano de Aula Personalizado',
         disciplina: novoPlanoForm.disciplina,
         serie: novoPlanoForm.serie,
         duracao: `${novoPlanoForm.duracao} min`,
-        tema_central: novoPlanoForm.tema,
+        tema_central: planData.tema_central || novoPlanoForm.tema,
         data: 'Hoje',
         badge_cor: 'border-l-primary',
-        objetivos: data.plano?.objetivos_aprendizagem || [
+        ai_engine: usedEngine,
+        objetivos: planData.objectives || [
           'Desenvolver raciocínio crítico e conceitual sobre o tema.',
           'Aplicar as habilidades selecionadas em atividades colaborativas.',
           'Promover a sistematização formativa do conhecimento adquirido.'
@@ -1006,29 +1032,35 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
           codigo: code,
           descricao: `Habilidade curricular selecionada (${code}) para a aula.`
         })),
-        etapas: data.plano?.etapas_aula || [
-          { titulo: '1. Introdução & Contextualização (20 min)', descricao: 'Apresentação do tema, levantamento de hipóteses e ativação de conhecimentos prévios.' },
-          { titulo: '2. Desenvolvimento & Metodologia Ativa (50 min)', descricao: 'Atividade prática em grupos com resolução de desafios e produção colaborativa.' },
-          { titulo: '3. Fechamento & Sistematização (30 min)', descricao: 'Compartilhamento das soluções, síntese no quadro e resolução de dúvidas.' }
-        ],
-        avaliacao: {
-          criterios: data.avaliacao?.length > 0 ? data.avaliacao : [
+        etapas: (planData.timeline || []).map(t => ({
+          titulo: `${t.fase} (${t.tempo})`,
+          descricao: t.descricao
+        })),
+        avaliacao: planData.evaluation || {
+          criterios: [
             'Participação ativa e colaboração em equipe.',
             'Precisão conceitual na entrega da atividade.',
             'Autoavaliação e reflexão individual de aprendizagem.'
           ]
         },
-        sugestao_ia: data.plano?.dica_pedagogica || 'Incorpore ferramentas digitais interativas como murais digitais para registrar o progresso dos grupos.'
+        inclusao: planData.inclusion || {
+          estrategias: ['Apoios visuais e pareamento pedagógico colaborativo.']
+        },
+        recursos: planData.resources || [novoPlanoForm.recursos || 'Quadro, recursos audiovisuais e cadernos.'],
+        sugestao_ia: planData.pedagogical_notes || 'Incorpore ferramentas digitais interativas como murais digitais para registrar o progresso dos grupos.'
       };
+
+      if (!newPlanObj.etapas || newPlanObj.etapas.length === 0) {
+        newPlanObj.etapas = [
+          { titulo: '1. Introdução & Contextualização (20 min)', descricao: 'Apresentação do tema, levantamento de hipóteses e ativação de conhecimentos prévios.' },
+          { titulo: '2. Desenvolvimento & Metodologia Ativa (50 min)', descricao: 'Atividade prática em grupos com resolução de desafios e produção colaborativa.' },
+          { titulo: '3. Fechamento & Sistematização (30 min)', descricao: 'Compartilhamento das soluções, síntese no quadro e resolução de dúvidas.' }
+        ];
+      }
 
       setSavedPlans(prev => [newPlanObj, ...prev]);
       setActivePlanView(newPlanObj);
       setCurrentView('lesson_plan');
-      showNotification(hfToken ? 'Plano gerado com Qwen-72B da Hugging Face!' : 'Plano gerado com IA padrão!');
-    } catch (err) {
-      console.error(err);
-      if (err.message.includes('Failed to fetch')) {
-        showNotification('ERRO: O Hugging Face foi bloqueado pelo seu navegador/antivírus (ERR_NAME_NOT_RESOLVED). Desative o AdBlock!');
       } else {
         showNotification('Erro na IA: ' + err.message + '. Usando modelo padrão.');
       }
@@ -1428,8 +1460,17 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                   {/* Header Actions */}
                   <div className="flex items-center gap-3">
                     <button 
+                      onClick={() => setIsSettingsModalOpen(true)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95 flex items-center gap-2 cursor-pointer shadow-xs"
+                      title="Configurar Motor de IA (Ollama / Gemini / HF / Local)"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                      <span className="material-symbols-outlined text-[16px]">psychology</span>
+                      <span className="hidden sm:inline">IA: {aiProvider === 'ollama' ? ollamaModel : (aiProvider === 'gemini' ? 'Gemini Cloud' : 'Auto')}</span>
+                    </button>
+                    <button 
                       onClick={() => setCurrentView('dashboard')}
-                      className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95"
+                      className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/15 hover:bg-white/25 border border-white/25 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95"
                     >
                       Área do Professor
                     </button>
@@ -1850,6 +1891,15 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                 </div>
 
                 <div className="relative z-10 flex flex-wrap items-center gap-3">
+                  <button 
+                    onClick={() => setIsSettingsModalOpen(true)}
+                    className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:-translate-y-0.5 cursor-pointer"
+                    title="Configurar Motor de IA (Ollama / Gemini / HF)"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span className="material-symbols-outlined text-[18px]">psychology</span>
+                    <span>Motor IA: {aiProvider === 'ollama' ? ollamaModel : (aiProvider === 'gemini' ? 'Gemini Cloud' : 'Automático')}</span>
+                  </button>
                   <button 
                     onClick={() => setCurrentView('create_material')}
                     className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:-translate-y-0.5"
@@ -3897,67 +3947,265 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
         </div>
       )}
 
-      {/* Modal de Configuração Hugging Face */}
+      {/* Modal de Configuração Universal do Motor de IA (Ollama, Gemini, Hugging Face, Auto) */}
       {isSettingsModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsSettingsModalOpen(false)}></div>
-          <div className="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up">
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white shadow-lg">
-                    <span className="material-symbols-outlined text-[20px]">smart_toy</span>
+          <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setIsSettingsModalOpen(false)}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up max-h-[92vh] flex flex-col">
+            
+            {/* Header do Modal */}
+            <div className="p-6 bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] text-white flex justify-between items-center relative overflow-hidden">
+              <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="relative z-10 flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-lg">
+                  <span className="material-symbols-outlined text-[24px]">psychology</span>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl tracking-tight text-white">Centro de Inteligência Artificial</h2>
+                    <span className="px-2 py-0.5 bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold rounded-full uppercase">Universal</span>
+                  </div>
+                  <p className="text-xs text-white/80">Configure o Ollama local (gemma3:4b) ou provedores em nuvem</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setIsSettingsModalOpen(false)} 
+                className="relative z-10 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            {/* Conteúdo com Scroll */}
+            <div className="p-6 overflow-y-auto space-y-6 text-slate-700 dark:text-slate-200 text-sm">
+
+              {/* Seletor de Provedor de IA */}
+              <div>
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider mb-2">
+                  Selecione o Motor de IA Principal:
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  
+                  {/* Card Ollama */}
+                  <div 
+                    onClick={() => setAiProvider('ollama')}
+                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
+                      aiProvider === 'ollama'
+                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Ollama Local
+                      </span>
+                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded">gemma3:4b</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Roda 100% privado na sua máquina</p>
+                  </div>
+
+                  {/* Card Google Gemini Cloud */}
+                  <div 
+                    onClick={() => setAiProvider('gemini')}
+                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
+                      aiProvider === 'gemini'
+                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[16px] text-sky-500">cloud</span>
+                        Google Gemini
+                      </span>
+                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 rounded">Cloud</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Nuvem ultra-rápida (Gratuito)</p>
+                  </div>
+
+                  {/* Card Hugging Face */}
+                  <div 
+                    onClick={() => setAiProvider('huggingface')}
+                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
+                      aiProvider === 'huggingface'
+                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <span className="text-[16px]">🤗</span>
+                        Hugging Face
+                      </span>
+                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 rounded">BYOK</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Modelos abertos (Qwen/Gemma)</p>
+                  </div>
+
+                  {/* Card Modo Automático */}
+                  <div 
+                    onClick={() => setAiProvider('auto')}
+                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
+                      aiProvider === 'auto'
+                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[16px] text-violet-500">auto_mode</span>
+                        Automático
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300 rounded">Auto-Failover</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Tenta Ollama &gt; Nuvem &gt; BNCC</p>
+                  </div>
+
+                </div>
+              </div>
+
+              {/* Seção 1: Configuração do Ollama */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400">terminal</span>
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">Ollama Local & Túnel</span>
+                  </div>
+                  <button
+                    onClick={() => handleTestAiConnection('ollama')}
+                    disabled={isTestingAi}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 rounded-lg text-xs font-bold text-indigo-600 dark:text-indigo-300 transition-colors shadow-2xs"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">{isTestingAi ? 'sync' : 'network_check'}</span>
+                    {isTestingAi ? 'Testando...' : 'Testar Conexão'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">URL do Ollama (Local ou Túnel):</label>
+                    <input 
+                      type="text"
+                      value={ollamaUrl}
+                      onChange={(e) => setOllamaUrl(e.target.value)}
+                      placeholder="http://localhost:11434 ou https://seu-tunel.ngrok-free.app"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
+                    />
                   </div>
                   <div>
-                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white leading-tight">Configurar IA Gratuita</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Traga sua própria chave (BYOK)</p>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nome do Modelo:</label>
+                    <input 
+                      type="text"
+                      value={ollamaModel}
+                      onChange={(e) => setOllamaModel(e.target.value)}
+                      placeholder="gemma3:4b"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
+                    />
                   </div>
                 </div>
-                <button onClick={() => setIsSettingsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                  <span className="material-symbols-outlined">close</span>
-                </button>
+
+                {/* Feedback de Teste */}
+                {aiTestResult && (
+                  <div className={`p-2.5 rounded-xl text-xs flex items-center gap-2 ${
+                    aiTestResult.success 
+                      ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                      : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                  }`}>
+                    <span className="material-symbols-outlined text-[16px]">
+                      {aiTestResult.success ? 'check_circle' : 'info'}
+                    </span>
+                    <span>{aiTestResult.message}</span>
+                  </div>
+                )}
+
+                {/* Guia Rápido de Comandos */}
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200 dark:border-slate-700/60">
+                  <p className="font-semibold text-slate-700 dark:text-slate-300">💡 Como conectar ao seu Ollama na nuvem ou local:</p>
+                  <p>1. No terminal do seu computador, inicie o Ollama liberando o CORS para o navegador:</p>
+                  <code className="block bg-slate-900 text-emerald-400 p-2 rounded-lg font-mono text-[10px] select-all">
+                    OLLAMA_ORIGINS="*" ollama serve
+                  </code>
+                  <p>2. Em outro terminal, baixe e execute o gemma3:4b:</p>
+                  <code className="block bg-slate-900 text-emerald-400 p-2 rounded-lg font-mono text-[10px] select-all">
+                    ollama run gemma3:4b
+                  </code>
+                </div>
               </div>
 
-              <div className="text-sm text-slate-600 dark:text-slate-300 mb-6 space-y-3">
-                <p>
-                  Para usar a IA superinteligente sem pagar nada, você precisa de um <strong>Token de Acesso</strong> do Hugging Face.
-                </p>
-                <ol className="list-decimal pl-4 space-y-1 text-xs">
-                  <li>Crie uma conta grátis em <a href="https://huggingface.co" target="_blank" rel="noreferrer" className="text-indigo-600 font-bold hover:underline">huggingface.co</a>.</li>
-                  <li>Vá em <strong>Settings &gt; Access Tokens</strong>.</li>
-                  <li>Crie um token (tipo "Read") e cole abaixo.</li>
-                </ol>
-                <p className="text-[10px] text-slate-400 mt-2">
-                  * Sua chave fica salva apenas no seu navegador. Nós não temos acesso a ela.
-                </p>
+              {/* Seção 2: Google Gemini Cloud Key (Opcional) */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[20px] text-sky-600 dark:text-sky-400">key</span>
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">Google Gemini API Key (Nuvem Gratuita)</span>
+                  </div>
+                  <a 
+                    href="https://aistudio.google.com/app/apikey" 
+                    target="_blank" 
+                    rel="noreferrer" 
+                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
+                  >
+                    Obter Chave Grátis ➔
+                  </a>
+                </div>
+                <input 
+                  type="password"
+                  value={geminiApiKey}
+                  onChange={(e) => setGeminiApiKey(e.target.value)}
+                  placeholder="AIzaSy... (Chave opcional para rodar na nuvem sem precisar do Ollama ligado)"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
+                />
               </div>
 
-              <div className="mb-6">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Seu Hugging Face Token (hf_...)</label>
+              {/* Seção 3: Hugging Face Token (Opcional) */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[18px]">🤗</span>
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">Hugging Face Token (hf_...)</span>
+                  </div>
+                  <a 
+                    href="https://huggingface.co/settings/tokens" 
+                    target="_blank" 
+                    rel="noreferrer" 
+                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    Criar Token HF ➔
+                  </a>
+                </div>
                 <input 
                   type="password"
                   value={hfToken}
                   onChange={(e) => setHfToken(e.target.value)}
-                  placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow"
+                  placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxx (Opcional)"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
+            </div>
+
+            {/* Footer do Modal */}
+            <div className="p-5 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
               <button 
-                onClick={() => {
-                  localStorage.setItem('eduplan_hf_token', hfToken);
-                  setIsSettingsModalOpen(false);
-                  showNotification('Token salvo com sucesso! O gerador com IA agora usará a API.');
-                }}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+                onClick={() => setIsSettingsModalOpen(false)}
+                className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">save</span>
-                Salvar Configuração
+                Cancelar
+              </button>
+              <button 
+                onClick={saveAiSettings}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold text-xs shadow-md hover:shadow-indigo-500/25 transition-all flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[16px]">save</span>
+                Salvar Configurações
               </button>
             </div>
+
           </div>
         </div>
       )}
+
 
       {/* Modal de Edição de Plano de Aula */}
       {editingPlanModal && (

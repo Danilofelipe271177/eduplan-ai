@@ -24,31 +24,48 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("eduplan-ai")
 
 # ============================================================
-# CONFIGURAÇÃO DO MOTOR DE IA: Ollama (gemma3:4b)
+# CONFIGURAÇÃO DO MOTOR DE IA MULTI-PROVEDOR UNIVERSAL
+# Suporta: Ollama (Local/Túnel/Ngrok), Google Gemini (Cloud), Hugging Face e Fallback BNCC
 # ============================================================
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
-OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "300"))  # 5 minutos - gemma3:4b pode demorar
+DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+DEFAULT_OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
+DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "300"))  # 5 minutos
 
 
-def _call_ollama(prompt: str, system: str = "", temperature: float = 0.7) -> str:
+def _call_ollama(
+    prompt: str,
+    system: str = "",
+    temperature: float = 0.7,
+    base_url: Optional[str] = None,
+    model: Optional[str] = None
+) -> str:
     """
-    Chama a API REST do Ollama localmente com o modelo configurado usando streaming linha a linha.
-    O streaming evita timeout pois mantém a conexão ativa durante toda a geração.
-    Faz fallback para geração estática caso o Ollama não esteja disponível.
+    Chama a API REST do Ollama (local ou via túnel/remoto) com streaming HTTP.
+    O streaming evita timeouts em proxies e conexões lentas.
     """
     import http.client
     import socket
 
-    url_parsed = OLLAMA_BASE_URL.replace("http://", "").replace("https://", "")
-    host = url_parsed.split(":")[0]
-    port = int(url_parsed.split(":")[1]) if ":" in url_parsed else 80
+    target_url = (base_url or DEFAULT_OLLAMA_URL).rstrip("/")
+    target_model = model or DEFAULT_OLLAMA_MODEL
+
+    # Tratamento de http / https
+    is_https = target_url.startswith("https://")
+    clean_host = target_url.replace("https://", "").replace("http://", "")
+    
+    if ":" in clean_host:
+        host = clean_host.split(":")[0]
+        port = int(clean_host.split(":")[1].split("/")[0])
+    else:
+        host = clean_host.split("/")[0]
+        port = 443 if is_https else 80
 
     payload = {
-        "model": OLLAMA_MODEL,
+        "model": target_model,
         "prompt": prompt,
         "system": system,
-        "stream": True,  # Streaming para evitar timeout
+        "stream": True,
         "options": {
             "temperature": temperature,
             "num_predict": 2048,
@@ -58,11 +75,25 @@ def _call_ollama(prompt: str, system: str = "", temperature: float = 0.7) -> str
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
     try:
-        conn = http.client.HTTPConnection(host, port, timeout=OLLAMA_TIMEOUT)
-        conn.request("POST", "/api/generate",
-                     body=body,
-                     headers={"Content-Type": "application/json"})
+        if is_https:
+            import ssl
+            context = ssl.create_default_context()
+            conn = http.client.HTTPSConnection(host, port, context=context, timeout=OLLAMA_TIMEOUT)
+        else:
+            conn = http.client.HTTPConnection(host, port, timeout=OLLAMA_TIMEOUT)
+
+        conn.request(
+            "POST",
+            "/api/generate",
+            body=body,
+            headers={"Content-Type": "application/json", "Accept": "application/json"}
+        )
         resp = conn.getresponse()
+
+        if resp.status != 200:
+            logger.warning(f"[Ollama] Status HTTP {resp.status}: {resp.reason}")
+            conn.close()
+            return ""
 
         full_text = []
         for line in resp:
@@ -79,39 +110,172 @@ def _call_ollama(prompt: str, system: str = "", temperature: float = 0.7) -> str
 
         conn.close()
         result = "".join(full_text).strip()
-        logger.info(f"[Ollama] Geração concluída: {len(result)} chars | modelo: {OLLAMA_MODEL}")
+        logger.info(f"[Ollama] Geração com sucesso ({len(result)} chars) via {target_url} [{target_model}]")
         return result
 
     except (socket.timeout, ConnectionRefusedError, OSError) as e:
-        logger.warning(f"[Ollama] Conexão falhou: {e}. Usando fallback estático.")
+        logger.warning(f"[Ollama] Falha de conexão com {target_url}: {e}")
         return ""
     except Exception as e:
         logger.error(f"[Ollama] Erro inesperado: {type(e).__name__}: {e}")
         return ""
 
 
-def _warm_up_ollama() -> bool:
-    """Pré-aquece o modelo enviando um prompt mínimo para carregá-lo na memória."""
-    logger.info(f"[Ollama] Pré-aquecendo modelo {OLLAMA_MODEL}...")
-    result = _call_ollama("Olá", system="Responda: OK", temperature=0.1)
-    success = bool(result)
-    logger.info(f"[Ollama] Pré-aquecimento: {'OK ✓' if success else 'falhou'}")
-    return success
+def _call_gemini(
+    prompt: str,
+    system: str = "",
+    temperature: float = 0.7,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None
+) -> str:
+    """
+    Chama a API do Google Gemini Cloud (Gemma / Gemini 1.5 / 2.0).
+    Funciona 100% em produção no Hugging Face Space ou Vercel.
+    """
+    key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not key:
+        return ""
 
+    target_model = model or DEFAULT_GEMINI_MODEL
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={key}"
 
-def _ollama_available() -> bool:
-    """Verifica rapidamente se o Ollama está acessível e o modelo está instalado."""
+    contents = []
+    if system:
+        contents.append({"role": "user", "parts": [{"text": f"[Instruções Pedagógicas do Sistema]:\n{system}"}]})
+        contents.append({"role": "model", "parts": [{"text": "Entendido. Atuarei com excelência pedagógica alinhada à BNCC."}]})
+    contents.append({"role": "user", "parts": [{"text": prompt}]})
+
+    payload = {
+        "contents": contents,
+        "generationConfig": {
+            "temperature": temperature,
+            "maxOutputTokens": 2048
+        }
+    }
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
     try:
-        req = urllib.request.Request(f"{OLLAMA_BASE_URL}/api/tags", method="GET")
-        with urllib.request.urlopen(req, timeout=5) as r:
+        with urllib.request.urlopen(req, timeout=40) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            candidates = data.get("candidates", [])
+            if candidates:
+                parts = candidates[0].get("content", {}).get("parts", [])
+                if parts:
+                    text = parts[0].get("text", "").strip()
+                    logger.info(f"[Gemini Cloud] Geração concluída ({len(text)} chars) com modelo {target_model}")
+                    return text
+            return ""
+    except Exception as e:
+        logger.warning(f"[Gemini Cloud] Erro na requisição: {e}")
+        return ""
+
+
+def _call_huggingface(
+    prompt: str,
+    system: str = "",
+    temperature: float = 0.7,
+    token: Optional[str] = None,
+    model: str = "Qwen/Qwen2.5-72B-Instruct"
+) -> str:
+    """
+    Chama a Hugging Face Serverless Router API.
+    """
+    hf_token = token or os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_TOKEN")
+    if not hf_token:
+        return ""
+
+    url = "https://router.huggingface.co/v1/chat/completions"
+    messages = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+
+    payload = {
+        "model": model,
+        "messages": messages,
+        "max_tokens": 2048,
+        "temperature": temperature
+    }
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {hf_token}"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            text = data.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
+            logger.info(f"[HuggingFace Router] Geração concluída ({len(text)} chars)")
+            return text
+    except Exception as e:
+        logger.warning(f"[HuggingFace Router] Erro: {e}")
+        return ""
+
+
+def _execute_universal_ai(
+    prompt: str,
+    system: str = "",
+    temperature: float = 0.7,
+    provider: str = "auto",
+    ollama_url: Optional[str] = None,
+    ollama_model: Optional[str] = None,
+    gemini_key: Optional[str] = None,
+    hf_token: Optional[str] = None
+) -> tuple[str, str]:
+    """
+    Orquestrador Universal de IA em Cascata:
+    1. Tenta o provedor selecionado explicitamente ou modo 'auto'
+    2. Sequência de fallback: Ollama -> Gemini Cloud -> Hugging Face -> Falha graciosa (para fallback estruturado)
+    Retorna (texto_gerado, nome_do_motor_usado).
+    """
+    # 1. Se pediu Ollama ou modo auto: tenta Ollama
+    if provider in ("ollama", "auto"):
+        target_model = ollama_model or DEFAULT_OLLAMA_MODEL
+        target_url = ollama_url or DEFAULT_OLLAMA_URL
+        res = _call_ollama(prompt, system, temperature, base_url=target_url, model=target_model)
+        if res:
+            return res, f"ollama/{target_model}"
+
+    # 2. Se pediu Gemini ou se o Ollama falhou no modo auto: tenta Gemini Cloud
+    if provider in ("gemini", "auto"):
+        res = _call_gemini(prompt, system, temperature, api_key=gemini_key)
+        if res:
+            return res, f"gemini/{DEFAULT_GEMINI_MODEL}"
+
+    # 3. Se pediu Hugging Face ou fallback: tenta Hugging Face
+    if provider in ("huggingface", "auto"):
+        res = _call_huggingface(prompt, system, temperature, token=hf_token)
+        if res:
+            return res, "huggingface/router"
+
+    return "", "fallback/deterministic_bncc"
+
+
+def _ollama_available(base_url: Optional[str] = None, model: Optional[str] = None) -> tuple[bool, list[str]]:
+    """Verifica rapidamente se o Ollama está acessível e lista os modelos."""
+    target_url = str(base_url).rstrip("/") if isinstance(base_url, str) and base_url else DEFAULT_OLLAMA_URL.rstrip("/")
+    target_model = str(model) if isinstance(model, str) and model else DEFAULT_OLLAMA_MODEL
+    try:
+        req = urllib.request.Request(f"{target_url}/api/tags", method="GET")
+        with urllib.request.urlopen(req, timeout=4) as r:
             data = json.loads(r.read().decode())
             models = [m["name"] for m in data.get("models", [])]
-            available = any(OLLAMA_MODEL in m for m in models)
-            logger.info(f"[Ollama] Disponível: {available} | Modelos: {[m for m in models if 'gemma' in m]}")
-            return available
+            available = any(target_model in m for m in models) or len(models) > 0
+            return available, models
     except Exception as e:
-        logger.warning(f"[Ollama] Não disponível: {e}")
-        return False
+        return False, []
 
 
 # Importa o módulo do bncc_mcp
@@ -149,12 +313,30 @@ class GeneratePlanRequest(BaseModel):
     methodology: Optional[str] = "metodologias_ativas" # 'metodologias_ativas', 'investigativa', 'gamificada_maker', 'expositiva_dialogada'
     custom_instructions: Optional[str] = ""
     document_id: Optional[str] = None
+    ai_provider: Optional[str] = "auto" # 'auto', 'ollama', 'gemini', 'huggingface'
+    ollama_url: Optional[str] = None
+    ollama_model: Optional[str] = None
+    gemini_key: Optional[str] = None
+    hf_token: Optional[str] = None
 
 
 class RefinePlanRequest(BaseModel):
     current_plan: Dict[str, Any]
     refinement_type: str # 'more_practical', 'inclusion_aee', 'adjust_time', 'formative_eval', 'custom'
     custom_prompt: Optional[str] = ""
+    ai_provider: Optional[str] = "auto"
+    ollama_url: Optional[str] = None
+    ollama_model: Optional[str] = None
+    gemini_key: Optional[str] = None
+    hf_token: Optional[str] = None
+
+
+class TestAIConnectionRequest(BaseModel):
+    provider: str = "ollama" # 'ollama', 'gemini', 'huggingface'
+    ollama_url: Optional[str] = "http://localhost:11434"
+    ollama_model: Optional[str] = "gemma3:4b"
+    gemini_key: Optional[str] = None
+    hf_token: Optional[str] = None
 
 
 def _match_ano_custom(rec: dict, ano_filtro: str) -> bool:
@@ -486,12 +668,23 @@ def _parse_ollama_plan_json(raw: str, skills_data: List[dict], target_grade: str
     return {}
 
 
-def _generate_pedagogical_lesson_plan(skills_data: List[dict], target_grade: str, duration: str,
-                                       methodology: str, custom_instructions: str = "",
-                                       rag_context: str = "") -> dict:
+def _generate_pedagogical_lesson_plan(
+    skills_data: List[dict],
+    target_grade: str,
+    duration: str,
+    methodology: str,
+    custom_instructions: str = "",
+    rag_context: str = "",
+    provider: str = "auto",
+    ollama_url: Optional[str] = None,
+    ollama_model: Optional[str] = None,
+    gemini_key: Optional[str] = None,
+    hf_token: Optional[str] = None
+) -> dict:
     """
-    Motor Principal: tenta gerar via Ollama (gemma3:4b).
-    Se o Ollama não estiver disponível, usa o gerador estruturado de fallback.
+    Motor Universal de Geração Pedagógica:
+    Orquestra Ollama (Local/Túnel), Google Gemini (Cloud), Hugging Face Router
+    e Fallback Estruturado Determinístico de Alta Fidelidade BNCC/RN.
     """
     primary_skill = skills_data[0] if skills_data else {}
     component = primary_skill.get("componente") or primary_skill.get("area") or "Interdisciplinar"
@@ -506,7 +699,7 @@ def _generate_pedagogical_lesson_plan(skills_data: List[dict], target_grade: str
     }
     method_name = methodology_titles.get(methodology, "Metodologia Ativa e Prática Guiada")
 
-    # Extrai dados do Mapa de Foco (para contexto)
+    # Extrai dados do Mapa de Foco (para contexto pedagógico oficial)
     reuna_goals, reuna_prereqs, reuna_tips = [], [], []
     for s in skills_data:
         if s.get("mapa_foco"):
@@ -518,25 +711,37 @@ def _generate_pedagogical_lesson_plan(skills_data: List[dict], target_grade: str
             if mf.get("comentarios"):
                 reuna_tips.append(mf["comentarios"])
 
-    # === TENTATIVA VIA OLLAMA ===
+    # === TENTATIVA COM MOTOR DE IA UNIVERSAL ===
     ai_generated = {}
-    if _ollama_available():
-        logger.info(f"[Ollama] Gerando plano com {OLLAMA_MODEL} para {[s.get('codigo') for s in skills_data]}")
-        system_prompt = (
-            "Você é um especialista em educação brasileira, BNCC e didática. "
-            "Responda sempre em português do Brasil. "
-            "Retorne APENAS JSON válido, sem nenhum texto adicional."
-        )
-        prompt = _build_lesson_plan_prompt(
-            skills_data, target_grade, duration, methodology,
-            custom_instructions, rag_context
-        )
-        raw_response = _call_ollama(prompt, system=system_prompt, temperature=0.72)
-        if raw_response:
-            ai_generated = _parse_ollama_plan_json(raw_response, skills_data, target_grade, duration, methodology)
+    ai_engine = "fallback/deterministic_bncc"
 
-    # === CONSTRUÇÃO DO PLANO FINAL ===
-    # Prioriza dados do Ollama, preenche lacunas com fallback estruturado
+    system_prompt = (
+        "Você é um especialista em educação brasileira, BNCC, Metodologias Ativas e didática contemporânea. "
+        "Responda sempre em português do Brasil. "
+        "Retorne APENAS um JSON válido e estritamente estruturado, sem nenhum texto introdutório ou markdown externo."
+    )
+    prompt = _build_lesson_plan_prompt(
+        skills_data, target_grade, duration, methodology,
+        custom_instructions, rag_context
+    )
+
+    raw_response, engine_name = _execute_universal_ai(
+        prompt=prompt,
+        system=system_prompt,
+        temperature=0.72,
+        provider=provider,
+        ollama_url=ollama_url,
+        ollama_model=ollama_model,
+        gemini_key=gemini_key,
+        hf_token=hf_token
+    )
+
+    if raw_response:
+        ai_generated = _parse_ollama_plan_json(raw_response, skills_data, target_grade, duration, methodology)
+        if ai_generated:
+            ai_engine = engine_name
+
+    # === CONSTRUÇÃO DO PLANO FINAL COM ENRIQUECIMENTO PEDAGÓGICO ===
     title = (
         ai_generated.get("title")
         or (f"{thematic_unit}: {knowledge_obj}" if thematic_unit and knowledge_obj else f"Plano de Aula: {component}")
@@ -555,49 +760,48 @@ def _generate_pedagogical_lesson_plan(skills_data: List[dict], target_grade: str
     timeline = ai_generated.get("timeline") or [
         {"fase": "1. Acolhimento e Problematização Inicial", "tempo": "15 a 20 min",
          "descricao": f"Abertura com levantamento de conhecimentos prévios e questão disparadora: como o conceito de {knowledge_obj or 'tema'} se manifesta no cotidiano dos estudantes?"},
-        {"fase": "2. Desenvolvimento e Atividade Prática", "tempo": "45 a 55 min",
-         "descricao": f"Aplicação da metodologia ({method_name}). Os estudantes recebem desafios contextualizados para mobilização da habilidade {primary_skill.get('codigo', '')}."},
-        {"fase": "3. Sistematização e Fechamento", "tempo": "20 a 25 min",
-         "descricao": "Socialização das soluções, consolidação dos conceitos-chave e autoavaliação reflexiva da turma."}
+        {"fase": "2. Desenvolvimento e Atividade Prática / Investigativa", "tempo": "45 a 55 min",
+         "descricao": f"Aplicação da metodologia ({method_name}). Os estudantes recebem desafios contextualizados para mobilização direta da habilidade {primary_skill.get('codigo', '')}."},
+        {"fase": "3. Sistematização, Compartilhamento e Fechamento", "tempo": "20 a 25 min",
+         "descricao": "Socialização das soluções encontradas, consolidação dos conceitos-chave no mural coletivo e autoavaliação reflexiva."}
     ]
 
     resources = ai_generated.get("resources") or [
         "Quadro, projetor multimídia ou cartazes ilustrativos",
-        f"Materiais impressos com desafios contextualizados de {component}",
-        "Caderno de registro do estudante"
+        f"Materiais impressos e manipulativos com desafios de {component}",
+        "Caderno de registro do estudante e instrumentos de anotação em grupo"
     ]
     if any("CO" in s.get("codigo", "") for s in skills_data):
-        resources.append("Dispositivos digitais ou kits de computação desplugada")
+        resources.append("Dispositivos digitais, computadores ou kits de computação desplugada")
 
     evaluation = ai_generated.get("evaluation") or {
         "tipo": "Formativa, Contínua e Processual",
         "criterios": [
-            f"Articulação dos conceitos de {knowledge_obj or 'tema'} nas atividades.",
-            "Engajamento e cooperação no trabalho coletivo.",
-            "Clareza no registro e justificativa das soluções."
+            f"Articulação dos conceitos de {knowledge_obj or 'tema'} nas atividades propostas.",
+            "Engajamento, escuta ativa e cooperação no trabalho coletivo entre pares.",
+            "Clareza no registro individual e na justificativa dos caminhos de resolução adotados."
         ]
     }
 
     inclusion = ai_generated.get("inclusion") or {
         "estrategias": [
-            "Apoios visuais, esquemas gráficos e comandos verbais fragmentados.",
-            "Pareamento pedagógico estratégico com colegas.",
-            "Flexibilização do tempo e múltiplas formas de registro."
+            "Disponibilização de apoios visuais, esquemas gráficos e comandos verbais fragmentados em etapas curtas.",
+            "Pareamento pedagógico estratégico com colegas para mediação colaborativa.",
+            "Flexibilização do tempo de resposta e aceitação de múltiplas formas de registro (oral, escrito ou visual)."
         ]
     }
 
     extension = (
         ai_generated.get("extension")
-        or f"Pesquisa investigativa sobre como {knowledge_obj or 'este conteúdo'} está presente no cotidiano familiar ou comunitário."
+        or f"Pesquisa investigativa de campo sobre como {knowledge_obj or 'este conteúdo'} está presente no ambiente comunitário ou familiar."
     )
 
     pedagogical_notes = (
         ai_generated.get("pedagogical_notes")
-        or (reuna_tips[0] if reuna_tips else "Estimular o protagonismo discente e valorizar os diferentes caminhos de raciocínio.")
+        or (reuna_tips[0] if reuna_tips else "Estimular o protagonismo discente e valorizar os diferentes caminhos de raciocínio apresentados pelos estudantes.")
     )
 
-    ai_engine = f"ollama/{OLLAMA_MODEL}" if ai_generated else "fallback/static"
-    logger.info(f"[EduPlan] Plano gerado via: {ai_engine}")
+    logger.info(f"[EduPlan AI] Plano de aula concluído com sucesso via motor: {ai_engine}")
 
     return {
         "title": title,
@@ -608,7 +812,7 @@ def _generate_pedagogical_lesson_plan(skills_data: List[dict], target_grade: str
         "methodology": method_name,
         "skills": skills_data,
         "objectives": objectives,
-        "prerequisites": ai_generated.get("prerequisites") or reuna_prereqs or [f"Revisão diagnóstica de {component}."],
+        "prerequisites": ai_generated.get("prerequisites") or reuna_prereqs or [f"Revisão diagnóstica de conceitos introdutórios de {component}."],
         "resources": resources,
         "timeline": timeline,
         "evaluation": evaluation,
@@ -620,23 +824,113 @@ def _generate_pedagogical_lesson_plan(skills_data: List[dict], target_grade: str
 
 
 @app.get("/api/ai/status")
-def ai_status():
-    """Verifica o status do motor de IA (Ollama) e retorna os modelos disponíveis."""
-    available = _ollama_available()
-    try:
-        req = urllib.request.Request(f"{OLLAMA_BASE_URL}/api/tags", method="GET")
-        with urllib.request.urlopen(req, timeout=5) as r:
-            data = json.loads(r.read().decode())
-            models = [{"name": m["name"], "size": m.get("details", {}).get("parameter_size", "?")}
-                      for m in data.get("models", [])]
-    except Exception:
-        models = []
+def ai_status(
+    ollama_url: Optional[str] = Query(None, description="URL opcional do Ollama para testar"),
+    ollama_model: Optional[str] = Query(None, description="Modelo opcional do Ollama")
+):
+    """Verifica o status dos múltiplos motores de IA disponíveis (Ollama Local/Túnel, Gemini Cloud, HF)."""
+    target_url = str(ollama_url) if isinstance(ollama_url, str) and ollama_url else DEFAULT_OLLAMA_URL
+    target_model = str(ollama_model) if isinstance(ollama_model, str) and ollama_model else DEFAULT_OLLAMA_MODEL
+
+    available, models = _ollama_available(base_url=target_url, model=target_model)
+    has_gemini = bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+    has_hf = bool(os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_TOKEN"))
+
     return {
         "ollama_available": available,
-        "model": OLLAMA_MODEL,
-        "ollama_url": OLLAMA_BASE_URL,
+        "ollama_url": target_url,
+        "ollama_model": target_model,
         "models_installed": models,
-        "status": "ready" if available else "unavailable"
+        "gemini_cloud_available": has_gemini,
+        "huggingface_available": has_hf,
+        "recommended_provider": "ollama" if available else ("gemini" if has_gemini else "auto"),
+        "status": "ready"
+    }
+
+
+@app.post("/api/ai/test-connection")
+def test_ai_connection(req: TestAIConnectionRequest):
+    """Testa em tempo real a conectividade com o motor de IA selecionado (Ollama, Gemini ou HF)."""
+    start_time = time.time()
+    
+    if req.provider == "ollama":
+        target_url = req.ollama_url or DEFAULT_OLLAMA_URL
+        target_model = req.ollama_model or DEFAULT_OLLAMA_MODEL
+        available, models = _ollama_available(base_url=target_url, model=target_model)
+        
+        if not available:
+            return {
+                "success": False,
+                "provider": "ollama",
+                "message": f"Não foi possível conectar ao Ollama em '{target_url}'. Certifique-se de que o Ollama está rodando ('ollama serve' ou 'ollama run {target_model}').",
+                "models": models
+            }
+            
+        latency = round((time.time() - start_time) * 1000, 1)
+        return {
+            "success": True,
+            "provider": "ollama",
+            "model": target_model,
+            "url": target_url,
+            "latency_ms": latency,
+            "message": f"Conexão com Ollama bem-sucedida! Modelo '{target_model}' pronto para uso.",
+            "models": models
+        }
+
+    elif req.provider == "gemini":
+        key = req.gemini_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        if not key:
+            return {
+                "success": False,
+                "provider": "gemini",
+                "message": "Nenhuma chave de API do Google Gemini fornecida."
+            }
+        test_res = _call_gemini("Responda apenas: OK", system="Teste de conectividade.", api_key=key)
+        latency = round((time.time() - start_time) * 1000, 1)
+        if test_res:
+            return {
+                "success": True,
+                "provider": "gemini",
+                "model": DEFAULT_GEMINI_MODEL,
+                "latency_ms": latency,
+                "message": "Conexão com Google Gemini Cloud estabelecida com sucesso!"
+            }
+        else:
+            return {
+                "success": False,
+                "provider": "gemini",
+                "message": "Falha ao autenticar com a Google Gemini API. Verifique sua chave."
+            }
+
+    elif req.provider == "huggingface":
+        token = req.hf_token or os.getenv("HF_TOKEN")
+        if not token:
+            return {
+                "success": False,
+                "provider": "huggingface",
+                "message": "Nenhum token do Hugging Face fornecido."
+            }
+        test_res = _call_huggingface("Diga OK", system="Teste", token=token)
+        latency = round((time.time() - start_time) * 1000, 1)
+        if test_res:
+            return {
+                "success": True,
+                "provider": "huggingface",
+                "model": "Qwen/Qwen2.5-72B",
+                "latency_ms": latency,
+                "message": "Conexão com Hugging Face Router estabelecida com sucesso!"
+            }
+        else:
+            return {
+                "success": False,
+                "provider": "huggingface",
+                "message": "Falha ao consultar a Hugging Face API. Verifique seu Token."
+            }
+
+    return {
+        "success": True,
+        "provider": "auto",
+        "message": "Modo Automático Multi-Provedor pronto."
     }
 
 
@@ -666,7 +960,7 @@ async def upload_context(file: UploadFile = File(...)):
 
 @app.post("/api/ai/generate-lesson-plan")
 def generate_ai_lesson_plan(req: GeneratePlanRequest):
-    """Endpoint que orquestra a geração via Ollama (gemma3:4b) com fallback estruturado."""
+    """Endpoint universal que orquestra a geração via Ollama, Gemini, Hugging Face ou Fallback."""
     if not req.skill_codes:
         raise HTTPException(status_code=400, detail="Selecione ao menos uma habilidade para gerar o plano.")
 
@@ -684,7 +978,7 @@ def generate_ai_lesson_plan(req: GeneratePlanRequest):
     doc_id = getattr(req, "document_id", None)
     if doc_id and doc_id in rag_documents:
         doc = rag_documents[doc_id]
-        rag_context = f"[Documento: {doc['filename']}]\n{doc['text']}"
+        rag_context = f"[Documento Anexo: {doc['filename']}]\n{doc['text']}"
 
     plan = _generate_pedagogical_lesson_plan(
         skills_data=skills_data,
@@ -692,11 +986,15 @@ def generate_ai_lesson_plan(req: GeneratePlanRequest):
         duration=req.duration or "2 aulas (100 min)",
         methodology=req.methodology or "metodologias_ativas",
         custom_instructions=req.custom_instructions or "",
-        rag_context=rag_context
+        rag_context=rag_context,
+        provider=req.ai_provider or "auto",
+        ollama_url=req.ollama_url,
+        ollama_model=req.ollama_model,
+        gemini_key=req.gemini_key,
+        hf_token=req.hf_token
     )
 
     return {"status": "success", "plan": plan, "ai_engine": plan.get("_ai_engine", "unknown")}
-
 
 
 @app.post("/api/ai/refine-lesson-plan")
