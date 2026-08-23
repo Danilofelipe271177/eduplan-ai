@@ -769,7 +769,7 @@ function App() {
 
   // Carregar Catálogo Completo de 3.005 Habilidades (BNCC, Computação e Diretrizes RN)
   useEffect(() => {
-    fetch('./static/bncc_all_skills.json?v=3.25')
+    fetch('./static/bncc_all_skills.json?v=3.26')
       .then(res => {
         if (!res.ok) throw new Error('Not static');
         return res.json();
@@ -942,11 +942,11 @@ function App() {
         });
       }
 
-      // Filtro Diretrizes do RN
+      // Filtro Diretrizes do RN (Matriz Curricular Completa de 43 Habilidades do RN)
       if (filters.apenas_rn_comp) {
         res = res.filter(item => {
           const cod = item.codigo || '';
-          return item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP') || cod.endsWith('RN');
+          return item.diretriz_rn === true || item.tag === 'Diretrizes do RN' || cod.endsWith('RN') || cod.startsWith('RN-COMP');
         });
       }
 
@@ -2897,8 +2897,9 @@ function App() {
                   const codigo = skill.codigo || '';
                   const inBasket = basket.includes(codigo);
                   const gradeLabel = formatGradeLabel(skill);
-                  const isRnComp = skill.tag === 'Diretrizes do RN' || codigo.startsWith('RN-COMP') || codigo.endsWith('RN');
-                  const isComp = !isRnComp && (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação');
+                  const isRnDirect = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.startsWith('RN-COMP');
+                  const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)';
+                  const isComp = (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação') && !isRnExclusive;
 
                   return (
                     <div 
@@ -2917,14 +2918,21 @@ function App() {
                                 🎯 Foco
                               </span>
                             )}
-                            {isRnComp ? (
+                            {isRnExclusive ? (
                               <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
                                 Diretrizes RN
                               </span>
                             ) : isComp ? (
-                              <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-800">
-                                BNCC Computação
-                              </span>
+                              <>
+                                <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-800">
+                                  BNCC Computação
+                                </span>
+                                {skill.diretriz_rn && (
+                                  <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
+                                    Diretrizes RN
+                                  </span>
+                                )}
+                              </>
                             ) : (
                               <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
                                 BNCC
@@ -2935,9 +2943,9 @@ function App() {
 
                         {/* Disciplina & Série */}
                         <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-2 flex items-center gap-1.5">
-                          <span>{skill.componente || skill.area || (isRnComp ? 'Computação' : 'Geral')}</span>
+                          <span>{skill.componente || skill.area || (isRnDirect ? 'Computação' : 'Geral')}</span>
                           <span className="text-slate-300 font-normal">•</span>
-                          <span className="text-slate-500 font-medium">{gradeLabel || (isRnComp ? 'Diretrizes (RN)' : 'Geral')}</span>
+                          <span className="text-slate-500 font-medium">{gradeLabel || (isRnDirect ? 'Diretrizes (RN)' : 'Geral')}</span>
                         </div>
 
                         {/* Enunciado Formatado */}

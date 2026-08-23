@@ -27993,7 +27993,10 @@
       "objetivos_aprendizagem": "• Reconhecer e reproduzir regularidades e padrões em sequências sonoras (palmas, ritmos e canções).\n• Explorar padrões visuais com blocos coloridos, formas geométricas e elementos da natureza.\n• Identificar repetições de movimentos corporais em brincadeiras de roda e danças coletivas.\n• Experimentar ferramentas digitais interativas recomendadas pelas Diretrizes do RN (como Pattern Shapes e Chicken Dance).",
       "comentarios": "A habilidade EI03CO01 introduz a criança no pilar do Reconhecimento de Padrões. O trabalho pedagógico deve ser essencialmente lúdico e sensorial, explorando ritmos corporais (como bater palmas e pés em compasso), sequência de cores com massinha ou blocos de montar, e padrões da natureza. Na computação desplugada, sugere-se identificar sequências repetitivas no dia a dia (ex: morder, mastigar e engolir). Na computação plugada, jogos visuais auxiliam no desenvolvimento da percepção espacial e lógica inicial, conforme as Diretrizes Curriculares da SEEC/RN."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Esta habilidade foca no reconhecimento e reprodução de padrões em sons, movimentos ou desenhos."
   },
   {
     "codigo": "EI03CO02",
@@ -28009,7 +28012,10 @@
       "objetivos_aprendizagem": "• Decompor uma rotina diária (como escovar os dentes, organizar a mochila ou a hora do almoço) em passos sequenciais ordenados.\n• Expressar etapas de uma tarefa por meio de desenhos, mímica, gestos ou linguagem oral clara.\n• Ordenar cartões ilustrados que representam o início, meio e fim de uma atividade pedagógica.\n• Vivenciar a criação de receitas culinárias regionais (tapioca, bolo ou salada de frutas) compreendendo a importância da ordem das ações.",
       "comentarios": "Para a habilidade EI03CO02, as Diretrizes do Ensino de Computação do RN destacam a importância de incentivar a expressão verbal e pictográfica de etapas de tarefas. Recomenda-se a condução de oficinas de culinária e contação de histórias onde as crianças desenham e ordenam cartões com a sequência dos fatos. Na computação plugada, jogos interativos infantis (como Cookie Monster's Foodie Truck) reforçam que tarefas complexas são alcançadas pela execução ordenada de passos simples."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Foca na expressão de sequências de passos lógicos para resolver tarefas do cotidiano."
   },
   {
     "codigo": "EI03CO03",
@@ -28105,7 +28111,10 @@
       "objetivos_aprendizagem": "• Identificar como nos comunicamos com diferentes aparelhos (por meio de toques na tela, botões, gestos e comandos de voz).\n• Compreender o conceito lúdico de interface como o \"canal de conversa\" entre a pessoa e o dispositivo.\n• Explorar interfaces desplugadas construídas com sucata e papelão (volantes, botões, teclados artesanais).\n• Experimentar aplicativos educativos com interface amigável baseada em ícones e sons expressivos.",
       "comentarios": "A habilidade EI03CO08 trata das interfaces humano-computador. Na Educação Infantil, a construção de simuladores de papelão (cabines de naves, robôs reciclados com botões de tampinha) permite que as crianças compreendam que as máquinas necessitam de um meio de entrada para receber comandos, desmistificando o funcionamento dos aparelhos digitais."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Identificar as diferentes interfaces de aparelhos (micro-ondas, computadores, etc.) e diferenciar formas de comunicar ações."
   },
   {
     "codigo": "EI03CO09",
@@ -28153,7 +28162,10 @@
       "objetivos_aprendizagem": "• Compreender a importância de alternar o tempo de tela com brincadeiras ao ar livre, esportes e sono adequado.\n• Praticar posturas corporais corretas e distância saudável dos olhos em relação aos monitores e celulares.\n• Identificar sinais de cansaço físico e visual causados pelo uso prolongado de telas.\n• Adotar hábitos saudáveis recomendados por órgãos pediátricos e de saúde pública no dia a dia familiar.",
       "comentarios": "A habilidade EI03CO11 aborda a saúde física e mental no contexto digital. O educador pode trabalhar com relógios de rotina ilustrados, mostrando o equilíbrio essencial entre o sono, a alimentação, a convivência familiar, as brincadeiras corporais e o tempo limitado de uso de telas, prevenindo o sedentarismo e a sobrecarga visual."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Compreender a importância do tempo de exposição à tela e cuidados com a saúde física e mental."
   },
   {
     "codigo": "EF01CO01",
@@ -28249,7 +28261,10 @@
       "objetivos_aprendizagem": "• Identificar e explorar artefatos computacionais usados na comunidade para resolver necessidades coletivas (hospitais, trânsito, bancos, escolas).\n• Reconhecer a utilidade de tecnologias assistivas e inclusivas para pessoas com deficiência.\n• Valorizar o papel do trabalho humano no planejamento e criação dos softwares e máquinas.\n• Discutir como a tecnologia pode tornar a vida em sociedade mais justa, acessível e sustentável.",
       "comentarios": "No eixo Cultura Digital, EF01CO06 propõe um olhar investigativo sobre a presença da tecnologia na cidade e na escola. Recomenda-se realizar entrevistas com profissionais da escola e passeios virtuais, identificando como semáforos inteligentes, leitores de código de barras e computadores auxiliam a comunidade."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Identificação e exploração de tecnologias físicas ou digitais (computador, tablets, brinquedos eletrônicos, martelo, alavanca)."
   },
   {
     "codigo": "EF01CO07",
@@ -28473,7 +28488,10 @@
       "objetivos_aprendizagem": "• Utilizar a competência de diferentes navegadores e ferramentas de busca para pesquisar e acessar informações.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 03.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EF03CO07 (Cultura Digital - 03) tem como foco pedagógico central utilizar diferentes navegadores e ferramentas de busca para pesquisar e acessar informações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Explorar navegadores e buscadores conhecendo aspectos gerais (filtros, abas, palavras-chave) e cuidados na busca."
   },
   {
     "codigo": "EF03CO08",
@@ -28489,7 +28507,10 @@
       "objetivos_aprendizagem": "• Usar a competência de ferramentas computacionais em situações didáticas para se expressar em diferentes formatos digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 03.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EF03CO08 (Cultura Digital - 03) tem como foco pedagógico central usar ferramentas computacionais em situações didáticas para se expressar em diferentes formatos digitais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Explorar programas de desenho, animações, jogos e editores de vídeo para expressar ideias de forma digital."
   },
   {
     "codigo": "EF03CO09",
@@ -28639,17 +28660,21 @@
     "codigo": "EF05CO01",
     "etapa": "Ensino Fundamental",
     "componente": "Computação",
-    "ano_ou_faixa": "05",
-    "eixo": "Pensamento Computacional",
+    "ano_ou_faixa": "5º Ano",
     "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "",
-    "habilidade": "Reconhecer objetos do mundo real e digital que podem ser representados através de listas que estabelecem uma organização na qual há um número variável de itens dispostos em sequência, fazendo manipulações simples sobre estas representações.",
+    "objeto_conhecimento": "Listas e grafos",
+    "habilidade": "Reconhecer objetos do mundo real e/ou digital que podem ser representados através de listas que estabelecem uma organização na qual há um número variável de itens dispostos em sequência, fazendo manipulações simples sobre estas representações.",
     "em_foco": false,
+    "tag": "BNCC Computação",
+    "descricao": "Compreender listas como estruturas lineares de dados que podem ser manipuladas (busca, inserção, remoção).",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Criar e simular algoritmos com estruturas de repetição aninhadas (laços dentro de laços) e múltiplas variáveis.\n• Modelar procedimentos complexos como varreduras em matrizes ou criação de padrões geométricos fractais.\n• Utilizar linguagens de programação em blocos (como Scratch ou MakeCode) para programar animações e jogos interativos.\n• Depurar sistematicamente códigos identificando divergências entre o comportamento esperado e o obtido.",
       "comentarios": "No 5º ano, a habilidade EF05CO01 consolida o domínio de laços aninhados (ex: para cada linha, repita para cada coluna). No Scratch, isso permite criar grids de jogos (como campo minado ou xadrez) e desenhos geométricos sofisticados com a ferramenta Caneta, integrando Geometria e Lógica Computacional."
     },
-    "tag": "BNCC Computação"
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Compreender listas como estruturas lineares de dados que podem ser manipuladas (busca, inserção, remoção).",
+    "eixo": "Pensamento Computacional"
   },
   {
     "codigo": "EF05CO02",
@@ -28665,7 +28690,10 @@
       "objetivos_aprendizagem": "• Reconhecer a competência de objetos do mundo real e digital que podem ser representados através de grafos que estabelecem uma organização com uma quantidade variável de vértices conectados por arestas, fazendo manipulações simples sobre estas representações.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 05.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EF05CO02 (Pensamento Computacional - 05) tem como foco pedagógico central reconhecer objetos do mundo real e digital que podem ser representados através de grafos que estabelecem uma organização com uma quantidade variável de vértices conectados por arestas, fazendo manipulações simples sobre estas representações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Reconhecer conexões em rede (vértices e arestas) e sua aplicação em rotas, mapas de relações ou internet."
   },
   {
     "codigo": "EF05CO03",
@@ -28713,7 +28741,10 @@
       "objetivos_aprendizagem": "• Identificar a competência de os componentes principais de um computador (dispositivos de entrada/saída, processadores e armazenamento).\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 05.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EF05CO05 (Mundo Digital - 05) tem como foco pedagógico central identificar os componentes principais de um computador (dispositivos de entrada/saída, processadores e armazenamento). O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Reconhecer e diferenciar as partes físicas de um computador e como elas processam dados de entrada e saída."
   },
   {
     "codigo": "EF05CO06",
@@ -28905,7 +28936,10 @@
       "objetivos_aprendizagem": "• Conhecer a competência de os componentes básicos de dispositivos computacionais, entendendo os princípios de seu funcionamento.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 1-5 (Anos Iniciais).\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EF15CO06 (Mundo Digital - 1-5 (Anos Iniciais)) tem como foco pedagógico central conhecer os componentes básicos de dispositivos computacionais, entendendo os princípios de seu funcionamento. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Entender que uma máquina executa operações lógicas em sequência (algoritmo) a partir de comandos de entrada."
   },
   {
     "codigo": "EF15CO07",
@@ -28937,7 +28971,10 @@
       "objetivos_aprendizagem": "• Reconhecer a competência de e utilizar tecnologias computacionais para pesquisar e acessar informações, expressar-se crítica e criativamente e resolver problemas.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 1-5 (Anos Iniciais).\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EF15CO08 (Cultura Digital - 1-5 (Anos Iniciais)) tem como foco pedagógico central reconhecer e utilizar tecnologias computacionais para pesquisar e acessar informações, expressar-se crítica e criativamente e resolver problemas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Utilização crítica, ética e significativa de TICs para produzir conhecimento e resolver problemas do cotidiano."
   },
   {
     "codigo": "EF15CO09",
@@ -29305,7 +29342,10 @@
       "objetivos_aprendizagem": "• Estruturar e manipular coleções de dados utilizando Listas, Vetores (Arrays unidimensionais) e Matrizes bidimensionais.\n• Implementar algoritmos clássicos de busca (busca linear e busca binária) em conjuntos de dados ordenados.\n• Compreender o conceito de indexação de elementos a partir de posições numéricas.\n• Aplicar estruturas de listas para gerenciar inventários, placares e bancos de perguntas em projetos interativos.",
       "comentarios": "A habilidade EF08CO01 trabalha com estruturas de dados lineares e indexadas. O professor pode propor dinâmicas desplugadas com caixas numeradas para demonstrar a diferença de eficiência entre buscar um item elemento por elemento (busca sequencial) versus dividir o conjunto ao meio repetidamente (busca binária)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Criação de algoritmos recursivos, entendendo o caso base e a convergência das chamadas lógicas."
   },
   {
     "codigo": "EF08CO02",
@@ -29321,7 +29361,10 @@
       "objetivos_aprendizagem": "• Criar a competência de soluções de problemas para os quais seja adequado o uso de listas para descrever suas informações e automatizá-las usando uma linguagem de programação, empregando ou não a recursão como uma técnica de resolver o problema.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 08.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EF08CO02 (Pensamento Computacional - 08) tem como foco pedagógico central criar soluções de problemas para os quais seja adequado o uso de listas para descrever suas informações e automatizá-las usando uma linguagem de programação, empregando ou não a recursão como uma técnica de resolver o problema. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Manipulação de listas complexas e ordenação de dados em programação, aplicando algoritmos de busca e ordenação."
   },
   {
     "codigo": "EF08CO03",
@@ -29856,7 +29899,7 @@
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Pensamento Computacional",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Identificar o comportamento dos algoritmos no que diz respeito ao consumo de recursos como tempo de execução, espaço de memória e energia, entre outros.",
@@ -29865,7 +29908,10 @@
       "objetivos_aprendizagem": "• Identificar a competência de o comportamento dos algoritmos no que diz respeito ao consumo de recursos como tempo de execução, espaço de memória e energia, entre outros.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO03 (Pensamento Computacional - 1-3) tem como foco pedagógico central identificar o comportamento dos algoritmos no que diz respeito ao consumo de recursos como tempo de execução, espaço de memória e energia, entre outros. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Analisar a complexidade e a eficiência de soluções de software e hardware em termos de consumo de recursos."
   },
   {
     "codigo": "EM13CO04",
@@ -29904,7 +29950,7 @@
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Mundo Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Avaliar software levando em consideração diferentes características e métricas associadas.",
@@ -29913,14 +29959,17 @@
       "objetivos_aprendizagem": "• Avaliar a competência de software levando em consideração diferentes características e métricas associadas.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO06 (Pensamento Computacional - 1-3) tem como foco pedagógico central avaliar software levando em consideração diferentes características e métricas associadas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Prática de curadoria técnica avaliando métricas como usabilidade, eficiência, acessibilidade e ética."
   },
   {
     "codigo": "EM13CO07",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Mundo Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Compreender as diferentes tecnologias, bem como equipamentos, protocolos e serviços envolvidos no funcionamento de redes de computadores, identificando suas possibilidades de escala e confiabilidade.",
@@ -29929,7 +29978,10 @@
       "objetivos_aprendizagem": "• Compreender a competência de as diferentes tecnologias, bem como equipamentos, protocolos e serviços envolvidos no funcionamento de redes de computadores, identificando suas possibilidades de escala e confiabilidade.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO07 (Pensamento Computacional - 1-3) tem como foco pedagógico central compreender as diferentes tecnologias, bem como equipamentos, protocolos e serviços envolvidos no funcionamento de redes de computadores, identificando suas possibilidades de escala e confiabilidade. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Estudo básico da arquitetura de internet, equipamentos e protocolos para escalabilidade de rede."
   },
   {
     "codigo": "EM13CO08",
@@ -29952,7 +30004,7 @@
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Mundo Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Identificar tecnologias digitais, sua presença e formas de uso, nas diferentes atividades no mundo do trabalho.",
@@ -29961,7 +30013,10 @@
       "objetivos_aprendizagem": "• Identificar a competência de tecnologias digitais, sua presença e formas de uso, nas diferentes atividades no mundo do trabalho.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO09 (Pensamento Computacional - 1-3) tem como foco pedagógico central identificar tecnologias digitais, sua presença e formas de uso, nas diferentes atividades no mundo do trabalho. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Mapeamento de ferramentas profissionais digitais (planilhas, impressoras 3D, editores de vídeo) e análise de custo-benefício."
   },
   {
     "codigo": "EM13CO10",
@@ -30000,7 +30055,7 @@
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Pensamento Computacional",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Produzir, analisar, gerir e compartilhar informações a partir de dados, utilizando princípios de ciência de dados.",
@@ -30009,14 +30064,17 @@
       "objetivos_aprendizagem": "• Produzir, a competência de analisar, gerir e compartilhar informações a partir de dados, utilizando princípios de ciência de dados.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO12 (Pensamento Computacional - 1-3) tem como foco pedagógico central produzir, analisar, gerir e compartilhar informações a partir de dados, utilizando princípios de ciência de dados. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Manipulação e gestão ética de bases de dados para extração de conhecimento e compartilhamento."
   },
   {
     "codigo": "EM13CO13",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Pensamento Computacional",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Analisar e utilizar as diferentes formas de representação e consulta a dados em formato digital para pesquisas científicas.",
@@ -30025,14 +30083,17 @@
       "objetivos_aprendizagem": "• Analisar a competência de e utilizar as diferentes formas de representação e consulta a dados em formato digital para pesquisas científicas.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO13 (Pensamento Computacional - 1-3) tem como foco pedagógico central analisar e utilizar as diferentes formas de representação e consulta a dados em formato digital para pesquisas científicas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Organização e consulta estruturada de dados digitais em projetos de pesquisa acadêmica e letramento científico."
   },
   {
     "codigo": "EM13CO14",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Avaliar a confiabilidade das informações encontradas em meio digital, investigando seus modos de construção e considerando a autoria, a estrutura e o propósito da mensagem.",
@@ -30041,14 +30102,17 @@
       "objetivos_aprendizagem": "• Avaliar a competência de a confiabilidade das informações encontradas em meio digital, investigando seus modos de construção e considerando a autoria, a estrutura e o propósito da mensagem.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO14 (Pensamento Computacional - 1-3) tem como foco pedagógico central avaliar a confiabilidade das informações encontradas em meio digital, investigando seus modos de construção e considerando a autoria, a estrutura e o propósito da mensagem. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Combate à desinformação, curadoria digital de notícias e verificação de autoria de mensagens e posts."
   },
   {
     "codigo": "EM13CO15",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Analisar a interação entre usuários e artefatos computacionais, abordando aspectos da experiência do usuário e promovendo reflexão sobre a qualidade do uso dos artefatos nas esferas do trabalho, do lazer e do estudo.",
@@ -30057,14 +30121,17 @@
       "objetivos_aprendizagem": "• Analisar a competência de a interação entre usuários e artefatos computacionais, abordando aspectos da experiência do usuário e promovendo reflexão sobre a qualidade do uso dos artefatos nas esferas do trabalho, do lazer e do estudo.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO15 (Pensamento Computacional - 1-3) tem como foco pedagógico central analisar a interação entre usuários e artefatos computacionais, abordando aspectos da experiência do usuário e promovendo reflexão sobre a qualidade do uso dos artefatos nas esferas do trabalho, do lazer e do estudo. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "UX (User Experience) - análise ergonômica, intuitividade de telas e impacto psicológico das interfaces."
   },
   {
     "codigo": "EM13CO16",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Pensamento Computacional",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Desenvolver projetos com robótica, utilizando artefatos físicos ou simuladores.",
@@ -30073,14 +30140,17 @@
       "objetivos_aprendizagem": "• Desenvolver a competência de projetos com robótica, utilizando artefatos físicos ou simuladores.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO16 (Pensamento Computacional - 1-3) tem como foco pedagógico central desenvolver projetos com robótica, utilizando artefatos físicos ou simuladores. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Construção física ou simulação de projetos com componentes de robótica e programação embarcada."
   },
   {
     "codigo": "EM13CO17",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Construir redes virtuais de interação e colaboração, favorecendo o desenvolvimento de projetos de forma segura, legal e ética.",
@@ -30089,14 +30159,17 @@
       "objetivos_aprendizagem": "• Construir a competência de redes virtuais de interação e colaboração, favorecendo o desenvolvimento de projetos de forma segura, legal e ética.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO17 (Pensamento Computacional - 1-3) tem como foco pedagógico central construir redes virtuais de interação e colaboração, favorecendo o desenvolvimento de projetos de forma segura, legal e ética. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Uso ético e pedagógico de ambientes virtuais para trabalho em equipe e compartilhamento de conhecimento."
   },
   {
     "codigo": "EM13CO18",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Pensamento Computacional",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Planejar e gerenciar projetos integrados às áreas de conhecimento de forma colaborativa, solucionando problemas, usando diversos artefatos computacionais.",
@@ -30105,14 +30178,17 @@
       "objetivos_aprendizagem": "• Planejar a competência de e gerenciar projetos integrados às áreas de conhecimento de forma colaborativa, solucionando problemas, usando diversos artefatos computacionais.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO18 (Pensamento Computacional - 1-3) tem como foco pedagógico central planejar e gerenciar projetos integrados às áreas de conhecimento de forma colaborativa, solucionando problemas, usando diversos artefatos computacionais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Emprego de ferramentas digitais para gerir cronogramas, metodologias ágeis e resolução de desafios interdisciplinares."
   },
   {
     "codigo": "EM13CO19",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Expor, argumentar e negociar propostas, produtos e serviços, utilizando diferentes mídias e ferramentas digitais.",
@@ -30121,14 +30197,17 @@
       "objetivos_aprendizagem": "• Expor, a competência de argumentar e negociar propostas, produtos e serviços, utilizando diferentes mídias e ferramentas digitais.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO19 (Pensamento Computacional - 1-3) tem como foco pedagógico central expor, argumentar e negociar propostas, produtos e serviços, utilizando diferentes mídias e ferramentas digitais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Pitching e apresentação de projetos por meio de mídias de vídeo, slides, podcasts ou landing pages."
   },
   {
     "codigo": "EM13CO20",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Criar conteúdos, disponibilizando-os em ambientes virtuais para publicação e compartilhamento, avaliando a confiabilidade e as consequências da disseminação dessas informações.",
@@ -30137,14 +30216,17 @@
       "objetivos_aprendizagem": "• Criar a competência de conteúdos, disponibilizando-os em ambientes virtuais para publicação e compartilhamento, avaliando a confiabilidade e as consequências da disseminação dessas informações.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO20 (Pensamento Computacional - 1-3) tem como foco pedagógico central criar conteúdos, disponibilizando-os em ambientes virtuais para publicação e compartilhamento, avaliando a confiabilidade e as consequências da disseminação dessas informações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Autoria digital responsável, curadoria de mídias e reflexão sobre disseminação em massa de conteúdos."
   },
   {
     "codigo": "EM13CO21",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Comunicar ideias complexas de forma clara por meio de objetos digitais como mapas conceituais, infográficos, hipertextos e outros.",
@@ -30153,14 +30235,17 @@
       "objetivos_aprendizagem": "• Comunicar a competência de ideias complexas de forma clara por meio de objetos digitais como mapas conceituais, infográficos, hipertextos e outros.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO21 (Pensamento Computacional - 1-3) tem como foco pedagógico central comunicar ideias complexas de forma clara por meio de objetos digitais como mapas conceituais, infográficos, hipertextos e outros. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Tradução visual de conhecimento técnico ou científico usando diagramas e infográficos digitais."
   },
   {
     "codigo": "EM13CO22",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Produzir e publicar conteúdo como textos, imagens, áudios, vídeos e suas associações, bem como ferramentas para sua integração, organização e apresentação, utilizando diferentes mídias digitais.",
@@ -30169,7 +30254,10 @@
       "objetivos_aprendizagem": "• Produzir a competência de e publicar conteúdo como textos, imagens, áudios, vídeos e suas associações, bem como ferramentas para sua integração, organização e apresentação, utilizando diferentes mídias digitais.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO22 (Pensamento Computacional - 1-3) tem como foco pedagógico central produzir e publicar conteúdo como textos, imagens, áudios, vídeos e suas associações, bem como ferramentas para sua integração, organização e apresentação, utilizando diferentes mídias digitais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Produção multimodal de conteúdo, integrando linguagens de programação, design visual e edição audiovisual."
   },
   {
     "codigo": "EM13CO23",
@@ -30208,7 +30296,7 @@
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Dialogar em ambientes virtuais com segurança e respeito às diferenças culturais e pessoais, reconhecendo e denunciando atitudes abusivas.",
@@ -30217,14 +30305,17 @@
       "objetivos_aprendizagem": "• Dialogar a competência de em ambientes virtuais com segurança e respeito às diferenças culturais e pessoais, reconhecendo e denunciando atitudes abusivas.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO25 (Pensamento Computacional - 1-3) tem como foco pedagógico central dialogar em ambientes virtuais com segurança e respeito às diferenças culturais e pessoais, reconhecendo e denunciando atitudes abusivas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
+    "tag": "BNCC Computação",
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Conduta de não violência virtual, promoção de empatia em redes e mecanismos de denúncia em redes sociais."
   },
   {
     "codigo": "EM13CO26",
     "etapa": "Ensino Médio",
     "componente": "Computação",
     "ano_ou_faixa": "1-3",
-    "eixo": "",
+    "eixo": "Cultura Digital",
     "unidade_tematica": "",
     "objeto_conhecimento": "",
     "habilidade": "Aplicar os conceitos e pressupostos do direito digital em sua conduta e experiências com o cotidiano da cultura digital, bem como na produção e uso de artefatos computacionais.",
@@ -30233,87 +30324,10 @@
       "objetivos_aprendizagem": "• Aplicar a competência de os conceitos e pressupostos do direito digital em sua conduta e experiências com o cotidiano da cultura digital, bem como na produção e uso de artefatos computacionais.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 1-3.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022).",
       "comentarios": "A habilidade EM13CO26 (Pensamento Computacional - 1-3) tem como foco pedagógico central aplicar os conceitos e pressupostos do direito digital em sua conduta e experiências com o cotidiano da cultura digital, bem como na produção e uso de artefatos computacionais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)."
     },
-    "tag": "BNCC Computação"
-  },
-  {
-    "codigo": "EI03CO01",
-    "etapa": "Educação Infantil",
-    "componente": "Computação",
-    "ano_ou_faixa": "3º Ano (EI)",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Reconhecer padrão",
-    "habilidade": "Reconhecer padrão de repetição em sequência de sons, movimentos, desenhos.",
-    "em_foco": false,
     "tag": "BNCC Computação",
-    "descricao": "Esta habilidade foca no reconhecimento e reprodução de padrões em sons, movimentos ou desenhos.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer e reproduzir regularidades e padrões em sequências sonoras (palmas, ritmos e canções).\n• Explorar padrões visuais com blocos coloridos, formas geométricas e elementos da natureza.\n• Identificar repetições de movimentos corporais em brincadeiras de roda e danças coletivas.\n• Experimentar ferramentas digitais interativas recomendadas pelas Diretrizes do RN (como Pattern Shapes e Chicken Dance).",
-      "comentarios": "A habilidade EI03CO01 introduz a criança no pilar do Reconhecimento de Padrões. O trabalho pedagógico deve ser essencialmente lúdico e sensorial, explorando ritmos corporais (como bater palmas e pés em compasso), sequência de cores com massinha ou blocos de montar, e padrões da natureza. Na computação desplugada, sugere-se identificar sequências repetitivas no dia a dia (ex: morder, mastigar e engolir). Na computação plugada, jogos visuais auxiliam no desenvolvimento da percepção espacial e lógica inicial, conforme as Diretrizes Curriculares da SEEC/RN."
-    }
-  },
-  {
-    "codigo": "EI03CO02",
-    "etapa": "Educação Infantil",
-    "componente": "Computação",
-    "ano_ou_faixa": "3º Ano (EI)",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Algoritmos e Decomposição",
-    "habilidade": "Expressar as etapas para a realização de uma tarefa de forma clara e ordenada.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Foca na expressão de sequências de passos lógicos para resolver tarefas do cotidiano.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Decompor uma rotina diária (como escovar os dentes, organizar a mochila ou a hora do almoço) em passos sequenciais ordenados.\n• Expressar etapas de uma tarefa por meio de desenhos, mímica, gestos ou linguagem oral clara.\n• Ordenar cartões ilustrados que representam o início, meio e fim de uma atividade pedagógica.\n• Vivenciar a criação de receitas culinárias regionais (tapioca, bolo ou salada de frutas) compreendendo a importância da ordem das ações.",
-      "comentarios": "Para a habilidade EI03CO02, as Diretrizes do Ensino de Computação do RN destacam a importância de incentivar a expressão verbal e pictográfica de etapas de tarefas. Recomenda-se a condução de oficinas de culinária e contação de histórias onde as crianças desenham e ordenam cartões com a sequência dos fatos. Na computação plugada, jogos interativos infantis (como Cookie Monster's Foodie Truck) reforçam que tarefas complexas são alcançadas pela execução ordenada de passos simples."
-    }
-  },
-  {
-    "codigo": "EI03CO08",
-    "etapa": "Educação Infantil",
-    "componente": "Computação",
-    "ano_ou_faixa": "3º Ano (EI)",
-    "unidade_tematica": "Mundo Digital",
-    "objeto_conhecimento": "Interfaces",
-    "habilidade": "Compreender o conceito de interfaces para comunicação com objetos desplugados.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Identificar as diferentes interfaces de aparelhos (micro-ondas, computadores, etc.) e diferenciar formas de comunicar ações.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar como nos comunicamos com diferentes aparelhos (por meio de toques na tela, botões, gestos e comandos de voz).\n• Compreender o conceito lúdico de interface como o \"canal de conversa\" entre a pessoa e o dispositivo.\n• Explorar interfaces desplugadas construídas com sucata e papelão (volantes, botões, teclados artesanais).\n• Experimentar aplicativos educativos com interface amigável baseada em ícones e sons expressivos.",
-      "comentarios": "A habilidade EI03CO08 trata das interfaces humano-computador. Na Educação Infantil, a construção de simuladores de papelão (cabines de naves, robôs reciclados com botões de tampinha) permite que as crianças compreendam que as máquinas necessitam de um meio de entrada para receber comandos, desmistificando o funcionamento dos aparelhos digitais."
-    }
-  },
-  {
-    "codigo": "EI03CO11",
-    "etapa": "Educação Infantil",
-    "componente": "Computação",
-    "ano_ou_faixa": "3º Ano (EI)",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Uso de artefatos computacionais",
-    "habilidade": "Adotar hábitos saudáveis de uso de artefatos computacionais, seguindo recomendações de órgãos de saúde competentes.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Compreender a importância do tempo de exposição à tela e cuidados com a saúde física e mental.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a importância de alternar o tempo de tela com brincadeiras ao ar livre, esportes e sono adequado.\n• Praticar posturas corporais corretas e distância saudável dos olhos em relação aos monitores e celulares.\n• Identificar sinais de cansaço físico e visual causados pelo uso prolongado de telas.\n• Adotar hábitos saudáveis recomendados por órgãos pediátricos e de saúde pública no dia a dia familiar.",
-      "comentarios": "A habilidade EI03CO11 aborda a saúde física e mental no contexto digital. O educador pode trabalhar com relógios de rotina ilustrados, mostrando o equilíbrio essencial entre o sono, a alimentação, a convivência familiar, as brincadeiras corporais e o tempo limitado de uso de telas, prevenindo o sedentarismo e a sobrecarga visual."
-    }
-  },
-  {
-    "codigo": "EF01CO06",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "1º Ano",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Uso de artefatos computacionais",
-    "habilidade": "Reconhecer e explorar artefatos computacionais voltados a atender necessidades pessoais ou coletivas.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Identificação e exploração de tecnologias físicas ou digitais (computador, tablets, brinquedos eletrônicos, martelo, alavanca).",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar e explorar artefatos computacionais usados na comunidade para resolver necessidades coletivas (hospitais, trânsito, bancos, escolas).\n• Reconhecer a utilidade de tecnologias assistivas e inclusivas para pessoas com deficiência.\n• Valorizar o papel do trabalho humano no planejamento e criação dos softwares e máquinas.\n• Discutir como a tecnologia pode tornar a vida em sociedade mais justa, acessível e sustentável.",
-      "comentarios": "No eixo Cultura Digital, EF01CO06 propõe um olhar investigativo sobre a presença da tecnologia na cidade e na escola. Recomenda-se realizar entrevistas com profissionais da escola e passeios virtuais, identificando como semáforos inteligentes, leitores de código de barras e computadores auxiliam a comunidade."
-    }
+    "diretriz_rn": true,
+    "origem_rn": "Nacional (BNCC)",
+    "descricao_rn": "Consciência sobre propriedade intelectual, direitos autorais, licenças livres (Creative Commons) e proteção de dados (LGPD)."
   },
   {
     "codigo": "EF01CO10RN",
@@ -30324,44 +30338,16 @@
     "objeto_conhecimento": "Bem-estar no ambiente virtual",
     "habilidade": "Reconhecer sentimentos ao usar tecnologias e conversar sobre o que faz bem ou mal no ambiente digital.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Ajudar a criança a nomear e compartilhar emoções sentidas durante o uso da tecnologia (alegria, frustração, medo, etc.).",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Identificar e nomear emoções (alegria, frustração, cansaço, entusiasmo) vivenciadas durante o uso de dispositivos digitais e jogos eletrônicos.\n• Conversar abertamente em rodas de diálogo sobre os aspectos positivos e os limites do entretenimento digital.\n• Reconhecer quando o uso excessivo de telas está interferindo na convivência com a família, amigos e estudos.\n• Desenvolver estratégias de autorregulação e pausas ativas durante o uso de tecnologias na escola e em casa.",
       "comentarios": "A habilidade específica EF01CO10RN das Diretrizes do Rio Grande do Norte enfatiza a dimensão socioemocional da Cultura Digital. O professor deve mediar rodas de conversa acolhedoras com \"termômetros de sentimentos\", ajudando a criança a reconhecer a frustração de perder uma fase em um jogo ou a ansiedade causada pelo excesso de estímulos, construindo uma relação saudável e equilibrada com a tecnologia."
-    }
-  },
-  {
-    "codigo": "EF03CO07",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "3º Ano",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Uso de tecnologias computacionais",
-    "habilidade": "Utilizar diferentes navegadores e ferramentas de busca para pesquisar e acessar informações.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Explorar navegadores e buscadores conhecendo aspectos gerais (filtros, abas, palavras-chave) e cuidados na busca.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Utilizar a competência de diferentes navegadores e ferramentas de busca para pesquisar e acessar informações.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF03CO07 (Cultura Digital - 3º Ano) tem como foco pedagógico central utilizar diferentes navegadores e ferramentas de busca para pesquisar e acessar informações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EF03CO08",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "3º Ano",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Uso de tecnologias computacionais",
-    "habilidade": "Usar ferramentas computacionais em situações didáticas para se expressar em diferentes formatos digitais.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Explorar programas de desenho, animações, jogos e editores de vídeo para expressar ideias de forma digital.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Usar a competência de ferramentas computacionais em situações didáticas para se expressar em diferentes formatos digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF03CO08 (Cultura Digital - 3º Ano) tem como foco pedagógico central usar ferramentas computacionais em situações didáticas para se expressar em diferentes formatos digitais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Ajudar a criança a nomear e compartilhar emoções sentidas durante o uso da tecnologia (alegria, frustração, medo, etc.).",
+    "eixo": "Cultura Digital"
   },
   {
     "codigo": "EF03CO10RN",
@@ -30372,12 +30358,16 @@
     "objeto_conhecimento": "Inteligência Artificial",
     "habilidade": "Identificar tecnologias que imitam ações humanas, como assistentes de voz e sistemas de recomendação.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Compreender que assistentes de voz e algoritmos de recomendação simulam a cognição humana.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Identificar a competência de tecnologias que imitam ações humanas, como assistentes de voz e sistemas de recomendação.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF03CO10RN (Mundo Digital - 3º Ano) tem como foco pedagógico central identificar tecnologias que imitam ações humanas, como assistentes de voz e sistemas de recomendação. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Compreender que assistentes de voz e algoritmos de recomendação simulam a cognição humana.",
+    "eixo": "Mundo Digital"
   },
   {
     "codigo": "EF04CO09RN",
@@ -30388,12 +30378,16 @@
     "objeto_conhecimento": "Inteligência Artificial",
     "habilidade": "Compreender que a Inteligência Artificial aprende com dados e realiza ações automatizadas.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Entender o conceito de aprendizado de máquina de forma simples, mostrando que a IA depende de dados para funcionar.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Compreender a competência de que a Inteligência Artificial aprende com dados e realiza ações automatizadas.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 4º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF04CO09RN (Mundo Digital - 4º Ano) tem como foco pedagógico central compreender que a inteligência artificial aprende com dados e realiza ações automatizadas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Entender o conceito de aprendizado de máquina de forma simples, mostrando que a IA depende de dados para funcionar.",
+    "eixo": "Mundo Digital"
   },
   {
     "codigo": "EF04CO10RN",
@@ -30404,60 +30398,16 @@
     "objeto_conhecimento": "Realidade aumentada",
     "habilidade": "Compreender como a Realidade Aumentada combina dados digitais com o espaço físico.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Perceber que a RA projeta elementos digitais sobre o espaço físico em tempo real, integrando câmeras e sensores.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Compreender a competência de como a Realidade Aumentada combina dados digitais com o espaço físico.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 4º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF04CO10RN (Mundo Digital - 4º Ano) tem como foco pedagógico central compreender como a realidade aumentada combina dados digitais com o espaço físico. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EF05CO01",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "5º Ano",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Listas e grafos",
-    "habilidade": "Reconhecer objetos do mundo real e/ou digital que podem ser representados através de listas que estabelecem uma organização na qual há um número variável de itens dispostos em sequência, fazendo manipulações simples sobre estas representações.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Compreender listas como estruturas lineares de dados que podem ser manipuladas (busca, inserção, remoção).",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Criar e simular algoritmos com estruturas de repetição aninhadas (laços dentro de laços) e múltiplas variáveis.\n• Modelar procedimentos complexos como varreduras em matrizes ou criação de padrões geométricos fractais.\n• Utilizar linguagens de programação em blocos (como Scratch ou MakeCode) para programar animações e jogos interativos.\n• Depurar sistematicamente códigos identificando divergências entre o comportamento esperado e o obtido.",
-      "comentarios": "No 5º ano, a habilidade EF05CO01 consolida o domínio de laços aninhados (ex: para cada linha, repita para cada coluna). No Scratch, isso permite criar grids de jogos (como campo minado ou xadrez) e desenhos geométricos sofisticados com a ferramenta Caneta, integrando Geometria e Lógica Computacional."
-    }
-  },
-  {
-    "codigo": "EF05CO02",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "5º Ano",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Listas e grafos",
-    "habilidade": "Reconhecer objetos do mundo real e digital que podem ser representados através de grafos que estabelecem uma organização com uma quantidade variável de vértices conectados por arestas, fazendo manipulações simples sobre estas representações.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Reconhecer conexões em rede (vértices e arestas) e sua aplicação em rotas, mapas de relações ou internet.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de objetos do mundo real e digital que podem ser representados através de grafos que estabelecem uma organização com uma quantidade variável de vértices conectados por arestas, fazendo manipulações simples sobre estas representações.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF05CO02 (Pensamento Computacional - 5º Ano) tem como foco pedagógico central reconhecer objetos do mundo real e digital que podem ser representados através de grafos que estabelecem uma organização com uma quantidade variável de vértices conectados por arestas, fazendo manipulações simples sobre estas representações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EF05CO05",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "5º Ano",
-    "unidade_tematica": "Mundo Digital",
-    "objeto_conhecimento": "Arquitetura de computadores",
-    "habilidade": "Identificar os componentes principais de um computador (dispositivos de entrada/saída, processadores e armazenamento).",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Reconhecer e diferenciar as partes físicas de um computador e como elas processam dados de entrada e saída.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de os componentes principais de um computador (dispositivos de entrada/saída, processadores e armazenamento).\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF05CO05 (Mundo Digital - 5º Ano) tem como foco pedagógico central identificar os componentes principais de um computador (dispositivos de entrada/saída, processadores e armazenamento). O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Perceber que a RA projeta elementos digitais sobre o espaço físico em tempo real, integrando câmeras e sensores.",
+    "eixo": "Mundo Digital"
   },
   {
     "codigo": "EF05CO12RN",
@@ -30468,12 +30418,16 @@
     "objeto_conhecimento": "Inteligência Artificial",
     "habilidade": "Compreender o conceito de Inteligência Artificial, reconhecer seu uso e refletir sobre seus impactos.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Compreender a IA de forma conceitual, reconhecendo seus impactos sociais, éticos, econômicos e educacionais.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Compreender a competência de o conceito de Inteligência Artificial, reconhecer seu uso e refletir sobre seus impactos.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF05CO12RN (Mundo Digital - 5º Ano) tem como foco pedagógico central compreender o conceito de inteligência artificial, reconhecer seu uso e refletir sobre seus impactos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Compreender a IA de forma conceitual, reconhecendo seus impactos sociais, éticos, econômicos e educacionais.",
+    "eixo": "Mundo Digital"
   },
   {
     "codigo": "EF05CO13RN",
@@ -30484,44 +30438,16 @@
     "objeto_conhecimento": "Realidade aumentada",
     "habilidade": "Compreender o conceito de Realidade Aumentada (RA), vivenciando práticas e reconhecendo suas aplicações.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Explorar e experimentar aplicativos de RA para complementar a percepção do mundo físico com informações digitais.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Compreender a competência de o conceito de Realidade Aumentada (RA), vivenciando práticas e reconhecendo suas aplicações.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF05CO13RN (Mundo Digital - 5º Ano) tem como foco pedagógico central compreender o conceito de realidade aumentada (ra), vivenciando práticas e reconhecendo suas aplicações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EF15CO06",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "1º ao 5º Ano",
-    "unidade_tematica": "Mundo Digital",
-    "objeto_conhecimento": "Funcionamento de dispositivos",
-    "habilidade": "Conhecer os componentes básicos de dispositivos computacionais, entendendo os princípios de seu funcionamento.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Entender que uma máquina executa operações lógicas em sequência (algoritmo) a partir de comandos de entrada.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Conhecer a competência de os componentes básicos de dispositivos computacionais, entendendo os princípios de seu funcionamento.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 1º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF15CO06 (Mundo Digital - 1º ao 5º Ano) tem como foco pedagógico central conhecer os componentes básicos de dispositivos computacionais, entendendo os princípios de seu funcionamento. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EF15CO08",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "1º ao 5º Ano",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Uso de artefatos computacionais",
-    "habilidade": "Reconhecer e utilizar tecnologias computacionais para pesquisar e acessar informações, expressar-se crítica e criativamente e resolver problemas.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Utilização crítica, ética e significativa de TICs para produzir conhecimento e resolver problemas do cotidiano.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de e utilizar tecnologias computacionais para pesquisar e acessar informações, expressar-se crítica e criativamente e resolver problemas.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 1º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF15CO08 (Cultura Digital - 1º ao 5º Ano) tem como foco pedagógico central reconhecer e utilizar tecnologias computacionais para pesquisar e acessar informações, expressar-se crítica e criativamente e resolver problemas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Explorar e experimentar aplicativos de RA para complementar a percepção do mundo físico com informações digitais.",
+    "eixo": "Mundo Digital"
   },
   {
     "codigo": "EF15CO11RN",
@@ -30532,12 +30458,16 @@
     "objeto_conhecimento": "Realidade aumentada",
     "habilidade": "Compreender o conceito de Realidade Aumentada (RA), vivenciando práticas e reconhecendo suas aplicações.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Explorar o conceito de RA em contextos de lazer, educação e cultura, compreendendo sua utilidade prática.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Compreender a competência de o conceito de Realidade Aumentada (RA), vivenciando práticas e reconhecendo suas aplicações.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 1º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF15CO11RN (Mundo Digital - 1º ao 5º Ano) tem como foco pedagógico central compreender o conceito de realidade aumentada (ra), vivenciando práticas e reconhecendo suas aplicações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Explorar o conceito de RA em contextos de lazer, educação e cultura, compreendendo sua utilidade prática.",
+    "eixo": "Mundo Digital"
   },
   {
     "codigo": "EF15CO12RN",
@@ -30548,12 +30478,16 @@
     "objeto_conhecimento": "Combate à violência",
     "habilidade": "Reconhecer situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de preven-las, combatê-las e denunciá-las.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Identificar violências virtuais de forma preventiva e crítica, fomentando denúncias e segurança.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Reconhecer a competência de situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de preven-las, combatê-las e denunciá-las.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 1º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF15CO12RN (Cultura Digital - 1º ao 5º Ano) tem como foco pedagógico central reconhecer situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de preven-las, combatê-las e denunciá-las. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Identificar violências virtuais de forma preventiva e crítica, fomentando denúncias e segurança.",
+    "eixo": "Cultura Digital"
   },
   {
     "codigo": "EF07CO13RN",
@@ -30564,44 +30498,16 @@
     "objeto_conhecimento": "Realidade Aumentada (RA)",
     "habilidade": "Explorar experiências com Realidade Aumentada e compreender como ela combina elementos reais e virtuais.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Vivenciar e analisar tecnicamente a sobreposição de elementos reais e virtuais através de câmeras e sensores.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Explorar a competência de experiências com Realidade Aumentada e compreender como ela combina elementos reais e virtuais.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 7º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF07CO13RN (Mundo Digital - 7º Ano) tem como foco pedagógico central explorar experiências com realidade aumentada e compreender como ela combina elementos reais e virtuais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EF08CO01",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "8º Ano",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Programação",
-    "habilidade": "Construir soluções de problemas usando a técnica de recursão e automatizar tais soluções usando uma linguagem de programação.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Criação de algoritmos recursivos, entendendo o caso base e a convergência das chamadas lógicas.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Estruturar e manipular coleções de dados utilizando Listas, Vetores (Arrays unidimensionais) e Matrizes bidimensionais.\n• Implementar algoritmos clássicos de busca (busca linear e busca binária) em conjuntos de dados ordenados.\n• Compreender o conceito de indexação de elementos a partir de posições numéricas.\n• Aplicar estruturas de listas para gerenciar inventários, placares e bancos de perguntas em projetos interativos.",
-      "comentarios": "A habilidade EF08CO01 trabalha com estruturas de dados lineares e indexadas. O professor pode propor dinâmicas desplugadas com caixas numeradas para demonstrar a diferença de eficiência entre buscar um item elemento por elemento (busca sequencial) versus dividir o conjunto ao meio repetidamente (busca binária)."
-    }
-  },
-  {
-    "codigo": "EF08CO02",
-    "etapa": "Ensino Fundamental",
-    "componente": "Computação",
-    "ano_ou_faixa": "8º Ano",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Programação",
-    "habilidade": "Criar soluções de problemas para os quais seja adequado o uso de listas para descrever suas informações e automatizá-las usando uma linguagem de programação, empregando ou não a recursão como uma técnica de resolver o problema.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Manipulação de listas complexas e ordenação de dados em programação, aplicando algoritmos de busca e ordenação.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Criar a competência de soluções de problemas para os quais seja adequado o uso de listas para descrever suas informações e automatizá-las usando uma linguagem de programação, empregando ou não a recursão como uma técnica de resolver o problema.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 8º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF08CO02 (Pensamento Computacional - 8º Ano) tem como foco pedagógico central criar soluções de problemas para os quais seja adequado o uso de listas para descrever suas informações e automatizá-las usando uma linguagem de programação, empregando ou não a recursão como uma técnica de resolver o problema. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Vivenciar e analisar tecnicamente a sobreposição de elementos reais e virtuais através de câmeras e sensores.",
+    "eixo": "Mundo Digital"
   },
   {
     "codigo": "EF09CO12RN",
@@ -30612,12 +30518,16 @@
     "objeto_conhecimento": "Realidade Aumentada (RA)",
     "habilidade": "Utilizar e refletir criticamente sobre os impactos sociais, culturais e éticos do uso da Realidade Aumentada.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Debate e reflexão ética sobre privacidade, dependência tecnológica e manipulação de realidade com uso de RA.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Utilizar a competência de e refletir criticamente sobre os impactos sociais, culturais e éticos do uso da Realidade Aumentada.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF09CO12RN (Mundo Digital - 9º Ano) tem como foco pedagógico central utilizar e refletir criticamente sobre os impactos sociais, culturais e éticos do uso da realidade aumentada. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Debate e reflexão ética sobre privacidade, dependência tecnológica e manipulação de realidade com uso de RA.",
+    "eixo": "Mundo Digital"
   },
   {
     "codigo": "EF69CO16RN",
@@ -30628,12 +30538,16 @@
     "objeto_conhecimento": "Segurança virtual",
     "habilidade": "Reconhecer os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Letramento em segurança digital para evitar perigos virtuais de forma preventiva e consciente.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Reconhecer a competência de os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 6º ao 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF69CO16RN (Cultura Digital - 6º ao 9º Ano) tem como foco pedagógico central reconhecer os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Letramento em segurança digital para evitar perigos virtuais de forma preventiva e consciente.",
+    "eixo": "Cultura Digital"
   },
   {
     "codigo": "EF35CO10RN",
@@ -30644,283 +30558,15 @@
     "objeto_conhecimento": "Inteligência Artificial",
     "habilidade": "Compreender o conceito de Inteligência Artificial, reconhecer seu uso e refletir sobre seus impactos.",
     "em_foco": false,
-    "tag": "BNCC Computação",
+    "tag": "Diretrizes do RN",
     "descricao": "Elaborada para debater a Inteligência Artificial e seus impactos sociais de forma transversal do 3º ao 5º ano.",
     "mapa_foco": {
       "objetivos_aprendizagem": "• Compreender a competência de o conceito de Inteligência Artificial, reconhecer seu uso e refletir sobre seus impactos.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 3º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
       "comentarios": "A habilidade EF35CO10RN (Mundo Digital - 3º ao 5º Ano) tem como foco pedagógico central compreender o conceito de inteligência artificial, reconhecer seu uso e refletir sobre seus impactos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO03",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Algoritmos",
-    "habilidade": "Identificar o comportamento dos algoritmos no que diz respeito ao consumo de recursos como tempo de execução, espaço de memória e energia, entre outros.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Analisar a complexidade e a eficiência de soluções de software e hardware em termos de consumo de recursos.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de o comportamento dos algoritmos no que diz respeito ao consumo de recursos como tempo de execução, espaço de memória e energia, entre outros.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO03 (Pensamento Computacional - Ensino Médio) tem como foco pedagógico central identificar o comportamento dos algoritmos no que diz respeito ao consumo de recursos como tempo de execução, espaço de memória e energia, entre outros. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO06",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Mundo Digital",
-    "objeto_conhecimento": "Avaliação de software",
-    "habilidade": "Avaliar software levando em consideração diferentes características e métricas associadas.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Prática de curadoria técnica avaliando métricas como usabilidade, eficiência, acessibilidade e ética.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Avaliar a competência de software levando em consideração diferentes características e métricas associadas.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO06 (Mundo Digital - Ensino Médio) tem como foco pedagógico central avaliar software levando em consideração diferentes características e métricas associadas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO07",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Mundo Digital",
-    "objeto_conhecimento": "Funcionamento de redes",
-    "habilidade": "Compreender as diferentes tecnologias, bem como equipamentos, protocolos e serviços envolvidos no funcionamento de redes de computadores, identificando suas possibilidades de escala e confiabilidade.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Estudo básico da arquitetura de internet, equipamentos e protocolos para escalabilidade de rede.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de as diferentes tecnologias, bem como equipamentos, protocolos e serviços envolvidos no funcionamento de redes de computadores, identificando suas possibilidades de escala e confiabilidade.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO07 (Mundo Digital - Ensino Médio) tem como foco pedagógico central compreender as diferentes tecnologias, bem como equipamentos, protocolos e serviços envolvidos no funcionamento de redes de computadores, identificando suas possibilidades de escala e confiabilidade. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO09",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Mundo Digital",
-    "objeto_conhecimento": "Uso de tecnologias",
-    "habilidade": "Identificar tecnologias digitais, sua presença e formas de uso, nas diferentes atividades no mundo do trabalho.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Mapeamento de ferramentas profissionais digitais (planilhas, impressoras 3D, editores de vídeo) e análise de custo-benefício.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de tecnologias digitais, sua presença e formas de uso, nas diferentes atividades no mundo do trabalho.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO09 (Mundo Digital - Ensino Médio) tem como foco pedagógico central identificar tecnologias digitais, sua presença e formas de uso, nas diferentes atividades no mundo do trabalho. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO12",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Ciência de dados",
-    "habilidade": "Produzir, analisar, gerir e compartilhar informações a partir de dados, utilizando princípios de ciência de dados.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Manipulação e gestão ética de bases de dados para extração de conhecimento e compartilhamento.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Produzir, a competência de analisar, gerir e compartilhar informações a partir de dados, utilizando princípios de ciência de dados.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO12 (Pensamento Computacional - Ensino Médio) tem como foco pedagógico central produzir, analisar, gerir e compartilhar informações a partir de dados, utilizando princípios de ciência de dados. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO13",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Ciência de dados",
-    "habilidade": "Analisar e utilizar as diferentes formas de representação e consulta a dados em formato digital para pesquisas científicas.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Organização e consulta estruturada de dados digitais em projetos de pesquisa acadêmica e letramento científico.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Analisar a competência de e utilizar as diferentes formas de representação e consulta a dados em formato digital para pesquisas científicas.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO13 (Pensamento Computacional - Ensino Médio) tem como foco pedagógico central analisar e utilizar as diferentes formas de representação e consulta a dados em formato digital para pesquisas científicas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO14",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Confiabilidade da informação",
-    "habilidade": "Avaliar a confiabilidade das informações encontradas em meio digital, investigando seus modos de construção e considerando a autoria, a estrutura e o propósito da mensagem.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Combate à desinformação, curadoria digital de notícias e verificação de autoria de mensagens e posts.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Avaliar a competência de a confiabilidade das informações encontradas em meio digital, investigando seus modos de construção e considerando a autoria, a estrutura e o propósito da mensagem.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO14 (Cultura Digital - Ensino Médio) tem como foco pedagógico central avaliar a confiabilidade das informações encontradas em meio digital, investigando seus modos de construção e considerando a autoria, a estrutura e o propósito da mensagem. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO15",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Experiência do usuário",
-    "habilidade": "Analisar a interação entre usuários e artefatos computacionais, abordando aspectos da experiência do usuário e promovendo reflexão sobre a qualidade do uso dos artefatos nas esferas do trabalho, do lazer e do estudo.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "UX (User Experience) - análise ergonômica, intuitividade de telas e impacto psicológico das interfaces.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Analisar a competência de a interação entre usuários e artefatos computacionais, abordando aspectos da experiência do usuário e promovendo reflexão sobre a qualidade do uso dos artefatos nas esferas do trabalho, do lazer e do estudo.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO15 (Cultura Digital - Ensino Médio) tem como foco pedagógico central analisar a interação entre usuários e artefatos computacionais, abordando aspectos da experiência do usuário e promovendo reflexão sobre a qualidade do uso dos artefatos nas esferas do trabalho, do lazer e do estudo. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO16",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Robótica",
-    "habilidade": "Desenvolver projetos com robótica, utilizando artefatos físicos ou simuladores.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Construção física ou simulação de projetos com componentes de robótica e programação embarcada.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Desenvolver a competência de projetos com robótica, utilizando artefatos físicos ou simuladores.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO16 (Pensamento Computacional - Ensino Médio) tem como foco pedagógico central desenvolver projetos com robótica, utilizando artefatos físicos ou simuladores. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO17",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Redes de colaboração",
-    "habilidade": "Construir redes virtuais de interação e colaboração, favorecendo o desenvolvimento de projetos de forma segura, legal e ética.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Uso ético e pedagógico de ambientes virtuais para trabalho em equipe e compartilhamento de conhecimento.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Construir a competência de redes virtuais de interação e colaboração, favorecendo o desenvolvimento de projetos de forma segura, legal e ética.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO17 (Cultura Digital - Ensino Médio) tem como foco pedagógico central construir redes virtuais de interação e colaboração, favorecendo o desenvolvimento de projetos de forma segura, legal e ética. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO18",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Pensamento Computacional",
-    "objeto_conhecimento": "Gestão de projetos",
-    "habilidade": "Planejar e gerenciar projetos integrados às áreas de conhecimento de forma colaborativa, solucionando problemas, usando diversos artefatos computacionais.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Emprego de ferramentas digitais para gerir cronogramas, metodologias ágeis e resolução de desafios interdisciplinares.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Planejar a competência de e gerenciar projetos integrados às áreas de conhecimento de forma colaborativa, solucionando problemas, usando diversos artefatos computacionais.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO18 (Pensamento Computacional - Ensino Médio) tem como foco pedagógico central planejar e gerenciar projetos integrados às áreas de conhecimento de forma colaborativa, solucionando problemas, usando diversos artefatos computacionais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO19",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Comunicação digital",
-    "habilidade": "Expor, argumentar e negociar propostas, produtos e serviços, utilizando diferentes mídias e ferramentas digitais.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Pitching e apresentação de projetos por meio de mídias de vídeo, slides, podcasts ou landing pages.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Expor, a competência de argumentar e negociar propostas, produtos e serviços, utilizando diferentes mídias e ferramentas digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO19 (Cultura Digital - Ensino Médio) tem como foco pedagógico central expor, argumentar e negociar propostas, produtos e serviços, utilizando diferentes mídias e ferramentas digitais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO20",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Criação de conteúdo",
-    "habilidade": "Criar conteúdos, disponibilizando-os em ambientes virtuais para publicação e compartilhamento, avaliando a confiabilidade e as consequências da disseminação dessas informações.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Autoria digital responsável, curadoria de mídias e reflexão sobre disseminação em massa de conteúdos.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Criar a competência de conteúdos, disponibilizando-os em ambientes virtuais para publicação e compartilhamento, avaliando a confiabilidade e as consequências da disseminação dessas informações.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO20 (Cultura Digital - Ensino Médio) tem como foco pedagógico central criar conteúdos, disponibilizando-os em ambientes virtuais para publicação e compartilhamento, avaliando a confiabilidade e as consequências da disseminação dessas informações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO21",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Comunicação digital",
-    "habilidade": "Comunicar ideias complexas de forma clara por meio de objetos digitais como mapas conceituais, infográficos, hipertextos e outros.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Tradução visual de conhecimento técnico ou científico usando diagramas e infográficos digitais.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Comunicar a competência de ideias complexas de forma clara por meio de objetos digitais como mapas conceituais, infográficos, hipertextos e outros.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO21 (Cultura Digital - Ensino Médio) tem como foco pedagógico central comunicar ideias complexas de forma clara por meio de objetos digitais como mapas conceituais, infográficos, hipertextos e outros. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO22",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Criação de conteúdo",
-    "habilidade": "Produzir e publicar conteúdo como textos, imagens, áudios, vídeos e suas associações, bem como ferramentas para sua integração, organização e apresentação, utilizando diferentes mídias digitais.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Produção multimodal de conteúdo, integrando linguagens de programação, design visual e edição audiovisual.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Produzir a competência de e publicar conteúdo como textos, imagens, áudios, vídeos e suas associações, bem como ferramentas para sua integração, organização e apresentação, utilizando diferentes mídias digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO22 (Cultura Digital - Ensino Médio) tem como foco pedagógico central produzir e publicar conteúdo como textos, imagens, áudios, vídeos e suas associações, bem como ferramentas para sua integração, organização e apresentação, utilizando diferentes mídias digitais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO25",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Cidadania digital",
-    "habilidade": "Dialogar em ambientes virtuais com segurança e respeito às diferenças culturais e pessoais, reconhecendo e denunciando atitudes abusivas.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Conduta de não violência virtual, promoção de empatia em redes e mecanismos de denúncia em redes sociais.",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Dialogar a competência de em ambientes virtuais com segurança e respeito às diferenças culturais e pessoais, reconhecendo e denunciando atitudes abusivas.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO25 (Cultura Digital - Ensino Médio) tem como foco pedagógico central dialogar em ambientes virtuais com segurança e respeito às diferenças culturais e pessoais, reconhecendo e denunciando atitudes abusivas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
-  },
-  {
-    "codigo": "EM13CO26",
-    "etapa": "Ensino Médio",
-    "componente": "Computação",
-    "ano_ou_faixa": "Ensino Médio",
-    "unidade_tematica": "Cultura Digital",
-    "objeto_conhecimento": "Direito digital",
-    "habilidade": "Aplicar os conceitos e pressupostos do direito digital em sua conduta e experiências com o cotidiano da cultura digital, bem como na produção e uso de artefatos computacionais.",
-    "em_foco": false,
-    "tag": "BNCC Computação",
-    "descricao": "Consciência sobre propriedade intelectual, direitos autorais, licenças livres (Creative Commons) e proteção de dados (LGPD).",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Aplicar a competência de os conceitos e pressupostos do direito digital em sua conduta e experiências com o cotidiano da cultura digital, bem como na produção e uso de artefatos computacionais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EM13CO26 (Cultura Digital - Ensino Médio) tem como foco pedagógico central aplicar os conceitos e pressupostos do direito digital em sua conduta e experiências com o cotidiano da cultura digital, bem como na produção e uso de artefatos computacionais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)."
-    }
+    },
+    "diretriz_rn": true,
+    "origem_rn": "Estadual (RN)",
+    "descricao_rn": "Elaborada para debater a Inteligência Artificial e seus impactos sociais de forma transversal do 3º ao 5º ano.",
+    "eixo": "Mundo Digital"
   }
 ]
