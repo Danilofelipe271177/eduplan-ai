@@ -1598,6 +1598,218 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
               </div>
             </section>
 
+            {/* ================================================================ */}
+            {/* SEÇÃO SOBRE — Elegante, Contextualizada e Bem Construída          */}
+            {/* ================================================================ */}
+            <section id="sobre" className="w-full bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-800">
+
+              {/* PARTE A — Split Hero: Missão + Pilares */}
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-20 items-center">
+
+                  {/* Coluna Esquerda: Badge + Título + Parágrafo + CTA sutil */}
+                  <div className="flex flex-col gap-6">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest self-start border border-indigo-200 dark:border-indigo-800">
+                      <span className="material-symbols-outlined text-[15px]">info</span>
+                      Sobre o EduPlan AI
+                    </div>
+
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] tracking-tight text-slate-900 dark:text-white">
+                      Construído para{' '}
+                      <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500">
+                        Educadores.
+                      </span>{' '}
+                      Alimentado por IA.
+                    </h2>
+
+                    <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-lg">
+                      O <strong className="text-slate-900 dark:text-white">EduPlan AI</strong> é uma plataforma de inteligência artificial educacional criada especificamente para professores brasileiros. Integramos a <strong className="text-indigo-600">BNCC</strong>, o <strong className="text-indigo-600">Complemento de Computação (CNE/CP nº 2/2022)</strong> e as <strong className="text-indigo-600">Diretrizes Curriculares do RN</strong> com IA generativa de última geração.
+                    </p>
+
+                    <p className="text-sm text-slate-500 dark:text-slate-500 leading-relaxed max-w-lg">
+                      Nossa missão é democratizar o acesso a planos de aula de alta qualidade, bem estruturados e curriculares — poupando tempo dos educadores e potencializando o aprendizado dos estudantes em todo o Brasil.
+                    </p>
+
+                    <div className="flex items-center gap-3 pt-2">
+                      <button
+                        onClick={() => setCurrentView('dashboard')}
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md hover:shadow-indigo-500/30 hover:-translate-y-0.5 transition-all duration-200"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">school</span>
+                        Área do Professor
+                      </button>
+                      <button
+                        onClick={() => setCurrentView('explorer')}
+                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 hover:-translate-y-0.5 transition-all duration-200"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">explore</span>
+                        Explorar BNCC
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Coluna Direita: 3 Cards de Pilares */}
+                  <div className="flex flex-col gap-4">
+
+                    {/* Pilar 1 */}
+                    <div className="hover-card-stitch group flex items-start gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-700 transition-all duration-200">
+                      <div className="w-12 h-12 flex-shrink-0 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:bg-indigo-600 group-hover:text-white">
+                        <span className="material-symbols-outlined text-[24px]">school</span>
+                      </div>
+                      <div>
+                        <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white mb-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">Alinhamento Curricular Rigoroso</h3>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">100% baseado na BNCC, nas Diretrizes do RN e no Complemento de Computação. Cada plano gerado cita as habilidades e objetos de conhecimento exatos.</p>
+                      </div>
+                    </div>
+
+                    {/* Pilar 2 */}
+                    <div className="hover-card-stitch group flex items-start gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-violet-300 dark:hover:border-violet-700 transition-all duration-200">
+                      <div className="w-12 h-12 flex-shrink-0 rounded-xl bg-violet-100 dark:bg-violet-950/70 text-violet-600 dark:text-violet-400 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:bg-violet-600 group-hover:text-white">
+                        <span className="material-symbols-outlined text-[24px]">psychology</span>
+                      </div>
+                      <div>
+                        <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white mb-1 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">Inteligência Pedagógica Avançada</h3>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">IA generativa potencializada por Google Gemini e contextualizada para o ensino brasileiro — da Educação Infantil ao Ensino Médio.</p>
+                      </div>
+                    </div>
+
+                    {/* Pilar 3 */}
+                    <div className="hover-card-stitch group flex items-start gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200">
+                      <div className="w-12 h-12 flex-shrink-0 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:bg-emerald-600 group-hover:text-white">
+                        <span className="material-symbols-outlined text-[24px]">diversity_3</span>
+                      </div>
+                      <div>
+                        <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white mb-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Impacto Social & Inclusão Digital</h3>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Democratizamos o acesso à educação de qualidade, oferecendo ferramentas de planejamento pedagógico profissional a todos os educadores brasileiros.</p>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+              {/* Divisor com gradiente */}
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="h-px w-full bg-gradient-to-r from-transparent via-slate-300 dark:via-slate-700 to-transparent" />
+              </div>
+
+              {/* PARTE B — Tech Stack: 3 cards de tecnologia */}
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div className="text-center mb-12">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 rounded-full text-xs font-bold uppercase tracking-widest mb-4 border border-sky-200 dark:border-sky-800">
+                    <span className="material-symbols-outlined text-[15px]">developer_mode</span>
+                    Tecnologia
+                  </div>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white mb-3">
+                    Tecnologia que Transforma a Educação
+                  </h2>
+                  <p className="text-slate-500 dark:text-slate-400 max-w-xl mx-auto text-sm sm:text-base">
+                    Combinamos as melhores ferramentas de inteligência artificial com uma base curricular robusta e atualizada.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                  {/* Tech Card 1 — Gemini AI */}
+                  <div className="hover-card-stitch group relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
+                    <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/80 via-transparent to-transparent dark:from-indigo-950/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                    <div className="relative p-7 flex flex-col gap-4">
+                      <div className="w-14 h-14 rounded-2xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-indigo-600 group-hover:text-white shadow-xs">
+                        <span className="material-symbols-outlined text-[28px]">smart_toy</span>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">Google Gemini AI</h3>
+                          <span className="px-2 py-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold rounded-full uppercase">Core</span>
+                        </div>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Motor de IA generativa de última geração, especializado na criação de conteúdo pedagógico contextualizado, sequências didáticas e avaliações formativas.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tech Card 2 — Base BNCC */}
+                  <div className="hover-card-stitch group relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
+                    <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/80 via-transparent to-transparent dark:from-emerald-950/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                    <div className="relative p-7 flex flex-col gap-4">
+                      <div className="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white shadow-xs">
+                        <span className="material-symbols-outlined text-[28px]">database</span>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Base BNCC Completa</h3>
+                          <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold rounded-full uppercase">1.760</span>
+                        </div>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">1.760 habilidades catalogadas da Educação Infantil ao Ensino Médio, incluindo o Complemento de Computação (CNE/CP 2022) e Diretrizes exclusivas do RN (SEEC/RN).</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tech Card 3 — RAG */}
+                  <div className="hover-card-stitch group relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
+                    <div className="absolute inset-0 bg-gradient-to-br from-amber-50/80 via-transparent to-transparent dark:from-amber-950/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                    <div className="relative p-7 flex flex-col gap-4">
+                      <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-amber-600 group-hover:text-white shadow-xs">
+                        <span className="material-symbols-outlined text-[28px]">upload_file</span>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">RAG Pedagógico</h3>
+                          <span className="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-[10px] font-bold rounded-full uppercase">Beta</span>
+                        </div>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Faça upload dos seus materiais didáticos em PDF e a IA os utiliza como contexto para personalizar e enriquecer cada plano de aula gerado.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              {/* PARTE C — CTA Banner com gradiente roxo elegante */}
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-10 md:p-14 text-white shadow-2xl">
+                  {/* Orbs decorativos de fundo */}
+                  <div className="absolute -top-20 -right-20 w-72 h-72 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-sky-400/10 rounded-full blur-3xl pointer-events-none" />
+
+                  <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
+                    {/* Textos */}
+                    <div className="text-center lg:text-left max-w-xl">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-bold text-sky-200 mb-4 border border-white/20">
+                        <span className="material-symbols-outlined text-[14px]">rocket_launch</span>
+                        Transforme sua prática docente
+                      </div>
+                      <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-3">
+                        Pronto para elevar sua{' '}
+                        <span className="text-sky-300">pedagogia ao próximo nível?</span>
+                      </h2>
+                      <p className="text-white/75 text-base leading-relaxed">
+                        Junte-se a milhares de educadores brasileiros que já usam o EduPlan AI para criar planos de aula incríveis em minutos.
+                      </p>
+                    </div>
+
+                    {/* Ações */}
+                    <div className="flex flex-col sm:flex-row items-center gap-3 flex-shrink-0">
+                      <button
+                        onClick={() => setCurrentView('dashboard')}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-white text-indigo-950 font-bold text-sm hover:bg-slate-100 shadow-lg hover:shadow-white/20 hover:-translate-y-0.5 active:scale-95 transition-all duration-200"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">school</span>
+                        Acessar Área do Professor
+                      </button>
+                      <button
+                        onClick={() => setCurrentView('explorer')}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-sm hover:-translate-y-0.5 active:scale-95 transition-all duration-200"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">explore</span>
+                        Explorar Habilidades
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </section>
+
             {/* FOOTER */}
             <footer className="mt-auto border-t border-slate-200 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
