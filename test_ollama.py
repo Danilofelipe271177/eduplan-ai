@@ -1,77 +1,96 @@
-import sys, os, json, re, logging, urllib.request, urllib.error
+"""
+Teste direto do Ollama com streaming HTTP - gemma3:4b
+"""
+import sys, json, http.client, socket, logging
 
 sys.stdout.reconfigure(encoding='utf-8')
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger('test-ollama')
 
-OLLAMA_BASE_URL = 'http://localhost:11434'
-OLLAMA_MODEL = 'gemma3:4b'
-OLLAMA_TIMEOUT = 120
+HOST = "localhost"
+PORT = 11434
+MODEL = "gemma3:4b"
+TIMEOUT = 300  # 5 minutos
 
-def _ollama_available():
-    try:
-        req = urllib.request.Request(f'{OLLAMA_BASE_URL}/api/tags', method='GET')
-        with urllib.request.urlopen(req, timeout=5) as r:
-            data = json.loads(r.read().decode())
-            models = [m['name'] for m in data.get('models', [])]
-            available = any(OLLAMA_MODEL in m for m in models)
-            return available, models
-    except Exception as e:
-        return False, []
 
-def _call_ollama(prompt, system='', temperature=0.7):
-    url = f'{OLLAMA_BASE_URL}/api/generate'
+def call_ollama_stream(prompt, system="", temperature=0.7):
     payload = {
-        'model': OLLAMA_MODEL,
-        'prompt': prompt,
-        'system': system,
-        'stream': False,
-        'options': {'temperature': temperature, 'num_predict': 512, 'top_p': 0.9}
+        "model": MODEL,
+        "prompt": prompt,
+        "system": system,
+        "stream": True,
+        "options": {"temperature": temperature, "num_predict": 512, "top_p": 0.9}
     }
-    body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
-    req = urllib.request.Request(url, data=body, headers={'Content-Type': 'application/json'}, method='POST')
-    with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT) as resp:
-        result = json.loads(resp.read().decode('utf-8'))
-        return result.get('response', '').strip()
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
-print("=== TESTE 1: Status do Ollama ===")
-avail, models = _ollama_available()
-print(f"Disponivel: {avail}")
-gemma_models = [m for m in models if 'gemma' in m.lower()]
-print(f"Modelos gemma: {gemma_models}")
+    print(f"[Ollama] Conectando em {HOST}:{PORT} com modelo {MODEL}...")
+    conn = http.client.HTTPConnection(HOST, PORT, timeout=TIMEOUT)
+    conn.request("POST", "/api/generate", body=body,
+                 headers={"Content-Type": "application/json"})
+    resp = conn.getresponse()
+    print(f"[Ollama] Status HTTP: {resp.status} {resp.reason}")
+
+    full_text = []
+    print("[Ollama] Gerando resposta (streaming)...")
+    for i, line in enumerate(resp):
+        if not line.strip():
+            continue
+        try:
+            chunk = json.loads(line.decode("utf-8"))
+            token = chunk.get("response", "")
+            if token:
+                full_text.append(token)
+                print(token, end="", flush=True)
+            if chunk.get("done"):
+                break
+        except json.JSONDecodeError:
+            continue
+
+    conn.close()
+    print()
+    return "".join(full_text).strip()
+
+
+print("=" * 60)
+print("TESTE 1: Geração pedagógica simples")
+print("=" * 60)
+r1 = call_ollama_stream(
+    prompt="Liste 3 metodologias ativas para o Ensino Fundamental. Seja breve.",
+    system="Você é um pedagogo especialista em BNCC. Responda em português do Brasil.",
+    temperature=0.5
+)
+print(f"\nTotal chars: {len(r1)}")
 
 print()
-print("=== TESTE 2: Geracao de texto pedagogico ===")
-system = "Voce e um especialista em pedagogia brasileira. Responda em portugues do Brasil."
-prompt = "Em 3 topicos curtos, liste as melhores metodologias ativas para o Ensino Fundamental."
-resp = _call_ollama(prompt, system=system, temperature=0.5)
-print("RESPOSTA:")
-print(resp[:800])
+print("=" * 60)
+print("TESTE 2: Geração de JSON de plano de aula")
+print("=" * 60)
+r2 = call_ollama_stream(
+    prompt='''Gere um JSON para plano de aula sobre Algoritmos para 5 ano do Ensino Fundamental.
+Use EXATAMENTE esta estrutura:
+{"title": "...", "objectives": ["...", "..."], "timeline": [{"fase": "1. Intro", "tempo": "15 min", "descricao": "..."}]}
+Retorne SOMENTE o JSON, sem texto adicional.''',
+    system="Você é um especialista em pedagogia. Retorne APENAS JSON válido. Sem markdown.",
+    temperature=0.3
+)
+print(f"\nTotal chars: {len(r2)}")
 
-print()
-print("=== TESTE 3: Geracao de JSON pedagogico ===")
-prompt_json = '''Gere um JSON com a estrutura abaixo para um plano de aula sobre Algoritmos para o 5o ano:
-{"title": "titulo aqui", "objectives": ["obj1", "obj2"], "timeline": [{"fase": "1. Introducao", "tempo": "15 min", "descricao": "descricao aqui"}]}
-Retorne APENAS o JSON valido.'''
-resp_json = _call_ollama(prompt_json, system=system, temperature=0.4)
-print("RESPOSTA JSON:")
-print(resp_json[:1000])
-
-# Tenta parsear o JSON
+# Testa parse do JSON
 import re
-text = resp_json.strip().replace('```json','').replace('```','').strip()
+text = r2.strip().replace('```json','').replace('```','').strip()
 try:
     parsed = json.loads(text)
-    print("\nJSON PARSEADO COM SUCESSO!")
-    print(f"Titulo: {parsed.get('title','N/A')}")
-except Exception:
+    print("JSON PARSEADO COM SUCESSO!")
+    print(f"  -> Titulo: {parsed.get('title','N/A')}")
+    print(f"  -> Objetivos: {len(parsed.get('objectives',[]))} items")
+except:
     match = re.search(r'\{[\s\S]*\}', text)
     if match:
         try:
             parsed = json.loads(match.group())
-            print("\nJSON ENCONTRADO VIA REGEX COM SUCESSO!")
+            print("JSON encontrado via regex!")
+            print(f"  -> Titulo: {parsed.get('title','N/A')}")
         except:
-            print("\nNao foi possivel parsear o JSON")
+            print("Nao foi possivel parsear o JSON da resposta")
 
 print()
-print("=== TODOS OS TESTES CONCLUIDOS ===")
+print("=== TESTES CONCLUIDOS ===")

@@ -28,21 +28,27 @@ logger = logging.getLogger("eduplan-ai")
 # ============================================================
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
-OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "120"))  # segundos
+OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "300"))  # 5 minutos - gemma3:4b pode demorar
 
 
 def _call_ollama(prompt: str, system: str = "", temperature: float = 0.7) -> str:
     """
-    Chama a API REST do Ollama localmente com o modelo configurado.
-    Retorna a resposta textual gerada pelo modelo.
+    Chama a API REST do Ollama localmente com o modelo configurado usando streaming linha a linha.
+    O streaming evita timeout pois mantém a conexão ativa durante toda a geração.
     Faz fallback para geração estática caso o Ollama não esteja disponível.
     """
-    url = f"{OLLAMA_BASE_URL}/api/generate"
+    import http.client
+    import socket
+
+    url_parsed = OLLAMA_BASE_URL.replace("http://", "").replace("https://", "")
+    host = url_parsed.split(":")[0]
+    port = int(url_parsed.split(":")[1]) if ":" in url_parsed else 80
+
     payload = {
         "model": OLLAMA_MODEL,
         "prompt": prompt,
         "system": system,
-        "stream": False,
+        "stream": True,  # Streaming para evitar timeout
         "options": {
             "temperature": temperature,
             "num_predict": 2048,
@@ -50,37 +56,61 @@ def _call_ollama(prompt: str, system: str = "", temperature: float = 0.7) -> str
         }
     }
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
+
     try:
-        with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT) as resp:
-            result = json.loads(resp.read().decode("utf-8"))
-            text = result.get("response", "").strip()
-            logger.info(f"[Ollama] Geração concluída com {len(text)} chars. Modelo: {OLLAMA_MODEL}")
-            return text
-    except urllib.error.URLError as e:
-        logger.warning(f"[Ollama] Serviço indisponível: {e}. Usando fallback estático.")
+        conn = http.client.HTTPConnection(host, port, timeout=OLLAMA_TIMEOUT)
+        conn.request("POST", "/api/generate",
+                     body=body,
+                     headers={"Content-Type": "application/json"})
+        resp = conn.getresponse()
+
+        full_text = []
+        for line in resp:
+            if not line.strip():
+                continue
+            try:
+                chunk = json.loads(line.decode("utf-8"))
+                if chunk.get("response"):
+                    full_text.append(chunk["response"])
+                if chunk.get("done"):
+                    break
+            except json.JSONDecodeError:
+                continue
+
+        conn.close()
+        result = "".join(full_text).strip()
+        logger.info(f"[Ollama] Geração concluída: {len(result)} chars | modelo: {OLLAMA_MODEL}")
+        return result
+
+    except (socket.timeout, ConnectionRefusedError, OSError) as e:
+        logger.warning(f"[Ollama] Conexão falhou: {e}. Usando fallback estático.")
         return ""
     except Exception as e:
-        logger.error(f"[Ollama] Erro inesperado: {e}")
+        logger.error(f"[Ollama] Erro inesperado: {type(e).__name__}: {e}")
         return ""
+
+
+def _warm_up_ollama() -> bool:
+    """Pré-aquece o modelo enviando um prompt mínimo para carregá-lo na memória."""
+    logger.info(f"[Ollama] Pré-aquecendo modelo {OLLAMA_MODEL}...")
+    result = _call_ollama("Olá", system="Responda: OK", temperature=0.1)
+    success = bool(result)
+    logger.info(f"[Ollama] Pré-aquecimento: {'OK ✓' if success else 'falhou'}")
+    return success
 
 
 def _ollama_available() -> bool:
-    """Verifica rapidamente se o Ollama está acessível."""
+    """Verifica rapidamente se o Ollama está acessível e o modelo está instalado."""
     try:
         req = urllib.request.Request(f"{OLLAMA_BASE_URL}/api/tags", method="GET")
         with urllib.request.urlopen(req, timeout=5) as r:
             data = json.loads(r.read().decode())
             models = [m["name"] for m in data.get("models", [])]
             available = any(OLLAMA_MODEL in m for m in models)
-            logger.info(f"[Ollama] Status: {'disponível ✓' if available else 'modelo não encontrado'} | Modelos: {models[:3]}")
+            logger.info(f"[Ollama] Disponível: {available} | Modelos: {[m for m in models if 'gemma' in m]}")
             return available
-    except Exception:
+    except Exception as e:
+        logger.warning(f"[Ollama] Não disponível: {e}")
         return False
 
 
