@@ -1328,7 +1328,7 @@ function App() {
   // Abrir Modal de Habilidade
   const openSkillDetail = (codigo) => {
     if (!codigo) return;
-    const local = skills.find(s => s.codigo === codigo);
+    const local = allLocalSkills.find(s => s.codigo === codigo) || skills.find(s => s.codigo === codigo);
     if (local) {
       setActiveSkillModal(local);
       setIsModalOpen(true);
@@ -1340,7 +1340,11 @@ function App() {
       })
       .then(data => {
         if (data && data.codigo && data.habilidade) {
-          setActiveSkillModal(data);
+          setActiveSkillModal(prev => ({
+            ...prev,
+            ...data,
+            mapa_foco: (data.mapa_foco && data.mapa_foco.objetivos_aprendizagem) ? data.mapa_foco : (prev?.mapa_foco || local?.mapa_foco)
+          }));
           setIsModalOpen(true);
         }
       })
