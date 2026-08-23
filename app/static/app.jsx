@@ -649,6 +649,9 @@ function App() {
           hf_token: hfToken
         })
       });
+      if (!resp.ok) {
+        throw new Error(`Erro HTTP ${resp.status}`);
+      }
       const data = await resp.json();
       setAiTestResult(data);
       if (data.success) {
@@ -657,7 +660,7 @@ function App() {
         showNotification(`⚠️ ${data.message || 'Não foi possível conectar.'}`);
       }
     } catch (err) {
-      setAiTestResult({ success: false, message: 'Erro de rede ao conectar com o endpoint de teste.' });
+      setAiTestResult({ success: false, message: `Erro de rede ao conectar com o endpoint de teste: ${err.message}` });
       showNotification('⚠️ Erro ao testar conexão.');
     } finally {
       setIsTestingAi(false);
