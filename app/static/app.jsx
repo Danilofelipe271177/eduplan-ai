@@ -751,6 +751,7 @@ function App() {
     etapa: '',
     componente: '',
     ano: '',
+    apenas_bncc: false,
     apenas_foco: false,
     apenas_computacao: false,
     apenas_rn_comp: false
@@ -917,17 +918,27 @@ function App() {
         });
       }
 
+      // Filtro BNCC Geral (Tradicional)
+      if (filters.apenas_bncc) {
+        res = res.filter(item => {
+          const cod = item.codigo || '';
+          const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP') || cod.endsWith('RN');
+          const isComp = !isDiretrizRN && (item.componente === 'Computação' || cod.includes('CO'));
+          return !isDiretrizRN && !isComp;
+        });
+      }
+
       // Filtro Mapa de Foco (Reúna)
       if (filters.apenas_foco) {
         res = res.filter(item => item.em_foco === true);
       }
 
-      // Filtro Computação (apenas BNCC Computação, sem Diretrizes RN)
+      // Filtro BNCC Computação (apenas BNCC Computação oficial, sem Diretrizes RN)
       if (filters.apenas_computacao) {
         res = res.filter(item => {
           const cod = item.codigo || '';
-          const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.endsWith('RN');
-          return !isDiretrizRN && (item.componente === 'Computação' || cod.includes('CO'));
+          const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP') || cod.endsWith('RN');
+          return !isDiretrizRN && (item.componente === 'Computação' || cod.includes('CO') || item.tag === 'BNCC Computação');
         });
       }
 
@@ -2771,6 +2782,42 @@ function App() {
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800 mt-4">
                   <div className="flex flex-wrap items-center gap-2 md:gap-3 mt-3">
                     <button 
+                      onClick={() => { setFilters(prev => ({ ...prev, apenas_bncc: !prev.apenas_bncc, apenas_computacao: false, apenas_rn_comp: false })); setCurrentPage(1); }}
+                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                        filters.apenas_bncc 
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' 
+                          : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">menu_book</span>
+                      <span>BNCC</span>
+                    </button>
+
+                    <button 
+                      onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao, apenas_bncc: false, apenas_rn_comp: false })); setCurrentPage(1); }}
+                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                        filters.apenas_computacao 
+                          ? 'bg-sky-600 text-white border-sky-600 shadow-sm' 
+                          : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">memory</span>
+                      <span>BNCC Computação</span>
+                    </button>
+
+                    <button 
+                      onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp, apenas_bncc: false, apenas_computacao: false })); setCurrentPage(1); }}
+                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
+                        filters.apenas_rn_comp 
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
+                          : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">label</span>
+                      <span>Diretrizes RN</span>
+                    </button>
+
+                    <button 
                       onClick={() => { setFilters(prev => ({ ...prev, apenas_foco: !prev.apenas_foco })); setCurrentPage(1); }}
                       className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
                         filters.apenas_foco 
@@ -2781,36 +2828,12 @@ function App() {
                       <span className="material-symbols-outlined text-[14px] md:text-[16px]">target</span>
                       <span>Mapa de Foco (Reúna)</span>
                     </button>
-
-                    <button 
-                      onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao })); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                        filters.apenas_computacao 
-                          ? 'bg-sky-600 text-white border-sky-600 shadow-sm' 
-                          : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">memory</span>
-                      <span>Computação</span>
-                    </button>
-
-                    <button 
-                      onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp })); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                        filters.apenas_rn_comp 
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
-                          : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">label</span>
-                      <span>Diretrizes RN</span>
-                    </button>
                   </div>
 
-                  {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && (
+                  {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && (
                     <button 
                       onClick={() => {
-                        setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
+                        setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
                         setCurrentPage(1);
                       }}
                       className="mt-3 px-3 py-1.5 md:px-3.5 md:py-1.5 rounded-xl text-[11px] md:text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition-all flex items-center gap-1"
@@ -2851,6 +2874,7 @@ function App() {
                       etapa: '',
                       componente: '',
                       ano: '',
+                      apenas_bncc: false,
                       apenas_foco: false,
                       apenas_computacao: false,
                       apenas_rn_comp: false
@@ -2870,7 +2894,7 @@ function App() {
                   const inBasket = basket.includes(codigo);
                   const gradeLabel = formatGradeLabel(skill);
                   const isRnComp = skill.tag === 'Diretrizes do RN' || codigo.startsWith('RN-COMP') || codigo.endsWith('RN');
-                  const isComp = !isRnComp && (codigo.includes('CO') || skill.componente === 'Computação');
+                  const isComp = !isRnComp && (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação');
 
                   return (
                     <div 
@@ -2883,21 +2907,25 @@ function App() {
                           <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
                             {codigo}
                           </span>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap justify-end">
                             {skill.em_foco && (
-                              <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
-                                Foco
+                              <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
+                                🎯 Foco
                               </span>
                             )}
                             {isRnComp ? (
-                              <span className="bg-indigo-600 dark:bg-indigo-700 text-white text-[11px] font-bold px-2 py-0.5 rounded-md">
+                              <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
                                 Diretrizes RN
                               </span>
                             ) : isComp ? (
-                              <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[11px] font-bold px-2 py-0.5 rounded-md">
-                                Computação
+                              <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-800">
+                                BNCC Computação
                               </span>
-                            ) : null}
+                            ) : (
+                              <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                                BNCC
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -3943,11 +3971,31 @@ function App() {
             </button>
 
             {/* Modal Header */}
-            <div className="flex items-center space-x-3 pb-3 border-b border-outline-variant">
+            <div className="flex items-center space-x-3 pb-3 border-b border-outline-variant flex-wrap gap-2">
               <span className="bg-primary-container text-on-primary font-mono text-sm font-bold px-3 py-1 rounded-lg">
                 {activeSkillModal.codigo}
               </span>
-              <div>
+              <div className="flex items-center gap-1.5">
+                {activeSkillModal.tag === 'Diretrizes do RN' || activeSkillModal.codigo?.startsWith('RN-COMP') || activeSkillModal.codigo?.endsWith('RN') ? (
+                  <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[11px] font-bold px-2.5 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
+                    Diretrizes RN
+                  </span>
+                ) : activeSkillModal.tag === 'BNCC Computação' || activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO') ? (
+                  <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[11px] font-bold px-2.5 py-0.5 rounded-md border border-sky-200 dark:border-sky-800">
+                    BNCC Computação
+                  </span>
+                ) : (
+                  <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                    BNCC
+                  </span>
+                )}
+                {activeSkillModal.em_foco && (
+                  <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
+                    🎯 Mapa de Foco
+                  </span>
+                )}
+              </div>
+              <div className="w-full sm:w-auto">
                 <h2 className="text-sm font-bold text-on-surface">
                   {activeSkillModal.componente || activeSkillModal.area || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Computação (Diretrizes RN)' : 'Geral')}
                 </h2>

@@ -73,6 +73,7 @@ def _load() -> dict[str, dict[str, Any]]:
                 "objeto_conhecimento": r.get("objeto_conhecimento", "").strip(),
                 "habilidade": r.get("habilidade", "").strip(),
                 "em_foco": (r.get("em_foco", "").strip().lower() == "sim"),
+                "tag": "BNCC",
             }
             if rec["em_foco"]:
                 rec["mapa_foco"] = {
@@ -101,6 +102,7 @@ def _load() -> dict[str, dict[str, Any]]:
                 "objeto_conhecimento": "",
                 "habilidade": r.get("habilidade", "").strip(),
                 "em_foco": False,
+                "tag": "BNCC",
             }
 
     # Computação (complemento à BNCC — anexo ao Parecer CNE/CEB nº 2/2022)
@@ -122,6 +124,7 @@ def _load() -> dict[str, dict[str, Any]]:
                 "objeto_conhecimento": "",
                 "habilidade": r.get("habilidade", "").strip(),
                 "em_foco": False,
+                "tag": "BNCC Computação",
             }
     
     # Diretrizes do RN
