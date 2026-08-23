@@ -55,7 +55,26 @@ def _norm(s: str) -> str:
 
 def _load() -> dict[str, dict[str, Any]]:
     registros: dict[str, dict[str, Any]] = {}
+    import json
 
+    # 1. Tenta carregar do catálogo completo e enriquecido
+    json_path = os.path.join(os.path.dirname(__file__), "..", "app", "static", "bncc_all_skills.json")
+    if not os.path.exists(json_path):
+        json_path = os.path.join(os.path.dirname(__file__), "static", "bncc_all_skills.json")
+
+    if os.path.exists(json_path):
+        try:
+            with open(json_path, encoding="utf-8") as f:
+                for rec in json.load(f):
+                    cod = rec.get("codigo", "").strip()
+                    if cod:
+                        registros[cod] = rec
+            if len(registros) >= 1700:
+                return registros
+        except Exception:
+            pass
+
+    # 2. Fallback de carregamento direto dos CSVs
     # Educação Infantil + Ensino Fundamental (CSV enriquecido)
     with open(HAB_CSV, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
@@ -118,8 +137,6 @@ def _load() -> dict[str, dict[str, Any]]:
                 "componente": r.get("componente", "").strip(),
                 "ano_ou_faixa": r.get("ano_ou_faixa", "").strip(),
                 "eixo": eixo,
-                # eixo também como unidade temática: bncc_listar e o índice
-                # de busca operam sobre esse campo canônico
                 "unidade_tematica": eixo,
                 "objeto_conhecimento": "",
                 "habilidade": r.get("habilidade", "").strip(),
@@ -128,7 +145,6 @@ def _load() -> dict[str, dict[str, Any]]:
             }
     
     # Diretrizes do RN
-    import json
     if os.path.exists(RN_JSON):
         with open(RN_JSON, encoding="utf-8") as f:
             for rec in json.load(f):
