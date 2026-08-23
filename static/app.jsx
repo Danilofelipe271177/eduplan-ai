@@ -769,7 +769,7 @@ function App() {
 
   // Carregar Catálogo Completo de 3.005 Habilidades (BNCC, Computação e Diretrizes RN)
   useEffect(() => {
-    fetch('./static/bncc_all_skills.json?v=3.26')
+    fetch('./static/bncc_all_skills.json?v=3.27')
       .then(res => {
         if (!res.ok) throw new Error('Not static');
         return res.json();
@@ -2955,7 +2955,7 @@ function App() {
 
                         {/* Unidade Temática */}
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-2 rounded-lg border border-slate-200/60 dark:border-slate-700/60 truncate">
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">Unidade:</span> {skill.unidade_tematica || (isRnComp ? 'Mundo Digital & Cultura Digital' : 'Geral')}
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">Unidade:</span> {skill.unidade_tematica || (isRnDirect ? 'Mundo Digital & Cultura Digital' : 'Geral')}
                         </div>
                       </div>
 
