@@ -769,7 +769,7 @@ function App() {
 
   // Carregar Catálogo Completo de 3.005 Habilidades (BNCC, Computação e Diretrizes RN)
   useEffect(() => {
-    fetch('./static/bncc_all_skills.json')
+    fetch('./static/bncc_all_skills.json?v=3.25')
       .then(res => {
         if (!res.ok) throw new Error('Not static');
         return res.json();
@@ -4062,7 +4062,7 @@ function App() {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">target</span>
                   <span>
-                    Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : '(Mapa de Foco Reúna)'}
+                    Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.em_foco ? '(Mapa de Foco Reúna)' : '(BNCC / MEC)'}
                   </span>
                 </span>
                 <div className="text-on-surface text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
