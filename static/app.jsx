@@ -1420,7 +1420,6 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
 
                   {/* Nav Links */}
                   <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-white/80">
-                    <a href="#beneficios" className="hover:text-white transition-all hover:translate-y-[-1px]">Benefícios</a>
                     <button onClick={() => setCurrentView('explorer')} className="hover:text-white transition-all hover:translate-y-[-1px]">Explorador BNCC</button>
                     <button onClick={() => setCurrentView('create_material')} className="hover:text-white transition-all hover:translate-y-[-1px]">Materiais A4</button>
                     <a href="#sobre" className="hover:text-white transition-all hover:translate-y-[-1px]">Sobre</a>
@@ -1433,12 +1432,6 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
                       className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95"
                     >
                       Área do Professor
-                    </button>
-                    <button 
-                      onClick={() => setCurrentView('novo_plano')}
-                      className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-indigo-950 bg-white hover:bg-slate-100 shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.03] active:scale-95"
-                    >
-                      Começar Grátis
                     </button>
                   </div>
                 </header>
@@ -1466,14 +1459,6 @@ Retorne ESTRITAMENTE o JSON, nada mais.`;
 
                     {/* Botões com Micro-interações Fluidas */}
                     <div className="flex flex-wrap items-center gap-4 pt-2">
-                      <button 
-                        onClick={() => setCurrentView('novo_plano')}
-                        className="btn-stitch-primary shimmer-container group bg-white text-indigo-950 font-bold text-sm sm:text-base px-7 py-3.5 rounded-xl shadow-lg hover:bg-slate-50 hover:shadow-2xl transition-all duration-300 flex items-center gap-2"
-                      >
-                        <span>Começar Grátis</span>
-                        <span className="material-symbols-outlined text-[18px] transition-transform duration-300 group-hover:translate-x-1.5 text-indigo-600">arrow_forward</span>
-                      </button>
-
                       <button 
                         onClick={() => setCurrentView('explorer')}
                         className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-sm sm:text-base px-6 py-3.5 rounded-xl hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95 transition-all duration-200 shadow-sm"
