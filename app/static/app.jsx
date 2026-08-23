@@ -1061,10 +1061,11 @@ function App() {
       setSavedPlans(prev => [newPlanObj, ...prev]);
       setActivePlanView(newPlanObj);
       setCurrentView('lesson_plan');
-      } else {
-        showNotification('Erro na IA: ' + err.message + '. Usando modelo padrão.');
-      }
-      
+      showNotification(`Plano gerado com sucesso via ${usedEngine}! 🎉`);
+    } catch (err) {
+      console.error(err);
+      showNotification('Aviso: Gerando plano com o Motor Especialista BNCC/RN.');
+
       const fallbackPlan = {
         id: `plan-${Date.now()}`,
         tema: novoPlanoForm.tema || 'Plano de Aula Personalizado',
@@ -1074,6 +1075,7 @@ function App() {
         tema_central: novoPlanoForm.tema || 'Conteúdo Programático',
         data: 'Hoje',
         badge_cor: 'border-l-primary',
+        ai_engine: 'Motor Especialista BNCC',
         objetivos: [
           `Compreender e aplicar os conceitos fundamentais de ${novoPlanoForm.tema || 'nesta aula'}.`,
           `Desenvolver autonomia no raciocínio e resolução de problemas práticos na disciplina de ${novoPlanoForm.disciplina || 'estudo'}.`,

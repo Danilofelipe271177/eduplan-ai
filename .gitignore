@@ -17,7 +17,15 @@ env/
 
 .vercel
 *.log
+*.exe
+babel.min.js
+test_*.js
+test_*.py
+check_syntax.py
+find_paren.py
+active_tunnel_url.txt
 out2.json
 output.json
 vercel_api_out.json
 stitch_landing.png
+
