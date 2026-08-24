@@ -1420,38 +1420,75 @@ function App() {
     }, 200);
   };
 
-  // Exportar Plano de Aula para Microsoft Word (.docx / .doc) com formatação de alta fidelidade
-  const exportPlanToDocx = (planToExport) => {
+  // Exportar Plano de Aula para Microsoft Word (.docx / .doc) com integração Backend OpenXML + Fallback
+  const exportPlanToDocx = async (planToExport) => {
     const rawPlan = planToExport || activePlanView;
     const pool = (allLocalSkills && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
     const plan = normalizePlanData(rawPlan, pool);
-    showNotification('Gerando arquivo DOCX (.docx) formatado para Word...');
 
-    const escapeHtml = (str) => {
-      if (!str) return '';
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    };
+    const filenameTema = (plan.tema || 'plano_aula')
+      .replace(/[/\\?%*:|"<> ]+/g, '_')
+      .toLowerCase()
+      .trim() || 'plano_aula';
 
-    const formatText = (text) => {
-      if (!text) return '';
-      return escapeHtml(text).replace(/\n\n+/g, '</p><p style="margin: 0 0 6pt 0; text-align: justify; line-height: 1.45;">').replace(/\n/g, '<br/>');
-    };
+    showNotification('Gerando arquivo Word (.docx) oficial...');
 
-    const tema = escapeHtml(plan.tema || 'Plano de Aula');
-    const serieComponente = escapeHtml(plan.serie_componente || `${plan.serie}: ${plan.disciplina}`);
-    const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
-    const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
-    const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
-    const visaoGeral = formatText(plan.visao_geral);
+    // ── 1. TENTATIVA PRINCIPAL: Backend API Oficial (/api/export/docx) ──
+    try {
+      const response = await fetch('/api/export/docx', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(plan),
+      });
 
-    const habilidades = Array.isArray(plan.habilidades) ? plan.habilidades : [];
-    const materiais = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : [];
-    const preparacao = Array.isArray(plan.preparacao_necessaria) ? plan.preparacao_necessaria : [];
-    const equivocos = Array.isArray(plan.equivocos_comuns) ? plan.equivocos_comuns : [];
-    const atividades = Array.isArray(plan.atividades) ? plan.atividades : [];
-    const avaliacao = plan.avaliacao || {};
+      if (!response.ok) {
+        throw new Error(`Servidor de exportação retornou status ${response.status}`);
+      }
 
-    const htmlContent = `<!DOCTYPE html>
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `plano_aula_${filenameTema}.docx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      showNotification('Download do documento Word (.docx) concluído com sucesso! 📄');
+      return;
+    } catch (apiErr) {
+      console.warn('Backend /api/export/docx offline ou falhou. Ativando fallback resiliente (.doc)...', apiErr);
+      showNotification('Gerando arquivo Word (.doc) alternativo...');
+    }
+
+    // ── 2. FALLBACK RESILIENTE: Geração Client-Side (.doc formato Word) ──
+    try {
+      const escapeHtml = (str) => {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      };
+
+      const formatText = (text) => {
+        if (!text) return '';
+        return escapeHtml(text).replace(/\n\n+/g, '</p><p style="margin: 0 0 6pt 0; text-align: justify; line-height: 1.45;">').replace(/\n/g, '<br/>');
+      };
+
+      const tema = escapeHtml(plan.tema || 'Plano de Aula');
+      const serieComponente = escapeHtml(plan.serie_componente || `${plan.serie}: ${plan.disciplina}`);
+      const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
+      const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
+      const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
+      const visaoGeral = formatText(plan.visao_geral);
+
+      const habilidades = Array.isArray(plan.habilidades) ? plan.habilidades : [];
+      const materiais = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : [];
+      const preparacao = Array.isArray(plan.preparacao_necessaria) ? plan.preparacao_necessaria : [];
+      const equivocos = Array.isArray(plan.equivocos_comuns) ? plan.equivocos_comuns : [];
+      const atividades = Array.isArray(plan.atividades) ? plan.atividades : [];
+      const avaliacao = plan.avaliacao || {};
+
+      const htmlContent = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head>
   <meta charset="utf-8">
@@ -1612,9 +1649,7 @@ function App() {
 </body>
 </html>`;
 
-    try {
-      const filenameTema = (plan.tema || 'plano_aula').replace(/[/\\?%*:|"<>]/g, '_').toLowerCase().trim();
-      const filename = `plano_aula_${filenameTema}.docx`;
+      const filename = `plano_aula_${filenameTema}.doc`;
       const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword;charset=utf-8' });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1624,10 +1659,10 @@ function App() {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      showNotification('Download do documento Word (.docx) concluído com sucesso! 📄');
+      showNotification('Download do documento Word (.doc) concluído com sucesso! 📄');
     } catch (err) {
-      console.error('Erro ao exportar DOCX:', err);
-      showNotification('⚠️ Falha ao exportar DOCX.');
+      console.error('Erro no fallback DOC:', err);
+      showNotification('⚠️ Falha ao exportar documento Word.');
     }
   };
 

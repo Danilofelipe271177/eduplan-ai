@@ -1498,17 +1498,652 @@ saved_plans = []
 def list_plans():
     return {"status": "success", "plans": saved_plans}
 
-@app.post("/api/plans")
-def save_plan(plan_data: dict = Body(...)):
-    plan_id = str(uuid.uuid4())
-    new_plan = {
-        "id": plan_id,
-        "created_at": datetime.now().isoformat(),
-        "data": plan_data
-    }
-    # Adicionando no começo da lista para os mais recentes aparecerem primeiro
-    saved_plans.insert(0, new_plan)
-    return {"status": "success", "id": plan_id}
+# ============================================================================
+# EXPORTAÇÃO DOCX NATIVO OPENXML PROFISSIONAL (python-docx)
+# ============================================================================
+import io
+from docx import Document
+from docx.shared import Inches, Pt, RGBColor, Cm
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
+
+
+def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
+    """
+    Gera um arquivo Microsoft Word (.docx) profissional e nativo (OpenXML),
+    com layout diagramado, paleta institucional Navy/Indigo, tabelas estilizadas,
+    caixas de destaque para equívocos e diferenciação, cabeçalho oficial e rodapé paginado.
+    """
+    doc = Document()
+
+    # 1. Configuração da Página A4 e Margens Elegantes (2.0 cm)
+    section = doc.sections[0]
+    section.page_width = Cm(21.0)
+    section.page_height = Cm(29.7)
+    section.top_margin = Cm(2.0)
+    section.bottom_margin = Cm(2.0)
+    section.left_margin = Cm(2.0)
+    section.right_margin = Cm(2.0)
+
+    # 2. Definição do Estilo Normal
+    normal_style = doc.styles['Normal']
+    normal_style.font.name = 'Calibri'
+    normal_style.font.size = Pt(10.5)
+    normal_style.font.color.rgb = RGBColor(30, 41, 59)
+    normal_style.paragraph_format.line_spacing = 1.15
+    normal_style.paragraph_format.space_after = Pt(4)
+
+    # Helpers internos para manipulação OpenXML avançada
+    def _set_cell_bg(cell, hex_color: str):
+        tcPr = cell._tc.get_or_add_tcPr()
+        for child in list(tcPr):
+            if child.tag.endswith('shd'):
+                tcPr.remove(child)
+        tcPr.append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>'))
+
+    def _set_cell_margins(cell, top=140, bottom=140, left=180, right=180):
+        tcPr = cell._tc.get_or_add_tcPr()
+        for child in list(tcPr):
+            if child.tag.endswith('tcMar'):
+                tcPr.remove(child)
+        tcPr.append(parse_xml(
+            f'<w:tcMar {nsdecls("w")}>'
+            f'<w:top w:w="{top}" w:type="dxa"/>'
+            f'<w:left w:w="{left}" w:type="dxa"/>'
+            f'<w:bottom w:w="{bottom}" w:type="dxa"/>'
+            f'<w:right w:w="{right}" w:type="dxa"/>'
+            f'</w:tcMar>'
+        ))
+
+    def _set_cell_borders(cell, top=None, bottom=None, left=None, right=None):
+        tcPr = cell._tc.get_or_add_tcPr()
+        for child in list(tcPr):
+            if child.tag.endswith('tcBorders'):
+                tcPr.remove(child)
+        tcBorders = parse_xml(f'<w:tcBorders {nsdecls("w")}/>')
+        specs = {"top": top, "bottom": bottom, "left": left, "right": right}
+        for b_name, b_val in specs.items():
+            if b_val:
+                val = b_val.get("val", "single")
+                sz = b_val.get("sz", "4")
+                space = b_val.get("space", "0")
+                color = b_val.get("color", "CBD5E1")
+                tcBorders.append(parse_xml(f'<w:{b_name} {nsdecls("w")} w:val="{val}" w:sz="{sz}" w:space="{space}" w:color="{color}"/>'))
+            else:
+                tcBorders.append(parse_xml(f'<w:{b_name} {nsdecls("w")} w:val="none"/>'))
+        tcPr.append(tcBorders)
+
+    def _set_table_borders(table, color="CBD5E1", sz="4", val="single"):
+        tblPr = table._tbl.tblPr
+        for child in list(tblPr):
+            if child.tag.endswith('tblBorders'):
+                tblPr.remove(child)
+        tblBorders = parse_xml(
+            f'<w:tblBorders {nsdecls("w")}>'
+            f'<w:top w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'<w:bottom w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'<w:left w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'<w:right w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'<w:insideH w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'<w:insideV w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'</w:tblBorders>'
+        )
+        tblPr.append(tblBorders)
+
+    def _clear_table_borders(table):
+        tblPr = table._tbl.tblPr
+        for child in list(tblPr):
+            if child.tag.endswith('tblBorders'):
+                tblPr.remove(child)
+        tblBorders = parse_xml(
+            f'<w:tblBorders {nsdecls("w")}>'
+            f'<w:top w:val="none"/>'
+            f'<w:left w:val="none"/>'
+            f'<w:bottom w:val="none"/>'
+            f'<w:right w:val="none"/>'
+            f'<w:insideH w:val="none"/>'
+            f'<w:insideV w:val="none"/>'
+            f'</w:tblBorders>'
+        )
+        tblPr.append(tblBorders)
+
+    def _cant_split(row):
+        trPr = row._tr.get_or_add_trPr()
+        trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+
+    # 3. Extração e Normalização de Dados
+    tema = plan_data.get("tema") or plan_data.get("title") or "Plano de Aula Curricular"
+    serie = plan_data.get("serie") or plan_data.get("target_grade") or ""
+    disciplina = plan_data.get("disciplina") or plan_data.get("componente") or ""
+    serie_comp = plan_data.get("serie_componente") or (f"{serie}: {disciplina}" if (serie or disciplina) else "Planejamento Curricular Integrado")
+    duracao = plan_data.get("duracao") or plan_data.get("duration") or "2 aulas (100 min)"
+    metodologia = plan_data.get("metodologia") or plan_data.get("methodology") or "Metodologias Ativas"
+    ai_engine = plan_data.get("ai_engine") or plan_data.get("_ai_engine") or "EduPlan AI Engine"
+    visao_geral = plan_data.get("visao_geral") or plan_data.get("overview") or ""
+
+    habilidades = plan_data.get("habilidades") or plan_data.get("skills") or []
+    materiais = plan_data.get("materiais_necessarios") or plan_data.get("materiais") or []
+    preparacao = plan_data.get("preparacao_necessaria") or plan_data.get("preparacao") or []
+    equivocos = plan_data.get("equivocos_comuns") or plan_data.get("equivocos") or []
+    atividades = plan_data.get("atividades") or plan_data.get("timeline") or []
+    avaliacao = plan_data.get("avaliacao") or plan_data.get("evaluation") or {}
+
+    # 4. Cabeçalho e Rodapé Oficial com Paginação
+    header = section.header
+    header_p = header.paragraphs[0]
+    header_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    h_run = header_p.add_run(f"EduPlan AI • {serie_comp} • {tema[:50]}")
+    h_run.font.size = Pt(8.5)
+    h_run.font.color.rgb = RGBColor(148, 163, 184)
+
+    footer = section.footer
+    footer_p = footer.paragraphs[0]
+    footer_p.text = ""
+    footer_tbl = footer.add_table(rows=1, cols=2, width=Cm(17.0))
+    footer_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _clear_table_borders(footer_tbl)
+
+    f_left = footer_tbl.cell(0, 0)
+    f_left.width = Cm(11.5)
+    p_fleft = f_left.paragraphs[0]
+    p_fleft.paragraph_format.space_after = Pt(0)
+    p_fleft.paragraph_format.line_spacing = 1.0
+    r_fl = p_fleft.add_run("EduPlan AI — Planejador Curricular Alinhado à BNCC & Diretrizes do RN")
+    r_fl.font.size = Pt(8.0)
+    r_fl.font.color.rgb = RGBColor(100, 116, 139)
+
+    f_right = footer_tbl.cell(0, 1)
+    f_right.width = Cm(5.5)
+    p_fright = f_right.paragraphs[0]
+    p_fright.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    p_fright.paragraph_format.space_after = Pt(0)
+    p_fright.paragraph_format.line_spacing = 1.0
+    r_pr1 = p_fright.add_run("Página ")
+    r_pr1.font.size = Pt(8.0)
+    r_pr1.font.color.rgb = RGBColor(100, 116, 139)
+
+    fld_page = parse_xml(r'<w:fldSimple %s w:instr="PAGE"><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="16"/><w:color w:val="64748B"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple>' % nsdecls('w'))
+    p_fright._p.append(fld_page)
+
+    r_pr2 = p_fright.add_run(" de ")
+    r_pr2.font.size = Pt(8.0)
+    r_pr2.font.color.rgb = RGBColor(100, 116, 139)
+
+    fld_numpages = parse_xml(r'<w:fldSimple %s w:instr="NUMPAGES"><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="16"/><w:color w:val="64748B"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple>' % nsdecls('w'))
+    p_fright._p.append(fld_numpages)
+
+    # 5. Topo do Documento: Faixa Superior de Identificação
+    top_tbl = doc.add_table(rows=1, cols=2)
+    top_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _clear_table_borders(top_tbl)
+
+    cell_top_l = top_tbl.cell(0, 0)
+    cell_top_l.width = Cm(10.5)
+    p_tl = cell_top_l.paragraphs[0]
+    p_tl.paragraph_format.space_after = Pt(0)
+    r_serie = p_tl.add_run(serie_comp.upper())
+    r_serie.font.bold = True
+    r_serie.font.size = Pt(9.5)
+    r_serie.font.color.rgb = RGBColor(49, 46, 129)
+
+    cell_top_r = top_tbl.cell(0, 1)
+    cell_top_r.width = Cm(6.5)
+    p_tr = cell_top_r.paragraphs[0]
+    p_tr.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    p_tr.paragraph_format.space_after = Pt(0)
+    r_badge = p_tr.add_run("★ ALINHADO À BNCC & DIRETRIZES DO RN")
+    r_badge.font.bold = True
+    r_badge.font.size = Pt(8.5)
+    r_badge.font.color.rgb = RGBColor(55, 48, 163)
+
+    p_title = doc.add_paragraph()
+    p_title.paragraph_format.space_before = Pt(6)
+    p_title.paragraph_format.space_after = Pt(6)
+    p_title.paragraph_format.line_spacing = 1.15
+    r_title = p_title.add_run(tema)
+    r_title.font.bold = True
+    r_title.font.size = Pt(17.0)
+    r_title.font.color.rgb = RGBColor(15, 23, 42)
+
+    meta_tbl = doc.add_table(rows=1, cols=3)
+    meta_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(meta_tbl, color="CBD5E1", sz="4")
+    _cant_split(meta_tbl.rows[0])
+
+    cols_data = [
+        ("DURAÇÃO", duracao, Cm(5.6)),
+        ("METODOLOGIA", metodologia, Cm(5.7)),
+        ("MOTOR IA", ai_engine, Cm(5.7))
+    ]
+
+    for idx, (label, val, width) in enumerate(cols_data):
+        c = meta_tbl.cell(0, idx)
+        c.width = width
+        _set_cell_bg(c, "F8FAFC")
+        _set_cell_margins(c, top=120, bottom=120, left=140, right=140)
+        p = c.paragraphs[0]
+        p.paragraph_format.space_after = Pt(0)
+        r_lbl = p.add_run(f"{label}: ")
+        r_lbl.font.bold = True
+        r_lbl.font.size = Pt(8.5)
+        r_lbl.font.color.rgb = RGBColor(71, 85, 105)
+        r_val = p.add_run(str(val))
+        r_val.font.size = Pt(9.0)
+        r_val.font.color.rgb = RGBColor(15, 23, 42)
+
+    def _add_section_header(title_text: str):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(14)
+        p.paragraph_format.space_after = Pt(5)
+        p.paragraph_format.keep_with_next = True
+        run = p.add_run(title_text.upper())
+        run.font.bold = True
+        run.font.size = Pt(11.5)
+        run.font.color.rgb = RGBColor(30, 27, 75)
+
+        pPr = p._p.get_or_add_pPr()
+        pBdr = parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="8" w:space="4" w:color="CBD5E1"/></w:pBdr>')
+        pPr.append(pBdr)
+
+    # 1. VISÃO GERAL
+    _add_section_header("1. Visão Geral da Aula")
+    if visao_geral:
+        p_vg = doc.add_paragraph()
+        p_vg.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p_vg.paragraph_format.space_after = Pt(8)
+        p_vg.paragraph_format.line_spacing = 1.2
+        r_vg = p_vg.add_run(visao_geral)
+        r_vg.font.size = Pt(10.0)
+
+    # 2. HABILIDADES
+    _add_section_header("2. Habilidades da BNCC & Diretrizes do RN")
+    if habilidades:
+        for hab in habilidades:
+            if isinstance(hab, dict):
+                cod = hab.get("codigo") or hab.get("code") or "BNCC"
+                desc = hab.get("descricao") or hab.get("habilidade") or hab.get("description") or ""
+                ut = hab.get("unidade_tematica") or hab.get("eixo") or ""
+                obj = hab.get("objeto_conhecimento") or ""
+            else:
+                cod = "HABILIDADE"
+                desc = str(hab)
+                ut, obj = "", ""
+
+            hab_tbl = doc.add_table(rows=1, cols=2)
+            hab_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+            _set_table_borders(hab_tbl, color="CBD5E1", sz="4")
+            _cant_split(hab_tbl.rows[0])
+
+            c_cod = hab_tbl.cell(0, 0)
+            c_cod.width = Cm(3.2)
+            c_cod.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            _set_cell_bg(c_cod, "1E1B4B")
+            _set_cell_margins(c_cod, top=140, bottom=140, left=120, right=120)
+
+            p_c = c_cod.paragraphs[0]
+            p_c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_c.paragraph_format.space_after = Pt(0)
+            r_c = p_c.add_run(cod)
+            r_c.font.bold = True
+            r_c.font.size = Pt(10.0)
+            r_c.font.color.rgb = RGBColor(255, 255, 255)
+
+            c_desc = hab_tbl.cell(0, 1)
+            c_desc.width = Cm(13.8)
+            _set_cell_bg(c_desc, "F8FAFC")
+            _set_cell_margins(c_desc, top=120, bottom=120, left=160, right=160)
+
+            p_d = c_desc.paragraphs[0]
+            p_d.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            p_d.paragraph_format.space_after = Pt(2)
+            r_d = p_d.add_run(desc)
+            r_d.font.size = Pt(9.5)
+            r_d.font.color.rgb = RGBColor(30, 41, 59)
+
+            if ut or obj:
+                p_meta = c_desc.add_paragraph()
+                p_meta.paragraph_format.space_after = Pt(0)
+                meta_parts = []
+                if ut: meta_parts.append(f"Unidade Temática: {ut}")
+                if obj: meta_parts.append(f"Objeto de Conhecimento: {obj}")
+                r_m = p_meta.add_run(" | ".join(meta_parts))
+                r_m.font.italic = True
+                r_m.font.size = Pt(8.5)
+                r_m.font.color.rgb = RGBColor(100, 116, 139)
+
+            p_sp = doc.add_paragraph()
+            p_sp.paragraph_format.space_after = Pt(3)
+
+    # 3. MATERIAIS & PREPARAÇÃO
+    _add_section_header("3. Materiais Necessários & Preparação Prévia")
+    mat_prep_tbl = doc.add_table(rows=1, cols=2)
+    mat_prep_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _clear_table_borders(mat_prep_tbl)
+    _cant_split(mat_prep_tbl.rows[0])
+
+    c_mat = mat_prep_tbl.cell(0, 0)
+    c_mat.width = Cm(8.3)
+    _set_cell_bg(c_mat, "F8FAFC")
+    _set_cell_borders(c_mat, top={"val": "single", "sz": "4", "color": "E2E8F0"},
+                            bottom={"val": "single", "sz": "4", "color": "E2E8F0"},
+                            left={"val": "single", "sz": "16", "color": "312E81"},
+                            right={"val": "single", "sz": "4", "color": "E2E8F0"})
+    _set_cell_margins(c_mat, top=140, bottom=140, left=160, right=140)
+
+    p_mh = c_mat.paragraphs[0]
+    p_mh.paragraph_format.space_after = Pt(6)
+    r_mh = p_mh.add_run("📦 Materiais Necessários:")
+    r_mh.font.bold = True
+    r_mh.font.size = Pt(9.5)
+    r_mh.font.color.rgb = RGBColor(49, 46, 129)
+
+    if isinstance(materiais, str):
+        materiais = [materiais]
+    for item in (materiais or ["Recursos didáticos padrão da sala de aula."]):
+        p_mi = c_mat.add_paragraph()
+        p_mi.paragraph_format.space_after = Pt(3)
+        p_mi.paragraph_format.left_indent = Cm(0.3)
+        r_bullet = p_mi.add_run("• ")
+        r_bullet.font.bold = True
+        r_bullet.font.color.rgb = RGBColor(79, 70, 229)
+        r_txt = p_mi.add_run(str(item))
+        r_txt.font.size = Pt(9.0)
+
+    c_prep = mat_prep_tbl.cell(0, 1)
+    c_prep.width = Cm(8.3)
+    _set_cell_bg(c_prep, "F8FAFC")
+    _set_cell_borders(c_prep, top={"val": "single", "sz": "4", "color": "E2E8F0"},
+                             bottom={"val": "single", "sz": "4", "color": "E2E8F0"},
+                             left={"val": "single", "sz": "16", "color": "0284C7"},
+                             right={"val": "single", "sz": "4", "color": "E2E8F0"})
+    _set_cell_margins(c_prep, top=140, bottom=140, left=160, right=140)
+
+    p_ph = c_prep.paragraphs[0]
+    p_ph.paragraph_format.space_after = Pt(6)
+    r_ph = p_ph.add_run("📋 Preparação Prévia:")
+    r_ph.font.bold = True
+    r_ph.font.size = Pt(9.5)
+    r_ph.font.color.rgb = RGBColor(3, 105, 161)
+
+    if isinstance(preparacao, str):
+        preparacao = [preparacao]
+    for item in (preparacao or ["Organização do ambiente e alinhamento dos materiais."]):
+        p_pi = c_prep.add_paragraph()
+        p_pi.paragraph_format.space_after = Pt(3)
+        p_pi.paragraph_format.left_indent = Cm(0.3)
+        r_bullet = p_pi.add_run("• ")
+        r_bullet.font.bold = True
+        r_bullet.font.color.rgb = RGBColor(14, 165, 233)
+        r_txt = p_pi.add_run(str(item))
+        r_txt.font.size = Pt(9.0)
+
+    p_sp = doc.add_paragraph()
+    p_sp.paragraph_format.space_after = Pt(4)
+
+    # 4. EQUÍVOCOS COMUNS
+    if equivocos:
+        _add_section_header("4. Equívocos Comuns & Estratégias Pedagógicas")
+        for eq in equivocos:
+            if isinstance(eq, dict):
+                eq_text = eq.get("equivoco") or ""
+                onde = eq.get("onde_abordar") or ""
+                strat = eq.get("estrategias") or eq.get("estrategia") or ""
+            else:
+                eq_text = str(eq)
+                onde, strat = "", ""
+
+            eq_tbl = doc.add_table(rows=1, cols=1)
+            eq_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+            _cant_split(eq_tbl.rows[0])
+            c_eq = eq_tbl.cell(0, 0)
+            c_eq.width = Cm(17.0)
+            _set_cell_bg(c_eq, "FFFDF5")
+            _set_cell_borders(c_eq,
+                              top={"val": "single", "sz": "4", "color": "FEF3C7"},
+                              bottom={"val": "single", "sz": "4", "color": "FEF3C7"},
+                              right={"val": "single", "sz": "4", "color": "FEF3C7"},
+                              left={"val": "single", "sz": "24", "color": "D97706"})
+            _set_cell_margins(c_eq, top=120, bottom=120, left=160, right=160)
+
+            p_eq = c_eq.paragraphs[0]
+            p_eq.paragraph_format.space_after = Pt(3)
+            r_warn = p_eq.add_run("⚠ Equívoco Conceitual: ")
+            r_warn.font.bold = True
+            r_warn.font.size = Pt(9.5)
+            r_warn.font.color.rgb = RGBColor(180, 83, 9)
+
+            r_eqt = p_eq.add_run(eq_text)
+            r_eqt.font.size = Pt(9.5)
+            r_eqt.font.color.rgb = RGBColor(146, 64, 14)
+
+            if onde:
+                r_onde = p_eq.add_run(f"  (Onde abordar: {onde})")
+                r_onde.font.italic = True
+                r_onde.font.size = Pt(8.5)
+                r_onde.font.color.rgb = RGBColor(180, 83, 9)
+
+            if strat:
+                p_st = c_eq.add_paragraph()
+                p_st.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                p_st.paragraph_format.space_after = Pt(0)
+                r_sth = p_st.add_run("💡 Estratégia de Mediação: ")
+                r_sth.font.bold = True
+                r_sth.font.size = Pt(9.0)
+                r_sth.font.color.rgb = RGBColor(120, 53, 15)
+                r_stt = p_st.add_run(strat)
+                r_stt.font.size = Pt(9.0)
+                r_stt.font.color.rgb = RGBColor(120, 53, 15)
+
+            p_sp = doc.add_paragraph()
+            p_sp.paragraph_format.space_after = Pt(3)
+
+    # 5. SEQUÊNCIA DIDÁTICA
+    _add_section_header("5. Sequência Didática (Desenvolvimento das Atividades)")
+    if atividades:
+        for idx, atv in enumerate(atividades):
+            titulo = atv.get("titulo") or atv.get("fase") or f"Atividade {idx + 1}"
+            visao = atv.get("visao_geral") or ""
+            desc = atv.get("descricao") or atv.get("description") or ""
+            equivoco_atv = atv.get("equivoco_comum") or ""
+            dif = atv.get("diferenciacao") or ""
+
+            atv_tbl = doc.add_table(rows=1, cols=1)
+            atv_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+            _cant_split(atv_tbl.rows[0])
+
+            c_atv = atv_tbl.cell(0, 0)
+            c_atv.width = Cm(17.0)
+            _set_cell_bg(c_atv, "FFFFFF")
+            _set_cell_borders(c_atv,
+                              top={"val": "single", "sz": "20", "color": "312E81"},
+                              bottom={"val": "single", "sz": "6", "color": "CBD5E1"},
+                              left={"val": "single", "sz": "6", "color": "CBD5E1"},
+                              right={"val": "single", "sz": "6", "color": "CBD5E1"})
+            _set_cell_margins(c_atv, top=140, bottom=140, left=180, right=180)
+
+            p_ath = c_atv.paragraphs[0]
+            p_ath.paragraph_format.space_after = Pt(4)
+            r_ath = p_ath.add_run(f"📌 {titulo}")
+            r_ath.font.bold = True
+            r_ath.font.size = Pt(11.0)
+            r_ath.font.color.rgb = RGBColor(30, 27, 75)
+
+            if visao:
+                p_av = c_atv.add_paragraph()
+                p_av.paragraph_format.space_after = Pt(4)
+                r_avh = p_av.add_run("🎯 Visão Geral: ")
+                r_avh.font.bold = True
+                r_avh.font.size = Pt(9.5)
+                r_avh.font.color.rgb = RGBColor(51, 65, 85)
+                r_avt = p_av.add_run(visao)
+                r_avt.font.size = Pt(9.5)
+                r_avt.font.color.rgb = RGBColor(51, 65, 85)
+
+            if desc:
+                p_ad = c_atv.add_paragraph()
+                p_ad.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                p_ad.paragraph_format.space_after = Pt(6)
+                p_ad.paragraph_format.line_spacing = 1.18
+                r_adh = p_ad.add_run("📝 Desenvolvimento Prático:\n")
+                r_adh.font.bold = True
+                r_adh.font.size = Pt(9.5)
+                r_adh.font.color.rgb = RGBColor(15, 23, 42)
+                r_adt = p_ad.add_run(desc)
+                r_adt.font.size = Pt(9.5)
+                r_adt.font.color.rgb = RGBColor(30, 41, 59)
+
+            if equivoco_atv:
+                p_ae = c_atv.add_paragraph()
+                p_ae.paragraph_format.space_before = Pt(2)
+                p_ae.paragraph_format.space_after = Pt(4)
+                r_aeh = p_ae.add_run("⚡ Intervenção para Equívocos: ")
+                r_aeh.font.bold = True
+                r_aeh.font.size = Pt(9.0)
+                r_aeh.font.color.rgb = RGBColor(180, 83, 9)
+                r_aet = p_ae.add_run(equivoco_atv)
+                r_aet.font.size = Pt(9.0)
+                r_aet.font.color.rgb = RGBColor(120, 53, 15)
+
+            if dif:
+                p_af = c_atv.add_paragraph()
+                p_af.paragraph_format.space_before = Pt(2)
+                p_af.paragraph_format.space_after = Pt(2)
+                r_afh = p_af.add_run("🌱 Diferenciação (Apoio & Extensão): ")
+                r_afh.font.bold = True
+                r_afh.font.size = Pt(9.0)
+                r_afh.font.color.rgb = RGBColor(6, 95, 70)
+                r_aft = p_af.add_run(dif)
+                r_aft.font.size = Pt(9.0)
+                r_aft.font.color.rgb = RGBColor(6, 95, 70)
+
+            p_sp = doc.add_paragraph()
+            p_sp.paragraph_format.space_after = Pt(4)
+
+    # 6. AVALIAÇÃO FORMATIVA
+    _add_section_header("6. Avaliação da Aprendizagem & Ticket de Saída")
+    if isinstance(avaliacao, dict):
+        tarefa = avaliacao.get("tarefa") or avaliacao.get("ticket_saida") or "Síntese reflexiva dos conceitos trabalhados."
+        exemplar = avaliacao.get("resposta_exemplar") or avaliacao.get("criterios") or "Demonstração de pensamento crítico e domínio dos objetivos da aula."
+        if isinstance(exemplar, list):
+            exemplar = " | ".join(exemplar)
+    else:
+        tarefa = str(avaliacao)
+        exemplar = "Compreensão conceitual e aplicação prática."
+
+    eval_tbl = doc.add_table(rows=1, cols=1)
+    eval_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _cant_split(eval_tbl.rows[0])
+    c_eval = eval_tbl.cell(0, 0)
+    c_eval.width = Cm(17.0)
+    _set_cell_bg(c_eval, "F5F3FF")
+    _set_cell_borders(c_eval,
+                      top={"val": "single", "sz": "8", "color": "C4B5FD"},
+                      bottom={"val": "single", "sz": "8", "color": "C4B5FD"},
+                      left={"val": "single", "sz": "16", "color": "6D28D9"},
+                      right={"val": "single", "sz": "8", "color": "C4B5FD"})
+    _set_cell_margins(c_eval, top=140, bottom=140, left=180, right=180)
+
+    p_ev1 = c_eval.paragraphs[0]
+    p_ev1.paragraph_format.space_after = Pt(3)
+    r_ev1h = p_ev1.add_run("🎯 Tarefa / Ticket de Saída:")
+    r_ev1h.font.bold = True
+    r_ev1h.font.size = Pt(9.5)
+    r_ev1h.font.color.rgb = RGBColor(76, 29, 149)
+
+    p_ev1_body = c_eval.add_paragraph()
+    p_ev1_body.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_ev1_body.paragraph_format.space_after = Pt(8)
+    r_ev1t = p_ev1_body.add_run(tarefa)
+    r_ev1t.font.size = Pt(9.5)
+    r_ev1t.font.color.rgb = RGBColor(30, 41, 59)
+
+    p_ev2 = c_eval.add_paragraph()
+    p_ev2.paragraph_format.space_after = Pt(3)
+    r_ev2h = p_ev2.add_run("🌟 Resposta Exemplar Esperada & Critérios:")
+    r_ev2h.font.bold = True
+    r_ev2h.font.size = Pt(9.5)
+    r_ev2h.font.color.rgb = RGBColor(76, 29, 149)
+
+    p_ev2_body = c_eval.add_paragraph()
+    p_ev2_body.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_ev2_body.paragraph_format.space_after = Pt(0)
+    r_ev2t = p_ev2_body.add_run(exemplar)
+    r_ev2t.font.size = Pt(9.5)
+    r_ev2t.font.color.rgb = RGBColor(30, 41, 59)
+
+    p_sp = doc.add_paragraph()
+    p_sp.paragraph_format.space_after = Pt(8)
+
+    # 7. ASSINATURAS
+    _add_section_header("7. Registro e Validação Pedagógica")
+
+    p_pre_sig = doc.add_paragraph()
+    p_pre_sig.paragraph_format.space_after = Pt(18)
+
+    sig_tbl = doc.add_table(rows=1, cols=2)
+    sig_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _clear_table_borders(sig_tbl)
+    _cant_split(sig_tbl.rows[0])
+
+    c_sig1 = sig_tbl.cell(0, 0)
+    c_sig1.width = Cm(8.2)
+    p_s1 = c_sig1.paragraphs[0]
+    p_s1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_s1.paragraph_format.space_after = Pt(2)
+    r_line1 = p_s1.add_run("_____________________________________________\n")
+    r_line1.font.color.rgb = RGBColor(100, 116, 139)
+    r_s1_t = p_s1.add_run("Docente Responsável\n")
+    r_s1_t.font.bold = True
+    r_s1_t.font.size = Pt(9.5)
+    r_s1_t.font.color.rgb = RGBColor(15, 23, 42)
+    r_s1_sub = p_s1.add_run("Data: ____ / ____ / ________")
+    r_s1_sub.font.size = Pt(8.5)
+    r_s1_sub.font.color.rgb = RGBColor(100, 116, 139)
+
+    c_sig2 = sig_tbl.cell(0, 1)
+    c_sig2.width = Cm(8.2)
+    p_s2 = c_sig2.paragraphs[0]
+    p_s2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_s2.paragraph_format.space_after = Pt(2)
+    r_line2 = p_s2.add_run("_____________________________________________\n")
+    r_line2.font.color.rgb = RGBColor(100, 116, 139)
+    r_s2_t = p_s2.add_run("Coordenação Pedagógica / Direção\n")
+    r_s2_t.font.bold = True
+    r_s2_t.font.size = Pt(9.5)
+    r_s2_t.font.color.rgb = RGBColor(15, 23, 42)
+    r_s2_sub = p_s2.add_run("Validação Curricular • Data: ____ / ____ / ________")
+    r_s2_sub.font.size = Pt(8.5)
+    r_s2_sub.font.color.rgb = RGBColor(100, 116, 139)
+
+    docx_io = io.BytesIO()
+    doc.save(docx_io)
+    docx_io.seek(0)
+    return docx_io
+
+
+@app.post("/api/export/docx")
+def export_plan_docx_endpoint(plan_data: Dict[str, Any] = Body(...)):
+    """Exporta o plano de aula para arquivo Microsoft Word (.docx) nativo em formato OpenXML binário real."""
+    try:
+        docx_io = generate_docx_plan(plan_data)
+        tema = plan_data.get("tema") or plan_data.get("title") or "plano_de_aula"
+        clean_tema = re.sub(r'[/\\?%*:|"<> ]+', '_', str(tema)).strip('_').lower()
+        filename = f"plano_aula_{clean_tema[:40]}.docx"
+
+        return Response(
+            content=docx_io.getvalue(),
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Expose-Headers": "Content-Disposition"
+            }
+        )
+    except Exception as e:
+        logger.error(f"[DOCX Export] Erro ao gerar documento DOCX: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar documento Word (.docx): {str(e)}")
+
 
 # Monta os arquivos estáticos
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
