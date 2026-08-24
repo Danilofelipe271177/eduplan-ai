@@ -628,6 +628,15 @@ function App() {
   const [sharePlanModal, setSharePlanModal] = useState(null);
   const [deleteConfirmPlan, setDeleteConfirmPlan] = useState(null);
 
+  // Estados do Modal de Backup & Restauração (.json)
+  const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
+  const [backupDragActive, setBackupDragActive] = useState(false);
+  const [backupImportFile, setBackupImportFile] = useState(null);
+  const [backupPreviewData, setBackupPreviewData] = useState(null);
+  const [backupImportMode, setBackupImportMode] = useState('merge'); // 'merge' | 'replace'
+  const [isProcessingBackup, setIsProcessingBackup] = useState(false);
+  const [backupError, setBackupError] = useState(null);
+
   // Fechar dropdown ao clicar fora
   useEffect(() => {
     const handleGlobalClick = () => setActiveDropdownPlanId(null);
@@ -1411,7 +1420,380 @@ function App() {
     }, 200);
   };
 
-  // Exportar Material para PDF em Formato A4
+  // Exportar Plano de Aula para Microsoft Word (.docx / .doc) com formatação de alta fidelidade
+  const exportPlanToDocx = (planToExport) => {
+    const rawPlan = planToExport || activePlanView;
+    const pool = (allLocalSkills && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
+    const plan = normalizePlanData(rawPlan, pool);
+    showNotification('Gerando arquivo DOCX (.docx) formatado para Word...');
+
+    const escapeHtml = (str) => {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+
+    const formatText = (text) => {
+      if (!text) return '';
+      return escapeHtml(text).replace(/\n\n+/g, '</p><p style="margin: 0 0 6pt 0; text-align: justify; line-height: 1.45;">').replace(/\n/g, '<br/>');
+    };
+
+    const tema = escapeHtml(plan.tema || 'Plano de Aula');
+    const serieComponente = escapeHtml(plan.serie_componente || `${plan.serie}: ${plan.disciplina}`);
+    const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
+    const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
+    const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
+    const visaoGeral = formatText(plan.visao_geral);
+
+    const habilidades = Array.isArray(plan.habilidades) ? plan.habilidades : [];
+    const materiais = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : [];
+    const preparacao = Array.isArray(plan.preparacao_necessaria) ? plan.preparacao_necessaria : [];
+    const equivocos = Array.isArray(plan.equivocos_comuns) ? plan.equivocos_comuns : [];
+    const atividades = Array.isArray(plan.atividades) ? plan.atividades : [];
+    const avaliacao = plan.avaliacao || {};
+
+    const htmlContent = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8">
+  <title>${tema}</title>
+  <!--[if gte mso 9]>
+  <xml>
+    <w:WordDocument>
+      <w:View>Print</w:View>
+      <w:Zoom>100</w:Zoom>
+      <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+  </xml>
+  <![endif]-->
+  <style>
+    @page Section1 { size: 595.3pt 841.9pt; margin: 56.7pt 56.7pt 56.7pt 56.7pt; }
+    div.Section1 { page: Section1; }
+    body { font-family: 'Calibri', 'Aptos', Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #0f172a; margin: 0; padding: 0; }
+    p { margin: 0 0 6pt 0; line-height: 1.45; }
+    h1 { font-size: 18pt; font-weight: bold; color: #0f172a; margin: 0 0 6pt 0; }
+    h2 { font-size: 11.5pt; font-weight: bold; color: #1e1b4b; text-transform: uppercase; border-bottom: 1.5pt solid #cbd5e1; padding-bottom: 3pt; margin-top: 13pt; margin-bottom: 7pt; }
+    h3 { font-size: 11pt; font-weight: bold; color: #1e1b4b; margin: 0 0 4pt 0; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 7pt; }
+    .avoid-break { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <div class="Section1">
+    <table style="width: 100%; border-bottom: 2.5pt solid #1e1b4b; padding-bottom: 8pt; margin-bottom: 12pt;">
+      <tr>
+        <td><span style="font-size: 9.5pt; font-weight: bold; color: #312e81; text-transform: uppercase;">${serieComponente}</span></td>
+        <td style="text-align: right;"><span style="background-color: #eef2ff; border: 1pt solid #c7d2fe; border-radius: 10pt; padding: 2pt 8pt; font-size: 8.5pt; font-weight: bold; color: #3730a3;">★ Alinhado à BNCC &amp; Diretrizes do RN</span></td>
+      </tr>
+      <tr><td colspan="2" style="padding-top: 6pt;"><h1>${tema}</h1></td></tr>
+      <tr>
+        <td colspan="2">
+          <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 10pt; margin-top: 4pt;">
+            <tr>
+              <td style="font-size: 9.5pt;"><strong>Duração:</strong> ${duracao}</td>
+              <td style="font-size: 9.5pt;"><strong>Metodologia:</strong> ${metodologia}</td>
+              <td style="font-size: 9.5pt; text-align: right;"><strong>Motor IA:</strong> <span style="font-family: Consolas, monospace; color: #64748b;">${aiEngine}</span></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <div class="avoid-break">
+      <h2>1. Visão Geral da Aula</h2>
+      <p style="text-align: justify;">${visaoGeral}</p>
+    </div>
+
+    <div class="avoid-break">
+      <h2>2. Habilidades da BNCC &amp; Diretrizes do RN</h2>
+      ${habilidades.map(h => `
+        <table style="background-color: #f8fafc; border: 1pt solid #cbd5e1; border-radius: 6pt; margin-bottom: 6pt;">
+          <tr>
+            <td style="width: 85pt; background-color: #1e1b4b; color: #ffffff; font-weight: bold; font-family: Consolas, monospace; font-size: 9.5pt; text-align: center; padding: 6pt 4pt; vertical-align: middle;">
+              ${escapeHtml(h.codigo || 'BNCC')}
+            </td>
+            <td style="padding: 6pt 10pt; font-size: 10pt; color: #1e293b; text-align: justify; vertical-align: middle;">
+              ${escapeHtml(h.descricao)}
+            </td>
+          </tr>
+        </table>
+      `).join('')}
+    </div>
+
+    <div class="avoid-break">
+      <table style="width: 100%;">
+        <tr>
+          <td style="width: 48%; vertical-align: top; padding-right: 2%;">
+            <h2>3. Materiais Necessários</h2>
+            <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 8pt;">
+              <tr><td><ul style="margin: 0; padding-left: 14pt; font-size: 9.5pt;">${materiais.map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul></td></tr>
+            </table>
+          </td>
+          <td style="width: 48%; vertical-align: top; padding-left: 2%;">
+            <h2>4. Preparação Prévia</h2>
+            <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 8pt;">
+              <tr><td><ul style="margin: 0; padding-left: 14pt; font-size: 9.5pt;">${preparacao.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul></td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="avoid-break">
+      <h2>5. Equívocos Comuns &amp; Estratégias Pedagógicas</h2>
+      ${equivocos.map(eq => `
+        <table style="background-color: #fffdf5; border-left: 3pt solid #d97706; border: 1pt solid #fef3c7; border-left-width: 3pt; border-radius: 4pt; margin-bottom: 6pt; padding: 6pt 8pt;">
+          <tr>
+            <td>
+              <p style="margin: 0 0 2pt 0; font-size: 9.5pt; font-weight: bold; color: #92400e;">
+                ⚠ ${escapeHtml(eq.equivoco || eq)} ${eq.onde_abordar ? `<span style="font-weight: normal; color: #b45309;">(Onde abordar: ${escapeHtml(eq.onde_abordar)})</span>` : ''}
+              </p>
+              ${eq.estrategias ? `<p style="margin: 0; font-size: 9pt; color: #78350f; text-align: justify;"><strong>Estratégia:</strong> ${escapeHtml(eq.estrategias)}</p>` : ''}
+            </td>
+          </tr>
+        </table>
+      `).join('')}
+    </div>
+
+    <div>
+      <h2>6. Sequência Didática (Atividades)</h2>
+      ${atividades.map((atv, idx) => `
+        <div class="avoid-break" style="margin-bottom: 8pt;">
+          <table style="border: 1pt solid #cbd5e1; border-top: 2.5pt solid #312e81; border-radius: 6pt; padding: 8pt 10pt; margin-bottom: 4pt;">
+            <tr>
+              <td>
+                <h3 style="margin-bottom: 4pt;">${escapeHtml(atv.titulo || `Atividade ${idx + 1}`)}</h3>
+                ${atv.visao_geral ? `<p style="font-size: 9.5pt; color: #334155; margin-bottom: 4pt;"><strong>Visão Geral:</strong> ${escapeHtml(atv.visao_geral)}</p>` : ''}
+                ${atv.descricao ? `<p style="font-size: 9.5pt; color: #1e293b; text-align: justify; margin-bottom: 4pt;"><strong>Desenvolvimento:</strong> ${formatText(atv.descricao)}</p>` : ''}
+                ${atv.equivoco_comum ? `<div style="background-color: #fffdf0; border-left: 2.5pt solid #f59e0b; padding: 4pt 6pt; font-size: 9pt; color: #78350f; margin-bottom: 4pt;"><strong>Intervenção:</strong> ${escapeHtml(atv.equivoco_comum)}</div>` : ''}
+                ${atv.diferenciacao ? `<div style="background-color: #f0fdf4; border-left: 2.5pt solid #10b981; padding: 4pt 6pt; font-size: 9pt; color: #065f46;"><strong>Diferenciação (Apoio &amp; Extensão):</strong> ${escapeHtml(atv.diferenciacao)}</div>` : ''}
+              </td>
+            </tr>
+          </table>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="avoid-break">
+      <h2>7. Avaliação da Aprendizagem &amp; Ticket de Saída</h2>
+      <table style="background-color: #f5f3ff; border: 1.5pt solid #c4b5fd; border-radius: 6pt; padding: 8pt 10pt;">
+        <tr>
+          <td>
+            <p style="font-size: 10pt; font-weight: bold; color: #4c1d95; margin-bottom: 2pt;">Tarefa / Ticket de Saída:</p>
+            <div style="background-color: #ffffff; border: 1pt solid #ddd6fe; border-radius: 4pt; padding: 5pt 8pt; font-size: 9.5pt; text-align: justify; margin-bottom: 6pt;">
+              ${formatText(avaliacao.ticket_saida || avaliacao.tarefa || 'Síntese reflexiva dos conceitos trabalhados.')}
+            </div>
+            <p style="font-size: 10pt; font-weight: bold; color: #4c1d95; margin-bottom: 2pt;">Resposta Exemplar Esperada:</p>
+            <div style="background-color: #ffffff; border: 1pt solid #ddd6fe; border-radius: 4pt; padding: 5pt 8pt; font-size: 9.5pt; text-align: justify;">
+              ${formatText(avaliacao.resposta_exemplar || 'Demonstração de pensamento crítico e domínio dos objetivos da aula.')}
+            </div>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="avoid-break" style="margin-top: 20pt; padding-top: 10pt; border-top: 1.5pt solid #94a3b8;">
+      <table style="width: 100%;">
+        <tr>
+          <td style="width: 45%; text-align: center;">
+            <div style="border-bottom: 1pt solid #475569; width: 85%; margin: 24pt auto 4pt auto;"></div>
+            <strong style="font-size: 9.5pt;">Assinatura do(a) Professor(a)</strong><br/>
+            <span style="font-size: 8.5pt; color: #64748b;">Docente Responsável</span>
+          </td>
+          <td style="width: 10%;"></td>
+          <td style="width: 45%; text-align: center;">
+            <div style="border-bottom: 1pt solid #475569; width: 85%; margin: 24pt auto 4pt auto;"></div>
+            <strong style="font-size: 9.5pt;">Coordenação Pedagógica</strong><br/>
+            <span style="font-size: 8.5pt; color: #64748b;">Validação Curricular</span>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    try {
+      const filenameTema = (plan.tema || 'plano_aula').replace(/[/\\?%*:|"<>]/g, '_').toLowerCase().trim();
+      const filename = `plano_aula_${filenameTema}.docx`;
+      const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword;charset=utf-8' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      showNotification('Download do documento Word (.docx) concluído com sucesso! 📄');
+    } catch (err) {
+      console.error('Erro ao exportar DOCX:', err);
+      showNotification('⚠️ Falha ao exportar DOCX.');
+    }
+  };
+
+  // ── EXPORTAR BACKUP COMPLETO (.JSON) ──
+  const handleExportBackupJSON = () => {
+    try {
+      let plansToExport = savedPlans;
+      if (!plansToExport || plansToExport.length === 0) {
+        try {
+          const stored = localStorage.getItem('eduplan_saved_plans_v2');
+          if (stored) plansToExport = JSON.parse(stored);
+        } catch (e) {}
+      }
+
+      if (!plansToExport || plansToExport.length === 0) {
+        showNotification('⚠️ Não há planos salvos para exportar.');
+        return;
+      }
+
+      const now = new Date();
+      const backupData = {
+        app: "EduPlan AI",
+        version: "3.35",
+        export_date: now.toISOString(),
+        total_plans: plansToExport.length,
+        plans: plansToExport
+      };
+
+      const jsonString = JSON.stringify(backupData, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const dateStr = now.toISOString().split('T')[0];
+      const fileName = `eduplan_backup_planos_${dateStr}.json`;
+
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.href = url;
+      downloadAnchor.setAttribute('download', fileName);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      document.body.removeChild(downloadAnchor);
+      URL.revokeObjectURL(url);
+
+      showNotification(`Backup exportado com sucesso! (${plansToExport.length} planos) 📥`);
+    } catch (err) {
+      console.error('Erro ao exportar backup:', err);
+      showNotification('⚠️ Erro ao gerar backup JSON.');
+    }
+  };
+
+  // ── IMPORTAR / RESTAURAR BACKUP (.JSON) ──
+  const handleImportBackupJSON = async (fileContent, mode = 'merge') => {
+    setIsProcessingBackup(true);
+    setBackupError(null);
+
+    try {
+      let parsedData = typeof fileContent === 'string' ? JSON.parse(fileContent) : fileContent;
+      let incomingPlans = [];
+      if (Array.isArray(parsedData)) {
+        incomingPlans = parsedData;
+      } else if (parsedData && Array.isArray(parsedData.plans)) {
+        incomingPlans = parsedData.plans;
+      } else if (parsedData && Array.isArray(parsedData.planos)) {
+        incomingPlans = parsedData.planos;
+      } else if (parsedData && Array.isArray(parsedData.savedPlans)) {
+        incomingPlans = parsedData.savedPlans;
+      } else {
+        throw new Error('O arquivo não contém uma lista de planos de aula reconhecível.');
+      }
+
+      if (incomingPlans.length === 0) {
+        throw new Error('Nenhum plano de aula encontrado no arquivo.');
+      }
+
+      const validPlans = incomingPlans
+        .filter(p => p && typeof p === 'object')
+        .map((p, idx) => ({
+          ...p,
+          id: p.id || `imported-plan-${Date.now()}-${idx}-${Math.random().toString(36).substr(2, 6)}`,
+          tema: p.tema || 'Plano Sem Título',
+          disciplina: p.disciplina || 'Geral',
+          serie: p.serie || 'Ensino Fundamental',
+          duracao: p.duracao || '50 min',
+          badge_cor: p.badge_cor || 'border-l-primary',
+          habilidades: Array.isArray(p.habilidades) ? p.habilidades : [],
+          objetivos: Array.isArray(p.objetivos) ? p.objetivos : []
+        }));
+
+      let finalPlans = [];
+      let addedCount = 0;
+      let updatedCount = 0;
+
+      if (mode === 'replace') {
+        finalPlans = validPlans;
+        addedCount = validPlans.length;
+      } else {
+        const existingMap = new Map(savedPlans.map(p => [p.id, p]));
+        const newPlansToPrepend = [];
+
+        validPlans.forEach(plan => {
+          if (existingMap.has(plan.id)) {
+            existingMap.set(plan.id, { ...existingMap.get(plan.id), ...plan });
+            updatedCount++;
+          } else {
+            newPlansToPrepend.push(plan);
+            addedCount++;
+          }
+        });
+
+        finalPlans = [...newPlansToPrepend, ...Array.from(existingMap.values())];
+      }
+
+      try {
+        localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(finalPlans));
+      } catch (e) {}
+
+      setSavedPlans(finalPlans);
+      if (finalPlans.length > 0) {
+        setActivePlanView(finalPlans[0]);
+      }
+
+      const msg = mode === 'replace'
+        ? `Acervo restaurado com sucesso! (${finalPlans.length} planos) 🚀`
+        : `Importação concluída: ${addedCount} novos planos adicionados${updatedCount > 0 ? `, ${updatedCount} atualizados` : ''}! 🎉`;
+
+      showNotification(msg);
+      setIsBackupModalOpen(false);
+      setBackupImportFile(null);
+      setBackupPreviewData(null);
+    } catch (err) {
+      console.error('Erro na importação de backup:', err);
+      setBackupError(err.message || 'Erro ao processar backup.');
+      showNotification(`⚠️ Falha na importação: ${err.message}`);
+    } finally {
+      setIsProcessingBackup(false);
+    }
+  };
+
+  // Leitura do arquivo para pré-visualização de backup
+  const handleFileSelection = (file) => {
+    setBackupError(null);
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const content = e.target.result;
+        const parsed = JSON.parse(content);
+        const plansList = Array.isArray(parsed) ? parsed : (parsed.plans || parsed.planos || parsed.savedPlans || []);
+        
+        setBackupImportFile(file);
+        setBackupPreviewData({
+          app: parsed.app || 'EduPlan AI',
+          version: parsed.version || '3.35',
+          export_date: parsed.export_date ? new Date(parsed.export_date).toLocaleString('pt-BR') : 'Não informada',
+          total_plans: plansList.length,
+          rawContent: content,
+          samplePlans: plansList.slice(0, 3)
+        });
+      } catch (err) {
+        setBackupError('O arquivo selecionado não contém um JSON válido.');
+        setBackupPreviewData(null);
+        setBackupImportFile(null);
+      }
+    };
+    reader.readAsText(file);
+  };
   const exportMaterialToA4PDF = () => {
     const element = document.getElementById('a4-material-sheet');
     if (!element) return;
@@ -2675,24 +3057,33 @@ function App() {
                   Alinhado à BNCC • {activePlanView.disciplina} • {activePlanView.serie}
                 </p>
               </div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button 
                   onClick={() => handleOpenEditPlan(activePlanView)}
-                  className="px-3.5 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">edit</span>
                   <span>Editar</span>
                 </button>
                 <button 
                   onClick={exportPlanToA4PDF}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5"
+                  className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5 cursor-pointer"
+                  title="Baixar em formato PDF de alta resolução"
                 >
                   <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
-                  <span>Exportar PDF (.pdf)</span>
+                  <span>PDF (.pdf)</span>
                 </button>
                 <button 
-                  onClick={() => showNotification('Plano salvo com sucesso!')}
-                  className="px-3.5 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-bold hover:opacity-90 transition-all flex items-center gap-1.5 shadow-xs"
+                  onClick={() => exportPlanToDocx(activePlanView, allLocalSkills)}
+                  className="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5 cursor-pointer"
+                  title="Baixar em formato Microsoft Word editável"
+                >
+                  <span className="material-symbols-outlined text-[16px]">description</span>
+                  <span>Word (.docx)</span>
+                </button>
+                <button 
+                  onClick={() => showNotification('Plano salvo no acervo com sucesso!')}
+                  className="px-3 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-bold hover:opacity-90 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">save</span>
                   <span>Salvar</span>
@@ -3286,11 +3677,20 @@ function App() {
                       </p>
                     </div>
 
-                    {/* Botão Criar Novo Plano */}
-                    <div className="flex items-center gap-3">
+                    {/* Botões de Ação no Header */}
+                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                      <button
+                        onClick={() => setIsBackupModalOpen(true)}
+                        className="bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl transition-all border border-white/20 backdrop-blur-md flex items-center gap-2 cursor-pointer hover:shadow-md"
+                        title="Exportar ou Importar Backup de Planos (.json)"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">backup_table</span>
+                        <span>Backup &amp; Restaurar</span>
+                      </button>
+
                       <button
                         onClick={() => setCurrentView('novo_plano')}
-                        className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl cursor-pointer"
+                        className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[18px] text-indigo-700">add</span>
                         <span>Criar Novo Plano</span>
@@ -3536,7 +3936,7 @@ function App() {
                               {activeDropdownPlanId === plan.id && (
                                 <div 
                                   onClick={(e) => e.stopPropagation()}
-                                  className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 animate-slide-up"
+                                  className="absolute right-0 top-full mt-1.5 w-52 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 animate-slide-up"
                                 >
                                   {/* Opção Ver Detalhes A4 */}
                                   <button
@@ -3544,7 +3944,7 @@ function App() {
                                       viewPlanDetail(plan);
                                       setActiveDropdownPlanId(null);
                                     }}
-                                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-2.5 transition cursor-pointer"
+                                    className="w-full px-4 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-2.5 transition cursor-pointer"
                                   >
                                     <span className="material-symbols-outlined text-[17px] text-indigo-500">visibility</span>
                                     <span>Visualizar Detalhes</span>
@@ -4866,6 +5266,282 @@ function App() {
                 Sim, Excluir Plano
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* MODAL DE BACKUP & RESTAURAÇÃO DE PLANOS (.JSON) */}
+      {/* ============================================================ */}
+      {isBackupModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div 
+            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
+            onClick={() => {
+              if (!isProcessingBackup) {
+                setIsBackupModalOpen(false);
+                setBackupPreviewData(null);
+                setBackupImportFile(null);
+                setBackupError(null);
+              }
+            }}
+          ></div>
+          
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up flex flex-col max-h-[90vh]">
+            {/* Header do Modal */}
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-gradient-to-r from-slate-50 via-indigo-50/30 to-sky-50/30 dark:from-slate-800/40 dark:via-indigo-950/20 dark:to-slate-800/40">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+                  <span className="material-symbols-outlined text-[24px]">backup_table</span>
+                </div>
+                <div>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white leading-tight">
+                    Central de Backup &amp; Restauração
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Exporte, importe e preserve todos os seus planos de aula BNCC
+                  </p>
+                </div>
+              </div>
+              <button 
+                onClick={() => {
+                  setIsBackupModalOpen(false);
+                  setBackupPreviewData(null);
+                  setBackupImportFile(null);
+                  setBackupError(null);
+                }} 
+                disabled={isProcessingBackup}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            {/* Conteúdo com Scroll */}
+            <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar text-xs">
+              {backupError && (
+                <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-2xl flex items-start gap-3 text-rose-700 dark:text-rose-300">
+                  <span className="material-symbols-outlined text-rose-500 text-[20px] shrink-0 mt-0.5">error</span>
+                  <div className="flex-1 text-xs">
+                    <p className="font-bold">Não foi possível processar o arquivo</p>
+                    <p className="mt-0.5 opacity-90">{backupError}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* SEÇÃO 1: EXPORTAR BACKUP */}
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-50/50 to-purple-50/30 dark:from-slate-800/60 dark:to-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[18px]">file_download</span>
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-sm text-slate-900 dark:text-white">Exportar Acervo Atual</h4>
+                      <p className="text-slate-500 dark:text-slate-400 text-[11px]">
+                        Gera um arquivo <code className="font-mono bg-white dark:bg-slate-900 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700">.json</code> contendo todos os seus planos catalogados
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 bg-indigo-100 dark:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 rounded-full font-bold text-[11px] shrink-0">
+                    {savedPlans.length} {savedPlans.length === 1 ? 'plano' : 'planos'}
+                  </span>
+                </div>
+
+                <div className="pt-2 flex items-center justify-between">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Esquema estruturado: <strong>v3.35 (JSON Oficial)</strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportBackupJSON}
+                    className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">download</span>
+                    <span>Baixar Backup (.json)</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* SEÇÃO 2: IMPORTAR / RESTAURAR */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-900/60 text-sky-600 dark:text-sky-300 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-sm text-slate-900 dark:text-white">Restaurar / Importar Planos</h4>
+                    <p className="text-slate-500 dark:text-slate-400 text-[11px]">
+                      Arraste ou selecione um backup exportado anteriormente
+                    </p>
+                  </div>
+                </div>
+
+                {/* Área Drag and Drop */}
+                <div
+                  onDragOver={(e) => { e.preventDefault(); setBackupDragActive(true); }}
+                  onDragLeave={(e) => { e.preventDefault(); setBackupDragActive(false); }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setBackupDragActive(false);
+                    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                      handleFileSelection(e.dataTransfer.files[0]);
+                    }
+                  }}
+                  onClick={() => document.getElementById('eduplan-backup-file-input').click()}
+                  className={`border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2.5 ${
+                    backupDragActive 
+                      ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30 scale-[1.01]' 
+                      : 'border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-slate-50/50 dark:bg-slate-800/30'
+                  }`}
+                >
+                  <input
+                    id="eduplan-backup-file-input"
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        handleFileSelection(e.target.files[0]);
+                      }
+                    }}
+                  />
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[28px]">cloud_upload</span>
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                      {backupImportFile ? backupImportFile.name : 'Arraste e solte o arquivo .json aqui'}
+                    </p>
+                    <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                      ou clique para navegar no seu computador
+                    </p>
+                  </div>
+                </div>
+
+                {/* Pré-visualização do Arquivo Carregado */}
+                {backupPreviewData && (
+                  <div className="p-4.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3.5">
+                    <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700 pb-3">
+                      <div>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">check_circle</span> Arquivo Verificado
+                        </span>
+                        <h5 className="font-bold text-sm text-slate-900 dark:text-white mt-0.5">
+                          {backupPreviewData.total_plans} {backupPreviewData.total_plans === 1 ? 'plano encontrado' : 'planos encontrados'}
+                        </h5>
+                      </div>
+                      <div className="text-right text-[11px] text-slate-500 dark:text-slate-400">
+                        <div>Origem: <strong>{backupPreviewData.app} v{backupPreviewData.version}</strong></div>
+                        <div>Data: {backupPreviewData.export_date}</div>
+                      </div>
+                    </div>
+
+                    {/* Amostra dos Planos */}
+                    {backupPreviewData.samplePlans && backupPreviewData.samplePlans.length > 0 && (
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                          Exemplos de planos no arquivo:
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {backupPreviewData.samplePlans.map((sp, idx) => (
+                            <div key={idx} className="p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 text-[11px]">
+                              <p className="font-bold text-slate-800 dark:text-slate-200 truncate">{sp.tema || 'Sem título'}</p>
+                              <p className="text-slate-500 dark:text-slate-400 text-[10px] truncate">{sp.disciplina} • {sp.serie}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Modo de Importação (Radio / Seletor) */}
+                    <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700 space-y-2">
+                      <span className="font-bold text-slate-700 dark:text-slate-300 text-xs">Modo de Restauração:</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 ${
+                          backupImportMode === 'merge' 
+                            ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-200 ring-1 ring-indigo-500' 
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                        }`}>
+                          <input 
+                            type="radio" 
+                            name="importMode" 
+                            value="merge" 
+                            checked={backupImportMode === 'merge'} 
+                            onChange={() => setBackupImportMode('merge')} 
+                            className="mt-0.5 text-indigo-600 focus:ring-indigo-500"
+                          />
+                          <div>
+                            <div className="font-bold text-xs">Mesclar (Recomendado)</div>
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400">Adiciona os novos planos e atualiza existentes sem perder seu acervo atual.</div>
+                          </div>
+                        </label>
+
+                        <label className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 ${
+                          backupImportMode === 'replace' 
+                            ? 'border-amber-600 bg-amber-50/50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 ring-1 ring-amber-500' 
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                        }`}>
+                          <input 
+                            type="radio" 
+                            name="importMode" 
+                            value="replace" 
+                            checked={backupImportMode === 'replace'} 
+                            onChange={() => setBackupImportMode('replace')} 
+                            className="mt-0.5 text-amber-600 focus:ring-amber-500"
+                          />
+                          <div>
+                            <div className="font-bold text-xs">Substituir Tudo</div>
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400">Substitui completamente todo o acervo atual pelos planos deste arquivo.</div>
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Footer do Modal */}
+            <div className="p-5 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <button 
+                type="button"
+                onClick={() => {
+                  setIsBackupModalOpen(false);
+                  setBackupPreviewData(null);
+                  setBackupImportFile(null);
+                  setBackupError(null);
+                }}
+                disabled={isProcessingBackup}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+
+              <div className="flex items-center gap-2">
+                {backupPreviewData && (
+                  <button
+                    type="button"
+                    disabled={isProcessingBackup}
+                    onClick={() => handleImportBackupJSON(backupPreviewData.rawContent, backupImportMode)}
+                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {isProcessingBackup ? (
+                      <>
+                        <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                        <span>Importando Planos...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="material-symbols-outlined text-[16px]">system_update_alt</span>
+                        <span>Confirmar e Importar {backupPreviewData.total_plans} Planos</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
           </div>
         </div>
       )}
