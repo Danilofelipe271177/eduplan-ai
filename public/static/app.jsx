@@ -1596,8 +1596,8 @@ function App() {
                     </div>
 
                     {currentView === 'explorer' && (
-                      <span className="material-symbols-outlined text-[14px] text-primary/70 dark:text-indigo-400/80 animate-pulse">
-                        sparkles
+                      <span className="material-symbols-outlined text-[15px] text-primary/80 dark:text-indigo-400/90 animate-pulse">
+                        auto_awesome
                       </span>
                     )}
                   </button>
@@ -1657,8 +1657,8 @@ function App() {
                   auto_fix_high
                 </span>
                 <span className="tracking-tight font-bold">Criar Plano com IA</span>
-                <span className="material-symbols-outlined text-[14px] opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200 ease-out">
-                  sparkles
+                <span className="material-symbols-outlined text-[15px] opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200 ease-out">
+                  arrow_forward
                 </span>
               </button>
 
