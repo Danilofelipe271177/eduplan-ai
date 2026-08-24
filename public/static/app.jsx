@@ -1441,6 +1441,58 @@ function App() {
     setCurrentView('lesson_plan');
   };
 
+  // Abrir tela de edição do plano (carrega os dados no formulário do Gerador Inteligente)
+  const handleOpenEditPlan = (planToEdit) => {
+    const plan = planToEdit || activePlanView;
+    if (!plan) return;
+
+    const norm = normalizePlanData(plan);
+
+    // 1. Popula campos do formulário
+    setNovoPlanoForm({
+      serie: norm.serie || '9º Ano - Ensino Fundamental',
+      disciplina: norm.disciplina || 'História',
+      tema: norm.tema || '',
+      duracao: String(norm.duracao || '100').replace(/[^0-9]/g, '') || '100',
+      metodologia: (norm.metodologia?.toLowerCase().includes('investiga') 
+        ? 'investigativa' 
+        : (norm.metodologia?.toLowerCase().includes('maker') || norm.metodologia?.toLowerCase().includes('gamifica')
+            ? 'gamificada_maker' 
+            : (norm.metodologia?.toLowerCase().includes('expositiv') 
+                ? 'expositiva_dialogada' 
+                : 'metodologias_ativas'))),
+      recursos: Array.isArray(norm.materiais_necessarios) 
+        ? norm.materiais_necessarios.join(', ') 
+        : (Array.isArray(norm.recursos) ? norm.recursos.join(', ') : (norm.recursos || '')),
+      habilidadeBusca: ''
+    });
+
+    // 2. Popula a cesta de habilidades BNCC
+    if (norm.habilidades && norm.habilidades.length > 0) {
+      const skillCodes = norm.habilidades.map(h => typeof h === 'string' ? h : (h.codigo || h.code)).filter(Boolean);
+      setBasket(skillCodes);
+    }
+
+    // 3. Popula os Objetivos Sugeridos e ativa a Etapa 2
+    if (norm.objetivos && norm.objetivos.length > 0) {
+      setSugestedObjectives(Array.isArray(norm.objetivos) ? norm.objetivos.join('\n') : String(norm.objetivos));
+      setObjectivesApproved(true);
+    } else {
+      setSugestedObjectives('');
+      setObjectivesApproved(false);
+    }
+
+    // 4. Popula descrição da turma se houver
+    setTurmaDescricao(plan.turmaDescricao || plan.classroom_description || '');
+
+    // 5. Atualiza o plano ativo e navega para o Gerador de Plano
+    setActivePlanView(norm);
+    setActiveDropdownPlanId(null);
+    setEditingPlanModal(null);
+    setCurrentView('novo_plano');
+    showNotification('Plano de aula carregado no Gerador para edição! ✏️');
+  };
+
   return (
     <div className="flex min-h-screen bg-background text-on-surface w-full">
       {/* Toast Notification */}
@@ -2503,8 +2555,8 @@ function App() {
               </div>
               <div className="flex items-center gap-2.5">
                 <button 
-                  onClick={() => setCurrentView('novo_plano')}
-                  className="px-3.5 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center gap-1.5"
+                  onClick={() => handleOpenEditPlan(activePlanView)}
+                  className="px-3.5 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">edit</span>
                   <span>Editar</span>
@@ -3358,10 +3410,7 @@ function App() {
 
                                   {/* Opção Editar */}
                                   <button
-                                    onClick={() => {
-                                      setEditingPlanModal({ ...plan });
-                                      setActiveDropdownPlanId(null);
-                                    }}
+                                    onClick={() => handleOpenEditPlan(plan)}
                                     className="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-2.5 transition cursor-pointer"
                                   >
                                     <span className="material-symbols-outlined text-[17px] text-indigo-500">edit</span>
