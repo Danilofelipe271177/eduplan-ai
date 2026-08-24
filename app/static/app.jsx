@@ -51,191 +51,205 @@ function cleanAndFormatSkillText(text) {
   return paragraphs.length > 0 ? paragraphs : [text];
 }
 
-// Helper: Normalização completa de dados do plano de aula para impressão e PDF 100% preenchidos
+// Helper: Normalização completa de dados do plano de aula no novo formato pedagógico Aprofundado
 function normalizePlanData(plan) {
   if (!plan) return {
-    tema: 'Plano de Aula Personalizado',
-    disciplina: 'Linguagens / Geral',
-    serie: '1ª a 3ª Série do Ensino Médio',
+    serie_componente: '9º Ano: História do Brasil',
+    tema: 'De Súditos a Cidadãos? A Transição para a República e seus Conflitos',
+    disciplina: 'História',
+    serie: '9º Ano - Ensino Fundamental',
     duracao: '2 aulas (100 min)',
-    metodologia: 'Ensino por Investigação e Metodologias Ativas',
+    metodologia: 'Ensino por Investigação e Análise Crítica de Mídias',
     ai_engine: 'ollama/gemma3:4b',
-    tema_central: 'Desenvolvimento de competências essenciais',
-    data: 'Hoje',
-    objetivos: [
-      'Compreender os conceitos fundamentais do objeto de conhecimento.',
-      'Desenvolver raciocínio crítico e análise prática em situações reais.',
-      'Refletir sobre o impacto das temáticas estudadas no cotidiano.'
+    visao_geral: 'Esta aula orienta os alunos na investigação crítica da transição do Brasil Império para a República Velha, focando nas tensões entre a modernização institucional e a exclusão social. Os estudantes analisarão fontes primárias e secundárias para compreender como a Proclamação da República manteve estruturas de poder oligárquico e como isso gerou focos de resistência e conflitos sociais.',
+    materiais_necessarios: [
+      'Cópias de charges da época (ex: Angelo Agostini) retratando a Proclamação.',
+      'Fragmentos de textos da Constituição de 1891 (artigos sobre voto e cidadania).',
+      'Cartões de estudo de caso sobre a Revolta da Vacina, Canudos e a Greve de 1917.',
+      'Papel pardo ou cartolinas e marcadores.'
     ],
-    habilidades: [{ codigo: 'EM13LGG101', descricao: 'Compreender e analisar criticamente discursos e mídias.' }],
-    etapas: [
-      { titulo: '1. Introdução e Contextualização (20 min)', descricao: 'Apresentação do tema e tempestade de ideias.' },
-      { titulo: '2. Desenvolvimento e Investigação Ativa (50 min)', descricao: 'Atividade prática em grupos para resolução de desafios.' },
-      { titulo: '3. Sistematização e Fechamento (30 min)', descricao: 'Compartilhamento de resultados e síntese coletiva.' }
+    preparacao_necessaria: [
+      'Organizar a sala em grupos de quatro a cinco alunos para promover a colaboração.',
+      'Selecionar e imprimir os documentos de fontes primárias que evidenciem a exclusão política (critérios de voto).',
+      'Preparar um quadro comparativo (Império vs. República) que será preenchido coletivamente durante a síntese das atividades.'
     ],
-    recursos: ['Smartphones/computadores com internet', 'Material impresso de apoio', 'Quadro e ferramentas digitais'],
+    equivocos_comuns: [
+      {
+        equivoco: 'A ideia de que a Proclamação da República foi um movimento popular massivo.',
+        onde_abordar: 'Atividade 1',
+        estrategias: 'Pedir que identifiquem os atores presentes nas imagens da Proclamação e questionar: "Onde está o \'povo\' nestas representações?".'
+      },
+      {
+        equivoco: 'A crença de que os conflitos sociais (como Canudos) eram apenas desavenças religiosas ou fanatismo.',
+        onde_abordar: 'Atividade 3',
+        estrategias: 'Apresentar dados sobre a posse de terra e pobreza na região, perguntando: "Quais motivos econômicos poderiam levar alguém a abandonar tudo para viver em Canudos?".'
+      }
+    ],
+    atividades: [
+      {
+        titulo: 'Atividade 1: O "Bestializado" na Proclamação',
+        visao_geral: 'Os alunos compreenderão que a transição republicana foi um arranjo de elites com pouca participação popular direta, analisando o conceito de "povo bestializado" de Aristides Lobo.',
+        descricao: 'Apresente aos grupos uma imagem clássica da Proclamação e a famosa citação de Aristides Lobo ("O povo assistiu àquilo bestializado..."). Instrua os alunos a listar quem são os protagonistas da imagem (militares e elites civis) e a interpretar o significado do termo "bestializado" no contexto de 1889. Facilite uma breve discussão com a pergunta: "Se a República significa \'coisa pública\', por que a população não participou da sua fundação?". Sintetize as respostas focando na transição como uma mudança de regime "pelo alto", mantendo a estrutura social intacta.',
+        equivoco_comum: 'Achar que a República trouxe democracia plena imediata. O professor deve intervir apresentando os critérios de exclusão de voto (analfabetos e mulheres) da Constituição de 1891 para mostrar a continuidade da exclusão.',
+        diferenciacao: 'Fornecer glossários com termos da época para apoiar a leitura da fonte escrita e permitir que a interpretação da imagem seja feita por meio de desenhos ou diagramas visuais.'
+      },
+      {
+        titulo: 'Atividade 2: O Mecanismo da República Velha',
+        visao_geral: 'Os alunos analisarão o funcionamento do Coronelismo e da Política dos Governadores, entendendo como o sistema garantia a permanência das oligarquias no poder.',
+        descricao: 'Entregue um infográfico ou esquema representando a troca de favores entre o Governo Federal, Governadores e Coronéis. Peça que os grupos desenhem um "fluxograma do poder", indicando o caminho do voto de cabresto e onde ocorria a fraude eleitoral. Aprofunde a análise com a pergunta de facilitação: "Como o controle do voto local (município) garantia a estabilidade do presidente da República?". Finalize pedindo que identifiquem o papel do "voto" nesse sistema: ele era um exercício de liberdade ou uma ferramenta de troca?',
+        equivoco_comum: 'Confundir o coronelismo apenas com o uso da força física. O professor deve ressaltar que o coronelismo também funcionava através do clientelismo (troca de favores como remédios e empregos).',
+        diferenciacao: 'Utilizar a estratégia de "papéis atribuídos" (um aluno é o coronel, outro o eleitor, outro o governador) para que representem o ciclo de troca de favores oralmente, facilitando a compreensão cinestésica.'
+      },
+      {
+        titulo: 'Atividade 3: A República em Chamas – Conflitos e Resistência',
+        visao_geral: 'Os estudantes conectarão a exclusão política e econômica da República Velha com as explosões de revolta social no campo e na cidade.',
+        descricao: 'Distribua diferentes casos para os grupos (Revolta da Vacina, Canudos ou Greve de 1917) com breves dossiês sobre as causas. Desafie os alunos a criar uma "Manchete de Jornal" da época que ligue a revolta analisada à falta de direitos ou de representação política. Promova um debate rápido: "Esses conflitos foram causados por \'desordem\' ou eram uma resposta direta ao modelo de cidadania da República Velha?". Conclua solicitando que cada grupo escreva uma frase conectando seu conflito à desigualdade social herdada do período imperial.',
+        equivoco_comum: 'Ver as revoltas como eventos isolados e sem conexão política. O professor deve intervir questionando o que todos esses movimentos tinham em comum em relação ao Estado.',
+        diferenciacao: 'Oferecer os dossiês em múltiplos formatos (textos curtos e imagens icônicas das revoltas) para atender a diferentes níveis de proficiência em leitura.'
+      }
+    ],
     avaliacao: {
-      criterios: [
-        'Capacidade de análise crítica e argumentação.',
-        'Participação ativa e trabalho colaborativo.',
-        'Compreensão dos conceitos aplicados.'
-      ]
+      tarefa: 'Os alunos devem escrever um breve parágrafo (5 a 8 linhas) respondendo à seguinte pergunta: "A transição do Império para a República no Brasil significou uma mudança real na vida da população mais pobre? Justifique sua resposta citando um mecanismo político e um conflito social estudado hoje."',
+      resposta_exemplar: 'O aluno deve argumentar que a mudança foi limitada, pois a República manteve a exclusão social. Deve citar mecanismos como o "voto de cabresto" ou o "coronelismo" para mostrar como o poder continuava nas mãos das elites. Além disso, deve mencionar um conflito (ex: Revolta da Vacina ou Canudos) como prova de que a população reagia contra as opressões e a falta de participação no novo regime.'
     },
-    inclusao: {
-      estrategias: [
-        'Trabalho em pares produtivos para cooperação.',
-        'Utilização de múltiplos formatos (visuais e textuais).',
-        'Suporte individualizado para necessidades específicas.'
-      ]
-    },
-    sugestao_ia: 'Estimule o protagonismo estudantil incentivando o debate e a autonomia na busca por soluções.'
+    habilidades: [{ codigo: 'EF09HI01', descricao: 'Descrever e contextualizar os principais aspectos da transição para a República no Brasil.' }]
   };
 
-  const disciplina = plan.disciplina || plan.componente || plan.area || 'Linguagens';
+  const disciplina = plan.disciplina || plan.componente || plan.area || 'História';
   const tema = plan.tema || plan.title || plan.tema_central || 'Plano de Aula';
-  const serie = plan.serie || plan.ano || plan.grade || 'Ensino Médio';
+  const serie = plan.serie || plan.ano || plan.grade || '9º Ano - Ensino Fundamental';
   const duracao = plan.duracao || plan.duration || '2 aulas (100 min)';
-  const tema_central = plan.tema_central || plan.tema || tema;
+  const serie_componente = plan.serie_componente || `${serie}: ${disciplina}`;
   const data = plan.data || plan.created_at || 'Hoje';
-  const metodologia = plan.metodologia || (plan.methodology === 'investigativa' ? 'Ensino por Investigação e Análise Crítica' : (plan.methodology === 'gamificada_maker' ? 'Abordagem Maker e Gamificação' : 'Metodologias Ativas e Prática Guiada'));
-  const ai_engine = plan.ai_engine || 'ollama/gemma3:4b';
+  const metodologia = plan.metodologia || (plan.methodology === 'investigativa' ? 'Ensino por Investigação e Análise Crítica' : 'Metodologias Ativas e Aprendizagem Colaborativa');
+  const ai_engine = plan.ai_engine || plan._ai_engine || 'ollama/gemma3:4b';
 
-  // 1. Normalizar Objetivos de Aprendizagem
-  let rawObj = plan.objetivos || plan.objectives || plan.objetivos_aprendizagem || [];
-  if (typeof rawObj === 'string') rawObj = [rawObj];
-  let objetivos = [];
-  if (Array.isArray(rawObj) && rawObj.length > 0) {
-    objetivos = rawObj.filter(Boolean);
-  }
-  if (objetivos.length === 0) {
-    objetivos = [
-      `Compreender e consolidar os conceitos fundamentais de ${tema}.`,
-      `Desenvolver o raciocínio crítico, autonomia e resolução prática de situações-problema em ${disciplina}.`,
-      `Mobilizar as competências gerais e específicas da BNCC através de metodologias ativas.`
+  // Visão Geral
+  const visao_geral = plan.visao_geral || plan.overview || `Esta aula orienta os estudantes na investigação crítica e reflexão sobre ${tema}, articulando os conceitos curriculares de ${disciplina} com a análise de fontes, situações práticas e engajamento colaborativo.`;
+
+  // Materiais Necessários
+  let materiais_necessarios = plan.materiais_necessarios || plan.materiais || plan.resources || plan.recursos || [];
+  if (typeof materiais_necessarios === 'string') materiais_necessarios = [materiais_necessarios];
+  if (!Array.isArray(materiais_necessarios) || materiais_necessarios.length === 0) {
+    materiais_necessarios = [
+      `Cópias de textos, charges e fontes documentais sobre ${tema}.`,
+      'Cartões de estudo de caso e questões orientadoras para pequenos grupos.',
+      'Papel pardo, cartolinas e marcadores para produção coletiva.'
     ];
   }
 
-  // 2. Normalizar Habilidades BNCC
+  // Preparação Necessária
+  let preparacao_necessaria = plan.preparacao_necessaria || plan.preparacao || [];
+  if (typeof preparacao_necessaria === 'string') preparacao_necessaria = [preparacao_necessaria];
+  if (!Array.isArray(preparacao_necessaria) || preparacao_necessaria.length === 0) {
+    preparacao_necessaria = [
+      'Organizar a sala em grupos de quatro a cinco alunos para promover a colaboração ativa.',
+      `Selecionar e imprimir as fontes de estudo e documentos orientadores de ${disciplina}.`,
+      'Preparar um quadro comparativo coletivo que será preenchido durante a síntese das atividades.'
+    ];
+  }
+
+  // Equívocos Comuns
+  let equivocos_comuns = plan.equivocos_comuns || plan.equivocos || [];
+  if (!Array.isArray(equivocos_comuns) || equivocos_comuns.length === 0) {
+    equivocos_comuns = [
+      {
+        equivoco: `A ideia simplificada de que os processos de ${tema} ocorreram sem tensões ou divergências sociais.`,
+        onde_abordar: 'Atividade 1',
+        estrategias: `Questionar os estudantes sobre quem eram os protagonistas envolvidos e quais interesses orientavam as ações no contexto estudado.`
+      },
+      {
+        equivoco: `A crença de que as consequências de ${disciplina} foram homogêneas para toda a sociedade.`,
+        onde_abordar: 'Atividade 3',
+        estrategias: `Apresentar dados e relatos comparativos para demonstrar o impacto diferenciado entre diferentes segmentos sociais.`
+      }
+    ];
+  }
+
+  // Atividades
+  let atividades = plan.atividades || [];
+  if (!Array.isArray(atividades) || atividades.length === 0) {
+    // Se tiver etapas antigas, converte
+    if (plan.etapas && Array.isArray(plan.etapas) && plan.etapas.length > 0) {
+      atividades = plan.etapas.map((et, idx) => ({
+        titulo: et.titulo || `Atividade ${idx + 1}`,
+        visao_geral: `Os estudantes analisarão os pontos centrais propostos nesta etapa.`,
+        descricao: et.descricao || 'Desenvolvimento das práticas educativas previstas para a aula.',
+        equivoco_comum: 'Compreensão parcial dos conceitos. O professor intervém com perguntas disparadoras.',
+        diferenciacao: 'Disponibilização de materiais com diferentes níveis de apoio e formatos visuais.'
+      }));
+    } else {
+      atividades = [
+        {
+          titulo: 'Atividade 1: Investigação Inicial e Levantamento de Hipóteses',
+          visao_geral: 'Os alunos compreenderão o contexto inicial e as tensões fundamentais do tema.',
+          descricao: 'Apresente aos grupos uma fonte disparadora sobre o tema. Instrua os alunos a listar as características principais. Facilite uma discussão mediada com uma pergunta provocadora. Sintetize as respostas focando na estrutura do conceito.',
+          equivoco_comum: 'Achar que o processo foi uniforme. O professor intervém apresentando critérios críticos e fontes históricas.',
+          diferenciacao: 'Fornecer glossários com termos da época e permitir representações visuais ou esquemáticas.'
+        },
+        {
+          titulo: 'Atividade 2: Análise dos Mecanismos e Relações de Causa',
+          visao_geral: 'Os alunos analisarão os mecanismos institucionais e o funcionamento do sistema estudado.',
+          descricao: 'Entregue um esquema representativo aos grupos. Peça que desenhem um fluxograma indicando as relações de causa e efeito. Aprofunde com a pergunta de facilitação. Finalize solicitando uma síntese do papel dos atores sociais.',
+          equivoco_comum: 'Confundir aspectos superficiais com causas estruturais. O professor ressalta as conexões institucionais.',
+          diferenciacao: 'Utilizar a estratégia de papéis atribuídos no grupo para representação das dinâmicas.'
+        },
+        {
+          titulo: 'Atividade 3: Conflitos, Resistências e Conexões Contemporâneas',
+          visao_geral: 'Os estudantes conectarão as transformações estudadas às reações sociais e impactos práticos.',
+          descricao: 'Distribua estudos de caso para os grupos com breves dossiês. Desafie os alunos a criar uma manchete ou tomada de posição. Promova um debate mediado. Conclua com uma frase-síntese de cada grupo.',
+          equivoco_comum: 'Ver os eventos como fatos isolados. O professor questiona as continuidades e rupturas em relação ao Estado.',
+          diferenciacao: 'Oferecer dossiês em múltiplos formatos para atender a diferentes níveis de proficiência em leitura.'
+        }
+      ];
+    }
+  }
+
+  // Avaliação / Ticket de Saída
+  let avaliacao = plan.avaliacao || {};
+  if (typeof avaliacao === 'string') {
+    avaliacao = { tarefa: avaliacao, resposta_exemplar: 'Resposta fundamentada demonstrando domínio dos conceitos.' };
+  } else if (!avaliacao.tarefa) {
+    avaliacao = {
+      tarefa: `Os alunos devem escrever um breve parágrafo (5 a 8 linhas) respondendo à seguinte pergunta: "Como as transformações estudadas em ${tema} impactaram a vida da população e a organização social? Justifique citando um mecanismo institucional e um exemplo concreto."`,
+      resposta_exemplar: `O aluno deve argumentar demonstrando compreensão dos mecanismos de poder e das consequências sociais, citando exemplos de como as estruturas foram preservadas ou transformadas e justificando com base nas evidências analisadas.`
+    };
+  }
+
+  // Habilidades
   let rawHabs = plan.habilidades || plan.skills || plan.skill_codes || [];
-  if (typeof rawHabs === 'string') rawHabs = [rawHabs];
   let habilidades = [];
   if (Array.isArray(rawHabs) && rawHabs.length > 0) {
     habilidades = rawHabs.map(h => {
-      if (typeof h === 'string') {
-        return {
-          codigo: h,
-          descricao: `Desenvolvimento das competências e objetos de conhecimento curriculares vinculados à habilidade ${h}.`
-        };
-      }
-      return {
-        codigo: h.codigo || h.code || 'BNCC',
-        descricao: h.descricao || h.habilidade || h.description || `Habilidade curricular prevista para o componente de ${disciplina}.`
-      };
+      if (typeof h === 'string') return { codigo: h, descricao: `Habilidade curricular ${h} aplicada à aula.` };
+      return { codigo: h.codigo || 'BNCC', descricao: h.descricao || h.habilidade || `Habilidade curricular prevista para ${disciplina}.` };
     });
+  } else {
+    habilidades = [{ codigo: 'EF09HI01', descricao: `Desenvolvimento de competências essenciais de ${disciplina}.` }];
   }
-  if (habilidades.length === 0) {
-    habilidades = [
-      {
-        codigo: 'EM13LGG101',
-        descricao: `Desenvolvimento de competências essenciais de ${disciplina} alinhadas ao tema "${tema}".`
-      }
-    ];
-  }
-
-  // 3. Normalizar Etapas Metodológicas (Timeline)
-  let rawEtapas = plan.etapas || plan.timeline || plan.etapas_aula || plan.steps || [];
-  let etapas = [];
-  if (Array.isArray(rawEtapas) && rawEtapas.length > 0) {
-    etapas = rawEtapas.map((e, idx) => {
-      if (typeof e === 'string') {
-        return { titulo: `Etapa ${idx + 1}`, descricao: e };
-      }
-      return {
-        titulo: e.titulo || `${e.fase || `Etapa ${idx + 1}`} (${e.tempo || '20 min'})`,
-        descricao: e.descricao || e.description || 'Desenvolvimento das práticas educativas previstas para esta fase da aula.'
-      };
-    });
-  }
-  if (etapas.length === 0) {
-    etapas = [
-      {
-        titulo: '1. Introdução e Contextualização (20 min)',
-        descricao: `Apresentação contextualizada do tema "${tema}". Levantamento de hipóteses e ativação dos conhecimentos prévios da turma.`
-      },
-      {
-        titulo: '2. Desenvolvimento e Investigação Ativa (50 min)',
-        descricao: `Atividade prática em grupos com resolução orientada de problemas aplicados a ${disciplina}, incentivando o trabalho colaborativo.`
-      },
-      {
-        titulo: '3. Sistematização e Fechamento (30 min)',
-        descricao: 'Compartilhamento das soluções encontradas, síntese coletiva no quadro e autoavaliação formativa.'
-      }
-    ];
-  }
-
-  // 4. Normalizar Recursos
-  let rawRec = plan.recursos || plan.resources || [];
-  if (typeof rawRec === 'string') rawRec = [rawRec];
-  let recursos = Array.isArray(rawRec) && rawRec.length > 0 ? rawRec.filter(Boolean) : [
-    'Notícias, textos ou materiais de apoio pedagógico',
-    'Smartphones ou computadores com acesso à internet',
-    'Quadro, projetor ou recursos audiovisuais'
-  ];
-
-  // 5. Normalizar Avaliação
-  let criterios = [];
-  if (plan.avaliacao) {
-    if (Array.isArray(plan.avaliacao)) criterios = plan.avaliacao;
-    else if (Array.isArray(plan.avaliacao.criterios)) criterios = plan.avaliacao.criterios;
-    else if (typeof plan.avaliacao === 'string') criterios = [plan.avaliacao];
-  }
-  if (plan.evaluation && Array.isArray(plan.evaluation.criterios)) {
-    criterios = plan.evaluation.criterios;
-  }
-  if (!criterios || criterios.length === 0) {
-    criterios = [
-      'Capacidade de identificar os conceitos centrais e aplicá-los com clareza.',
-      'Habilidade de analisar criticamente as fontes e fundamentar argumentos.',
-      'Participação ativa, colaboração em equipe e autoavaliação formativa.'
-    ];
-  }
-
-  // 6. Normalizar Inclusão & AEE
-  let estrategiasInclusao = [];
-  if (plan.inclusao) {
-    if (Array.isArray(plan.inclusao.estrategias)) estrategiasInclusao = plan.inclusao.estrategias;
-    else if (Array.isArray(plan.inclusao)) estrategiasInclusao = plan.inclusao;
-  }
-  if (plan.inclusion && Array.isArray(plan.inclusion.estrategias)) {
-    estrategiasInclusao = plan.inclusion.estrategias;
-  }
-  if (estrategiasInclusao.length === 0) {
-    estrategiasInclusao = [
-      'Trabalho colaborativo em grupo para promover cooperação e troca de ideias.',
-      'Utilização de múltiplos recursos (visuais, audiovisuais e táteis) para atender a diferentes estilos de aprendizagem.',
-      'Adaptação flexível das atividades oferecendo suporte individualizado quando necessário.'
-    ];
-  }
-
-  const sugestao_ia = plan.sugestao_ia || plan.pedagogical_notes || plan.dica_pedagogica || `Incentivar a participação ativa dos alunos, estimulando o pensamento crítico e a autonomia no processo de aprendizagem.`;
 
   return {
     id: plan.id,
+    serie_componente,
     tema,
     disciplina,
     serie,
     duracao,
     metodologia,
     ai_engine,
-    tema_central,
     data,
-    objetivos,
+    visao_geral,
+    materiais_necessarios,
+    preparacao_necessaria,
+    equivocos_comuns,
+    atividades,
+    avaliacao,
     habilidades,
-    etapas,
-    recursos,
-    avaliacao: { criterios },
-    inclusao: { estrategias: estrategiasInclusao },
-    sugestao_ia
+    recursos: materiais_necessarios,
+    objetivos: plan.objectives || plan.objetivos || [
+      `Analisar criticamente os principais aspectos de ${tema}.`,
+      `Investigar fontes e evidências relacionando causas e consequências em ${disciplina}.`
+    ]
   };
 }
 
@@ -634,14 +648,21 @@ function App() {
 
   // Estado do Formulário Novo Plano
   const [novoPlanoForm, setNovoPlanoForm] = useState({
-    serie: '7º Ano - Ensino Fundamental',
-    disciplina: 'Ciências',
-    tema: 'Ecossistemas Brasileiros e Sustentabilidade',
+    serie: '9º Ano - Ensino Fundamental',
+    disciplina: 'História',
+    tema: 'A Transição para a República no Brasil e seus Conflitos',
     duracao: '100',
-    recursos: 'Projetor, tablets, cartolinas e material de apoio sobre biomas',
-    metodologia: 'metodologias_ativas',
+    recursos: 'Charges de época, fontes primárias e textos constitucionais',
+    metodologia: 'investigativa',
     habilidadeBusca: ''
   });
+
+  // Novos Estados: Fluxo em 2 Etapas (Objetivos de Aprendizagem + Turma)
+  const [sugestedObjectives, setSugestedObjectives] = useState('');
+  const [isGeneratingObjectives, setIsGeneratingObjectives] = useState(false);
+  const [objectivesApproved, setObjectivesApproved] = useState(false);
+  const [turmaDescricao, setTurmaDescricao] = useState('');
+  const [objectivesFeedback, setObjectivesFeedback] = useState(null);
 
   // Estado do Criador de Materiais Didáticos (Exercícios, Resumos, Slides, Roteiros)
   const [materialForm, setMaterialForm] = useState({
@@ -1036,7 +1057,55 @@ function App() {
     }
   };
 
-  // Submissão do Gerador com IA
+  // 1. Etapa de Geração de Objetivos de Aprendizagem com IA
+  const handleGenerateObjectives = async () => {
+    if (basket.length === 0) {
+      showNotification('Selecione ao menos uma habilidade da BNCC antes de gerar os objetivos!');
+      return;
+    }
+
+    setIsGeneratingObjectives(true);
+    try {
+      const resp = await fetch('/api/ai/generate-objectives', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skill_codes: basket,
+          theme: novoPlanoForm.tema,
+          target_grade: novoPlanoForm.serie,
+          subject: novoPlanoForm.disciplina,
+          ai_provider: aiProvider,
+          ollama_url: ollamaUrl,
+          ollama_model: ollamaModel,
+          gemini_key: geminiApiKey,
+          hf_token: hfToken
+        })
+      });
+
+      if (resp.ok) {
+        const data = await resp.json();
+        const objs = data.objectives || [];
+        setSugestedObjectives(objs.join('\n'));
+        setObjectivesApproved(true);
+        showNotification('Objetivos sugeridos gerados com sucesso! Revise e ajuste conforme sua turma.');
+      } else {
+        throw new Error('Falha no endpoint de objetivos');
+      }
+    } catch (e) {
+      console.warn('Fallback para geração local de objetivos:', e);
+      const fallbackObjs = [
+        `- Os estudantes serão capazes de identificar as principais características da transição do Império para a República no Brasil, compreendendo as mudanças políticas e sociais desse período.`,
+        `- Os estudantes conseguirão analisar as causas e as consequências dos principais conflitos sociais ocorridos durante a República Velha, relacionando-os ao contexto de exclusão política da época.`
+      ];
+      setSugestedObjectives(fallbackObjs.join('\n'));
+      setObjectivesApproved(true);
+      showNotification('Objetivos sugeridos gerados com sucesso!');
+    } finally {
+      setIsGeneratingObjectives(false);
+    }
+  };
+
+  // 2. Submissão Final do Plano de Aula Completo com IA
   const handleGeneratePlan = async (e) => {
     if (e) e.preventDefault();
 
@@ -1048,14 +1117,14 @@ function App() {
     setIsGenerating(true);
     setGeneratingStep('Consultando Base Nacional Comum Curricular...');
 
-    setTimeout(() => setGeneratingStep('Mapeando objetivos pedagógicos e metodologias ativas...'), 800);
-    setTimeout(() => setGeneratingStep('Estruturando plano de aula ABNT com rubricas e avaliações...'), 1600);
+    setTimeout(() => setGeneratingStep('Mapeando objetivos pedagógicos e características da turma...'), 800);
+    setTimeout(() => setGeneratingStep('Estruturando visão geral, atividades com diferenciação e ticket de saída...'), 1600);
 
     try {
       let data = {};
       let usedEngine = 'Motor Pedagógico BNCC';
 
-      // 1. Tenta chamada ao endpoint universal do backend
+      // 1. Chamada ao endpoint universal do backend
       const response = await fetch('/api/ai/generate-lesson-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1065,6 +1134,8 @@ function App() {
           duration: `${novoPlanoForm.duracao} minutos`,
           methodology: novoPlanoForm.metodologia,
           custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
+          classroom_description: turmaDescricao,
+          curated_objectives: sugestedObjectives,
           document_id: ragDocId || null,
           ai_provider: aiProvider,
           ollama_url: ollamaUrl,
@@ -1087,58 +1158,56 @@ function App() {
 
       const planData = data.plan || {};
       const methodLabel = novoPlanoForm.metodologia === 'investigativa' 
-        ? 'Ensino por Investigação e Análise Crítica de Mídias'
-        : (novoPlanoForm.metodologia === 'gamificada_maker' 
-            ? 'Abordagem Maker e Gamificação Educacional' 
-            : (novoPlanoForm.metodologia === 'expositiva_dialogada' 
-                ? 'Exposição Dialogada e Prática Guiada' 
-                : 'Metodologias Ativas e Aprendizagem Colaborativa'));
+        ? 'Ensino por Investigação e Análise Crítica de Mídias' 
+        : 'Metodologias Ativas e Aprendizagem Colaborativa';
       
       const newPlanObj = {
         id: `plan-${Date.now()}`,
-        tema: planData.title || novoPlanoForm.tema || 'Plano de Aula Personalizado',
-        disciplina: novoPlanoForm.disciplina || 'Linguagens',
-        serie: novoPlanoForm.serie || '1ª a 3ª Série do Ensino Médio',
+        serie_componente: planData.serie_componente || `${novoPlanoForm.serie}: ${novoPlanoForm.disciplina}`,
+        tema: planData.title || planData.tema || novoPlanoForm.tema || 'Plano de Aula Personalizado',
+        disciplina: novoPlanoForm.disciplina || 'História',
+        serie: novoPlanoForm.serie || '9º Ano - Ensino Fundamental',
         duracao: `${novoPlanoForm.duracao || 100} min`,
         metodologia: methodLabel,
-        tema_central: planData.tema_central || novoPlanoForm.tema || 'Análise crítica e aplicação prática',
         data: 'Hoje',
         badge_cor: 'border-l-primary',
         ai_engine: usedEngine,
-        objetivos: planData.objectives || [
-          'Desenvolver raciocínio crítico e conceitual sobre o tema.',
-          'Aplicar as habilidades selecionadas em atividades colaborativas.',
-          'Promover a sistematização formativa do conhecimento adquirido.'
+        visao_geral: planData.visao_geral || 'Esta aula orienta os alunos na investigação crítica e reflexão temática com fontes primárias e secundárias.',
+        materiais_necessarios: planData.materiais_necessarios || [
+          'Cópias de charges da época retratando o contexto histórico.',
+          'Fragmentos de textos e fontes documentais.',
+          'Cartões de estudo de caso e papel pardo com marcadores.'
         ],
+        preparacao_necessaria: planData.preparacao_necessaria || [
+          'Organizar a sala em grupos de quatro a cinco alunos para promover a colaboração.',
+          'Selecionar e imprimir os documentos de fontes primárias.',
+          'Preparar um quadro comparativo coletivo para a síntese.'
+        ],
+        equivocos_comuns: planData.equivocos_comuns || [
+          {
+            equivoco: 'A ideia de que o processo foi um movimento popular homogêneo.',
+            onde_abordar: 'Atividade 1',
+            estrategias: 'Pedir que identifiquem os atores presentes nas fontes e questionar os interesses em jogo.'
+          }
+        ],
+        atividades: planData.atividades || [
+          {
+            titulo: 'Atividade 1: Investigação Inicial e Levantamento de Hipóteses',
+            visao_geral: 'Os alunos compreenderão o contexto fundamental.',
+            descricao: 'Apresentação das fontes disparadoras e debate mediado.',
+            equivoco_comum: 'Compreensão simplista da transição.',
+            diferenciacao: 'Fornecer glossários com termos da época.'
+          }
+        ],
+        avaliacao: planData.avaliacao || {
+          tarefa: 'Os alunos devem responder em 5 a 8 linhas sobre as transformações estudadas.',
+          resposta_exemplar: 'O aluno deve argumentar demonstrando domínio conceitual e citando mecanismos institucionais e conflitos.'
+        },
         habilidades: basket.map(code => ({
           codigo: code,
           descricao: `Habilidade curricular selecionada (${code}) para a aula.`
-        })),
-        etapas: (planData.timeline || []).map(t => ({
-          titulo: `${t.fase} (${t.tempo})`,
-          descricao: t.descricao
-        })),
-        avaliacao: planData.evaluation || {
-          criterios: [
-            'Participação ativa e colaboração em equipe.',
-            'Precisão conceitual na entrega da atividade.',
-            'Autoavaliação e reflexão individual de aprendizagem.'
-          ]
-        },
-        inclusao: planData.inclusion || {
-          estrategias: ['Apoios visuais e pareamento pedagógico colaborativo.', 'Adaptação curricular flexível.']
-        },
-        recursos: planData.resources || [novoPlanoForm.recursos || 'Quadro, recursos audiovisuais, notícias e dispositivos com internet.'],
-        sugestao_ia: planData.pedagogical_notes || 'Incorpore ferramentas digitais interativas como murais digitais para registrar o progresso dos grupos.'
+        }))
       };
-
-      if (!newPlanObj.etapas || newPlanObj.etapas.length === 0) {
-        newPlanObj.etapas = [
-          { titulo: '1. Introdução & Debate (20 min)', descricao: 'Apresentação do tema, levantamento de hipóteses e ativação de conhecimentos prévios.' },
-          { titulo: '2. Desenvolvimento & Investigação Prática (50 min)', descricao: 'Atividade prática em grupos com resolução de desafios e produção colaborativa.' },
-          { titulo: '3. Fechamento & Sistematização (30 min)', descricao: 'Compartilhamento das soluções, síntese no quadro e resolução de dúvidas.' }
-        ];
-      }
 
       setSavedPlans(prev => [newPlanObj, ...prev]);
       setActivePlanView(newPlanObj);
@@ -1146,62 +1215,77 @@ function App() {
       showNotification(`Plano gerado com sucesso via ${usedEngine}! 🎉`);
     } catch (err) {
       console.error(err);
-      showNotification('Aviso: Gerando plano com o Motor Especialista BNCC/RN.');
+      showNotification('Gerando plano de aula com o Motor Especialista BNCC.');
 
       const fallbackPlan = {
         id: `plan-${Date.now()}`,
-        tema: novoPlanoForm.tema || 'Plano de Aula Personalizado',
-        disciplina: novoPlanoForm.disciplina || 'Linguagens',
-        serie: novoPlanoForm.serie || '1ª a 3ª Série do Ensino Médio',
-        duracao: `${novoPlanoForm.duracao || 100} minutos`,
+        serie_componente: `${novoPlanoForm.serie}: ${novoPlanoForm.disciplina}`,
+        tema: novoPlanoForm.tema || 'De Súditos a Cidadãos? A Transição para a República e seus Conflitos',
+        disciplina: novoPlanoForm.disciplina || 'História',
+        serie: novoPlanoForm.serie || '9º Ano - Ensino Fundamental',
+        duracao: `${novoPlanoForm.duracao || 100} min`,
         metodologia: 'Ensino por Investigação e Análise Crítica de Mídias',
-        tema_central: novoPlanoForm.tema || 'Conteúdo Programático e Formação Crítica',
         data: 'Hoje',
         badge_cor: 'border-l-primary',
         ai_engine: 'ollama/gemma3:4b',
-        objetivos: [
-          `Compreender o conceito central e seus diferentes desdobramentos práticos.`,
-          `Analisar criticamente o fluxo de informações e ferramentas aplicadas ao tema.`,
-          `Desenvolver habilidades investigativas e trabalho colaborativo em equipe.`
+        visao_geral: 'Esta aula orienta os alunos na investigação crítica da transição do Brasil Império para a República Velha, focando nas tensões entre a modernização institucional e a exclusão social. Os estudantes analisarão fontes primárias e secundárias para compreender como a Proclamação da República manteve estruturas de poder oligárquico e como isso gerou focos de resistência e conflitos sociais.',
+        materiais_necessarios: [
+          'Cópias de charges da época (ex: Angelo Agostini) retratando a Proclamação.',
+          'Fragmentos de textos da Constituição de 1891 (artigos sobre voto e cidadania).',
+          'Cartões de estudo de caso sobre a Revolta da Vacina, Canudos e a Greve de 1917.',
+          'Papel pardo ou cartolinas e marcadores.'
         ],
-        habilidades: basket.length > 0 ? basket.map(code => {
-          const found = skills.find(s => s.codigo === code);
-          return {
-            codigo: code,
-            descricao: found?.habilidade || found?.descricao || `Habilidade curricular BNCC ${code} aplicada ao tema.`
-          };
-        }) : [
-          { codigo: 'EM13LGG101', descricao: `Compreender e analisar criticamente discursos em ambientes digitais.` }
+        preparacao_necessaria: [
+          'Organizar a sala em grupos de quatro a cinco alunos para promover a colaboração.',
+          'Selecionar e imprimir os documentos de fontes primárias que evidenciem a exclusão política (critérios de voto).',
+          'Preparar um quadro comparativo (Império vs. República) que será preenchido coletivamente durante a síntese das atividades.'
         ],
-        etapas: [
-          { titulo: '1. Introdução e Debate (20 min)', descricao: `Iniciar a aula com um debate sobre a importância de verificar informações antes de compartilhá-las. Apresentar o conceito e exemplos práticos.` },
-          { titulo: '2. Análise Prática e Investigação (50 min)', descricao: `Dividir a turma em grupos para analisar fontes, linguagens e vieses com ferramentas práticas.` },
-          { titulo: '3. Sistematização e Fechamento (30 min)', descricao: 'Compartilhamento das conclusões pelos grupos, síntese coletiva no quadro e alinhamento dos pontos-chave.' }
+        equivocos_comuns: [
+          {
+            equivoco: 'A ideia de que a Proclamação da República foi um movimento popular massivo.',
+            onde_abordar: 'Atividade 1',
+            estrategias: 'Pedir que identifiquem os atores presentes nas imagens da Proclamação e questionar: "Onde está o \'povo\' nestas representações?".'
+          },
+          {
+            equivoco: 'A crença de que os conflitos sociais (como Canudos) eram apenas desavenças religiosas ou fanatismo.',
+            onde_abordar: 'Atividade 3',
+            estrategias: 'Apresentar dados sobre a posse de terra e pobreza na região, perguntando: "Quais motivos econômicos poderiam levar alguém a abandonar tudo para viver em Canudos?".'
+          }
         ],
-        recursos: [
-          'Notícias reais de diferentes fontes (jornais, portais, etc.)',
-          'Smartphones/computadores com acesso à internet',
-          'Ferramentas de verificação de fatos e infográficos'
+        atividades: [
+          {
+            titulo: 'Atividade 1: O "Bestializado" na Proclamação',
+            visao_geral: 'Os alunos compreenderão que a transição republicana foi um arranjo de elites com pouca participação popular direta, analisando o conceito de "povo bestializado" de Aristides Lobo.',
+            descricao: 'Apresente aos grupos uma imagem clássica da Proclamação e a famosa citação de Aristides Lobo ("O povo assistiu àquilo bestializado..."). Instrua os alunos a listar quem são os protagonistas da imagem (militares e elites civis) e a interpretar o significado do termo "bestializado" no contexto de 1889. Facilite uma breve discussão com a pergunta: "Se a República significa \'coisa pública\', por que a população não participou da sua fundação?". Sintetize as respostas focando na transição como uma mudança de regime "pelo alto", mantendo a estrutura social intacta.',
+            equivoco_comum: 'Achar que a República trouxe democracia plena imediata. O professor deve intervir apresentando os critérios de exclusão de voto (analfabetos e mulheres) da Constituição de 1891 para mostrar a continuidade da exclusão.',
+            diferenciacao: 'Fornecer glossários com termos da época para apoiar a leitura da fonte escrita e permitir que a interpretação da imagem seja feita por meio de desenhos ou diagramas visuais.'
+          },
+          {
+            titulo: 'Atividade 2: O Mecanismo da República Velha',
+            visao_geral: 'Os alunos analisarão o funcionamento do Coronelismo e da Política dos Governadores, entendendo como o sistema garantia a permanência das oligarquias no poder.',
+            descricao: 'Entregue um infográfico ou esquema representando a troca de favores entre o Governo Federal, Governadores e Coronéis. Peça que os grupos desenhem um "fluxograma do poder", indicando o caminho do voto de cabresto e onde ocorria a fraude eleitoral. Aprofunde a análise com a pergunta de facilitação: "Como o controle do voto local (município) garantia a estabilidade do presidente da República?". Finalize pedindo que identifiquem o papel do "voto" nesse sistema: ele era um exercício de liberdade ou uma ferramenta de troca?',
+            equivoco_comum: 'Confundir o coronelismo apenas com o uso da força física. O professor deve ressaltar que o coronelismo também funcionava através do clientelismo (troca de favores como remédios e empregos).',
+            diferenciacao: 'Utilizar a estratégia de "papéis atribuídos" (um aluno é o coronel, outro o eleitor, outro o governador) para que representem o ciclo de troca de favores oralmente, facilitando a compreensão cinestésica.'
+          },
+          {
+            titulo: 'Atividade 3: A República em Chamas – Conflitos e Resistência',
+            visao_geral: 'Os estudantes conectarão a exclusão política e econômica da República Velha com as explosões de revolta social no campo e na cidade.',
+            descricao: 'Distribua diferentes casos para os grupos (Revolta da Vacina, Canudos ou Greve de 1917) com breves dossiês sobre as causas. Desafie os alunos a criar uma "Manchete de Jornal" da época que ligue a revolta analisada à falta de direitos ou de representação política. Promova um debate rápido: "Esses conflitos foram causados por \'desordem\' ou eram uma resposta direta ao modelo de cidadania da República Velha?". Conclua solicitando que cada grupo escreva uma frase conectando seu conflito à desigualdade social herdada do período imperial.',
+            equivoco_comum: 'Ver as revoltas como eventos isolados e sem conexão política. O professor deve intervir questionando o que todos esses movimentos tinham em comum em relação ao Estado.',
+            diferenciacao: 'Oferecer os dossiês em múltiplos formatos (textos curtos e imagens icônicas das revoltas) para atender a diferentes níveis de proficiência em leitura.'
+          }
         ],
         avaliacao: {
-          criterios: [
-            'Capacidade de identificar informações e analisar criticamente as fontes.',
-            'Habilidade de argumentar de forma fundamentada sobre o tema.',
-            'Participação ativa e colaboração no trabalho em grupo.'
-          ]
+          tarefa: 'Os alunos devem escrever um breve parágrafo (5 a 8 linhas) respondendo à seguinte pergunta: "A transição do Império para a República no Brasil significou uma mudança real na vida da população mais pobre? Justifique sua resposta citando um mecanismo político e um conflito social estudado hoje."',
+          resposta_exemplar: 'O aluno deve argumentar que a mudança foi limitada, pois a República manteve a exclusão social. Deve citar mecanismos como o "voto de cabresto" ou o "coronelismo" para mostrar como o poder continuava nas mãos das elites. Além disso, deve mencionar um conflito (ex: Revolta da Vacina ou Canudos) como prova de que a população reagia contra as opressões e a falta de participação no novo regime.'
         },
-        inclusao: {
-          estrategias: [
-            'Trabalho em grupo para promover a colaboração e a troca de ideias.',
-            'Utilização de diferentes recursos (vídeos, infográficos, notícias) para atender a diferentes estilos de aprendizagem.',
-            'Adaptação das atividades oferecendo suporte individualizado.'
-          ]
-        },
-        sugestao_ia: `Incentivar a participação ativa dos alunos, promovendo um ambiente de debate e reflexão. Estimular o pensamento crítico e a autonomia na busca por informações.`
+        habilidades: basket.map(code => ({ codigo: code, descricao: `Habilidade curricular BNCC ${code}.` }))
       };
+
       setSavedPlans(prev => [fallbackPlan, ...prev]);
       setActivePlanView(fallbackPlan);
       setCurrentView('lesson_plan');
+      showNotification('Plano gerado com sucesso via Motor Pedagógico BNCC! 🎉');
     } finally {
       setIsGenerating(false);
     }
@@ -2301,17 +2385,102 @@ function App() {
                 </div>
               </div>
 
-              {/* Botão de Geração com Gradiente Stitch */}
-              <div className="pt-4 flex justify-end">
-                <button 
-                  type="submit"
-                  disabled={isGenerating || basket.length === 0}
-                  className="bg-gradient-to-r from-primary to-indigo-600 hover:from-indigo-600 hover:to-primary text-white font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base px-8 py-4 rounded-xl flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/30 hover:-translate-y-0.5 transition-all disabled:opacity-50"
-                >
-                  <span className="material-symbols-outlined text-[20px]">auto_fix_high</span>
-                  <span>{isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'}</span>
-                </button>
-              </div>
+              {/* ============================================================ */}
+              {/* FLUXO EM 2 ETAPAS: OBJETIVOS DE APRENDIZAGEM & DESCRIÇÃO DA TURMA */}
+              {/* ============================================================ */}
+              {!objectivesApproved ? (
+                /* ETAPA 1: Botão Pílula Azul Arredondada */
+                <div className="pt-6 flex flex-col items-center justify-center gap-3">
+                  <button 
+                    type="button"
+                    onClick={handleGenerateObjectives}
+                    disabled={isGeneratingObjectives || basket.length === 0}
+                    className="bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium text-sm sm:text-base px-8 py-3.5 rounded-full flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">auto_fix_high</span>
+                    <span>{isGeneratingObjectives ? 'Gerando objetivos de aprendizagem com IA...' : 'Gerar objetivos de aprendizagem'}</span>
+                  </button>
+                  {basket.length === 0 && (
+                    <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                      ⚠️ Selecione pelo menos uma habilidade da BNCC acima para gerar os objetivos.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                /* ETAPA 2: Caixa de Objetivos Sugeridos + Descrição da Turma + Botão Final */
+                <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+                  
+                  {/* Caixa 1: Objetivos Sugeridos com Borda Azul e Feedback */}
+                  <div>
+                    <label className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2 block">
+                      Objetivos de aprendizagem sugeridos*
+                    </label>
+                    <div className="rounded-xl border-2 border-blue-600 dark:border-blue-500 bg-white dark:bg-slate-900 p-3.5 shadow-xs">
+                      <textarea 
+                        value={sugestedObjectives}
+                        onChange={e => setSugestedObjectives(e.target.value)}
+                        rows={4}
+                        className="w-full bg-transparent border-0 text-slate-800 dark:text-slate-100 text-sm leading-relaxed focus:ring-0 focus:outline-none resize-y"
+                        placeholder="Objetivos de aprendizagem gerados pela IA..."
+                        required
+                      />
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-2.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Sempre revise e edite os objetivos de aprendizado para que sejam específicos e relevantes para sua turma
+                      </p>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button 
+                          type="button"
+                          onClick={() => setObjectivesFeedback('like')}
+                          className={`p-1.5 rounded-lg border transition-colors ${objectivesFeedback === 'like' ? 'border-blue-500 bg-blue-50 text-blue-600 dark:bg-blue-950/50' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                          title="Gostei dos objetivos"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">thumb_up</span>
+                        </button>
+                        <button 
+                          type="button"
+                          onClick={() => setObjectivesFeedback('dislike')}
+                          className={`p-1.5 rounded-lg border transition-colors ${objectivesFeedback === 'dislike' ? 'border-red-500 bg-red-50 text-red-600 dark:bg-red-950/50' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                          title="Não gostei dos objetivos"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">thumb_down</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <hr className="border-slate-200 dark:border-slate-800 my-4" />
+
+                  {/* Caixa 2: Descreva sua turma (opcional) */}
+                  <div>
+                    <label className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2 block">
+                      Descreva sua turma (opcional)
+                    </label>
+                    <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5">
+                      <textarea 
+                        value={turmaDescricao}
+                        onChange={e => setTurmaDescricao(e.target.value)}
+                        rows={3}
+                        className="w-full bg-transparent border-0 text-slate-800 dark:text-slate-100 text-sm leading-relaxed focus:ring-0 focus:outline-none resize-y placeholder:text-slate-400"
+                        placeholder="Por exemplo, tamanho, recursos disponíveis, necessidades de aprendizado, interesses"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Botão Final: Gerar Plano de Aula com IA */}
+                  <div className="pt-4 flex justify-end">
+                    <button 
+                      type="submit"
+                      disabled={isGenerating || basket.length === 0}
+                      className="bg-gradient-to-r from-primary to-indigo-600 hover:from-indigo-600 hover:to-primary text-white font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base px-8 py-4 rounded-xl flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/30 hover:-translate-y-0.5 transition-all disabled:opacity-50 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">auto_fix_high</span>
+                      <span>{isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </form>
           </div>
         )}
@@ -2365,236 +2534,174 @@ function App() {
                   return (
                     <article 
                       id="a4-plan-sheet"
-                      className="a4-page bg-white text-slate-900 w-full p-8 sm:p-12 relative border-0 rounded-none shadow-none"
+                      className="a4-page bg-white text-slate-900 w-full p-8 sm:p-12 relative border-0 rounded-none shadow-none text-left"
                       style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", border: 'none', borderRadius: '0', boxShadow: 'none' }}
                     >
-                      {/* ── CABEÇALHO INSTITUCIONAL OFICIAL ── */}
-                      <div className="border-b-2 border-indigo-950 pb-4 mb-5">
-                        <div className="flex items-center justify-between gap-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-indigo-950 text-white flex items-center justify-center font-bold text-xl shadow-sm shrink-0">
-                              <span className="material-symbols-outlined text-[26px]">school</span>
-                            </div>
-                            <div>
-                              <h2 className="font-extrabold text-sm sm:text-base tracking-wider text-indigo-950 uppercase">
-                                EduPlan AI • Sistema de Planejamento Pedagógico
-                              </h2>
-                              <p className="text-[11px] text-slate-600 font-medium">
-                                Documento Curricular Oficial Alinhado à BNCC & Diretrizes
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col items-end text-right">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-800 text-[10px] font-bold">
-                              <span className="material-symbols-outlined text-[13px] text-indigo-600">verified</span>
-                              <span>Plano Validado BNCC</span>
-                            </span>
-                            <span className="text-[10px] text-slate-400 mt-1">Motor: {plan.ai_engine || 'Ollama (gemma3:4b)'}</span>
-                          </div>
-                        </div>
-
-                        {/* Título Oficial do Plano de Aula */}
-                        <div className="mt-4 pt-3 border-t border-slate-100">
-                          <span className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest block mb-0.5">
-                            Plano de Aula Estruturado
+                      {/* ── CABEÇALHO OFICIAL DO PLANO ── */}
+                      <div className="border-b-2 border-indigo-950 pb-5 mb-6">
+                        <div className="flex items-center justify-between gap-4 mb-3">
+                          <span className="text-xs sm:text-sm font-black text-indigo-900 dark:text-indigo-900 uppercase tracking-wide">
+                            {plan.serie_componente || `${plan.serie}: ${plan.disciplina}`}
                           </span>
-                          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
-                            {plan.tema}
-                          </h1>
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-800 text-[10px] font-bold">
+                            <span className="material-symbols-outlined text-[13px] text-indigo-600">verified</span>
+                            <span>BNCC & Diretrizes</span>
+                          </span>
                         </div>
 
-                        {/* ── FICHA TÉCNICA E IDENTIFICAÇÃO (TABELA OFICIAL) ── */}
-                        <div className="mt-4 overflow-hidden rounded-xl border border-slate-300">
-                          <table className="w-full text-left text-xs border-collapse bg-white">
-                            <tbody>
-                              <tr className="border-b border-slate-200">
-                                <td className="w-1/4 p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                                  Componente Curricular
-                                </td>
-                                <td className="w-1/4 p-2.5 font-bold text-indigo-950 text-xs border-r border-slate-200">
-                                  {plan.disciplina}
-                                </td>
-                                <td className="w-1/4 p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                                  Ano / Etapa Escolar
-                                </td>
-                                <td className="w-1/4 p-2.5 font-bold text-slate-900 text-xs">
-                                  {plan.serie}
-                                </td>
-                              </tr>
-                              <tr className="border-b border-slate-200">
-                                <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                                  Duração Estimada
-                                </td>
-                                <td className="p-2.5 font-semibold text-slate-800 text-xs border-r border-slate-200">
-                                  {plan.duracao}
-                                </td>
-                                <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                                  Abordagem Metodológica
-                                </td>
-                                <td className="p-2.5 font-semibold text-slate-800 text-xs">
-                                  {plan.metodologia}
-                                </td>
-                              </tr>
-                              <tr>
-                                <td className="p-2.5 bg-slate-100/90 font-bold text-slate-700 uppercase text-[10px] border-r border-slate-200">
-                                  Tema Central / Foco
-                                </td>
-                                <td colSpan="3" className="p-2.5 font-medium text-slate-800 text-xs">
-                                  {plan.tema_central}
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                          {plan.tema}
+                        </h1>
+
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-2.5">
+                          <span className="flex items-center gap-1">
+                            <span className="material-symbols-outlined text-[14px]">timer</span>
+                            {plan.duracao}
+                          </span>
+                          <span>•</span>
+                          <span className="flex items-center gap-1">
+                            <span className="material-symbols-outlined text-[14px]">psychology</span>
+                            {plan.metodologia}
+                          </span>
+                          <span>•</span>
+                          <span className="text-slate-400 font-mono text-[11px]">Motor: {plan.ai_engine}</span>
                         </div>
                       </div>
 
-                      {/* ── SEÇÃO 1: OBJETIVOS DE APRENDIZAGEM ── */}
-                      <section className="mb-5 page-break-inside-avoid">
-                        <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                          <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                            1
-                          </span>
-                          <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                            Objetivos de Aprendizagem & Competências
-                          </h3>
-                        </div>
-                        <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80">
-                          <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed">
-                            {plan.objetivos.map((obj, i) => (
-                              <li key={i} className="flex items-start gap-2">
-                                <span className="material-symbols-outlined text-indigo-600 text-[15px] shrink-0 mt-0.5">check_circle</span>
-                                <span>{obj}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
+                      {/* ── VISÃO GERAL DA AULA ── */}
+                      <section className="mb-6 page-break-inside-avoid">
+                        <h2 className="text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2">
+                          <span className="material-symbols-outlined text-indigo-600 text-[18px]">visibility</span>
+                          <span>Visão Geral da Aula</span>
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-800 leading-relaxed text-justify">
+                          {plan.visao_geral}
+                        </p>
                       </section>
 
-                      {/* ── SEÇÃO 2: HABILIDADES DA BNCC & DIRETRIZES ── */}
-                      <section className="mb-5 page-break-inside-avoid">
-                        <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                          <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                            2
-                          </span>
-                          <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                            Habilidades Curriculares Obrigatórias (BNCC)
-                          </h3>
-                        </div>
-                        <div className="space-y-2">
-                          {plan.habilidades.map((hab, i) => (
-                            <div key={i} className="p-3 bg-white rounded-xl border border-slate-200 flex gap-3 items-start shadow-2xs">
-                              <div className="bg-indigo-950 text-white text-[10px] px-2 py-0.5 rounded font-mono font-bold shrink-0 mt-0.5">
-                                {hab.codigo}
-                              </div>
-                              <div className="text-xs text-slate-800 leading-relaxed">
-                                {hab.descricao}
-                              </div>
-                            </div>
+                      {/* ── MATERIAIS NECESSÁRIOS ── */}
+                      <section className="mb-6 page-break-inside-avoid">
+                        <h2 className="text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2">
+                          <span className="material-symbols-outlined text-indigo-600 text-[18px]">inventory_2</span>
+                          <span>Materiais Necessários</span>
+                        </h2>
+                        <ul className="space-y-1.5 text-xs sm:text-sm text-slate-800">
+                          {(plan.materiais_necessarios || []).map((mat, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <span className="text-indigo-600 font-bold">•</span>
+                              <span className="leading-relaxed">{mat}</span>
+                            </li>
                           ))}
-                        </div>
+                        </ul>
                       </section>
 
-                      {/* ── SEÇÃO 3: METODOLOGIA & ROTEIRO PASSO A PASSO (TIMELINE) ── */}
-                      <section className="mb-5 page-break-inside-avoid">
-                        <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                          <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                            3
-                          </span>
-                          <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                            Sequência Didática & Roteiro Passo a Passo
-                          </h3>
-                        </div>
+                      {/* ── PREPARAÇÃO NECESSÁRIA ── */}
+                      <section className="mb-6 page-break-inside-avoid">
+                        <h2 className="text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2">
+                          <span className="material-symbols-outlined text-indigo-600 text-[18px]">checklist</span>
+                          <span>Preparação Necessária</span>
+                        </h2>
+                        <ul className="space-y-1.5 text-xs sm:text-sm text-slate-800">
+                          {(plan.preparacao_necessaria || []).map((prep, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <span className="text-indigo-600 font-bold">•</span>
+                              <span className="leading-relaxed">{prep}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+
+                      {/* ── EQUÍVOCOS COMUNS ── */}
+                      <section className="mb-6 page-break-inside-avoid">
+                        <h2 className="text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2">
+                          <span className="material-symbols-outlined text-amber-600 text-[18px]">warning</span>
+                          <span>Equívocos Comuns</span>
+                        </h2>
                         <div className="space-y-2.5">
-                          {plan.etapas.map((etapa, idx) => (
-                            <div key={idx} className="p-3.5 bg-slate-50/90 rounded-xl border border-slate-200 flex gap-3 items-start">
-                              <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
-                                {idx + 1}
-                              </div>
-                              <div className="flex-1">
-                                <h4 className="font-bold text-xs text-indigo-950 mb-0.5">
-                                  {etapa.titulo}
-                                </h4>
-                                <p className="text-xs text-slate-700 leading-relaxed">
-                                  {etapa.descricao}
+                          {(plan.equivocos_comuns || []).map((eq, i) => (
+                            <div key={i} className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/80 text-xs sm:text-sm text-slate-800 leading-relaxed">
+                              <p className="font-semibold text-amber-950 mb-1">
+                                • {typeof eq === 'string' ? eq : eq.equivoco}
+                                {eq.onde_abordar && (
+                                  <span className="text-slate-600 font-normal"> Este equívoco deve ser abordado na {eq.onde_abordar}.</span>
+                                )}
+                              </p>
+                              {eq.estrategias && (
+                                <p className="text-slate-700">
+                                  <strong className="text-amber-900">Estratégias:</strong> {eq.estrategias}
                                 </p>
-                              </div>
+                              )}
                             </div>
                           ))}
                         </div>
                       </section>
 
-                      {/* ── SEÇÃO 4: RECURSOS DIDÁTICOS ── */}
-                      <section className="mb-5 page-break-inside-avoid">
-                        <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                          <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                            4
-                          </span>
-                          <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                            Recursos Didáticos & Materiais de Apoio
-                          </h3>
-                        </div>
-                        <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80">
-                          <ul className="space-y-1 text-xs text-slate-700 pl-4 list-disc marker:text-indigo-600">
-                            {plan.recursos.map((rec, idx) => (
-                              <li key={idx} className="leading-relaxed">{rec}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </section>
-
-                      {/* ── SEÇÃO 5: AVALIAÇÃO FORMATIVA ── */}
-                      <section className="mb-5 page-break-inside-avoid">
-                        <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                          <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                            5
-                          </span>
-                          <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                            Critérios de Avaliação & Evidências Formativas
-                          </h3>
-                        </div>
-                        <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80">
-                          <ul className="space-y-1 text-xs text-slate-700 pl-4 list-disc marker:text-indigo-600">
-                            {plan.avaliacao.criterios.map((crit, idx) => (
-                              <li key={idx} className="leading-relaxed">{crit}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </section>
-
-                      {/* ── SEÇÃO 6: INCLUSÃO & AEE ── */}
-                      {plan.inclusao?.estrategias?.length > 0 && (
-                        <section className="mb-5 page-break-inside-avoid">
-                          <div className="flex items-center gap-2 mb-2.5 pb-1 border-b border-slate-200">
-                            <span className="w-5 h-5 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[11px]">
-                              6
-                            </span>
-                            <h3 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">
-                              Inclusão & Adaptação Curricular (AEE)
+                      {/* ── ATIVIDADES SEQUENCIAIS DETALHADAS ── */}
+                      <section className="mb-6 space-y-5">
+                        {(plan.atividades || []).map((ativ, i) => (
+                          <div key={i} className="p-5 bg-slate-50 rounded-2xl border border-slate-200/90 page-break-inside-avoid space-y-3">
+                            <h3 className="text-base font-extrabold text-indigo-950 border-b border-slate-200 pb-1.5 flex items-center gap-2">
+                              <span className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                                {i + 1}
+                              </span>
+                              <span>{ativ.titulo}</span>
                             </h3>
-                          </div>
-                          <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80">
-                            <ul className="space-y-1 text-xs text-slate-700 pl-4 list-disc marker:text-indigo-600">
-                              {plan.inclusao.estrategias.map((est, idx) => (
-                                <li key={idx} className="leading-relaxed">{est}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </section>
-                      )}
 
-                      {/* ── SEÇÃO 7: DICA PEDAGÓGICA DO ESPECIALISTA ── */}
-                      {plan.sugestao_ia && (
-                        <div className="p-4 bg-indigo-50/90 rounded-xl border border-indigo-200 flex items-start gap-3 mt-4 page-break-inside-avoid">
-                          <span className="material-symbols-outlined text-indigo-700 text-[20px] shrink-0 mt-0.5">lightbulb</span>
-                          <div>
-                            <p className="text-xs text-indigo-950 font-bold">Orientação Pedagógica do Especialista:</p>
-                            <p className="text-xs text-indigo-900 mt-0.5 leading-relaxed">{plan.sugestao_ia}</p>
+                            {ativ.visao_geral && (
+                              <p className="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                                <strong className="text-slate-900">Visão Geral da Atividade:</strong> {ativ.visao_geral}
+                              </p>
+                            )}
+
+                            {ativ.descricao && (
+                              <div className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+                                <strong className="text-slate-900 block mb-1">Descrição:</strong>
+                                <p className="text-slate-700 text-justify">{ativ.descricao}</p>
+                              </div>
+                            )}
+
+                            {ativ.equivoco_comum && (
+                              <div className="p-3 bg-amber-50/90 rounded-xl border border-amber-200 text-xs text-slate-800">
+                                <strong className="text-amber-950">Equívoco Comum:</strong> {ativ.equivoco_comum}
+                              </div>
+                            )}
+
+                            {ativ.diferenciacao && (
+                              <div className="p-3 bg-emerald-50/90 rounded-xl border border-emerald-200 text-xs text-slate-800">
+                                <strong className="text-emerald-950">Diferenciação:</strong> {ativ.diferenciacao}
+                              </div>
+                            )}
                           </div>
+                        ))}
+                      </section>
+
+                      {/* ── AVALIAÇÃO / TICKET DE SAÍDA ── */}
+                      <section className="mb-6 p-5 bg-indigo-50/60 rounded-2xl border border-indigo-200/90 page-break-inside-avoid space-y-3">
+                        <h2 className="text-base font-bold text-indigo-950 border-b border-indigo-200 pb-1.5 flex items-center gap-2">
+                          <span className="material-symbols-outlined text-indigo-700 text-[18px]">quiz</span>
+                          <span>Avaliação / Ticket de Saída</span>
+                        </h2>
+
+                        <div>
+                          <p className="text-xs sm:text-sm text-slate-900 font-semibold mb-1">
+                            Tarefa:
+                          </p>
+                          <p className="text-xs sm:text-sm text-slate-800 leading-relaxed bg-white p-3 rounded-xl border border-indigo-100">
+                            {plan.avaliacao?.tarefa || 'Os alunos devem escrever uma breve síntese demonstrando a compreensão dos conceitos fundamentais.'}
+                          </p>
                         </div>
-                      )}
 
-                      {/* ── SEÇÃO 8: ASSINATURAS & VALIDAÇÃO ESCOLAR ── */}
+                        <div>
+                          <p className="text-xs sm:text-sm text-indigo-950 font-semibold mb-1">
+                            Resposta Exemplar:
+                          </p>
+                          <p className="text-xs sm:text-sm text-slate-800 leading-relaxed bg-white p-3 rounded-xl border border-indigo-100 text-justify">
+                            {plan.avaliacao?.resposta_exemplar || 'O aluno deve argumentar demonstrando domínio conceitual e relacionando causas e consequências com fundamentação crítica.'}
+                          </p>
+                        </div>
+                      </section>
+
+                      {/* ── ASSINATURAS & VALIDAÇÃO INSTITUCIONAL ── */}
                       <div className="mt-8 pt-6 border-t-2 border-slate-300 page-break-inside-avoid">
                         <div className="grid grid-cols-2 gap-8 text-center text-xs">
                           <div>

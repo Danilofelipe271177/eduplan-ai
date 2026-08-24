@@ -307,12 +307,26 @@ STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 os.makedirs(STATIC_DIR, exist_ok=True)
 
 
+class GenerateObjectivesRequest(BaseModel):
+    skill_codes: List[str]
+    theme: Optional[str] = ""
+    target_grade: Optional[str] = "Ensino Fundamental"
+    subject: Optional[str] = ""
+    ai_provider: Optional[str] = "auto"
+    ollama_url: Optional[str] = None
+    ollama_model: Optional[str] = None
+    gemini_key: Optional[str] = None
+    hf_token: Optional[str] = None
+
+
 class GeneratePlanRequest(BaseModel):
     skill_codes: List[str]
     target_grade: Optional[str] = "Ensino Fundamental"
     duration: Optional[str] = "2 aulas (100 min)"
     methodology: Optional[str] = "metodologias_ativas" # 'metodologias_ativas', 'investigativa', 'gamificada_maker', 'expositiva_dialogada'
     custom_instructions: Optional[str] = ""
+    classroom_description: Optional[str] = ""
+    curated_objectives: Optional[str] = ""
     document_id: Optional[str] = None
     ai_provider: Optional[str] = "auto" # 'auto', 'ollama', 'gemini', 'huggingface'
     ollama_url: Optional[str] = None
@@ -573,10 +587,77 @@ except ImportError:
 rag_documents = {}
 
 
+def _generate_learning_objectives(
+    skills_data: List[dict],
+    theme: str = "",
+    target_grade: str = "Ensino Fundamental",
+    subject: str = "",
+    provider: str = "auto",
+    ollama_url: Optional[str] = None,
+    ollama_model: Optional[str] = None,
+    gemini_key: Optional[str] = None,
+    hf_token: Optional[str] = None
+) -> List[str]:
+    """Gera objetivos de aprendizagem claros e contextuais para a aula."""
+    skill_lines = []
+    for s in skills_data:
+        skill_lines.append(f"- [{s.get('codigo','')}] {s.get('habilidade','')}")
+    skills_block = "\n".join(skill_lines)
+
+    prompt = f"""Você é um especialista em pedagogia e currículo escolar brasileiro alinhado à BNCC.
+Com base nos dados a seguir:
+- Tema da Aula: {theme or "Geral"}
+- Componente Curricular: {subject or "Geral"}
+- Etapa/Ano: {target_grade or "Ensino Fundamental"}
+- Habilidades BNCC:
+{skills_block}
+
+Gere exatamente 2 a 3 Objetivos de Aprendizagem claros, mensuráveis e específicos para os estudantes, usando o padrão:
+- Os estudantes serão capazes de [verbo/ação cognitiva]...
+- Os estudantes conseguirão [análise/compreensão/aplicação]...
+
+Retorne APENAS um JSON válido com esta chave:
+{{"objectives": ["- Os estudantes serão capazes de ...", "- Os estudantes conseguirão ..."]}}
+Sem texto introdutório e sem markdown externo."""
+
+    raw_response, engine = _execute_universal_ai(
+        prompt=prompt,
+        system="Você é um especialista em objetivos pedagógicos da BNCC. Retorne apenas JSON válido.",
+        temperature=0.6,
+        provider=provider,
+        ollama_url=ollama_url,
+        ollama_model=ollama_model,
+        gemini_key=gemini_key,
+        hf_token=hf_token
+    )
+
+    if raw_response:
+        try:
+            cleaned = raw_response.strip().replace("```json", "").replace("```JSON", "").replace("```", "").strip()
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, dict) and "objectives" in parsed and isinstance(parsed["objectives"], list):
+                return parsed["objectives"]
+            elif isinstance(parsed, list):
+                return parsed
+        except Exception:
+            pass
+
+    # Fallback contextual de alta fidelidade
+    primary = skills_data[0] if skills_data else {}
+    hab = primary.get("habilidade", "")
+    obj_conhecimento = primary.get("objeto_conhecimento", theme or "o tema da aula")
+    
+    return [
+        f"- Os estudantes serão capazes de identificar as principais características e conceitos fundamentais de {theme or obj_conhecimento}, compreendendo suas relações e desdobramentos práticos.",
+        f"- Os estudantes conseguirão analisar criticamente as causas, impactos e aplicações de {theme or obj_conhecimento}, relacionando os conhecimentos prévios ao contexto curricular."
+    ]
+
+
 def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, duration: str,
                                methodology: str, custom_instructions: str = "",
+                               classroom_description: str = "", curated_objectives: str = "",
                                rag_context: str = "") -> str:
-    """Constrói o prompt pedagógico detalhado para o Ollama."""
+    """Constrói o prompt pedagógico com a nova estrutura aprofundada de plano de aula."""
     primary_skill = skills_data[0] if skills_data else {}
     skill_lines = []
     for s in skills_data:
@@ -589,74 +670,105 @@ def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, durati
 
     methodology_map = {
         "metodologias_ativas": "Metodologias Ativas e Aprendizagem Colaborativa",
-        "investigativa": "Ensino por Investigação e Resolução de Problemas",
+        "investigativa": "Ensino por Investigação e Análise Crítica de Mídias / Problemas",
         "gamificada_maker": "Abordagem Maker e Gamificação Educacional",
         "expositiva_dialogada": "Exposição Dialogada com Mediação e Prática Guiada"
     }
     method_name = methodology_map.get(methodology, methodology)
 
     skills_block = "\n".join(skill_lines)
-    rag_block = f"\n\n### Contexto Adicional (Documento do Professor):\n{rag_context[:2000]}" if rag_context else ""
+    rag_block = f"\n\n### Material Complementar Anexo:\n{rag_context[:2000]}" if rag_context else ""
+    turma_block = f"\n- Características da Turma: {classroom_description}" if classroom_description else ""
+    obj_block = f"\n- Objetivos Aprovados pelo Professor:\n{curated_objectives}" if curated_objectives else ""
 
-    prompt = f"""Você é um especialista em pedagogia brasileira e planejamento curricular alinhado à BNCC.
-Gere um plano de aula COMPLETO e DETALHADO em JSON válido baseado nas seguintes especificações:
+    prompt = f"""Você é um especialista em planejamento pedagógico brasileiro, BNCC e didática inovadora.
+Gere um PLANO DE AULA COMPLETO, PROFUNDO e EXTREMAMENTE DETALHADO em JSON válido alinhado às seguintes diretrizes:
 
-### Habilidades BNCC Selecionadas:
+### Habilidades BNCC:
 {skills_block}
 
-### Parâmetros do Plano:
+### Parâmetros da Aula:
 - Nível de Ensino: {target_grade}
-- Duração Total: {duration}
+- Duração: {duration}
 - Abordagem Metodológica: {method_name}
-- Instruções Personalizadas do Professor: {custom_instructions or "Nenhuma"}
-{rag_block}
+- Tema e Instruções: {custom_instructions or "Aprofundamento Curricular"}{turma_block}{obj_block}{rag_block}
 
-### Instruções para o JSON de saída:
-Retorne SOMENTE um objeto JSON válido com esta estrutura exata:
+### Estrutura Obrigatória do JSON de Saída:
+Retorne APENAS um objeto JSON válido com a seguinte estrutura:
 
 {{
-  "title": "Título criativo e contextualizado do plano",
-  "tema_central": "Tema central da aula em uma frase",
-  "objectives": ["objetivo 1", "objetivo 2", "objetivo 3", "objetivo 4"],
-  "prerequisites": ["pré-requisito 1", "pré-requisito 2"],
-  "resources": ["recurso 1", "recurso 2", "recurso 3"],
-  "timeline": [
-    {{"fase": "1. Nome da Fase", "tempo": "X min", "descricao": "Descrição detalhada e contextualizada"}},
-    {{"fase": "2. Nome da Fase", "tempo": "X min", "descricao": "Descrição detalhada e contextualizada"}},
-    {{"fase": "3. Nome da Fase", "tempo": "X min", "descricao": "Descrição detalhada e contextualizada"}}
+  "serie_componente": "{target_grade}: {primary_skill.get('componente') or 'Componente Curricular'}",
+  "title": "Título instigante e contextualizado (Ex: De Súditos a Cidadãos? A Transição para a República e seus Conflitos)",
+  "visao_geral": "Parágrafo aprofundado explicando o que os alunos investigarão, fontes analisadas, tensões conceituais e conexão com o contexto social.",
+  "materiais_necessarios": [
+    "Item de material 1 com detalhes (ex: Cópias de charges da época retratando a Proclamação)",
+    "Item de material 2 com fontes primárias ou secundárias",
+    "Item de material 3 (cartões de estudo de caso, papel pardo, marcadores)"
   ],
-  "evaluation": {{
-    "tipo": "Tipo de avaliação",
-    "criterios": ["critério 1", "critério 2", "critério 3"]
-  }},
-  "inclusion": {{
-    "estrategias": ["estratégia 1", "estratégia 2", "estratégia 3"]
-  }},
-  "extension": "Atividade de extensão ou pesquisa",
-  "pedagogical_notes": "Orientações pedagógicas específicas para o professor"
+  "preparacao_necessaria": [
+    "Ação 1 de preparação (ex: Organizar a sala em grupos de quatro a cinco alunos para promover a colaboração)",
+    "Ação 2 (ex: Selecionar e imprimir os documentos de fontes primárias que evidenciem os critérios de análise)",
+    "Ação 3 (ex: Preparar um quadro comparativo coletivo para preenchimento na síntese)"
+  ],
+  "equivocos_comuns": [
+    {{
+      "equivoco": "Descrição da concepção errônea ou senso comum prévio dos alunos",
+      "onde_abordar": "Atividade 1",
+      "estrategias": "Estratégia e pergunta de facilitação para o professor intervir e desconstruir o equívoco"
+    }},
+    {{
+      "equivoco": "Outro equívoco comum sobre o tema",
+      "onde_abordar": "Atividade 2 ou 3",
+      "estrategias": "Estratégia e dados para demonstrar a complexidade do assunto"
+    }}
+  ],
+  "atividades": [
+    {{
+      "titulo": "Atividade 1: Nome da Atividade",
+      "visao_geral": "Os alunos compreenderão que...",
+      "descricao": "Passo a passo com 4 momentos: Apresente aos grupos..., Instrua os alunos a..., Facilite uma breve discussão com a pergunta..., Sintetize as respostas focando...",
+      "equivoco_comum": "Equívoco específico a ser abordado e a intervenção do professor.",
+      "diferenciacao": "Estratégia de diferenciação (ex: fornecer glossários, suporte visual, múltiplos formatos)."
+    }},
+    {{
+      "titulo": "Atividade 2: Nome da Atividade",
+      "visao_geral": "Os alunos analisarão...",
+      "descricao": "Passo a passo com entrega de esquemas/documentos, criação em grupo, pergunta de aprofundamento e fechamento reflexivo.",
+      "equivoco_comum": "Intervenção pedagógica para equívoco conceitual.",
+      "diferenciacao": "Adaptação (ex: papéis atribuídos, trabalho em duplas)."
+    }},
+    {{
+      "titulo": "Atividade 3: Nome da Atividade",
+      "visao_geral": "Os estudantes conectarão...",
+      "descricao": "Estudos de caso, criação de manchete ou produto pelos grupos, debate mediado e conexão final.",
+      "equivoco_comum": "Intervenção para visão simplista do tema.",
+      "diferenciacao": "Suporte multimodal e níveis variados de complexidade textual."
+    }}
+  ],
+  "avaliacao": {{
+    "tarefa": "Tarefa do Ticket de Saída: Os alunos devem escrever um breve parágrafo (5 a 8 linhas) respondendo à seguinte pergunta central...",
+    "resposta_exemplar": "O aluno deve argumentar que... Deve citar mecanismos como... Além disso, deve mencionar..."
+  }}
 }}
 
-IMPORTANTE: Retorne APENAS o JSON, sem texto adicional, sem markdown, sem comentários."""
+IMPORTANTE: Retorne SOMENTE o JSON puro, sem comentários, sem blocos de texto externos."""
     return prompt
 
 
 def _parse_ollama_plan_json(raw: str, skills_data: List[dict], target_grade: str,
                              duration: str, methodology: str) -> dict:
-    """Tenta extrair JSON válido da resposta do Ollama."""
-    # Limpar marcadores de código
+    """Tenta extrair JSON válido da resposta da IA."""
     text = raw.strip()
     for marker in ["```json", "```JSON", "```"]:
         text = text.replace(marker, "")
     text = text.strip()
 
-    # Tentar parsear diretamente
     try:
         parsed = json.loads(text)
         return parsed
     except json.JSONDecodeError:
         pass
 
-    # Tenta encontrar o bloco JSON via regex
     match = re.search(r'\{[\s\S]*\}', text)
     if match:
         try:
@@ -665,7 +777,7 @@ def _parse_ollama_plan_json(raw: str, skills_data: List[dict], target_grade: str
         except json.JSONDecodeError:
             pass
 
-    logger.warning("[Ollama] Não foi possível parsear o JSON da resposta. Usando fallback.")
+    logger.warning("[AI Engine] Falha no parse de JSON. Recorrendo ao motor determinístico.")
     return {}
 
 
@@ -675,6 +787,8 @@ def _generate_pedagogical_lesson_plan(
     duration: str,
     methodology: str,
     custom_instructions: str = "",
+    classroom_description: str = "",
+    curated_objectives: str = "",
     rag_context: str = "",
     provider: str = "auto",
     ollama_url: Optional[str] = None,
@@ -683,47 +797,30 @@ def _generate_pedagogical_lesson_plan(
     hf_token: Optional[str] = None
 ) -> dict:
     """
-    Motor Universal de Geração Pedagógica:
-    Orquestra Ollama (Local/Túnel), Google Gemini (Cloud), Hugging Face Router
-    e Fallback Estruturado Determinístico de Alta Fidelidade BNCC/RN.
+    Motor Pedagógico Universal: Gera planos no novo padrão curricular
+    (Visão Geral, Materiais, Preparação, Equívocos Comuns, Atividades 1-2-3 com Diferenciação e Ticket de Saída).
     """
     primary_skill = skills_data[0] if skills_data else {}
-    component = primary_skill.get("componente") or primary_skill.get("area") or "Interdisciplinar"
+    component = primary_skill.get("componente") or primary_skill.get("area") or "História / Geral"
     thematic_unit = primary_skill.get("unidade_tematica") or "Desenvolvimento Curricular"
     knowledge_obj = primary_skill.get("objeto_conhecimento") or "Conceitos Fundamentais"
 
-    methodology_titles = {
-        "metodologias_ativas": "Metodologias Ativas e Aprendizagem Colaborativa",
-        "investigativa": "Ensino por Investigação e Resolução de Problemas",
-        "gamificada_maker": "Abordagem Maker, Prática e Gamificação Educacional",
-        "expositiva_dialogada": "Exposição Dialogada com Mediação e Prática Guiada"
-    }
-    method_name = methodology_titles.get(methodology, "Metodologia Ativa e Prática Guiada")
-
-    # Extrai dados do Mapa de Foco (para contexto pedagógico oficial)
-    reuna_goals, reuna_prereqs, reuna_tips = [], [], []
-    for s in skills_data:
-        if s.get("mapa_foco"):
-            mf = s["mapa_foco"]
-            if mf.get("objetivos_aprendizagem"):
-                reuna_goals.append(mf["objetivos_aprendizagem"])
-            if mf.get("conhecimento_previo"):
-                reuna_prereqs.append(f"{s['codigo']}: requer {mf['conhecimento_previo']}")
-            if mf.get("comentarios"):
-                reuna_tips.append(mf["comentarios"])
-
-    # === TENTATIVA COM MOTOR DE IA UNIVERSAL ===
     ai_generated = {}
     ai_engine = "fallback/deterministic_bncc"
 
     system_prompt = (
-        "Você é um especialista em educação brasileira, BNCC, Metodologias Ativas e didática contemporânea. "
-        "Responda sempre em português do Brasil. "
-        "Retorne APENAS um JSON válido e estritamente estruturado, sem nenhum texto introdutório ou markdown externo."
+        "Você é um especialista em educação brasileira, BNCC e planejamento didático aprofundado. "
+        "Responda estritamente em português do Brasil com um JSON válido."
     )
     prompt = _build_lesson_plan_prompt(
-        skills_data, target_grade, duration, methodology,
-        custom_instructions, rag_context
+        skills_data=skills_data,
+        target_grade=target_grade,
+        duration=duration,
+        methodology=methodology,
+        custom_instructions=custom_instructions,
+        classroom_description=classroom_description,
+        curated_objectives=curated_objectives,
+        rag_context=rag_context
     )
 
     raw_response, engine_name = _execute_universal_ai(
@@ -742,85 +839,93 @@ def _generate_pedagogical_lesson_plan(
         if ai_generated:
             ai_engine = engine_name
 
-    # === CONSTRUÇÃO DO PLANO FINAL COM ENRIQUECIMENTO PEDAGÓGICO ===
-    title = (
-        ai_generated.get("title")
-        or (f"{thematic_unit}: {knowledge_obj}" if thematic_unit and knowledge_obj else f"Plano de Aula: {component}")
+    # Identificação do plano
+    header_ident = ai_generated.get("serie_componente") or f"{target_grade}: {component}"
+    title = ai_generated.get("title") or f"{thematic_unit}: {knowledge_obj}"
+
+    # Visão Geral
+    visao_geral = (
+        ai_generated.get("visao_geral")
+        or f"Esta aula orienta os estudantes na investigação crítica e reflexão sobre {knowledge_obj or thematic_unit}, articulando os conceitos curriculares da habilidade {primary_skill.get('codigo', '')} a desafios práticos contemporâneos. Os alunos analisarão fontes e evidências para compreender as tensões, causas e consequências do tema, desenvolvendo autonomia e pensamento analítico."
     )
-    if custom_instructions and len(custom_instructions) < 60 and not ai_generated.get("title"):
-        title = f"{custom_instructions} — {title}"
 
-    objectives = ai_generated.get("objectives") or [
-        f"Compreender e aplicar o conceito de {knowledge_obj or thematic_unit} em situações contextualizadas.",
-        f"Desenvolver a habilidade {primary_skill.get('codigo', '')} por meio de atividades práticas e reflexão crítica.",
-        "Mobilizar o pensamento autônomo e a colaboração entre pares durante a resolução de desafios propostos."
-    ]
-    if reuna_goals and len(objectives) < 5:
-        objectives.extend([g.replace("•", "").strip() for g in reuna_goals[0].split("\n") if g.strip()][:2])
-
-    timeline = ai_generated.get("timeline") or [
-        {"fase": "1. Acolhimento e Problematização Inicial", "tempo": "15 a 20 min",
-         "descricao": f"Abertura com levantamento de conhecimentos prévios e questão disparadora: como o conceito de {knowledge_obj or 'tema'} se manifesta no cotidiano dos estudantes?"},
-        {"fase": "2. Desenvolvimento e Atividade Prática / Investigativa", "tempo": "45 a 55 min",
-         "descricao": f"Aplicação da metodologia ({method_name}). Os estudantes recebem desafios contextualizados para mobilização direta da habilidade {primary_skill.get('codigo', '')}."},
-        {"fase": "3. Sistematização, Compartilhamento e Fechamento", "tempo": "20 a 25 min",
-         "descricao": "Socialização das soluções encontradas, consolidação dos conceitos-chave no mural coletivo e autoavaliação reflexiva."}
+    # Materiais Necessários
+    materiais = ai_generated.get("materiais_necessarios") or [
+        f"Cópias de textos e fontes ilustrativas sobre {knowledge_obj or thematic_unit}.",
+        "Cartões de estudo de caso e questões-guia para análise em pequenos grupos.",
+        "Papel pardo, cartolinas, marcadores e folhas de anotação colaborativa."
     ]
 
-    resources = ai_generated.get("resources") or [
-        "Quadro, projetor multimídia ou cartazes ilustrativos",
-        f"Materiais impressos e manipulativos com desafios de {component}",
-        "Caderno de registro do estudante e instrumentos de anotação em grupo"
+    # Preparação Necessária
+    preparacao = ai_generated.get("preparacao_necessaria") or [
+        "Organizar a sala em grupos de quatro a cinco alunos para promover a colaboração ativa.",
+        f"Selecionar previamente os documentos e fontes que evidenciem os pontos centrais de {knowledge_obj}.",
+        "Preparar um quadro comparativo ou mural coletivo que será preenchido durante a síntese das atividades."
     ]
-    if any("CO" in s.get("codigo", "") for s in skills_data):
-        resources.append("Dispositivos digitais, computadores ou kits de computação desplugada")
 
-    evaluation = ai_generated.get("evaluation") or {
-        "tipo": "Formativa, Contínua e Processual",
-        "criterios": [
-            f"Articulação dos conceitos de {knowledge_obj or 'tema'} nas atividades propostas.",
-            "Engajamento, escuta ativa e cooperação no trabalho coletivo entre pares.",
-            "Clareza no registro individual e na justificativa dos caminhos de resolução adotados."
-        ]
+    # Equívocos Comuns
+    equivocos = ai_generated.get("equivocos_comuns") or [
+        {
+            "equivoco": f"A ideia simplista de que {knowledge_obj} ocorreu de forma isolada ou sem tensões sociais.",
+            "onde_abordar": "Atividade 1",
+            "estrategias": "Pedir que os alunos identifiquem os múltiplos atores envolvidos e questionar: quais interesses estavam em jogo neste processo?"
+        },
+        {
+            "equivoco": f"A crença de que as consequências de {thematic_unit} foram imediatas e homogêneas para toda a população.",
+            "onde_abordar": "Atividade 3",
+            "estrategias": "Apresentar dados e relatos de diferentes segmentos sociais, mediando a reflexão sobre continuidades e rupturas."
+        }
+    ]
+
+    # Atividades Sequenciais Detalhadas
+    atividades = ai_generated.get("atividades") or [
+        {
+            "titulo": f"Atividade 1: Investigação Inicial e Levantamento de Hipóteses",
+            "visao_geral": f"Os alunos compreenderão os conceitos fundamentais de {knowledge_obj}, analisando documentos e fontes iniciais.",
+            "descricao": "Apresente aos grupos uma fonte disparadora sobre o tema. Instrua os alunos a listar as características principais e identificar os protagonistas. Facilite uma breve discussão mediada com uma pergunta provocadora. Sintetize as respostas focando na estrutura conceitual.",
+            "equivoco_comum": "Achar que o processo foi uniforme. O professor intervém apresentando critérios de exclusão ou contradições do período.",
+            "diferenciacao": "Fornecer glossários com termos-chave e permitir registros visuais ou em tópicos."
+        },
+        {
+            "titulo": f"Atividade 2: Mecanismos e Análise de Relações",
+            "visao_geral": "Os alunos analisarão as relações de causa e efeito, compreendendo as estruturas e mecanismos em funcionamento.",
+            "descricao": "Entregue esquemas ou infográficos aos grupos. Peça que desenhem um fluxograma ou mapa conceitual indicando as conexões. Aprofunde com a pergunta de facilitação sobre as causas estruturais. Finalize pedindo que identifiquem o impacto dessas dinâmicas.",
+            "equivoco_comum": "Confundir causas secundárias com fatores determinantes. O professor destaca o papel das instituições e dos acordos.",
+            "diferenciacao": "Utilizar a estratégia de papéis atribuídos no grupo e apoios gráficos organizadores."
+        },
+        {
+            "titulo": f"Atividade 3: Conflitos, Resistências e Conexões Práticas",
+            "visao_geral": "Os estudantes conectarão os conceitos teóricos às reações sociais e aplicações no mundo real.",
+            "descricao": "Distribua estudos de caso específicos com breves dossiês. Desafie os alunos a criar uma manchete, síntese ou tomada de posição. Promova um debate rápido mediado. Conclua solicitando que cada grupo formule uma frase-síntese.",
+            "equivoco_comum": "Ver os desdobramentos como fatos isolados. O professor questiona o que os diferentes casos tinham em comum.",
+            "diferenciacao": "Oferecer materiais em múltiplos formatos (textos breves, tabelas e recursos visuais)."
+        }
+    ]
+
+    # Avaliação / Ticket de Saída
+    avaliacao = ai_generated.get("avaliacao") or {
+        "tarefa": f"Os alunos devem escrever um breve parágrafo (5 a 8 linhas) respondendo: 'Como os conceitos estudados sobre {knowledge_obj} explicam os desafios e transformações observados? Justifique citando um mecanismo institucional e uma evidência prática.'",
+        "resposta_exemplar": f"O aluno deve argumentar demonstrando domínio conceitual sobre {knowledge_obj}, citando os fatores determinantes e demonstrando como os diferentes grupos sociais foram impactados, justificando com evidências apresentadas durante as atividades."
     }
-
-    inclusion = ai_generated.get("inclusion") or {
-        "estrategias": [
-            "Disponibilização de apoios visuais, esquemas gráficos e comandos verbais fragmentados em etapas curtas.",
-            "Pareamento pedagógico estratégico com colegas para mediação colaborativa.",
-            "Flexibilização do tempo de resposta e aceitação de múltiplas formas de registro (oral, escrito ou visual)."
-        ]
-    }
-
-    extension = (
-        ai_generated.get("extension")
-        or f"Pesquisa investigativa de campo sobre como {knowledge_obj or 'este conteúdo'} está presente no ambiente comunitário ou familiar."
-    )
-
-    pedagogical_notes = (
-        ai_generated.get("pedagogical_notes")
-        or (reuna_tips[0] if reuna_tips else "Estimular o protagonismo discente e valorizar os diferentes caminhos de raciocínio apresentados pelos estudantes.")
-    )
-
-    logger.info(f"[EduPlan AI] Plano de aula concluído com sucesso via motor: {ai_engine}")
 
     return {
+        "serie_componente": header_ident,
         "title": title,
-        "tema_central": ai_generated.get("tema_central", f"{thematic_unit} — {knowledge_obj}"),
-        "target_grade": target_grade,
-        "component": component,
+        "tema": title,
+        "disciplina": component,
+        "serie": target_grade,
         "duration": duration,
-        "methodology": method_name,
+        "duracao": duration,
+        "methodology": methodology,
+        "visao_geral": visao_geral,
+        "materiais_necessarios": materiais,
+        "preparacao_necessaria": preparacao,
+        "equivocos_comuns": equivocos,
+        "atividades": atividades,
+        "avaliacao": avaliacao,
         "skills": skills_data,
-        "objectives": objectives,
-        "prerequisites": ai_generated.get("prerequisites") or reuna_prereqs or [f"Revisão diagnóstica de conceitos introdutórios de {component}."],
-        "resources": resources,
-        "timeline": timeline,
-        "evaluation": evaluation,
-        "inclusion": inclusion,
-        "extension": extension,
-        "pedagogical_notes": pedagogical_notes,
-        "_ai_engine": ai_engine,
+        "habilidades": skills_data,
+        "_ai_engine": ai_engine
     }
 
 
@@ -959,6 +1064,40 @@ async def upload_context(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@app.post("/api/ai/generate-objectives")
+def generate_ai_objectives(req: GenerateObjectivesRequest):
+    """Endpoint para geração prévia de Objetivos de Aprendizagem com IA."""
+    if not req.skill_codes:
+        raise HTTPException(status_code=400, detail="Selecione ao menos uma habilidade.")
+
+    skills_data = []
+    for cod in req.skill_codes:
+        rec = REGISTROS.get(cod.strip().upper())
+        if rec:
+            skills_data.append(rec)
+
+    if not skills_data:
+        raise HTTPException(status_code=404, detail="Habilidades selecionadas não foram encontradas.")
+
+    objectives = _generate_learning_objectives(
+        skills_data=skills_data,
+        theme=req.theme or "",
+        target_grade=req.target_grade or "Ensino Fundamental",
+        subject=req.subject or "",
+        provider=req.ai_provider or "auto",
+        ollama_url=req.ollama_url,
+        ollama_model=req.ollama_model,
+        gemini_key=req.gemini_key,
+        hf_token=req.hf_token
+    )
+
+    return {
+        "status": "success",
+        "objectives": objectives,
+        "raw_text": "\n".join(objectives)
+    }
+
+
 @app.post("/api/ai/generate-lesson-plan")
 def generate_ai_lesson_plan(req: GeneratePlanRequest):
     """Endpoint universal que orquestra a geração via Ollama, Gemini, Hugging Face ou Fallback."""
@@ -987,6 +1126,8 @@ def generate_ai_lesson_plan(req: GeneratePlanRequest):
         duration=req.duration or "2 aulas (100 min)",
         methodology=req.methodology or "metodologias_ativas",
         custom_instructions=req.custom_instructions or "",
+        classroom_description=req.classroom_description or "",
+        curated_objectives=req.curated_objectives or "",
         rag_context=rag_context,
         provider=req.ai_provider or "auto",
         ollama_url=req.ollama_url,
