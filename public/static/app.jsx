@@ -52,7 +52,7 @@ function cleanAndFormatSkillText(text) {
 }
 
 // Helper: Normalização completa de dados do plano de aula no novo formato pedagógico Aprofundado
-function normalizePlanData(plan) {
+function normalizePlanData(plan, skillsPool = []) {
   if (!plan) return {
     serie_componente: '9º Ano: História do Brasil',
     tema: 'De Súditos a Cidadãos? A Transição para a República e seus Conflitos',
@@ -217,15 +217,29 @@ function normalizePlanData(plan) {
   }
 
   // Habilidades
+  const pool = (Array.isArray(skillsPool) && skillsPool.length > 0) ? skillsPool : (window._bncc_skills_cache || []);
   let rawHabs = plan.habilidades || plan.skills || plan.skill_codes || [];
   let habilidades = [];
   if (Array.isArray(rawHabs) && rawHabs.length > 0) {
     habilidades = rawHabs.map(h => {
-      if (typeof h === 'string') return { codigo: h, descricao: `Habilidade curricular ${h} aplicada à aula.` };
-      return { codigo: h.codigo || 'BNCC', descricao: h.descricao || h.habilidade || `Habilidade curricular prevista para ${disciplina}.` };
+      if (typeof h === 'string') {
+        const found = pool.find(s => s.codigo === h);
+        return { 
+          codigo: h, 
+          descricao: found?.habilidade || found?.descricao || `Desenvolver competências curriculares essenciais associadas ao código ${h}.` 
+        };
+      }
+      const cod = h.codigo || h.code || 'BNCC';
+      const found = pool.find(s => s.codigo === cod);
+      return { 
+        codigo: cod, 
+        descricao: (h.descricao && !h.descricao.startsWith('Habilidade curricular')) 
+          ? h.descricao 
+          : (found?.habilidade || h.descricao || found?.descricao || `Desenvolver competências curriculares essenciais associadas ao código ${cod}.`)
+      };
     });
   } else {
-    habilidades = [{ codigo: 'EF09HI01', descricao: `Desenvolvimento de competências essenciais de ${disciplina}.` }];
+    habilidades = [{ codigo: 'EF09HI01', descricao: 'Descrever e contextualizar os principais aspectos sociais, culturais, econômicos e políticos da emergência da República no Brasil.' }];
   }
 
   return {
@@ -797,6 +811,7 @@ function App() {
       })
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
+          window._bncc_skills_cache = data;
           setAllLocalSkills(data);
           
           // Extrair opções dinâmicas de filtros diretamente dos 3005 registros
@@ -1203,10 +1218,13 @@ function App() {
           tarefa: 'Os alunos devem responder em 5 a 8 linhas sobre as transformações estudadas.',
           resposta_exemplar: 'O aluno deve argumentar demonstrando domínio conceitual e citando mecanismos institucionais e conflitos.'
         },
-        habilidades: basket.map(code => ({
-          codigo: code,
-          descricao: `Habilidade curricular selecionada (${code}) para a aula.`
-        }))
+        habilidades: basket.map(code => {
+          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
+          return {
+            codigo: code,
+            descricao: found?.habilidade || found?.descricao || `Desenvolver competências curriculares essenciais associadas ao código ${code}.`
+          };
+        })
       };
 
       setSavedPlans(prev => [newPlanObj, ...prev]);
@@ -1279,7 +1297,13 @@ function App() {
           tarefa: 'Os alunos devem escrever um breve parágrafo (5 a 8 linhas) respondendo à seguinte pergunta: "A transição do Império para a República no Brasil significou uma mudança real na vida da população mais pobre? Justifique sua resposta citando um mecanismo político e um conflito social estudado hoje."',
           resposta_exemplar: 'O aluno deve argumentar que a mudança foi limitada, pois a República manteve a exclusão social. Deve citar mecanismos como o "voto de cabresto" ou o "coronelismo" para mostrar como o poder continuava nas mãos das elites. Além disso, deve mencionar um conflito (ex: Revolta da Vacina ou Canudos) como prova de que a população reagia contra as opressões e a falta de participação no novo regime.'
         },
-        habilidades: basket.map(code => ({ codigo: code, descricao: `Habilidade curricular BNCC ${code}.` }))
+        habilidades: basket.map(code => {
+          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
+          return {
+            codigo: code,
+            descricao: found?.habilidade || found?.descricao || `Desenvolver competências curriculares essenciais associadas ao código ${code}.`
+          };
+        })
       };
 
       setSavedPlans(prev => [fallbackPlan, ...prev]);
@@ -1446,7 +1470,7 @@ function App() {
     const plan = planToEdit || activePlanView;
     if (!plan) return;
 
-    const norm = normalizePlanData(plan);
+    const norm = normalizePlanData(plan, allLocalSkills);
 
     // 1. Popula campos do formulário
     setNovoPlanoForm({
@@ -2582,7 +2606,7 @@ function App() {
             <div className="p-4 sm:p-8 flex-1 flex justify-center bg-slate-200/60 dark:bg-slate-950/80">
               <div className="max-w-[820px] w-full shadow-2xl rounded-2xl overflow-hidden border border-slate-200/80 bg-white">
                 {(() => {
-                  const plan = normalizePlanData(activePlanView);
+                  const plan = normalizePlanData(activePlanView, allLocalSkills);
                   return (
                     <article 
                       id="a4-plan-sheet"
@@ -2629,6 +2653,26 @@ function App() {
                         <p className="text-xs sm:text-sm text-slate-800 leading-relaxed text-justify">
                           {plan.visao_geral}
                         </p>
+                      </section>
+
+                      {/* ── HABILIDADES DA BNCC & RN SELECIONADAS ── */}
+                      <section className="mb-6 page-break-inside-avoid">
+                        <h2 className="text-base font-bold text-slate-900 mb-2.5 border-b border-slate-200 pb-1 flex items-center gap-2">
+                          <span className="material-symbols-outlined text-indigo-600 text-[18px]">account_tree</span>
+                          <span>Habilidades da BNCC & Diretrizes do RN</span>
+                        </h2>
+                        <div className="space-y-2.5">
+                          {(plan.habilidades || []).map((hab, i) => (
+                            <div key={i} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90 flex flex-col sm:flex-row sm:items-start gap-2.5">
+                              <span className="inline-block bg-indigo-950 text-white font-mono font-bold text-xs px-2.5 py-1 rounded-md shrink-0 self-start">
+                                {hab.codigo}
+                              </span>
+                              <p className="text-xs sm:text-sm text-slate-800 leading-relaxed text-justify flex-1">
+                                {hab.descricao}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
                       </section>
 
                       {/* ── MATERIAIS NECESSÁRIOS ── */}
