@@ -271,6 +271,37 @@ def bncc_listar(componente: str, ano: str = "", etapa: str = "",
 
 
 @mcp.tool()
+def bncc_busca_semantica(texto: str, etapa: str = "", componente: str = "",
+                         ano: str = "", apenas_em_foco: bool = False,
+                         limite: int = 20, min_score: float = 0.05) -> dict:
+    """Busca semântica curricular com indexação vetorial TF-IDF n-grams e cosseno.
+    
+    Suporta expansão de temas transversais (sustentabilidade, letramento digital,
+    educação financeira, fake news, pensamento computacional, etc.) e priorização
+    instantânea de códigos BNCC.
+    
+    Args:
+        texto: consulta semântica, tema pedagógico ou código BNCC.
+        etapa: 'Ensino Fundamental', 'Educação Infantil', 'Ensino Médio'.
+        componente: ex. 'Matemática', 'Língua Portuguesa', 'Ciências', 'Computação'.
+        ano: ex. '6' ou '06'.
+        apenas_em_foco: se True, restringe às habilidades do Mapa de Foco.
+        limite: máximo de resultados (padrão 20).
+        min_score: pontuação mínima de relevância (padrão 0.05).
+    """
+    from bncc_mcp.semantic_search import get_semantic_engine
+    cands = _filtra(REGISTROS.values(), etapa, componente, ano, apenas_em_foco)
+    engine = get_semantic_engine(REGISTROS)
+    return engine.search(
+        query=texto,
+        candidates=cands,
+        limit=limite,
+        min_score=min_score,
+        boost_exact_code=True
+    )
+
+
+@mcp.tool()
 def bncc_mapa_de_foco(componente: str = "", ano: str = "",
                       limite: int = 100) -> dict:
     """Retorna as habilidades priorizadas no Mapa de Foco da BNCC (Instituto

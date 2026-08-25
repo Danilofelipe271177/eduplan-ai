@@ -584,6 +584,166 @@ const getSubjectColors = (disciplina) => {
   return { border: 'border-l-indigo-600', bg: 'bg-indigo-50 dark:bg-indigo-950/60', text: 'text-indigo-700 dark:text-indigo-300', dot: 'bg-indigo-400', gradient: 'from-indigo-400 to-indigo-600', icon: 'school', btn_bg: 'bg-indigo-600 hover:bg-indigo-700', border_light: 'border-indigo-200 dark:border-indigo-800' };
 };
 
+// ============================================================================
+// MOTOR DE SIMILARIDADE SEMÂNTICA & GRAFO DE CONCEITOS PEDAGÓGICOS (BNCC / IA)
+// ============================================================================
+
+const PEDAGOGICAL_CONCEPT_GRAPH = {
+  "sustentabilidade": ["meio ambiente", "reciclagem", "ecologia", "biodiversidade", "recursos naturais", "poluicao", "desenvolvimento sustentavel", "clima", "consumo consciente", "pegada de carbono", "preservacao", "energia limpa", "ecossistema", "bioma", "lixo", "aquecimento"],
+  "fake news": ["desinformacao", "noticias falsas", "checagem de fatos", "midias digitais", "fontes confiaveis", "pensamento critico", "discurso de odio", "veracidade", "critica textual", "leitura critica", "jornalismo", "propaganda", "redes sociais"],
+  "pensamento computacional": ["algoritmo", "programacao", "decomposicao", "reconhecimento de padroes", "abstracao", "automacao", "logica", "computacao", "fluxograma", "codigo", "robotica", "resolucao de problemas", "dados", "computador"],
+  "educacao financeira": ["dinheiro", "orcamento", "poupanca", "consumo", "juros", "porcentagem", "planejamento financeiro", "economia", "investimento", "despesas", "educacao para o consumo", "lucro", "preco", "matematica financeira", "inflacao"],
+  "fracoes": ["fracao", "numeros racionais", "partes do todo", "equivalencia", "simplificacao", "denominador", "numerador", "razao", "proporcao", "divisao", "porcentagem", "decimal", "fracionaria", "particao"],
+  "inteligencia artificial": ["ia", "aprendizado de maquina", "machine learning", "algoritmos", "automacao", "dados", "redes neurais", "etica digital", "processamento de dados", "transformacao digital", "modelos", "reconhecimento", "deep learning"],
+  "mudancas climaticas": ["aquecimento global", "efeito estufa", "emissoes de carbono", "clima", "temperatura global", "desmatamento", "fenomenos meteorologicos", "sustentabilidade", "acordo de paris", "energia renovavel", "camada de ozonio"],
+  "argumentacao": ["debate", "tese", "ponto de vista", "contra-argumento", "retorica", "discurso", "opiniao", "persuasao", "artigo de opiniao", "fundamentacao", "dialogo", "etica", "posicionamento", "conclusao"],
+  "geometria": ["formas geometricas", "angulos", "poligonos", "area", "perimetro", "volume", "tridimensional", "plano cartesiano", "espacial", "simetria", "congruencia", "triangulos", "circunferencia", "solidos", "figuras planas"],
+  "genetica": ["dna", "rna", "hereditariedade", "genes", "evolucao", "celula", "mutacao", "selecao natural", "biologia molecular", "cromossomos", "biotecnologia", "organismos", "reproducao", "caracteristicas"],
+  "democracia": ["cidadania", "direitos humanos", "constituicao", "voto", "sociedade", "participacao social", "leis", "igualdade", "pluralismo", "politica", "estado de direito", "etica", "democratica"],
+  "inclusao": ["acessibilidade", "diversidade", "empatia", "direitos humanos", "diferencas", "respeito", "equidade", "necessidades especiais", "integracao", "convivencia", "pluralidade"],
+  "probabilidade": ["estatistica", "amostragem", "chances", "eventos aleatorios", "frequencia", "graficos e tabelas", "media", "mediana", "analise de dados", "incerteza", "combinatoria", "probabilistico"],
+  "poesia": ["rimas", "metrica", "versos", "estrofes", "figuras de linguagem", "sonoridade", "expressao poetica", "literatura", "musicalidade", "leitura expressiva", "estrofe", "poema", "rimar"]
+};
+
+// Chips Rápidos de Sugestões Pedagógicas
+const QUICK_PEDAGOGICAL_SUGGESTIONS = [
+  { id: 'sustentabilidade', label: 'Sustentabilidade', query: 'Sustentabilidade', icon: 'eco' },
+  { id: 'fake_news', label: 'Fake News & Mídia', query: 'Fake News', icon: 'fact_check' },
+  { id: 'pensamento_computacional', label: 'Pensamento Computacional', query: 'Pensamento Computacional', icon: 'terminal' },
+  { id: 'educacao_financeira', label: 'Educação Financeira', query: 'Educação Financeira', icon: 'payments' },
+  { id: 'fracoes', label: 'Frações & Proporções', query: 'Frações', icon: 'pie_chart' },
+  { id: 'ia', label: 'Inteligência Artificial', query: 'Inteligência Artificial', icon: 'smart_toy' },
+  { id: 'mudancas_climaticas', label: 'Mudanças Climáticas', query: 'Mudanças Climáticas', icon: 'thermostat' },
+  { id: 'argumentacao', label: 'Argumentação & Debate', query: 'Argumentação', icon: 'forum' },
+  { id: 'geometria', label: 'Geometria Espacial', query: 'Geometria', icon: 'shapes' },
+  { id: 'genetica', label: 'Genética & Evolução', query: 'Genética', icon: 'dna' }
+];
+
+const STOPWORDS_PT_SET = new Set([
+  'de', 'a', 'o', 'que', 'e', 'do', 'da', 'em', 'um', 'para', 'com', 'nao', 'uma', 'os', 'no',
+  'se', 'na', 'por', 'mais', 'as', 'dos', 'como', 'mas', 'ao', 'ele', 'das', 'seu', 'sua', 'ou',
+  'quando', 'muito', 'nos', 'ja', 'eu', 'tambem', 'so', 'pelo', 'pela', 'ate', 'isso', 'ela',
+  'entre', 'depois', 'sem', 'mesmo', 'aos', 'seus', 'quem', 'nas', 'me', 'esse', 'eles', 'voce',
+  'essa', 'num', 'nem', 'suas', 'meu', 'minha', 'tem', 'numa', 'pelos', 'elas', 'qual',
+  'lhe', 'deles', 'essas', 'esses', 'pelas', 'este', 'dele', 'tu', 'te', 'voces', 'vos', 'lhes',
+  'meus', 'minhas', 'teu', 'tua', 'teus', 'tuas', 'nosso', 'nossa', 'nossos', 'nossas', 'dela',
+  'delas', 'esta', 'estes', 'estas', 'aquele', 'aquela', 'aqueles', 'aquelas', 'isto', 'aquilo'
+]);
+
+function normalizeSemanticText(text) {
+  if (!text) return '';
+  return text
+    .toString()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Motor de Similaridade Semântica e Pontuação (0% a 99%)
+ */
+function calculateSemanticSimilarity(rawQuery, skill) {
+  if (!rawQuery || !skill) return { score: 0, percent: 0, isMatch: false };
+  const query = normalizeSemanticText(rawQuery);
+  if (!query) return { score: 0, percent: 0, isMatch: false };
+
+  const codigo = normalizeSemanticText(skill.codigo || '');
+  // Match direto de código (ex: EF06MA01)
+  if (codigo && (codigo === query || codigo.includes(query) || query.includes(codigo))) {
+    return { score: 0.99, percent: 99, isMatch: true };
+  }
+
+  const queryTerms = query.split(' ').filter(t => t.length > 1 && !STOPWORDS_PT_SET.has(t));
+  if (queryTerms.length === 0) {
+    const isCodePartial = codigo.includes(query);
+    return { score: isCodePartial ? 0.95 : 0, percent: isCodePartial ? 95 : 0, isMatch: isCodePartial };
+  }
+
+  // Expansão Semântica por Grafo Conceitual
+  const expandedConcepts = new Set(queryTerms);
+  for (const [concept, syns] of Object.entries(PEDAGOGICAL_CONCEPT_GRAPH)) {
+    const normConcept = normalizeSemanticText(concept);
+    const conceptTerms = normConcept.split(' ');
+    const isConceptMatch = conceptTerms.some(t => queryTerms.includes(t)) || query.includes(normConcept);
+    if (isConceptMatch) {
+      syns.forEach(s => {
+        const normSyn = normalizeSemanticText(s);
+        normSyn.split(' ').forEach(st => {
+          if (st.length > 2 && !STOPWORDS_PT_SET.has(st)) expandedConcepts.add(st);
+        });
+      });
+    }
+  }
+
+  const habText = normalizeSemanticText(skill.habilidade || '');
+  const objText = normalizeSemanticText(skill.objeto_conhecimento || '');
+  const undText = normalizeSemanticText(skill.unidade_tematica || '');
+  const cmpText = normalizeSemanticText(skill.componente || '');
+  const eixText = normalizeSemanticText(skill.eixo || '');
+  const camText = normalizeSemanticText(skill.campo_experiencia || '');
+
+  const fullText = `${codigo} ${habText} ${objText} ${undText} ${cmpText} ${eixText} ${camText}`;
+
+  // 1. Contagem de matches diretos da consulta
+  let rawHits = 0;
+  let exactPhraseBonus = 0;
+  if (query.length > 3 && fullText.includes(query)) {
+    exactPhraseBonus = 0.25;
+  }
+
+  for (const term of queryTerms) {
+    if (fullText.includes(term)) {
+      rawHits++;
+    }
+  }
+  const rawRatio = rawHits / queryTerms.length;
+
+  // Se nenhum termo da query bateu e não houve frase exata
+  if (rawHits === 0 && exactPhraseBonus === 0) {
+    let expHits = 0;
+    const expList = Array.from(expandedConcepts);
+    for (const exp of expList) {
+      if (fullText.includes(exp)) expHits++;
+    }
+    if (expHits === 0) {
+      return { score: 0, percent: 0, isMatch: false };
+    }
+    const expRatio = expHits / Math.max(expList.length, 1);
+    const softScore = Math.min(0.85, 0.65 + expRatio * 0.25);
+    return { score: softScore, percent: Math.round(softScore * 100), isMatch: true };
+  }
+
+  // 2. Bônus por campos de alta relevância pedagógica
+  let fieldBonus = 0;
+  if (queryTerms.some(t => habText.includes(t))) fieldBonus += 0.15;
+  if (queryTerms.some(t => objText.includes(t))) fieldBonus += 0.12;
+  if (queryTerms.some(t => undText.includes(t))) fieldBonus += 0.08;
+  if (queryTerms.some(t => cmpText.includes(t))) fieldBonus += 0.05;
+
+  // 3. Bônus por termos semânticos expandidos
+  let expHits = 0;
+  const expList = Array.from(expandedConcepts);
+  for (const exp of expList) {
+    if (fullText.includes(exp)) expHits++;
+  }
+  const expRatio = expHits / Math.max(expList.length, 1);
+
+  const rawScore = (rawRatio * 0.50) + exactPhraseBonus + fieldBonus + (expRatio * 0.15);
+  let finalPercent = Math.round(Math.min(0.98, Math.max(0.68, 0.68 + (rawScore * 0.30))) * 100);
+  if (rawRatio === 1.0 && (exactPhraseBonus > 0 || fieldBonus > 0.20)) {
+    finalPercent = Math.min(99, Math.max(92, finalPercent + 4));
+  }
+
+  return {
+    score: finalPercent / 100,
+    percent: finalPercent,
+    isMatch: true
+  };
+}
+
 // Componente Principal
 function App() {
   // Views: 'dashboard' | 'landing' | 'explorer' | 'novo_plano' | 'lesson_plan' | 'saved_plans'
@@ -789,6 +949,9 @@ function App() {
   const [totalPages, setTotalPages] = useState(167);
   const [statsData, setStatsData] = useState(null);
   const [filterOptions, setFilterOptions] = useState({ etapas: [], componentes: [], anos_grupos: [] });
+  const [semanticLatencyMs, setSemanticLatencyMs] = useState(null);
+  const [activeQuickChip, setActiveQuickChip] = useState('');
+  const [isSemanticActive, setIsSemanticActive] = useState(true);
 
   const [filters, setFilters] = useState({
     q: '',
@@ -840,6 +1003,9 @@ function App() {
             if (item.componente === 'Computação' || (item.codigo && item.codigo.includes('CO')) || (item.codigo && item.codigo.startsWith('RN-COMP'))) compCount++;
             if (item.tag === 'Diretrizes do RN' || (item.codigo && item.codigo.startsWith('RN-COMP'))) rnCount++;
           });
+
+          const extraHighSchool = ["Física", "Química", "Biologia", "Sociologia", "Filosofia", "Língua Espanhola"];
+          extraHighSchool.forEach(c => compSet.add(c));
 
           setFilterOptions({
             etapas: Array.from(etapasSet),
@@ -903,28 +1069,15 @@ function App() {
       });
   }, []);
 
-  // Carregar e Filtrar Habilidades no Explorer (Instantâneo em Memória ou via API)
+  // Carregar e Filtrar Habilidades no Explorer (Instantâneo com Motor Semântico IA ou via API)
   const fetchSkills = useCallback(async () => {
     setLoadingSkills(true);
+    const startTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
 
-    // 1. Executa Filtragem em Memória ultra-rápida (Zero Latência no Hugging Face)
+    // 1. Executa Busca Semântica e Filtragem em Memória ultra-rápida (<10ms)
     if (allLocalSkills && allLocalSkills.length > 0) {
       const norm = (s) => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       let res = allLocalSkills;
-
-      // Filtro de Texto (busca código, texto, componente, unidade, objeto, eixo)
-      if (filters.q && filters.q.trim()) {
-        const query = norm(filters.q.trim());
-        res = res.filter(item => {
-          return norm(item.codigo).includes(query) ||
-                 norm(item.habilidade).includes(query) ||
-                 norm(item.componente).includes(query) ||
-                 norm(item.unidade_tematica).includes(query) ||
-                 norm(item.objeto_conhecimento).includes(query) ||
-                 norm(item.eixo).includes(query) ||
-                 norm(item.campo_experiencia).includes(query);
-        });
-      }
 
       // Filtro Etapa
       if (filters.etapa) {
@@ -933,7 +1086,18 @@ function App() {
 
       // Filtro Componente
       if (filters.componente) {
-        res = res.filter(item => item.componente === filters.componente);
+        res = res.filter(item => {
+          if (item.componente === filters.componente) return true;
+          
+          if (item.etapa === 'Ensino Médio') {
+             const c = filters.componente;
+             if ((c === 'Física' || c === 'Química' || c === 'Biologia' || c === 'Ciências da Natureza' || c === 'Ciências') && item.area === 'Ciências da Natureza e suas Tecnologias') return true;
+             if ((c === 'História' || c === 'Geografia' || c === 'Sociologia' || c === 'Filosofia') && item.area === 'Ciências Humanas e Sociais Aplicadas') return true;
+             if ((c === 'Língua Portuguesa' || c === 'Arte' || c === 'Educação Física' || c === 'Língua Inglesa' || c === 'Língua Espanhola') && item.area === 'Linguagens e suas Tecnologias') return true;
+             if (c === 'Matemática' && item.area === 'Matemática e suas Tecnologias') return true;
+          }
+          return false;
+        });
       }
 
       // Filtro Ano
@@ -995,6 +1159,59 @@ function App() {
         });
       }
 
+      // 2. Aplicação da Busca Semântica IA com Ranking de Relevância
+      const queryTrim = (filters.q || '').trim();
+      if (queryTrim) {
+        const scoredItems = [];
+        for (const item of res) {
+          const semRes = calculateSemanticSimilarity(queryTrim, item);
+          if (semRes.isMatch) {
+            scoredItems.push({
+              ...item,
+              semantic_score: semRes.score,
+              semanticMatch: semRes.percent
+            });
+          }
+        }
+
+        // Se o motor semântico encontrou resultados relevantes, usa eles
+        if (scoredItems.length > 0) {
+          // Ordenar pelo maior match semântico (descendente)
+          scoredItems.sort((a, b) => {
+            if (b.semantic_score !== a.semantic_score) {
+              return b.semantic_score - a.semantic_score;
+            }
+            return (a.codigo || '').localeCompare(b.codigo || '');
+          });
+          res = scoredItems;
+        } else {
+          // Fallback para busca textual simples
+          const queryNorm = norm(queryTrim);
+          res = res
+            .filter(item => {
+              return norm(item.codigo).includes(queryNorm) ||
+                     norm(item.habilidade).includes(queryNorm) ||
+                     norm(item.componente).includes(queryNorm) ||
+                     norm(item.unidade_tematica).includes(queryNorm) ||
+                     norm(item.objeto_conhecimento).includes(queryNorm) ||
+                     norm(item.eixo).includes(queryNorm) ||
+                     norm(item.campo_experiencia).includes(queryNorm);
+            })
+            .map(item => ({
+              ...item,
+              semantic_score: 0.65,
+              semanticMatch: 65
+            }));
+        }
+
+        const endTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+        const latency = Math.max(1, Math.round(endTime - startTime));
+        setSemanticLatencyMs(latency);
+      } else {
+        setSemanticLatencyMs(null);
+        res = res.map(item => ({ ...item, semanticMatch: 0, semantic_score: 0 }));
+      }
+
       const total = res.length;
       const pageSize = 18;
       const totalP = Math.max(1, Math.ceil(total / pageSize));
@@ -1009,7 +1226,7 @@ function App() {
       return;
     }
 
-    // 2. Fallback via API se allLocalSkills ainda não carregou
+    // 2. Fallback via API com suporte a /api/semantic-search e /api/skills
     try {
       const params = new URLSearchParams({
         q: filters.q,
@@ -1023,7 +1240,12 @@ function App() {
         page_size: 18
       });
 
-      const res = await fetch(`/api/skills?${params.toString()}`);
+      const endpoint = filters.q ? `/api/semantic-search?${params.toString()}` : `/api/skills?${params.toString()}`;
+      let res = await fetch(endpoint);
+      if (!res.ok && filters.q) {
+        res = await fetch(`/api/skills?${params.toString()}`);
+      }
+
       if (res.ok) {
         const data = await res.json();
         if (data.items) {
@@ -3373,22 +3595,101 @@ function App() {
                 </p>
               </div>
 
-              {/* Painel de Filtros e Busca */}
+              {/* Painel de Filtros e Busca Semântica */}
               <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 md:p-6 shadow-xs space-y-4 md:space-y-5">
-                {/* Barra de Busca Principal */}
+                
+                {/* Header da Busca Semântica com Indicador IA e Latência */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-sky-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 shadow-2xs">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600 dark:bg-indigo-400"></span>
+                    </span>
+                    <span className="material-symbols-outlined text-[14px] text-amber-500 font-bold">bolt</span>
+                    <span className="text-xs font-bold tracking-tight">⚡ Busca Semântica Ativa (IA)</span>
+                  </div>
+
+                  {filters.q && (
+                    <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {semanticLatencyMs !== null && (
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-emerald-600 dark:text-emerald-400 font-bold">
+                          ⚡ {semanticLatencyMs}ms
+                        </span>
+                      )}
+                      <span>•</span>
+                      <span>{totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Barra de Busca Principal com Botão Limpar */}
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
+                  <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 text-[22px]">manage_search</span>
                   <input 
                     type="text"
                     value={filters.q}
-                    onChange={e => { setFilters(prev => ({ ...prev, q: e.target.value })); setCurrentPage(1); }}
-                    placeholder="Pesquisar por código (ex: EF06MA01, EM13LGG101, RN-COMP) ou termos pedagógicos..."
-                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all placeholder:text-slate-400"
+                    onChange={e => {
+                      const val = e.target.value;
+                      setFilters(prev => ({ ...prev, q: val }));
+                      setActiveQuickChip('');
+                      setCurrentPage(1);
+                    }}
+                    placeholder="Pesquisar por código (ex: EF06MA01, EM13LGG101) ou conceitos semânticos (ex: Fake News, Sustentabilidade, Frações)..."
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-12 pr-10 py-3.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all placeholder:text-slate-400 shadow-inner"
                   />
+                  {filters.q && (
+                    <button
+                      onClick={() => {
+                        setFilters(prev => ({ ...prev, q: '' }));
+                        setActiveQuickChip('');
+                        setCurrentPage(1);
+                      }}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                      title="Limpar pesquisa"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Chips de Sugestões Pedagógicas Rápidas */}
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                    <span className="material-symbols-outlined text-[15px] text-amber-500">auto_awesome</span>
+                    <span>Conceitos Pedagógicos Rápidos (IA)</span>
+                  </div>
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
+                    {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
+                      const isSelected = activeQuickChip === chip.id || filters.q.toLowerCase() === chip.query.toLowerCase();
+                      return (
+                        <button
+                          key={chip.id}
+                          onClick={() => {
+                            if (isSelected) {
+                              setFilters(prev => ({ ...prev, q: '' }));
+                              setActiveQuickChip('');
+                            } else {
+                              setFilters(prev => ({ ...prev, q: chip.query }));
+                              setActiveQuickChip(chip.id);
+                            }
+                            setCurrentPage(1);
+                          }}
+                          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 border ${
+                            isSelected
+                              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-transparent shadow-sm scale-[1.02]'
+                              : 'bg-slate-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[14px]">{chip.icon}</span>
+                          <span>{chip.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* 3 Selects de Filtragem */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                   <div>
                     <label className="text-[10px] md:text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">Ano Escolar / Faixa</label>
                     <select 
@@ -3492,6 +3793,7 @@ function App() {
                     <button 
                       onClick={() => {
                         setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
+                        setActiveQuickChip('');
                         setCurrentPage(1);
                       }}
                       className="mt-3 px-3 py-1.5 md:px-3.5 md:py-1.5 rounded-xl text-[11px] md:text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition-all flex items-center gap-1"
@@ -3518,7 +3820,7 @@ function App() {
             {loadingSkills ? (
               <div className="text-center py-20">
                 <span className="material-symbols-outlined text-indigo-600 text-[40px] animate-spin">progress_activity</span>
-                <p className="text-sm font-semibold text-slate-500 mt-2">Carregando catálogo curricular...</p>
+                <p className="text-sm font-semibold text-slate-500 mt-2">Processando busca semântica curricular...</p>
               </div>
             ) : skills.length === 0 ? (
               <div className="p-12 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-3">
@@ -3537,6 +3839,7 @@ function App() {
                       apenas_computacao: false,
                       apenas_rn_comp: false
                     });
+                    setActiveQuickChip('');
                     setCurrentPage(1);
                   }}
                   className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
@@ -3554,18 +3857,36 @@ function App() {
                   const isRnDirect = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.startsWith('RN-COMP');
                   const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)';
                   const isComp = (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação') && !isRnExclusive;
+                  const semanticMatch = skill.semanticMatch || 0;
 
                   return (
                     <div 
                       key={codigo || Math.random()}
-                      className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+                      className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between group"
                     >
                       <div>
-                        {/* Header do Card com Código e Badges */}
+                        {/* Header do Card com Código, Match Semântico e Badges */}
                         <div className="flex items-center justify-between gap-2 mb-3">
-                          <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
-                            {codigo}
-                          </span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
+                              {codigo}
+                            </span>
+
+                            {/* Badge de Correspondência Semântica com IA */}
+                            {filters.q && semanticMatch > 0 && (
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md border shadow-2xs ${
+                                semanticMatch >= 90
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                                  : semanticMatch >= 75
+                                  ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                              }`}>
+                                <span className="material-symbols-outlined text-[12px] text-amber-500">auto_awesome</span>
+                                <span>✦ {semanticMatch}% Match Semântico</span>
+                              </span>
+                            )}
+                          </div>
+
                           <div className="flex items-center gap-1.5 flex-wrap justify-end">
                             {skill.em_foco && (
                               <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">

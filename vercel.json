@@ -4,11 +4,15 @@
     {
       "src": "api/index.py",
       "use": "@vercel/python"
+    },
+    {
+      "src": "public/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
     {
-      "src": "/api/(skills|filters|stats|skill)(.*)",
+      "src": "/api/(skills|filters|stats|skill|semantic-search)(.*)",
       "dest": "/api/index.py",
       "headers": {
         "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
@@ -21,22 +25,42 @@
       "dest": "/api/index.py"
     },
     {
-      "src": "/static/(.*)",
-      "dest": "/public/static/$1",
+      "src": "/static/(.*)\\.(jsx|html)",
+      "dest": "/public/static/$1.$2",
       "headers": {
-        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "CDN-Cache-Control": "no-cache, no-store, must-revalidate",
+        "Vercel-CDN-Cache-Control": "no-cache, no-store, must-revalidate"
       }
     },
     {
-      "src": "/(.*)\\.(css|js|jsx|html|svg|png|jpg|ico|woff2)",
-      "dest": "/public/$1",
+      "src": "/static/(.*)",
+      "dest": "/public/static/$1",
+      "headers": {
+        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400"
+      }
+    },
+    {
+      "src": "/(.*)\\.(jsx|html)",
+      "dest": "/public/$1.$2",
+      "headers": {
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "CDN-Cache-Control": "no-cache, no-store, must-revalidate"
+      }
+    },
+    {
+      "src": "/(.*)\\.(css|js|svg|png|jpg|ico|woff2|json)",
+      "dest": "/public/$1.$2",
       "headers": {
         "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
       }
     },
     {
       "src": "/",
-      "dest": "/public/index.html"
+      "dest": "/public/index.html",
+      "headers": {
+        "Cache-Control": "no-cache, no-store, must-revalidate"
+      }
     },
     {
       "src": "/(.*)",

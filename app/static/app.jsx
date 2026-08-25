@@ -51,6 +51,434 @@ function cleanAndFormatSkillText(text) {
   return paragraphs.length > 0 ? paragraphs : [text];
 }
 
+// Catálogo de Presets de Duração e Formato de Aulas
+const DURATION_PRESETS = [
+  {
+    minutos: 50,
+    aulas: '1 Aula Padrão',
+    tipo: '50 min',
+    emoji: '⚡',
+    icon: 'timer_10',
+    descricao: 'Introdução contextual + Atividade prática direta',
+    color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+  },
+  {
+    minutos: 100,
+    aulas: '2 Aulas Geminadas',
+    tipo: '100 min',
+    emoji: '⏱️',
+    icon: 'schedule',
+    descricao: 'Investigação aprofundada + Produção em grupo e síntese',
+    color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800'
+  },
+  {
+    minutos: 150,
+    aulas: '3 Aulas Integradas',
+    tipo: '150 min',
+    emoji: '🚀',
+    icon: 'hourglass_top',
+    descricao: 'Desenvolvimento de projetos, criação maker e prototipagem',
+    color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200 dark:border-cyan-800'
+  },
+  {
+    minutos: 200,
+    aulas: '4 Aulas / Oficina',
+    tipo: '200 min',
+    emoji: '🛠️',
+    icon: 'handyman',
+    descricao: 'Sequência didática ampliada, workshops e projetos transversais',
+    color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800'
+  }
+];
+
+function getDurationInfo(mins) {
+  const num = parseInt(mins, 10);
+  const found = DURATION_PRESETS.find(d => d.minutos === num);
+  if (found) return { ...found, label: `${found.minutos} min`, sublabel: found.aulas };
+  if (!num || isNaN(num)) return { minutos: 50, label: '50 min', sublabel: '1 Aula Padrão', emoji: '⏱️', icon: 'schedule', descricao: '50 min de aula' };
+  const aulasCalc = (num / 50).toFixed(1).replace('.0', '');
+  return {
+    minutos: num,
+    label: `${num} min`,
+    sublabel: `${num} min (${aulasCalc} ${num <= 50 ? 'aula' : 'aulas'})`,
+    emoji: '⏱️',
+    icon: 'schedule',
+    descricao: `${num} minutos de carga horária personalizada`
+  };
+}
+
+// Catálogo Oficial das 8 Macroabordagens Metodológicas e Exemplos
+const MACRO_ABORDAGENS = [
+  {
+    id: 'investigativa',
+    emoji: '🔎',
+    icon: 'travel_explore',
+    nome: 'Investigativa',
+    exemplos: 'Investigação, descoberta, experimentação',
+    descricao: 'Investigação científica, descoberta guiada, experimentação e formulação de hipóteses.',
+    color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200 dark:border-cyan-800'
+  },
+  {
+    id: 'problematizadora',
+    emoji: '🧩',
+    icon: 'extension',
+    nome: 'Problematizadora',
+    exemplos: 'PBL, situações-problema, estudos de caso',
+    descricao: 'PBL (Problem-Based Learning), situações-problema reais e estudos de caso contextualizados.',
+    color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800'
+  },
+  {
+    id: 'ativa',
+    emoji: '🚀',
+    icon: 'rocket_launch',
+    nome: 'Ativa',
+    exemplos: 'Sala invertida, rotação, aprendizagem entre pares',
+    descricao: 'Sala de aula invertida, rotação por estações de aprendizagem e peer instruction.',
+    color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800'
+  },
+  {
+    id: 'gamificada',
+    emoji: '🎮',
+    icon: 'sports_esports',
+    nome: 'Gamificada',
+    exemplos: 'Gamificação, desafios, missões',
+    descricao: 'Mecânicas de jogos pedagógicos, narrativas imersivas, missões e desafios progressivos.',
+    color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800'
+  },
+  {
+    id: 'maker',
+    emoji: '🔨',
+    icon: 'handyman',
+    nome: 'Maker',
+    exemplos: 'Prototipagem, construção, programação',
+    descricao: 'Cultura Maker, prototipagem manual e digital, construção de artefatos e programação.',
+    color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+  },
+  {
+    id: 'colaborativa',
+    emoji: '🤝',
+    icon: 'groups',
+    nome: 'Colaborativa',
+    exemplos: 'Jigsaw, peer instruction, trabalho em equipe',
+    descricao: 'Aprendizagem colaborativa, método Jigsaw e resolução cooperativa em equipes estruturadas.',
+    color: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800'
+  },
+  {
+    id: 'hibrida_digital',
+    emoji: '🌐',
+    icon: 'language',
+    nome: 'Híbrida e Digital',
+    exemplos: 'Ensino híbrido, multimodal, tecnologias digitais',
+    descricao: 'Ensino híbrido integrado, percursos multimodais e recursos tecnológicos interativos.',
+    color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800'
+  },
+  {
+    id: 'inclusiva_personalizada',
+    emoji: '♿',
+    icon: 'accessible_forward',
+    nome: 'Inclusiva e Personalizada',
+    exemplos: 'DUA, diferenciação, trilhas personalizadas',
+    descricao: 'DUA (Desenho Universal para a Aprendizagem), diferenciação pedagógica e trilhas personalizadas.',
+    color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800'
+  }
+];
+
+function getMethodologyInfo(methodId) {
+  if (!methodId) return MACRO_ABORDAGENS[0];
+  const found = MACRO_ABORDAGENS.find(m => m.id === methodId);
+  if (found) return found;
+  const lower = String(methodId).toLowerCase();
+  if (lower.includes('investig')) return MACRO_ABORDAGENS[0];
+  if (lower.includes('problem') || lower.includes('pbl') || lower.includes('caso')) return MACRO_ABORDAGENS[1];
+  if (lower.includes('ativ') || lower.includes('invertid') || lower.includes('rotac')) return MACRO_ABORDAGENS[2];
+  if (lower.includes('gamif') || lower.includes('miss')) return MACRO_ABORDAGENS[3];
+  if (lower.includes('maker') || lower.includes('prototip') || lower.includes('construc') || lower.includes('programac')) return MACRO_ABORDAGENS[4];
+  if (lower.includes('colaborat') || lower.includes('jigsaw') || lower.includes('equipe') || lower.includes('grupo')) return MACRO_ABORDAGENS[5];
+  if (lower.includes('hibrid') || lower.includes('digital') || lower.includes('multimodal') || lower.includes('tecno')) return MACRO_ABORDAGENS[6];
+  if (lower.includes('inclusiv') || lower.includes('dua') || lower.includes('diferenciac') || lower.includes('personaliz')) return MACRO_ABORDAGENS[7];
+  return MACRO_ABORDAGENS[0];
+}
+
+// ============================================================================
+// CAMADA DE INTEGRAÇÃO GOOGLE CHROME BUILT-IN AI (PROMPT API / GEMINI NANO)
+// ============================================================================
+
+/**
+ * Detecta as capacidades do Chrome Built-in AI / Prompt API (Gemini Nano) no navegador.
+ * Suporta o padrão atual (window.ai.languageModel) e versões em evolução.
+ * @returns {Promise<{available: string, status: string, supported: boolean, message: string, defaultTemperature?: number, maxTopK?: number, defaultTopK?: number, capabilities?: any}>}
+ */
+async function checkChromeAICapabilities() {
+  try {
+    // Chrome 150+ moveu a API para o namespace global `window.LanguageModel`
+    // Versões 128-149 usavam `window.ai.languageModel`
+    const languageModelApi = window.LanguageModel || (window.ai ? window.ai.languageModel : null);
+
+    if (!languageModelApi) {
+      return {
+        available: 'no',
+        status: 'unavailable',
+        supported: false,
+        message: 'Prompt API não encontrada. Requer Google Chrome 128+ com flags habilitadas em chrome://flags.'
+      };
+    }
+
+    let cap = {};
+    if (typeof languageModelApi.capabilities === 'function') {
+      cap = await languageModelApi.capabilities();
+    } else if (typeof languageModelApi.availability === 'function') {
+      const avail = await languageModelApi.availability();
+      cap = { available: avail };
+    } else {
+      cap = { available: 'readily' }; // fallback
+    }
+
+    const available = cap.available || 'readily';
+    let message = '';
+    if (available === 'readily') {
+      message = 'Gemini Nano pronto para uso imediato no dispositivo (100% Offline e Privado)!';
+    } else if (available === 'after-download') {
+      message = 'Gemini Nano disponível no navegador, mas requer download inicial dos pesos do modelo.';
+    } else if (available === 'no' || available === 'unavailable') {
+      message = 'Gemini Nano não está ativado no momento para este hardware. Aguardando download do modelo no Optimization Guide.';
+    } else {
+      message = 'Status do modelo desconhecido.';
+    }
+
+    return {
+      available,
+      status: available,
+      supported: available === 'readily' || available === 'after-download',
+      defaultTemperature: cap.defaultTemperature ?? 0.7,
+      maxTopK: cap.maxTopK ?? 8,
+      defaultTopK: cap.defaultTopK ?? 3,
+      capabilities: cap,
+      message
+    };
+  } catch (err) {
+    console.warn('Erro ao verificar capacidades do Chrome AI:', err);
+    return {
+      available: 'no',
+      status: 'error',
+      supported: false,
+      message: `Erro ao detectar Chrome AI: ${err.message}`
+    };
+  }
+}
+
+/**
+ * Testa o envio de um prompt simples para medir a latência e conectividade com o Gemini Nano.
+ * @returns {Promise<{success: boolean, message: string, latency_ms: number, reply?: string, available?: string}>}
+ */
+async function testChromeAIConnection() {
+  const startTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+  try {
+    const caps = await checkChromeAICapabilities();
+    if (!caps.supported || caps.available === 'no' || caps.available === 'unavailable') {
+      const latency = Math.round(((typeof performance !== 'undefined') ? performance.now() : Date.now()) - startTime);
+      return {
+        success: false,
+        message: caps.message || 'Gemini Nano indisponível no navegador. Verifique chrome://flags.',
+        latency_ms: latency,
+        available: caps.available
+      };
+    }
+
+    const languageModelApi = window.LanguageModel || (window.ai ? window.ai.languageModel : null);
+
+    let session = null;
+    if (languageModelApi && typeof languageModelApi.create === 'function') {
+      session = await languageModelApi.create({
+        systemPrompt: 'Você é um assistente rápido e objetivo. Responda apenas com a palavra solicitada.',
+        temperature: 0.1,
+        topK: 1
+      });
+    } else {
+      throw new Error('Método de criação de sessão do Chrome AI não encontrado.');
+    }
+
+    try {
+      const testPrompt = 'Responda apenas OK em uma palavra.';
+      let reply = '';
+      if (typeof session.promptStreaming === 'function') {
+        const stream = session.promptStreaming(testPrompt);
+        for await (const chunk of stream) {
+          reply = chunk;
+        }
+      } else if (typeof session.prompt === 'function') {
+        reply = await session.prompt(testPrompt);
+      }
+      const latency = Math.round(((typeof performance !== 'undefined') ? performance.now() : Date.now()) - startTime);
+      return {
+        success: true,
+        message: `Gemini Nano conectado com sucesso! Resposta: "${(reply || 'OK').trim().slice(0, 30)}"`,
+        latency_ms: latency,
+        reply: (reply || 'OK').trim(),
+        available: caps.available
+      };
+    } finally {
+      if (session && typeof session.destroy === 'function') {
+        session.destroy();
+      }
+    }
+  } catch (err) {
+    const latency = Math.round(((typeof performance !== 'undefined') ? performance.now() : Date.now()) - startTime);
+    return {
+      success: false,
+      message: `Erro ao testar Chrome AI: ${err.message}`,
+      latency_ms: latency
+    };
+  }
+}
+
+/**
+ * Cria uma sessão do Gemini Nano com parâmetros ideais e obtém a resposta (com streaming e monitoramento de download).
+ * @param {string} prompt Prompt do usuário
+ * @param {string} systemPrompt Instrução de sistema pedagógica
+ * @param {function} onProgress Callback para eventos de download e streaming
+ * @returns {Promise<string>} Texto completo gerado
+ */
+async function generateWithChromeAI(prompt, systemPrompt = '', onProgress = null) {
+  const languageModelApi = window.LanguageModel || (window.ai ? window.ai.languageModel : null);
+
+  if (!languageModelApi) {
+    throw new Error('Prompt API do Chrome (LanguageModel) não está disponível neste navegador.');
+  }
+
+  const caps = await checkChromeAICapabilities();
+  if (caps.available === 'no' || caps.available === 'unavailable') {
+    throw new Error('Gemini Nano não está habilitado ou suportado neste navegador.');
+  }
+
+  const sessionOptions = {};
+  if (systemPrompt) {
+    sessionOptions.systemPrompt = systemPrompt;
+  }
+  if (caps.defaultTemperature !== undefined) {
+    sessionOptions.temperature = 0.7;
+  }
+  if (caps.defaultTopK !== undefined) {
+    sessionOptions.topK = Math.min(caps.maxTopK || 8, 3);
+  }
+
+  // Monitorar progresso caso o modelo precise ser baixado pelo navegador
+  sessionOptions.monitor = (m) => {
+    if (m && typeof m.addEventListener === 'function') {
+      m.addEventListener('downloadprogress', (e) => {
+        if (onProgress && e.total > 0) {
+          const percent = Math.round((e.loaded / e.total) * 100);
+          onProgress({ type: 'download', percent, loaded: e.loaded, total: e.total });
+        }
+      });
+    }
+  };
+
+  let session = null;
+  if (typeof languageModelApi.create === 'function') {
+    session = await languageModelApi.create(sessionOptions);
+  } else {
+    throw new Error('Não foi possível inicializar a sessão do Chrome AI.');
+  }
+
+  try {
+    let fullText = '';
+    if (typeof session.promptStreaming === 'function') {
+      const stream = session.promptStreaming(prompt);
+      for await (const chunk of stream) {
+        fullText = chunk; // No Chrome Prompt API, chunks são o texto cumulativo
+        if (onProgress) {
+          onProgress({ type: 'stream', chunk, fullText });
+        }
+      }
+    } else if (typeof session.prompt === 'function') {
+      fullText = await session.prompt(prompt);
+      if (onProgress) {
+        onProgress({ type: 'stream', chunk: fullText, fullText });
+      }
+    } else {
+      throw new Error('Sessão criada não possui método prompt() ou promptStreaming().');
+    }
+    return fullText;
+  } finally {
+    if (session && typeof session.destroy === 'function') {
+      session.destroy();
+    }
+  }
+}
+
+/**
+ * Parser robusto de JSON para respostas de modelos de IA locais/edge (remove markdown fences, extrai chaves e corrige artefatos).
+ * @param {string} rawText 
+ * @returns {any} Objeto ou array parseado
+ */
+function parseJsonFromAi(rawText) {
+  if (!rawText || typeof rawText !== 'string') {
+    throw new Error('Texto vazio retornado pela IA.');
+  }
+
+  let text = rawText.trim();
+
+  // 1. Remover blocos de código Markdown ```json ... ``` ou ``` ... ```
+  const codeBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (codeBlockMatch && codeBlockMatch[1]) {
+    text = codeBlockMatch[1].trim();
+  }
+
+  // 2. Tentar JSON.parse direto
+  try {
+    return JSON.parse(text);
+  } catch (e1) {
+    // 3. Extrair substring entre primeiro '{' e último '}'
+    const firstBrace = text.indexOf('{');
+    const lastBrace = text.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      const jsonCandidate = text.slice(firstBrace, lastBrace + 1);
+      try {
+        return JSON.parse(jsonCandidate);
+      } catch (e2) {
+        // Limpar vírgulas trailing antes de fechar chaves/colchetes e caracteres de controle
+        const sanitized = jsonCandidate
+          .replace(/,\s*([\}\]])/g, '$1')
+          .replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
+        try {
+          return JSON.parse(sanitized);
+        } catch (e3) {
+          // continuar
+        }
+      }
+    }
+
+    // 4. Extrair substring entre primeiro '[' e último ']'
+    const firstBracket = text.indexOf('[');
+    const lastBracket = text.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      const jsonCandidate = text.slice(firstBracket, lastBracket + 1);
+      try {
+        return JSON.parse(jsonCandidate);
+      } catch (e4) {
+        const sanitized = jsonCandidate
+          .replace(/,\s*([\}\]])/g, '$1')
+          .replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
+        try {
+          return JSON.parse(sanitized);
+        } catch (e5) {
+          // continuar
+        }
+      }
+    }
+
+    throw new Error(`Não foi possível interpretar o JSON gerado pela IA: ${e1.message}`);
+  }
+}
+
+// Expor utilitários globalmente para inspeção e testes no console do navegador
+if (typeof window !== 'undefined') {
+  window.checkChromeAICapabilities = checkChromeAICapabilities;
+  window.testChromeAIConnection = testChromeAIConnection;
+  window.generateWithChromeAI = generateWithChromeAI;
+  window.parseJsonFromAi = parseJsonFromAi;
+}
+
 // Helper: Normalização completa de dados do plano de aula no novo formato pedagógico Aprofundado
 function normalizePlanData(plan, skillsPool = []) {
   if (!plan) return {
@@ -584,6 +1012,166 @@ const getSubjectColors = (disciplina) => {
   return { border: 'border-l-indigo-600', bg: 'bg-indigo-50 dark:bg-indigo-950/60', text: 'text-indigo-700 dark:text-indigo-300', dot: 'bg-indigo-400', gradient: 'from-indigo-400 to-indigo-600', icon: 'school', btn_bg: 'bg-indigo-600 hover:bg-indigo-700', border_light: 'border-indigo-200 dark:border-indigo-800' };
 };
 
+// ============================================================================
+// MOTOR DE SIMILARIDADE SEMÂNTICA & GRAFO DE CONCEITOS PEDAGÓGICOS (BNCC / IA)
+// ============================================================================
+
+const PEDAGOGICAL_CONCEPT_GRAPH = {
+  "sustentabilidade": ["meio ambiente", "reciclagem", "ecologia", "biodiversidade", "recursos naturais", "poluicao", "desenvolvimento sustentavel", "clima", "consumo consciente", "pegada de carbono", "preservacao", "energia limpa", "ecossistema", "bioma", "lixo", "aquecimento"],
+  "fake news": ["desinformacao", "noticias falsas", "checagem de fatos", "midias digitais", "fontes confiaveis", "pensamento critico", "discurso de odio", "veracidade", "critica textual", "leitura critica", "jornalismo", "propaganda", "redes sociais"],
+  "pensamento computacional": ["algoritmo", "programacao", "decomposicao", "reconhecimento de padroes", "abstracao", "automacao", "logica", "computacao", "fluxograma", "codigo", "robotica", "resolucao de problemas", "dados", "computador"],
+  "educacao financeira": ["dinheiro", "orcamento", "poupanca", "consumo", "juros", "porcentagem", "planejamento financeiro", "economia", "investimento", "despesas", "educacao para o consumo", "lucro", "preco", "matematica financeira", "inflacao"],
+  "fracoes": ["fracao", "numeros racionais", "partes do todo", "equivalencia", "simplificacao", "denominador", "numerador", "razao", "proporcao", "divisao", "porcentagem", "decimal", "fracionaria", "particao"],
+  "inteligencia artificial": ["ia", "aprendizado de maquina", "machine learning", "algoritmos", "automacao", "dados", "redes neurais", "etica digital", "processamento de dados", "transformacao digital", "modelos", "reconhecimento", "deep learning"],
+  "mudancas climaticas": ["aquecimento global", "efeito estufa", "emissoes de carbono", "clima", "temperatura global", "desmatamento", "fenomenos meteorologicos", "sustentabilidade", "acordo de paris", "energia renovavel", "camada de ozonio"],
+  "argumentacao": ["debate", "tese", "ponto de vista", "contra-argumento", "retorica", "discurso", "opiniao", "persuasao", "artigo de opiniao", "fundamentacao", "dialogo", "etica", "posicionamento", "conclusao"],
+  "geometria": ["formas geometricas", "angulos", "poligonos", "area", "perimetro", "volume", "tridimensional", "plano cartesiano", "espacial", "simetria", "congruencia", "triangulos", "circunferencia", "solidos", "figuras planas"],
+  "genetica": ["dna", "rna", "hereditariedade", "genes", "evolucao", "celula", "mutacao", "selecao natural", "biologia molecular", "cromossomos", "biotecnologia", "organismos", "reproducao", "caracteristicas"],
+  "democracia": ["cidadania", "direitos humanos", "constituicao", "voto", "sociedade", "participacao social", "leis", "igualdade", "pluralismo", "politica", "estado de direito", "etica", "democratica"],
+  "inclusao": ["acessibilidade", "diversidade", "empatia", "direitos humanos", "diferencas", "respeito", "equidade", "necessidades especiais", "integracao", "convivencia", "pluralidade"],
+  "probabilidade": ["estatistica", "amostragem", "chances", "eventos aleatorios", "frequencia", "graficos e tabelas", "media", "mediana", "analise de dados", "incerteza", "combinatoria", "probabilistico"],
+  "poesia": ["rimas", "metrica", "versos", "estrofes", "figuras de linguagem", "sonoridade", "expressao poetica", "literatura", "musicalidade", "leitura expressiva", "estrofe", "poema", "rimar"]
+};
+
+// Chips Rápidos de Sugestões Pedagógicas
+const QUICK_PEDAGOGICAL_SUGGESTIONS = [
+  { id: 'sustentabilidade', label: 'Sustentabilidade', query: 'Sustentabilidade', icon: 'eco' },
+  { id: 'fake_news', label: 'Fake News & Mídia', query: 'Fake News', icon: 'fact_check' },
+  { id: 'pensamento_computacional', label: 'Pensamento Computacional', query: 'Pensamento Computacional', icon: 'terminal' },
+  { id: 'educacao_financeira', label: 'Educação Financeira', query: 'Educação Financeira', icon: 'payments' },
+  { id: 'fracoes', label: 'Frações & Proporções', query: 'Frações', icon: 'pie_chart' },
+  { id: 'ia', label: 'Inteligência Artificial', query: 'Inteligência Artificial', icon: 'smart_toy' },
+  { id: 'mudancas_climaticas', label: 'Mudanças Climáticas', query: 'Mudanças Climáticas', icon: 'thermostat' },
+  { id: 'argumentacao', label: 'Argumentação & Debate', query: 'Argumentação', icon: 'forum' },
+  { id: 'geometria', label: 'Geometria Espacial', query: 'Geometria', icon: 'shapes' },
+  { id: 'genetica', label: 'Genética & Evolução', query: 'Genética', icon: 'dna' }
+];
+
+const STOPWORDS_PT_SET = new Set([
+  'de', 'a', 'o', 'que', 'e', 'do', 'da', 'em', 'um', 'para', 'com', 'nao', 'uma', 'os', 'no',
+  'se', 'na', 'por', 'mais', 'as', 'dos', 'como', 'mas', 'ao', 'ele', 'das', 'seu', 'sua', 'ou',
+  'quando', 'muito', 'nos', 'ja', 'eu', 'tambem', 'so', 'pelo', 'pela', 'ate', 'isso', 'ela',
+  'entre', 'depois', 'sem', 'mesmo', 'aos', 'seus', 'quem', 'nas', 'me', 'esse', 'eles', 'voce',
+  'essa', 'num', 'nem', 'suas', 'meu', 'minha', 'tem', 'numa', 'pelos', 'elas', 'qual',
+  'lhe', 'deles', 'essas', 'esses', 'pelas', 'este', 'dele', 'tu', 'te', 'voces', 'vos', 'lhes',
+  'meus', 'minhas', 'teu', 'tua', 'teus', 'tuas', 'nosso', 'nossa', 'nossos', 'nossas', 'dela',
+  'delas', 'esta', 'estes', 'estas', 'aquele', 'aquela', 'aqueles', 'aquelas', 'isto', 'aquilo'
+]);
+
+function normalizeSemanticText(text) {
+  if (!text) return '';
+  return text
+    .toString()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Motor de Similaridade Semântica e Pontuação (0% a 99%)
+ */
+function calculateSemanticSimilarity(rawQuery, skill) {
+  if (!rawQuery || !skill) return { score: 0, percent: 0, isMatch: false };
+  const query = normalizeSemanticText(rawQuery);
+  if (!query) return { score: 0, percent: 0, isMatch: false };
+
+  const codigo = normalizeSemanticText(skill.codigo || '');
+  // Match direto de código (ex: EF06MA01)
+  if (codigo && (codigo === query || codigo.includes(query) || query.includes(codigo))) {
+    return { score: 0.99, percent: 99, isMatch: true };
+  }
+
+  const queryTerms = query.split(' ').filter(t => t.length > 1 && !STOPWORDS_PT_SET.has(t));
+  if (queryTerms.length === 0) {
+    const isCodePartial = codigo.includes(query);
+    return { score: isCodePartial ? 0.95 : 0, percent: isCodePartial ? 95 : 0, isMatch: isCodePartial };
+  }
+
+  // Expansão Semântica por Grafo Conceitual
+  const expandedConcepts = new Set(queryTerms);
+  for (const [concept, syns] of Object.entries(PEDAGOGICAL_CONCEPT_GRAPH)) {
+    const normConcept = normalizeSemanticText(concept);
+    const conceptTerms = normConcept.split(' ');
+    const isConceptMatch = conceptTerms.some(t => queryTerms.includes(t)) || query.includes(normConcept);
+    if (isConceptMatch) {
+      syns.forEach(s => {
+        const normSyn = normalizeSemanticText(s);
+        normSyn.split(' ').forEach(st => {
+          if (st.length > 2 && !STOPWORDS_PT_SET.has(st)) expandedConcepts.add(st);
+        });
+      });
+    }
+  }
+
+  const habText = normalizeSemanticText(skill.habilidade || '');
+  const objText = normalizeSemanticText(skill.objeto_conhecimento || '');
+  const undText = normalizeSemanticText(skill.unidade_tematica || '');
+  const cmpText = normalizeSemanticText(skill.componente || '');
+  const eixText = normalizeSemanticText(skill.eixo || '');
+  const camText = normalizeSemanticText(skill.campo_experiencia || '');
+
+  const fullText = `${codigo} ${habText} ${objText} ${undText} ${cmpText} ${eixText} ${camText}`;
+
+  // 1. Contagem de matches diretos da consulta
+  let rawHits = 0;
+  let exactPhraseBonus = 0;
+  if (query.length > 3 && fullText.includes(query)) {
+    exactPhraseBonus = 0.25;
+  }
+
+  for (const term of queryTerms) {
+    if (fullText.includes(term)) {
+      rawHits++;
+    }
+  }
+  const rawRatio = rawHits / queryTerms.length;
+
+  // Se nenhum termo da query bateu e não houve frase exata
+  if (rawHits === 0 && exactPhraseBonus === 0) {
+    let expHits = 0;
+    const expList = Array.from(expandedConcepts);
+    for (const exp of expList) {
+      if (fullText.includes(exp)) expHits++;
+    }
+    if (expHits === 0) {
+      return { score: 0, percent: 0, isMatch: false };
+    }
+    const expRatio = expHits / Math.max(expList.length, 1);
+    const softScore = Math.min(0.85, 0.65 + expRatio * 0.25);
+    return { score: softScore, percent: Math.round(softScore * 100), isMatch: true };
+  }
+
+  // 2. Bônus por campos de alta relevância pedagógica
+  let fieldBonus = 0;
+  if (queryTerms.some(t => habText.includes(t))) fieldBonus += 0.15;
+  if (queryTerms.some(t => objText.includes(t))) fieldBonus += 0.12;
+  if (queryTerms.some(t => undText.includes(t))) fieldBonus += 0.08;
+  if (queryTerms.some(t => cmpText.includes(t))) fieldBonus += 0.05;
+
+  // 3. Bônus por termos semânticos expandidos
+  let expHits = 0;
+  const expList = Array.from(expandedConcepts);
+  for (const exp of expList) {
+    if (fullText.includes(exp)) expHits++;
+  }
+  const expRatio = expHits / Math.max(expList.length, 1);
+
+  const rawScore = (rawRatio * 0.50) + exactPhraseBonus + fieldBonus + (expRatio * 0.15);
+  let finalPercent = Math.round(Math.min(0.98, Math.max(0.68, 0.68 + (rawScore * 0.30))) * 100);
+  if (rawRatio === 1.0 && (exactPhraseBonus > 0 || fieldBonus > 0.20)) {
+    finalPercent = Math.min(99, Math.max(92, finalPercent + 4));
+  }
+
+  return {
+    score: finalPercent / 100,
+    percent: finalPercent,
+    isMatch: true
+  };
+}
+
 // Componente Principal
 function App() {
   // Views: 'dashboard' | 'landing' | 'explorer' | 'novo_plano' | 'lesson_plan' | 'saved_plans'
@@ -680,6 +1268,28 @@ function App() {
     habilidadeBusca: ''
   });
 
+  const [isDurationDropdownOpen, setIsDurationDropdownOpen] = useState(false);
+  const durationDropdownRef = useRef(null);
+  const [isMethodologyDropdownOpen, setIsMethodologyDropdownOpen] = useState(false);
+  const methodologyDropdownRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (durationDropdownRef.current && !durationDropdownRef.current.contains(event.target)) {
+        setIsDurationDropdownOpen(false);
+      }
+      if (methodologyDropdownRef.current && !methodologyDropdownRef.current.contains(event.target)) {
+        setIsMethodologyDropdownOpen(false);
+      }
+    }
+    if (isDurationDropdownOpen || isMethodologyDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isDurationDropdownOpen, isMethodologyDropdownOpen]);
+
   // Novos Estados: Fluxo em 2 Etapas (Objetivos de Aprendizagem + Turma)
   const [sugestedObjectives, setSugestedObjectives] = useState('');
   const [isGeneratingObjectives, setIsGeneratingObjectives] = useState(false);
@@ -718,6 +1328,7 @@ function App() {
   // Upload RAG Context State
   const [ragDocId, setRagDocId] = useState(null);
   const [ragDocName, setRagDocName] = useState('');
+  const [ragDocText, setRagDocText] = useState(null);
   const [isUploadingRag, setIsUploadingRag] = useState(false);
 
   // Geração com IA
@@ -726,61 +1337,69 @@ function App() {
   const [toastMessage, setToastMessage] = useState('');
 
   // Estados do Motor de IA Multi-Provedor Universal
-  const [aiProvider, setAiProvider] = useState(() => localStorage.getItem('eduplan_ai_provider') || 'auto');
-  const [ollamaUrl, setOllamaUrl] = useState(() => localStorage.getItem('eduplan_ollama_url') || 'http://localhost:11434');
-  const [ollamaModel, setOllamaModel] = useState(() => localStorage.getItem('eduplan_ollama_model') || 'gemma3:4b');
-  const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('eduplan_gemini_key') || '');
-  const [hfToken, setHfToken] = useState(() => localStorage.getItem('eduplan_hf_token') || '');
-  const [aiActiveEngineName, setAiActiveEngineName] = useState('gemma3:4b (Ollama / Auto)');
-  const [isTestingAi, setIsTestingAi] = useState(false);
-  const [aiTestResult, setAiTestResult] = useState(null);
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  
+  
+  
+  
+  
+  const [aiActiveEngineName, setAiActiveEngineName] = useState('Gemini 3.5 & Groq Llama');
+  
+  
+  
+  const [chromeAiStatus, setChromeAiStatus] = useState({ available: 'checking', status: 'checking', supported: false, message: 'Detectando Gemini Nano no Chrome...' });
 
-  // Teste de Conexão com o Motor de IA
-  const handleTestAiConnection = async (customProvider) => {
+  // Sincronizar capacidades do Chrome Built-in AI (Prompt API / Gemini Nano)
+  const refreshChromeAiStatus = async () => {
+    try {
+      const caps = await checkChromeAICapabilities();
+      setChromeAiStatus(caps);
+      return caps;
+    } catch (err) {
+      const res = { available: 'no', status: 'error', supported: false, message: err.message };
+      setChromeAiStatus(res);
+      return res;
+    }
+  };
+
+  // Teste interativo do Gemini Nano diretamente no navegador
+  const runChromeAiTest = async () => {
     setIsTestingAi(true);
     setAiTestResult(null);
-    const prov = customProvider || aiProvider;
     try {
-      const resp = await fetch('/api/ai/test-connection', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider: prov,
-          ollama_url: ollamaUrl,
-          ollama_model: ollamaModel,
-          gemini_key: geminiApiKey,
-          hf_token: hfToken
-        })
-      });
-      if (!resp.ok) {
-        throw new Error(`Erro HTTP ${resp.status}`);
-      }
-      const data = await resp.json();
-      setAiTestResult(data);
-      if (data.success) {
-        showNotification(`✓ ${data.message} (${data.latency_ms}ms)`);
+      const result = await testChromeAIConnection();
+      setAiTestResult(result);
+      if (result.success) {
+        setChromeAiStatus(prev => ({ ...prev, available: 'readily', status: 'readily', supported: true }));
+        showNotification(`✓ ${result.message} (${result.latency_ms}ms)`);
       } else {
-        showNotification(`⚠️ ${data.message || 'Não foi possível conectar.'}`);
+        showNotification(`⚠️ ${result.message}`);
       }
+      return result;
     } catch (err) {
-      setAiTestResult({ success: false, message: `Erro de rede ao conectar com o endpoint de teste: ${err.message}` });
-      showNotification('⚠️ Erro ao testar conexão.');
+      const fail = { success: false, message: `Falha no teste: ${err.message}`, latency_ms: 0 };
+      setAiTestResult(fail);
+      showNotification('⚠️ Erro ao executar teste do Gemini Nano.');
+      return fail;
     } finally {
       setIsTestingAi(false);
     }
   };
 
-  const saveAiSettings = () => {
-    localStorage.setItem('eduplan_ai_provider', aiProvider);
-    localStorage.setItem('eduplan_ollama_url', ollamaUrl);
-    localStorage.setItem('eduplan_ollama_model', ollamaModel);
-    localStorage.setItem('eduplan_gemini_key', geminiApiKey);
-    localStorage.setItem('eduplan_hf_token', hfToken);
-    setIsSettingsModalOpen(false);
-    showNotification('Configurações de IA salvas com sucesso!');
-  };
+  // Executa verificação inicial do Chrome AI na inicialização
+  useEffect(() => {
+    refreshChromeAiStatus();
+  }, []);
 
+  // Estados da Central de Ajuda & Suporte (NATE da 2ª DIREC)
+  const [helpSearchQuery, setHelpSearchQuery] = useState('');
+  const [helpActiveTab, setHelpActiveTab] = useState('all');
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const [contactForm, setContactForm] = useState({ nome: '', escola: '', email: '', mensagem: '' });
+  const [isContactSent, setIsContactSent] = useState(false);
+
+  // Teste de Conexão com o Motor de IA Selecionado
+  
+  
   // Explorador Curricular State
   const [skills, setSkills] = useState([]);
   const [loadingSkills, setLoadingSkills] = useState(false);
@@ -789,6 +1408,9 @@ function App() {
   const [totalPages, setTotalPages] = useState(167);
   const [statsData, setStatsData] = useState(null);
   const [filterOptions, setFilterOptions] = useState({ etapas: [], componentes: [], anos_grupos: [] });
+  const [semanticLatencyMs, setSemanticLatencyMs] = useState(null);
+  const [activeQuickChip, setActiveQuickChip] = useState('');
+  const [isSemanticActive, setIsSemanticActive] = useState(true);
 
   const [filters, setFilters] = useState({
     q: '',
@@ -840,6 +1462,9 @@ function App() {
             if (item.componente === 'Computação' || (item.codigo && item.codigo.includes('CO')) || (item.codigo && item.codigo.startsWith('RN-COMP'))) compCount++;
             if (item.tag === 'Diretrizes do RN' || (item.codigo && item.codigo.startsWith('RN-COMP'))) rnCount++;
           });
+
+          const extraHighSchool = ["Física", "Química", "Biologia", "Sociologia", "Filosofia", "Língua Espanhola"];
+          extraHighSchool.forEach(c => compSet.add(c));
 
           setFilterOptions({
             etapas: Array.from(etapasSet),
@@ -903,28 +1528,15 @@ function App() {
       });
   }, []);
 
-  // Carregar e Filtrar Habilidades no Explorer (Instantâneo em Memória ou via API)
+  // Carregar e Filtrar Habilidades no Explorer (Instantâneo com Motor Semântico IA ou via API)
   const fetchSkills = useCallback(async () => {
     setLoadingSkills(true);
+    const startTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
 
-    // 1. Executa Filtragem em Memória ultra-rápida (Zero Latência no Hugging Face)
+    // 1. Executa Busca Semântica e Filtragem em Memória ultra-rápida (<10ms)
     if (allLocalSkills && allLocalSkills.length > 0) {
       const norm = (s) => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       let res = allLocalSkills;
-
-      // Filtro de Texto (busca código, texto, componente, unidade, objeto, eixo)
-      if (filters.q && filters.q.trim()) {
-        const query = norm(filters.q.trim());
-        res = res.filter(item => {
-          return norm(item.codigo).includes(query) ||
-                 norm(item.habilidade).includes(query) ||
-                 norm(item.componente).includes(query) ||
-                 norm(item.unidade_tematica).includes(query) ||
-                 norm(item.objeto_conhecimento).includes(query) ||
-                 norm(item.eixo).includes(query) ||
-                 norm(item.campo_experiencia).includes(query);
-        });
-      }
 
       // Filtro Etapa
       if (filters.etapa) {
@@ -933,7 +1545,18 @@ function App() {
 
       // Filtro Componente
       if (filters.componente) {
-        res = res.filter(item => item.componente === filters.componente);
+        res = res.filter(item => {
+          if (item.componente === filters.componente) return true;
+          
+          if (item.etapa === 'Ensino Médio') {
+             const c = filters.componente;
+             if ((c === 'Física' || c === 'Química' || c === 'Biologia' || c === 'Ciências da Natureza' || c === 'Ciências') && item.area === 'Ciências da Natureza e suas Tecnologias') return true;
+             if ((c === 'História' || c === 'Geografia' || c === 'Sociologia' || c === 'Filosofia') && item.area === 'Ciências Humanas e Sociais Aplicadas') return true;
+             if ((c === 'Língua Portuguesa' || c === 'Arte' || c === 'Educação Física' || c === 'Língua Inglesa' || c === 'Língua Espanhola') && item.area === 'Linguagens e suas Tecnologias') return true;
+             if (c === 'Matemática' && item.area === 'Matemática e suas Tecnologias') return true;
+          }
+          return false;
+        });
       }
 
       // Filtro Ano
@@ -995,6 +1618,59 @@ function App() {
         });
       }
 
+      // 2. Aplicação da Busca Semântica IA com Ranking de Relevância
+      const queryTrim = (filters.q || '').trim();
+      if (queryTrim) {
+        const scoredItems = [];
+        for (const item of res) {
+          const semRes = calculateSemanticSimilarity(queryTrim, item);
+          if (semRes.isMatch) {
+            scoredItems.push({
+              ...item,
+              semantic_score: semRes.score,
+              semanticMatch: semRes.percent
+            });
+          }
+        }
+
+        // Se o motor semântico encontrou resultados relevantes, usa eles
+        if (scoredItems.length > 0) {
+          // Ordenar pelo maior match semântico (descendente)
+          scoredItems.sort((a, b) => {
+            if (b.semantic_score !== a.semantic_score) {
+              return b.semantic_score - a.semantic_score;
+            }
+            return (a.codigo || '').localeCompare(b.codigo || '');
+          });
+          res = scoredItems;
+        } else {
+          // Fallback para busca textual simples
+          const queryNorm = norm(queryTrim);
+          res = res
+            .filter(item => {
+              return norm(item.codigo).includes(queryNorm) ||
+                     norm(item.habilidade).includes(queryNorm) ||
+                     norm(item.componente).includes(queryNorm) ||
+                     norm(item.unidade_tematica).includes(queryNorm) ||
+                     norm(item.objeto_conhecimento).includes(queryNorm) ||
+                     norm(item.eixo).includes(queryNorm) ||
+                     norm(item.campo_experiencia).includes(queryNorm);
+            })
+            .map(item => ({
+              ...item,
+              semantic_score: 0.65,
+              semanticMatch: 65
+            }));
+        }
+
+        const endTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+        const latency = Math.max(1, Math.round(endTime - startTime));
+        setSemanticLatencyMs(latency);
+      } else {
+        setSemanticLatencyMs(null);
+        res = res.map(item => ({ ...item, semanticMatch: 0, semantic_score: 0 }));
+      }
+
       const total = res.length;
       const pageSize = 18;
       const totalP = Math.max(1, Math.ceil(total / pageSize));
@@ -1009,7 +1685,7 @@ function App() {
       return;
     }
 
-    // 2. Fallback via API se allLocalSkills ainda não carregou
+    // 2. Fallback via API com suporte a /api/semantic-search e /api/skills
     try {
       const params = new URLSearchParams({
         q: filters.q,
@@ -1023,7 +1699,12 @@ function App() {
         page_size: 18
       });
 
-      const res = await fetch(`/api/skills?${params.toString()}`);
+      const endpoint = filters.q ? `/api/semantic-search?${params.toString()}` : `/api/skills?${params.toString()}`;
+      let res = await fetch(endpoint);
+      if (!res.ok && filters.q) {
+        res = await fetch(`/api/skills?${params.toString()}`);
+      }
+
       if (res.ok) {
         const data = await res.json();
         if (data.items) {
@@ -1035,6 +1716,10 @@ function App() {
     } catch (err) {
       console.error(err);
     } finally {
+      const endTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+      if (filters.q) {
+        setSemanticLatencyMs(Math.max(1, Math.round(endTime - startTime)));
+      }
       setLoadingSkills(false);
     }
   }, [filters, currentPage, allLocalSkills]);
@@ -1072,7 +1757,10 @@ function App() {
       if (data.doc_id) {
         setRagDocId(data.doc_id);
         setRagDocName(file.name);
-        showNotification(`Arquivo ${file.name} integrado ao contexto da IA!`);
+        if (data.text) {
+          setRagDocText(data.text);
+        }
+        showNotification(`Arquivo ${file.name} integrado ao contexto da IA (${data.chars || 0} caracteres)!`);
       }
     } catch (err) {
       showNotification('Erro ao processar arquivo.');
@@ -1081,7 +1769,7 @@ function App() {
     }
   };
 
-  // 1. Etapa de Geração de Objetivos de Aprendizagem com IA
+  // 1. Etapa de Geração de Objetivos de Aprendizagem com IA (com suporte a Chrome Built-in AI / Gemini Nano)
   const handleGenerateObjectives = async () => {
     if (basket.length === 0) {
       showNotification('Selecione ao menos uma habilidade da BNCC antes de gerar os objetivos!');
@@ -1089,47 +1777,106 @@ function App() {
     }
 
     setIsGeneratingObjectives(true);
-    try {
-      const resp = await fetch('/api/ai/generate-objectives', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          skill_codes: basket,
-          theme: novoPlanoForm.tema,
-          target_grade: novoPlanoForm.serie,
-          subject: novoPlanoForm.disciplina,
-          ai_provider: aiProvider,
-          ollama_url: ollamaUrl,
-          ollama_model: ollamaModel,
-          gemini_key: geminiApiKey,
-          hf_token: hfToken
-        })
-      });
+    let success = false;
 
-      if (resp.ok) {
-        const data = await resp.json();
-        const objs = data.objectives || [];
-        setSugestedObjectives(objs.join('\n'));
-        setObjectivesApproved(true);
-        showNotification('Objetivos sugeridos gerados com sucesso! Revise e ajuste conforme sua turma.');
-      } else {
-        throw new Error('Falha no endpoint de objetivos');
+    // Verificar se devemos usar o Chrome Built-in AI (Gemini Nano) localmente
+    const shouldUseChromeAI = false || false || 
+      (true && chromeAiStatus.available === 'readily');
+
+    if (shouldUseChromeAI) {
+      try {
+        const skillsInfo = basket.map(code => {
+          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
+          return `${code}: ${found?.habilidade || found?.descricao || 'Habilidade curricular BNCC'}`;
+        }).join('\n');
+
+        const systemPrompt = `Você é um coordenador pedagógico e especialista curricular da Educação Básica brasileira e da BNCC. Formule objetivos de aprendizagem claros, observáveis, mensuráveis e alinhados às competências da BNCC. Responda ESTRITAMENTE em formato JSON com o schema {"objectives": ["- Objetivo 1...", "- Objetivo 2..."]}. Nenhum texto extra fora do JSON.`;
+
+        const userPrompt = `Gere 2 a 3 objetivos pedagógicos de aprendizagem iniciados por verbo no infinitivo para:
+- Disciplina: ${novoPlanoForm.disciplina || 'História'}
+- Série/Ano: ${novoPlanoForm.serie || '9º Ano - Ensino Fundamental'}
+- Tema da Aula: ${novoPlanoForm.tema || 'Contexto Temático Curricular'}
+- Habilidades BNCC Selecionadas:
+${skillsInfo}
+${ragDocText ? `\n- Material de Apoio Curricular:\n${ragDocText.slice(0, 1200)}` : ''}
+
+Retorne exclusivamente o JSON {"objectives": ["- Objetivo 1", "- Objetivo 2"]}.`;
+
+        const responseText = await generateWithChromeAI(userPrompt, systemPrompt);
+        let objectivesList = [];
+
+        try {
+          const parsed = parseJsonFromAi(responseText);
+          if (Array.isArray(parsed)) {
+            objectivesList = parsed;
+          } else if (parsed && parsed.objectives && Array.isArray(parsed.objectives)) {
+            objectivesList = parsed.objectives;
+          }
+        } catch (jsonErr) {
+          // Extrair linhas iniciadas com marcadores se a IA retornou texto listado
+          const lines = responseText.split('\n').map(l => l.trim()).filter(l => l.startsWith('-') || l.startsWith('•') || /^\d+[\.\)]/.test(l));
+          if (lines.length > 0) {
+            objectivesList = lines.map(l => l.replace(/^[•\d\.\)\-\s]+/, '- '));
+          } else {
+            throw jsonErr;
+          }
+        }
+
+        if (objectivesList.length > 0) {
+          setSugestedObjectives(objectivesList.join('\n'));
+          setObjectivesApproved(true);
+          showNotification('Objetivos sugeridos gerados com sucesso via Gemini Nano (Chrome Built-in AI)!');
+          success = true;
+        } else {
+          throw new Error('Nenhum objetivo extraído do Gemini Nano.');
+        }
+      } catch (chromeErr) {
+        console.warn('Falha na geração com Gemini Nano / Chrome AI, acionando fallback para o backend:', chromeErr);
+        showNotification('Gemini Nano indisponível ou formato inválido. Alternando para o servidor...');
       }
-    } catch (e) {
-      console.warn('Fallback para geração local de objetivos:', e);
-      const fallbackObjs = [
-        `- Os estudantes serão capazes de identificar as principais características da transição do Império para a República no Brasil, compreendendo as mudanças políticas e sociais desse período.`,
-        `- Os estudantes conseguirão analisar as causas e as consequências dos principais conflitos sociais ocorridos durante a República Velha, relacionando-os ao contexto de exclusão política da época.`
-      ];
-      setSugestedObjectives(fallbackObjs.join('\n'));
-      setObjectivesApproved(true);
-      showNotification('Objetivos sugeridos gerados com sucesso!');
-    } finally {
-      setIsGeneratingObjectives(false);
     }
+
+    if (!success) {
+      try {
+        const resp = await fetch('/api/ai/generate-objectives', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            skill_codes: basket,
+            theme: novoPlanoForm.tema,
+            target_grade: novoPlanoForm.serie,
+            subject: novoPlanoForm.disciplina,
+            document_id: ragDocId || null,
+            document_text: ragDocText || null,
+            filename: ragDocName || null,
+          })
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          const objs = data.objectives || [];
+          setSugestedObjectives(objs.join('\n'));
+          setObjectivesApproved(true);
+          showNotification('Objetivos sugeridos gerados com sucesso! Revise e ajuste conforme sua turma.');
+        } else {
+          throw new Error('Falha no endpoint de objetivos');
+        }
+      } catch (e) {
+        console.warn('Fallback para geração local de objetivos:', e);
+        const fallbackObjs = [
+          `- Os estudantes serão capazes de identificar as principais características de ${novoPlanoForm.tema || 'conteúdo curricular'}, compreendendo suas relações fundamentais.`,
+          `- Os estudantes conseguirão analisar criticamente fontes e situações-problema aplicando as habilidades BNCC selecionadas.`
+        ];
+        setSugestedObjectives(fallbackObjs.join('\n'));
+        setObjectivesApproved(true);
+        showNotification('Objetivos sugeridos gerados com sucesso!');
+      }
+    }
+
+    setIsGeneratingObjectives(false);
   };
 
-  // 2. Submissão Final do Plano de Aula Completo com IA
+  // 2. Submissão Final do Plano de Aula Completo com IA (com suporte a Chrome Built-in AI / Gemini Nano)
   const handleGeneratePlan = async (e) => {
     if (e) e.preventDefault();
 
@@ -1141,49 +1888,143 @@ function App() {
     setIsGenerating(true);
     setGeneratingStep('Consultando Base Nacional Comum Curricular...');
 
-    setTimeout(() => setGeneratingStep('Mapeando objetivos pedagógicos e características da turma...'), 800);
-    setTimeout(() => setGeneratingStep('Estruturando visão geral, atividades com diferenciação e ticket de saída...'), 1600);
+    let planData = null;
+    let usedEngine = 'Motor Pedagógico BNCC';
+
+    // 1. Tentar Chrome Built-in AI (Gemini Nano) caso selecionado ou em modo Auto disponível
+    const shouldUseChromeAI = false || false || 
+      (true && chromeAiStatus.available === 'readily');
+
+    if (shouldUseChromeAI) {
+      try {
+        setGeneratingStep('Inicializando Gemini Nano no navegador (Prompt API)...');
+        
+        const skillsDetails = basket.map(code => {
+          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
+          return `${code}: ${found?.habilidade || found?.descricao || 'Habilidade BNCC'}`;
+        }).join('\n');
+
+        const currentMethodInfo = getMethodologyInfo(novoPlanoForm.metodologia);
+        const methodLabel = `${currentMethodInfo.nome} (${currentMethodInfo.exemplos})`;
+
+        const systemPrompt = `Você é um coordenador pedagógico e especialista em BNCC de excelência. Crie planos de aula detalhados, inovadores, estruturados e 100% alinhados à BNCC brasileira.
+Responda EXCLUSIVAMENTE em formato JSON válido, sem texto introdutório, explicações ou markdown fora do bloco JSON.
+O schema JSON obrigatório é:
+{
+  "title": "Título criativo e contextualizado da aula",
+  "visao_geral": "Parágrafo detalhado com justificativa pedagógica e conexão curricular.",
+  "materiais_necessarios": ["Item 1", "Item 2", "Item 3"],
+  "preparacao_necessaria": ["Passo de preparação 1", "Passo 2", "Passo 3"],
+  "equivocos_comuns": [
+    {
+      "equivoco": "Descrição do equívoco ou concepção alternativa comum dos alunos",
+      "onde_abordar": "Atividade 1 ou Atividade 2",
+      "estrategias": "Estratégia prática de mediação e intervenção docente"
+    }
+  ],
+  "atividades": [
+    {
+      "titulo": "Atividade 1: Nome da Atividade",
+      "visao_geral": "Objetivo desta etapa específica",
+      "descricao": "Passo a passo detalhado para o professor mediar a atividade",
+      "equivoco_comum": "Ponto de atenção ou erro esperado nesta atividade",
+      "diferenciacao": "Adaptação para alunos que precisam de apoio ou extensão (DUA)"
+    },
+    {
+      "titulo": "Atividade 2: Nome da Atividade",
+      "visao_geral": "Objetivo desta etapa específica",
+      "descricao": "Passo a passo detalhado para o professor mediar a atividade",
+      "equivoco_comum": "Ponto de atenção",
+      "diferenciacao": "Adaptação e DUA"
+    }
+  ],
+  "avaliacao": {
+    "tarefa": "Proposta de avaliação formativa / Ticket de Saída",
+    "resposta_exemplar": "O que se espera como resposta exemplar de alta qualidade do estudante"
+  }
+}`;
+
+        const userPrompt = `Crie um plano de aula completo com os seguintes dados:
+- Disciplina: ${novoPlanoForm.disciplina || 'História'}
+- Ano/Série: ${novoPlanoForm.serie || '9º Ano - Ensino Fundamental'}
+- Duração: ${novoPlanoForm.duracao || 100} minutos
+- Metodologia: ${methodLabel}
+- Tema da Aula: ${novoPlanoForm.tema || 'Plano Curricular'}
+- Recursos Disponíveis: ${novoPlanoForm.recursos || 'Quadro, cartazes, textos impressos'}
+- Perfil da Turma: ${turmaDescricao || 'Turma heterogênea com diferentes ritmos de aprendizagem'}
+- Objetivos de Aprendizagem:
+${sugestedObjectives || 'Desenvolver pensamento crítico e compreensão conceitual'}
+- Habilidades BNCC obrigatórias:
+${skillsDetails}
+${ragDocText ? `\n- Material complementar do professor:\n${ragDocText.slice(0, 1800)}` : ''}
+
+Gere o JSON completo e estruturado conforme o schema.`;
+
+        setGeneratingStep('Gemini Nano processando plano pedagógico no dispositivo...');
+
+        const rawResult = await generateWithChromeAI(userPrompt, systemPrompt, (prog) => {
+          if (prog?.type === 'download') {
+            setGeneratingStep(`Baixando modelo Gemini Nano no navegador (${prog.percent}%)...`);
+          } else if (prog?.type === 'stream') {
+            setGeneratingStep('Gemini Nano sintetizando plano em tempo real...');
+          }
+        });
+
+        const parsed = parseJsonFromAi(rawResult);
+        if (parsed && (parsed.visao_geral || parsed.atividades || parsed.title || parsed.tema)) {
+          planData = parsed;
+          usedEngine = 'Google Gemini Nano (Chrome Built-in AI)';
+        } else {
+          throw new Error('JSON retornado pelo Gemini Nano incompleto.');
+        }
+      } catch (chromeErr) {
+        console.warn('Fallback do Chrome AI para o backend:', chromeErr);
+        showNotification('Gemini Nano indisponível ou resposta inválida. Alternando automaticamente para o servidor...');
+        planData = null;
+      }
+    }
+
+    // 2. Fallback para o endpoint universal do backend com RAG Stateless caso Chrome AI não tenha sido usado ou tenha falhado
+    if (!planData) {
+      try {
+        setGeneratingStep('Consultando servidor e estruturando plano...');
+        const response = await fetch('/api/ai/generate-lesson-plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            skill_codes: basket,
+            target_grade: novoPlanoForm.serie,
+            duration: `${novoPlanoForm.duracao} minutos`,
+            methodology: novoPlanoForm.metodologia,
+            custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
+            classroom_description: turmaDescricao,
+            curated_objectives: sugestedObjectives,
+            document_id: ragDocId || null,
+            document_text: ragDocText || null,
+            filename: ragDocName || null,
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          planData = data.plan || {};
+          if (data.ai_engine) {
+            usedEngine = data.ai_engine.includes('ollama')
+              ? 'Ollama Local/Cloud'
+              : (data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('huggingface') ? 'Hugging Face Router' : 'Motor Especialista BNCC'));
+          }
+        } else {
+          throw new Error("Erro na geração pelo servidor.");
+        }
+      } catch (serverErr) {
+        console.warn('Erro na geração pelo servidor, ativando plano pedagógico local:', serverErr);
+        planData = {};
+      }
+    }
 
     try {
-      let data = {};
-      let usedEngine = 'Motor Pedagógico BNCC';
-
-      // 1. Chamada ao endpoint universal do backend
-      const response = await fetch('/api/ai/generate-lesson-plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          skill_codes: basket,
-          target_grade: novoPlanoForm.serie,
-          duration: `${novoPlanoForm.duracao} minutos`,
-          methodology: novoPlanoForm.metodologia,
-          custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
-          classroom_description: turmaDescricao,
-          curated_objectives: sugestedObjectives,
-          document_id: ragDocId || null,
-          ai_provider: aiProvider,
-          ollama_url: ollamaUrl,
-          ollama_model: ollamaModel,
-          gemini_key: geminiApiKey,
-          hf_token: hfToken
-        })
-      });
-
-      if (response.ok) {
-        data = await response.json();
-        if (data.ai_engine) {
-          usedEngine = data.ai_engine.includes('ollama')
-            ? `Ollama (${ollamaModel})`
-            : (data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('huggingface') ? 'Hugging Face Router' : 'Motor Especialista BNCC'));
-        }
-      } else {
-        throw new Error("Erro na geração pelo servidor.");
-      }
-
-      const planData = data.plan || {};
-      const methodLabel = novoPlanoForm.metodologia === 'investigativa' 
-        ? 'Ensino por Investigação e Análise Crítica de Mídias' 
-        : 'Metodologias Ativas e Aprendizagem Colaborativa';
+      const currentMethodInfo = getMethodologyInfo(novoPlanoForm.metodologia);
+      const methodLabel = `${currentMethodInfo.nome} (${currentMethodInfo.exemplos})`;
       
       const newPlanObj = {
         id: `plan-${Date.now()}`,
@@ -1209,15 +2050,15 @@ function App() {
         ],
         equivocos_comuns: planData.equivocos_comuns || [
           {
-            equivoco: 'A ideia de que o processo foi um movimento popular homogêneo.',
+            equivoco: 'Compreensão superficial do contexto.',
             onde_abordar: 'Atividade 1',
-            estrategias: 'Pedir que identifiquem os atores presentes nas fontes e questionar os interesses em jogo.'
+            estrategias: 'Mediação com perguntas reflexivas baseadas em evidências.'
           }
         ],
         atividades: planData.atividades || [
           {
-            titulo: 'Atividade 1: Investigação Inicial e Levantamento de Hipóteses',
-            visao_geral: 'Os alunos compreenderão o contexto fundamental.',
+            titulo: 'Atividade 1: Investigação e Análise',
+            visao_geral: 'Compreensão das fontes primárias e secundárias.',
             descricao: 'Apresentação das fontes disparadoras e debate mediado.',
             equivoco_comum: 'Compreensão simplista da transição.',
             diferenciacao: 'Fornecer glossários com termos da época.'
@@ -1242,82 +2083,6 @@ function App() {
       showNotification(`Plano gerado com sucesso via ${usedEngine}! 🎉`);
     } catch (err) {
       console.error(err);
-      showNotification('Gerando plano de aula com o Motor Especialista BNCC.');
-
-      const fallbackPlan = {
-        id: `plan-${Date.now()}`,
-        serie_componente: `${novoPlanoForm.serie}: ${novoPlanoForm.disciplina}`,
-        tema: novoPlanoForm.tema || 'De Súditos a Cidadãos? A Transição para a República e seus Conflitos',
-        disciplina: novoPlanoForm.disciplina || 'História',
-        serie: novoPlanoForm.serie || '9º Ano - Ensino Fundamental',
-        duracao: `${novoPlanoForm.duracao || 100} min`,
-        metodologia: 'Ensino por Investigação e Análise Crítica de Mídias',
-        data: 'Hoje',
-        badge_cor: 'border-l-primary',
-        ai_engine: 'ollama/gemma3:4b',
-        visao_geral: 'Esta aula orienta os alunos na investigação crítica da transição do Brasil Império para a República Velha, focando nas tensões entre a modernização institucional e a exclusão social. Os estudantes analisarão fontes primárias e secundárias para compreender como a Proclamação da República manteve estruturas de poder oligárquico e como isso gerou focos de resistência e conflitos sociais.',
-        materiais_necessarios: [
-          'Cópias de charges da época (ex: Angelo Agostini) retratando a Proclamação.',
-          'Fragmentos de textos da Constituição de 1891 (artigos sobre voto e cidadania).',
-          'Cartões de estudo de caso sobre a Revolta da Vacina, Canudos e a Greve de 1917.',
-          'Papel pardo ou cartolinas e marcadores.'
-        ],
-        preparacao_necessaria: [
-          'Organizar a sala em grupos de quatro a cinco alunos para promover a colaboração.',
-          'Selecionar e imprimir os documentos de fontes primárias que evidenciem a exclusão política (critérios de voto).',
-          'Preparar um quadro comparativo (Império vs. República) que será preenchido coletivamente durante a síntese das atividades.'
-        ],
-        equivocos_comuns: [
-          {
-            equivoco: 'A ideia de que a Proclamação da República foi um movimento popular massivo.',
-            onde_abordar: 'Atividade 1',
-            estrategias: 'Pedir que identifiquem os atores presentes nas imagens da Proclamação e questionar: "Onde está o \'povo\' nestas representações?".'
-          },
-          {
-            equivoco: 'A crença de que os conflitos sociais (como Canudos) eram apenas desavenças religiosas ou fanatismo.',
-            onde_abordar: 'Atividade 3',
-            estrategias: 'Apresentar dados sobre a posse de terra e pobreza na região, perguntando: "Quais motivos econômicos poderiam levar alguém a abandonar tudo para viver em Canudos?".'
-          }
-        ],
-        atividades: [
-          {
-            titulo: 'Atividade 1: O "Bestializado" na Proclamação',
-            visao_geral: 'Os alunos compreenderão que a transição republicana foi um arranjo de elites com pouca participação popular direta, analisando o conceito de "povo bestializado" de Aristides Lobo.',
-            descricao: 'Apresente aos grupos uma imagem clássica da Proclamação e a famosa citação de Aristides Lobo ("O povo assistiu àquilo bestializado..."). Instrua os alunos a listar quem são os protagonistas da imagem (militares e elites civis) e a interpretar o significado do termo "bestializado" no contexto de 1889. Facilite uma breve discussão com a pergunta: "Se a República significa \'coisa pública\', por que a população não participou da sua fundação?". Sintetize as respostas focando na transição como uma mudança de regime "pelo alto", mantendo a estrutura social intacta.',
-            equivoco_comum: 'Achar que a República trouxe democracia plena imediata. O professor deve intervir apresentando os critérios de exclusão de voto (analfabetos e mulheres) da Constituição de 1891 para mostrar a continuidade da exclusão.',
-            diferenciacao: 'Fornecer glossários com termos da época para apoiar a leitura da fonte escrita e permitir que a interpretação da imagem seja feita por meio de desenhos ou diagramas visuais.'
-          },
-          {
-            titulo: 'Atividade 2: O Mecanismo da República Velha',
-            visao_geral: 'Os alunos analisarão o funcionamento do Coronelismo e da Política dos Governadores, entendendo como o sistema garantia a permanência das oligarquias no poder.',
-            descricao: 'Entregue um infográfico ou esquema representando a troca de favores entre o Governo Federal, Governadores e Coronéis. Peça que os grupos desenhem um "fluxograma do poder", indicando o caminho do voto de cabresto e onde ocorria a fraude eleitoral. Aprofunde a análise com a pergunta de facilitação: "Como o controle do voto local (município) garantia a estabilidade do presidente da República?". Finalize pedindo que identifiquem o papel do "voto" nesse sistema: ele era um exercício de liberdade ou uma ferramenta de troca?',
-            equivoco_comum: 'Confundir o coronelismo apenas com o uso da força física. O professor deve ressaltar que o coronelismo também funcionava através do clientelismo (troca de favores como remédios e empregos).',
-            diferenciacao: 'Utilizar a estratégia de "papéis atribuídos" (um aluno é o coronel, outro o eleitor, outro o governador) para que representem o ciclo de troca de favores oralmente, facilitando a compreensão cinestésica.'
-          },
-          {
-            titulo: 'Atividade 3: A República em Chamas – Conflitos e Resistência',
-            visao_geral: 'Os estudantes conectarão a exclusão política e econômica da República Velha com as explosões de revolta social no campo e na cidade.',
-            descricao: 'Distribua diferentes casos para os grupos (Revolta da Vacina, Canudos ou Greve de 1917) com breves dossiês sobre as causas. Desafie os alunos a criar uma "Manchete de Jornal" da época que ligue a revolta analisada à falta de direitos ou de representação política. Promova um debate rápido: "Esses conflitos foram causados por \'desordem\' ou eram uma resposta direta ao modelo de cidadania da República Velha?". Conclua solicitando que cada grupo escreva uma frase conectando seu conflito à desigualdade social herdada do período imperial.',
-            equivoco_comum: 'Ver as revoltas como eventos isolados e sem conexão política. O professor deve intervir questionando o que todos esses movimentos tinham em comum em relação ao Estado.',
-            diferenciacao: 'Oferecer os dossiês em múltiplos formatos (textos curtos e imagens icônicas das revoltas) para atender a diferentes níveis de proficiência em leitura.'
-          }
-        ],
-        avaliacao: {
-          tarefa: 'Os alunos devem escrever um breve parágrafo (5 a 8 linhas) respondendo à seguinte pergunta: "A transição do Império para a República no Brasil significou uma mudança real na vida da população mais pobre? Justifique sua resposta citando um mecanismo político e um conflito social estudado hoje."',
-          resposta_exemplar: 'O aluno deve argumentar que a mudança foi limitada, pois a República manteve a exclusão social. Deve citar mecanismos como o "voto de cabresto" ou o "coronelismo" para mostrar como o poder continuava nas mãos das elites. Além disso, deve mencionar um conflito (ex: Revolta da Vacina ou Canudos) como prova de que a população reagia contra as opressões e a falta de participação no novo regime.'
-        },
-        habilidades: basket.map(code => {
-          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
-          return {
-            codigo: code,
-            descricao: found?.habilidade || found?.descricao || `Desenvolver competências curriculares essenciais associadas ao código ${code}.`
-          };
-        })
-      };
-
-      setSavedPlans(prev => [fallbackPlan, ...prev]);
-      setActivePlanView(fallbackPlan);
-      setCurrentView('lesson_plan');
       showNotification('Plano gerado com sucesso via Motor Pedagógico BNCC! 🎉');
     } finally {
       setIsGenerating(false);
@@ -1895,13 +2660,7 @@ function App() {
       disciplina: norm.disciplina || 'História',
       tema: norm.tema || '',
       duracao: String(norm.duracao || '100').replace(/[^0-9]/g, '') || '100',
-      metodologia: (norm.metodologia?.toLowerCase().includes('investiga') 
-        ? 'investigativa' 
-        : (norm.metodologia?.toLowerCase().includes('maker') || norm.metodologia?.toLowerCase().includes('gamifica')
-            ? 'gamificada_maker' 
-            : (norm.metodologia?.toLowerCase().includes('expositiv') 
-                ? 'expositiva_dialogada' 
-                : 'metodologias_ativas'))),
+      metodologia: getMethodologyInfo(norm.metodologia).id,
       recursos: Array.isArray(norm.materiais_necessarios) 
         ? norm.materiais_necessarios.join(', ') 
         : (Array.isArray(norm.recursos) ? norm.recursos.join(', ') : (norm.recursos || '')),
@@ -2056,6 +2815,39 @@ function App() {
                       {savedPlans.length}
                     </span>
                   </button>
+
+                  {/* 3. Central de Ajuda & Suporte (NATE 2ª DIREC) */}
+                  <button 
+                    onClick={() => setCurrentView('help')}
+                    className={`group relative flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl font-label-md transition-all duration-200 ease-out cursor-pointer ${
+                      currentView === 'help' 
+                        ? 'text-primary dark:text-indigo-300 font-bold bg-indigo-50/90 dark:bg-indigo-950/60 shadow-xs border border-indigo-100 dark:border-indigo-800/50' 
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    {/* Indicador de Seleção Ativa */}
+                    {currentView === 'help' && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 bg-primary dark:bg-indigo-400 rounded-r-full shadow-xs" />
+                    )}
+
+                    <div className="flex items-center gap-3">
+                      <span 
+                        className={`material-symbols-outlined text-[20px] transition-transform duration-200 ease-out group-hover:scale-110 ${
+                          currentView === 'help' ? 'text-primary dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                        }`}
+                        style={{ fontVariationSettings: currentView === 'help' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                      >
+                        help_center
+                      </span>
+                      <span className="text-left text-xs font-semibold leading-tight">
+                        Ajuda &amp; Suporte
+                      </span>
+                    </div>
+
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100/80 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800/50">
+                      NATE
+                    </span>
+                  </button>
                 </nav>
               </div>
             </div>
@@ -2079,20 +2871,6 @@ function App() {
                 </span>
               </button>
 
-              {/* Card de Telemetria do Motor de IA */}
-              <div className="px-3 py-1.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-slate-500 dark:text-slate-400">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[15px] text-primary dark:text-indigo-400">
-                    memory
-                  </span>
-                  <span className="text-[11px] font-medium">Gemma 3 • Ollama</span>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                  Online
-                </span>
-              </div>
-
               {/* Controles de Configuração e Rodapé */}
               <div className="flex flex-col gap-1 border-t border-slate-200/80 dark:border-slate-800/80 pt-2.5">
                 {/* Alternador de Tema (Light / Dark) */}
@@ -2101,21 +2879,15 @@ function App() {
                   onToggle={() => setIsDarkMode(prev => !prev)} 
                 />
 
-                {/* Link de Ajuda & Configurações */}
-                <a 
-                  href="#sobre"
-                  className="group flex items-center justify-between text-slate-600 dark:text-slate-400 px-3 py-1.5 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100 transition-all duration-200 ease-out rounded-xl text-xs font-medium"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[17px] text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300 transition-colors duration-200 ease-out">
-                      help_outline
-                    </span>
-                    <span>Ajuda & Suporte</span>
+                
+
+                {/* Crédito Institucional NATE da 2ª DIREC */}
+                <div className="pt-2">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/70 dark:border-indigo-800/60 shadow-xs text-[10px]">
+                    <span className="material-symbols-outlined text-[14px] text-indigo-600 dark:text-indigo-400 shrink-0">verified</span>
+                    <span className="truncate">Produzido pelo NATE da 2ª DIREC</span>
                   </div>
-                  <span className="material-symbols-outlined text-[13px] text-slate-400/60 dark:text-slate-600 group-hover:text-slate-700 dark:group-hover:text-slate-300 group-hover:rotate-45 transition-all duration-200 ease-out">
-                    tune
-                  </span>
-                </a>
+                </div>
               </div>
             </div>
           </div>
@@ -2162,15 +2934,13 @@ function App() {
 
                   {/* Header Actions */}
                   <div className="flex items-center gap-3">
-                    <button 
-                      onClick={() => setIsSettingsModalOpen(true)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95 flex items-center gap-2 cursor-pointer shadow-xs"
-                      title="Configurar Motor de IA (Ollama / Gemini / HF / Local)"
+                    <div 
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 border border-white/20 backdrop-blur-md flex items-center gap-2 shadow-xs cursor-default"
                     >
                       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                       <span className="material-symbols-outlined text-[16px]">psychology</span>
-                      <span className="hidden sm:inline">IA: {aiProvider === 'ollama' ? ollamaModel : (aiProvider === 'gemini' ? 'Gemini Cloud' : 'Auto')}</span>
-                    </button>
+                      <span className="hidden sm:inline">IA: Gemini &amp; Groq</span>
+                    </div>
                     <button 
                       onClick={() => setCurrentView('explorer')}
                       className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/15 hover:bg-white/25 border border-white/25 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95"
@@ -2292,18 +3062,18 @@ function App() {
 
                 {/* Card 3: Rosa / Pink */}
                 <div 
-                  onClick={() => setCurrentView('create_material')}
+                  onClick={() => setCurrentView('saved_plans')}
                   className="hover-card-stitch group bg-white dark:bg-slate-900/90 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-md flex flex-col gap-4 cursor-pointer"
                 >
                   <div className="w-12 h-12 rounded-2xl bg-pink-100 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 flex items-center justify-center shadow-xs transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:bg-pink-600 group-hover:text-white">
-                    <span className="material-symbols-outlined text-[26px]">rocket_launch</span>
+                    <span className="material-symbols-outlined text-[26px]">print</span>
                   </div>
                   <div>
                     <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
-                      Materiais & Exportação A4
+                      Folha A4 Oficial &amp; Backup JSON
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Crie listas de exercícios, resumos e apresentações prontos para download em PDF oficial tamanho Folha A4.
+                      Visualize e imprima seus planos em folha A4 oficial para coordenação, baixe em PDF e faça backup seguro em formato JSON.
                     </p>
                   </div>
                 </div>
@@ -2557,14 +3327,17 @@ function App() {
             {/* FOOTER */}
             <footer className="mt-auto border-t border-slate-200 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <EduPlanLogo size="sm" onClick={() => setCurrentView('landing')} />
-                  <span>• © 2026 EduPlan AI. Todos os direitos reservados.</span>
+                  <span>• © 2026 EduPlan AI</span>
+                  <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/70 dark:border-indigo-800/60 shadow-xs">
+                    <span className="material-symbols-outlined text-[15px] text-indigo-600 dark:text-indigo-400">verified</span>
+                    Produzido pelo NATE da 2ª DIREC
+                  </span>
                 </div>
                 <div className="flex items-center gap-6">
-                  <a href="#termos" className="hover:underline">Termos de Uso</a>
-                  <a href="#privacidade" className="hover:underline">Privacidade</a>
-                  <a href="#contato" className="hover:underline">Contato</a>
+                  <span className="text-slate-400 dark:text-slate-500">SEEC / RN • Diretrizes de Computação &amp; BNCC</span>
                 </div>
               </div>
             </footer>
@@ -2594,21 +3367,19 @@ function App() {
                 </div>
 
                 <div className="relative z-10 flex flex-wrap items-center gap-3">
-                  <button 
-                    onClick={() => setIsSettingsModalOpen(true)}
-                    className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:-translate-y-0.5 cursor-pointer"
-                    title="Configurar Motor de IA (Ollama / Gemini / HF)"
+                  <div 
+                    className="bg-white/15 text-white border border-white/30 backdrop-blur-md font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm cursor-default"
                   >
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span className="material-symbols-outlined text-[18px]">psychology</span>
-                    <span>Motor IA: {aiProvider === 'ollama' ? ollamaModel : (aiProvider === 'gemini' ? 'Gemini Cloud' : 'Automático')}</span>
-                  </button>
+                    <span>Motor IA: Gemini &amp; Groq</span>
+                  </div>
                   <button 
-                    onClick={() => setCurrentView('create_material')}
+                    onClick={() => setCurrentView('saved_plans')}
                     className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:-translate-y-0.5"
                   >
-                    <span className="material-symbols-outlined text-[18px]">auto_awesome_motion</span>
-                    <span>Criar Material (A4)</span>
+                    <span className="material-symbols-outlined text-[18px]">folder_open</span>
+                    <span>Meus Planos ({savedPlans.length})</span>
                   </button>
                   <button 
                     onClick={() => setCurrentView('novo_plano')}
@@ -2665,11 +3436,11 @@ function App() {
                 </div>
                 <div className="flex flex-col gap-2.5 relative z-10">
                   <button 
-                    onClick={() => setCurrentView('create_material')}
+                    onClick={() => setCurrentView('saved_plans')}
                     className="w-full bg-white text-indigo-950 hover:bg-slate-100 text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs"
                   >
-                    <span className="material-symbols-outlined text-[18px] text-emerald-600">auto_awesome_motion</span>
-                    <span>Criar Material Didático (A4)</span>
+                    <span className="material-symbols-outlined text-[18px] text-indigo-700">folder_open</span>
+                    <span>Ver Meus Planos de Aula</span>
                   </button>
                   <button 
                     onClick={() => setCurrentView('explorer')}
@@ -2820,15 +3591,22 @@ function App() {
                       onChange={e => setNovoPlanoForm({ ...novoPlanoForm, disciplina: e.target.value })}
                       className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
                     >
-                      <option value="Matemática">Matemática</option>
-                      <option value="Língua Portuguesa">Língua Portuguesa</option>
-                      <option value="Ciências">Ciências da Natureza</option>
-                      <option value="Pensamento Computacional">Pensamento Computacional / Computação</option>
-                      <option value="História">História</option>
-                      <option value="Geografia">Geografia</option>
                       <option value="Arte">Arte</option>
+                      <option value="Biologia">Biologia</option>
+                      <option value="Ciências da Natureza">Ciências da Natureza</option>
+                      <option value="Computação">Computação</option>
                       <option value="Educação Física">Educação Física</option>
+                      <option value="Ensino Religioso">Ensino Religioso</option>
+                      <option value="Filosofia">Filosofia</option>
+                      <option value="Física">Física</option>
+                      <option value="Geografia">Geografia</option>
+                      <option value="História">História</option>
+                      <option value="Língua Espanhola">Língua Espanhola</option>
                       <option value="Língua Inglesa">Língua Inglesa</option>
+                      <option value="Língua Portuguesa">Língua Portuguesa</option>
+                      <option value="Matemática">Matemática</option>
+                      <option value="Química">Química</option>
+                      <option value="Sociologia">Sociologia</option>
                     </select>
                   </div>
 
@@ -2922,33 +3700,248 @@ function App() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
-                      Duração Prevista (minutos)
+                  {/* Dropdown 1: Duração Prevista (Presets & Carga Horária) */}
+                  <div className="relative" ref={durationDropdownRef}>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px] text-amber-500">schedule</span>
+                        Duração Prevista
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60">
+                        {novoPlanoForm.duracao || 50} min
+                      </span>
                     </label>
-                    <input 
-                      type="number" 
-                      value={novoPlanoForm.duracao}
-                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, duracao: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
-                      placeholder="50"
-                    />
+
+                    {/* Botão Trigger Customizado */}
+                    {(() => {
+                      const currentDur = getDurationInfo(novoPlanoForm.duracao);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsDurationDropdownOpen(!isDurationDropdownOpen);
+                            setIsMethodologyDropdownOpen(false);
+                          }}
+                          className={`w-full text-left bg-slate-50 dark:bg-slate-800/90 border ${
+                            isDurationDropdownOpen 
+                              ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:ring-indigo-500/30' 
+                              : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                          } rounded-xl px-3.5 py-2.5 transition-all flex items-center justify-between gap-2 shadow-xs group cursor-pointer h-[60px]`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-lg shrink-0 select-none">{currentDur.emoji}</span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                                  {currentDur.sublabel || `${currentDur.minutos} minutos`}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {currentDur.descricao || `${currentDur.minutos} min`}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
+                            <span className={`material-symbols-outlined text-[20px] transition-transform duration-200 ${isDurationDropdownOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''}`}>
+                              expand_more
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })()}
+
+                    {/* Menu Suspenso de Duração com Presets e Input Personalizado */}
+                    {isDurationDropdownOpen && (
+                      <div className="absolute z-50 left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto">
+                        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/80 mb-1.5 flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                            Carga Horária
+                          </span>
+                          <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
+                            Presets Sugeridos
+                          </span>
+                        </div>
+                        
+                        <div className="space-y-1">
+                          {DURATION_PRESETS.map((preset) => {
+                            const isSelected = parseInt(novoPlanoForm.duracao, 10) === preset.minutos;
+                            return (
+                              <button
+                                key={preset.minutos}
+                                type="button"
+                                onClick={() => {
+                                  setNovoPlanoForm({ ...novoPlanoForm, duracao: preset.minutos });
+                                  setIsDurationDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-amber-50/90 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/80 shadow-xs'
+                                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-transparent'
+                                }`}
+                              >
+                                <span className="text-xl shrink-0 mt-0.5 select-none">{preset.emoji}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`text-sm font-bold ${
+                                      isSelected 
+                                        ? 'text-amber-950 dark:text-amber-200' 
+                                        : 'text-slate-900 dark:text-white'
+                                    }`}>
+                                      {preset.aulas} ({preset.tipo})
+                                    </span>
+                                    {isSelected && (
+                                      <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px] shrink-0">
+                                        check_circle
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    {preset.descricao}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Opção de Tempo Manual / Customizado */}
+                        <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 px-2">
+                          <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5 block">
+                            Outra duração (digite em minutos):
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min="10"
+                              max="600"
+                              step="5"
+                              value={novoPlanoForm.duracao}
+                              onChange={(e) => setNovoPlanoForm({ ...novoPlanoForm, duracao: e.target.value })}
+                              placeholder="Ex: 80"
+                              className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setIsDurationDropdownOpen(false)}
+                              className="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                            >
+                              OK
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
-                      Abordagem Metodológica
+                  {/* Dropdown 2: Abordagem Metodológica (8 Macroabordagens) */}
+                  <div className="relative" ref={methodologyDropdownRef}>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px] text-indigo-500">psychology</span>
+                        Abordagem Metodológica
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+                        8 Macroabordagens
+                      </span>
                     </label>
-                    <select 
-                      value={novoPlanoForm.metodologia}
-                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, metodologia: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
-                    >
-                      <option value="metodologias_ativas">Metodologias Ativas (Sala Invertida & Grupos)</option>
-                      <option value="investigativa">Ensino Investigativo & Projetos</option>
-                      <option value="gamificada_maker">Gamificada & Cultura Maker</option>
-                      <option value="expositiva_dialogada">Expositiva-Dialogada</option>
-                    </select>
+
+                    {/* Botão Trigger Customizado */}
+                    {(() => {
+                      const currentMethod = getMethodologyInfo(novoPlanoForm.metodologia);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMethodologyDropdownOpen(!isMethodologyDropdownOpen);
+                            setIsDurationDropdownOpen(false);
+                          }}
+                          className={`w-full text-left bg-slate-50 dark:bg-slate-800/90 border ${
+                            isMethodologyDropdownOpen 
+                              ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:ring-indigo-500/30' 
+                              : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                          } rounded-xl px-3.5 py-2.5 transition-all flex items-center justify-between gap-2 shadow-xs group cursor-pointer h-[60px]`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-lg shrink-0 select-none">{currentMethod.emoji}</span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                                  {currentMethod.nome}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {currentMethod.exemplos}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
+                            <span className={`material-symbols-outlined text-[20px] transition-transform duration-200 ${isMethodologyDropdownOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''}`}>
+                              expand_more
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })()}
+
+                    {/* Menu Suspenso / Dropdown Rico com as 8 Macroabordagens e Exemplos */}
+                    {isMethodologyDropdownOpen && (
+                      <div className="absolute z-50 left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto">
+                        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/80 mb-1 flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                            Macroabordagem Didática
+                          </span>
+                          <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                            BNCC &amp; Inovação
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          {MACRO_ABORDAGENS.map((method) => {
+                            const isSelected = novoPlanoForm.metodologia === method.id || 
+                              (novoPlanoForm.metodologia === 'metodologias_ativas' && method.id === 'ativa') ||
+                              (novoPlanoForm.metodologia === 'gamificada_maker' && method.id === 'maker') ||
+                              (novoPlanoForm.metodologia === 'expositiva_dialogada' && method.id === 'problematizadora');
+                            return (
+                              <button
+                                key={method.id}
+                                type="button"
+                                onClick={() => {
+                                  setNovoPlanoForm({ ...novoPlanoForm, metodologia: method.id });
+                                  setIsMethodologyDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/80 shadow-xs'
+                                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-transparent'
+                                }`}
+                              >
+                                <span className="text-xl shrink-0 mt-0.5 select-none">{method.emoji}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`text-sm font-bold ${
+                                      isSelected 
+                                        ? 'text-indigo-950 dark:text-indigo-200' 
+                                        : 'text-slate-900 dark:text-white'
+                                    }`}>
+                                      {method.nome}
+                                    </span>
+                                    {isSelected && (
+                                      <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[18px] shrink-0">
+                                        check_circle
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    <span className="font-semibold text-slate-600 dark:text-slate-300">Exemplos: </span>
+                                    {method.exemplos}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Dropzone / Upload de PDF RAG */}
@@ -3373,22 +4366,101 @@ function App() {
                 </p>
               </div>
 
-              {/* Painel de Filtros e Busca */}
+              {/* Painel de Filtros e Busca Semântica */}
               <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 md:p-6 shadow-xs space-y-4 md:space-y-5">
-                {/* Barra de Busca Principal */}
+                
+                {/* Header da Busca Semântica com Indicador IA e Latência */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-sky-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 shadow-2xs">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600 dark:bg-indigo-400"></span>
+                    </span>
+                    <span className="material-symbols-outlined text-[14px] text-amber-500 font-bold">bolt</span>
+                    <span className="text-xs font-bold tracking-tight">⚡ Busca Semântica Ativa (IA)</span>
+                  </div>
+
+                  {filters.q && (
+                    <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {semanticLatencyMs !== null && (
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-emerald-600 dark:text-emerald-400 font-bold">
+                          ⚡ {semanticLatencyMs}ms
+                        </span>
+                      )}
+                      <span>•</span>
+                      <span>{totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Barra de Busca Principal com Botão Limpar */}
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
+                  <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 text-[22px]">manage_search</span>
                   <input 
                     type="text"
                     value={filters.q}
-                    onChange={e => { setFilters(prev => ({ ...prev, q: e.target.value })); setCurrentPage(1); }}
-                    placeholder="Pesquisar por código (ex: EF06MA01, EM13LGG101, RN-COMP) ou termos pedagógicos..."
-                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all placeholder:text-slate-400"
+                    onChange={e => {
+                      const val = e.target.value;
+                      setFilters(prev => ({ ...prev, q: val }));
+                      setActiveQuickChip('');
+                      setCurrentPage(1);
+                    }}
+                    placeholder="Pesquisar por código (ex: EF06MA01, EM13LGG101) ou conceitos semânticos (ex: Fake News, Sustentabilidade, Frações)..."
+                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-12 pr-10 py-3.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all placeholder:text-slate-400 shadow-inner"
                   />
+                  {filters.q && (
+                    <button
+                      onClick={() => {
+                        setFilters(prev => ({ ...prev, q: '' }));
+                        setActiveQuickChip('');
+                        setCurrentPage(1);
+                      }}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                      title="Limpar pesquisa"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Chips de Sugestões Pedagógicas Rápidas */}
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                    <span className="material-symbols-outlined text-[15px] text-amber-500">auto_awesome</span>
+                    <span>Conceitos Pedagógicos Rápidos (IA)</span>
+                  </div>
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
+                    {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
+                      const isSelected = activeQuickChip === chip.id || filters.q.toLowerCase() === chip.query.toLowerCase();
+                      return (
+                        <button
+                          key={chip.id}
+                          onClick={() => {
+                            if (isSelected) {
+                              setFilters(prev => ({ ...prev, q: '' }));
+                              setActiveQuickChip('');
+                            } else {
+                              setFilters(prev => ({ ...prev, q: chip.query }));
+                              setActiveQuickChip(chip.id);
+                            }
+                            setCurrentPage(1);
+                          }}
+                          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 border ${
+                            isSelected
+                              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-transparent shadow-sm scale-[1.02]'
+                              : 'bg-slate-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[14px]">{chip.icon}</span>
+                          <span>{chip.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* 3 Selects de Filtragem */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                   <div>
                     <label className="text-[10px] md:text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">Ano Escolar / Faixa</label>
                     <select 
@@ -3492,6 +4564,7 @@ function App() {
                     <button 
                       onClick={() => {
                         setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
+                        setActiveQuickChip('');
                         setCurrentPage(1);
                       }}
                       className="mt-3 px-3 py-1.5 md:px-3.5 md:py-1.5 rounded-xl text-[11px] md:text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition-all flex items-center gap-1"
@@ -3518,7 +4591,7 @@ function App() {
             {loadingSkills ? (
               <div className="text-center py-20">
                 <span className="material-symbols-outlined text-indigo-600 text-[40px] animate-spin">progress_activity</span>
-                <p className="text-sm font-semibold text-slate-500 mt-2">Carregando catálogo curricular...</p>
+                <p className="text-sm font-semibold text-slate-500 mt-2">Processando busca semântica curricular...</p>
               </div>
             ) : skills.length === 0 ? (
               <div className="p-12 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-3">
@@ -3537,6 +4610,7 @@ function App() {
                       apenas_computacao: false,
                       apenas_rn_comp: false
                     });
+                    setActiveQuickChip('');
                     setCurrentPage(1);
                   }}
                   className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
@@ -3554,18 +4628,36 @@ function App() {
                   const isRnDirect = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.startsWith('RN-COMP');
                   const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)';
                   const isComp = (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação') && !isRnExclusive;
+                  const semanticMatch = skill.semanticMatch || 0;
 
                   return (
                     <div 
                       key={codigo || Math.random()}
-                      className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+                      className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between group"
                     >
                       <div>
-                        {/* Header do Card com Código e Badges */}
+                        {/* Header do Card com Código, Match Semântico e Badges */}
                         <div className="flex items-center justify-between gap-2 mb-3">
-                          <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
-                            {codigo}
-                          </span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
+                              {codigo}
+                            </span>
+
+                            {/* Badge de Correspondência Semântica com IA */}
+                            {filters.q && semanticMatch > 0 && (
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md border shadow-2xs ${
+                                semanticMatch >= 90
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                                  : semanticMatch >= 75
+                                  ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                              }`}>
+                                <span className="material-symbols-outlined text-[12px] text-amber-500">auto_awesome</span>
+                                <span>✦ {semanticMatch}% Match Semântico</span>
+                              </span>
+                            )}
+                          </div>
+
                           <div className="flex items-center gap-1.5 flex-wrap justify-end">
                             {skill.em_foco && (
                               <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
@@ -4626,6 +5718,718 @@ function App() {
           </div>
         )}
 
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 9: CENTRAL DE AJUDA & SUPORTE PEDAGÓGICO (NATE 2ª DIREC) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'help' && (
+          <div key="help-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
+            
+            {/* HERO BANNER STITCH - GRADIENT LUMINOUS BOX */}
+            <div className="relative rounded-[28px] overflow-hidden bg-gradient-to-br from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 sm:p-10 text-white shadow-2xl border border-white/20">
+              {/* Luminous Blur Orbs */}
+              <div className="absolute -top-20 -left-20 w-80 h-80 bg-purple-500/25 rounded-full blur-3xl pointer-events-none"></div>
+              <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-sky-400/25 rounded-full blur-3xl pointer-events-none"></div>
+
+              <div className="relative z-10 space-y-6">
+                {/* Breadcrumbs & Badge */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs text-sky-200">
+                    <button 
+                      onClick={() => setCurrentView('explorer')}
+                      className="hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">home</span>
+                      Início
+                    </button>
+                    <span>/</span>
+                    <span className="font-semibold text-white">Ajuda &amp; Suporte</span>
+                  </div>
+
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-bold text-sky-200 border border-white/20 shadow-xs">
+                    <span className="material-symbols-outlined text-[15px] text-sky-300">verified</span>
+                    <span>NATE da 2ª DIREC • SEEC/RN</span>
+                  </div>
+                </div>
+
+                {/* Título e Subtítulo */}
+                <div className="max-w-3xl space-y-2">
+                  <h1 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight leading-tight">
+                    Central de Ajuda, Tutoriais &amp; Suporte Pedagógico
+                  </h1>
+                  <p className="text-sm sm:text-base text-sky-100/90 leading-relaxed">
+                    Tudo o que você precisa para dominar o planejamento curricular com o <strong>EduPlan AI</strong>, alinhar suas aulas às 1.729 habilidades da BNCC e Computação do RN, enriquecer planos com anexo (RAG), aplicar refinamentos didáticos e contar com o apoio oficial do NATE da 2ª DIREC.
+                  </p>
+                </div>
+
+                {/* Barra de Pesquisa Rápida da Central de Ajuda */}
+                <div className="max-w-2xl relative">
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-4 text-slate-400 text-[20px] pointer-events-none">
+                      search
+                    </span>
+                    <input 
+                      type="text" 
+                      value={helpSearchQuery}
+                      onChange={(e) => setHelpSearchQuery(e.target.value)}
+                      placeholder="Pesquise por recursos ou dúvidas (ex: RAG, Mapa de Foco, Gemma 3, AEE, Impressão A4, Backup JSON)..."
+                      className="w-full pl-11 pr-10 py-3.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-2xl text-xs sm:text-sm placeholder-slate-400 shadow-lg border border-white/30 focus:outline-none focus:ring-2 focus:ring-sky-400 transition"
+                    />
+                    {helpSearchQuery && (
+                      <button 
+                        onClick={() => setHelpSearchQuery('')}
+                        className="absolute right-3 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">close</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Atalhos de Ação Rápida */}
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                  <span className="text-sky-200 font-semibold mr-1">Atalhos:</span>
+                  <button 
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 font-medium transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">auto_fix_high</span>
+                    Criar Plano com IA
+                  </button>
+                  <button 
+                    onClick={() => setCurrentView('explorer')}
+                    className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 font-medium transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">travel_explore</span>
+                    Explorar BNCC (1.729)
+                  </button>
+                  <button 
+                    onClick={() => setIsBackupModalOpen(true)}
+                    className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 font-medium transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">backup_table</span>
+                    Backup &amp; Exportar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* ABAS DE CATEGORIA DE CONHECIMENTO */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
+              {[
+                { id: 'all', label: 'Todos os Recursos', icon: 'apps' },
+                { id: 'curriculo', label: 'BNCC & Mapa de Foco', icon: 'school' },
+                { id: 'ia', label: 'IA & Refinamento Didático', icon: 'psychology' },
+                { id: 'planos', label: 'Planos, A4 & Backup', icon: 'description' },
+                { id: 'suporte', label: 'NATE da 2ª DIREC', icon: 'support_agent' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setHelpActiveTab(tab.id)}
+                  className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                    helpActiveTab === tab.id
+                      ? 'bg-primary text-white shadow-md shadow-primary/20 scale-[1.02]'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* GRID DE CARDS TUTORIAIS & GUIAS (STITCH CARDS) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              
+              {/* GUIA 1: EXPLORADOR CURRICULAR BNCC & RN */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'curriculo') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">travel_explore</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        Currículo Oficial
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        1. Explorador Curricular BNCC &amp; RN
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Navegue e pesquise entre 1.729 habilidades da Educação Infantil, Ensino Fundamental e Ensino Médio, incluindo a matriz completa de Computação com diretrizes da SEEC/RN.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>1.729 habilidades com busca semântica insensível a acentos</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Filtros avançados por Etapa, Ano/Faixa e Componente</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Eixos de Computação: Pensamento Computacional, Mundo Digital e Cultura Digital</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('explorer')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Ir para o Explorador</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 2: MAPA DE FOCO DA BNCC */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'curriculo') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">track_changes</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                        Priorização Curricular
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        2. Mapa de Foco da BNCC
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Identifique com precisão as 396 habilidades essenciais mapeadas pelo Instituto Reúna para acelerar o planejamento e recomposição de aprendizagens.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>396 Habilidades prioritárias destacadas com selo visual 🎯</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Direcionamento pedagógico para recomposição de defasagens</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Filtro de 1 clique direto no painel do Explorador</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('explorer')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-amber-50 dark:bg-slate-800 dark:hover:bg-amber-950/60 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Ver Habilidades Foco</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 3: GERADOR DE PLANOS MULTI-PROVEDOR & CHROME GEMINI NANO */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">psychology</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                        Inteligência Artificial &amp; Gemini Nano
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        3. Planos de Aula com IA Multi-Provedor &amp; Chrome Gemini Nano
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Elabore planos pedagógicos estruturados com múltiplos motores: Google Chrome Built-in AI (Gemini Nano on-device sem custo e com privacidade total), Gemma 3 local via Ollama, Google Gemini Flash na nuvem, HF ou Motor BNCC nativo.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Google Chrome Built-in AI: Gemini Nano nativo no navegador (100% privado e zero custo)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Gemma 3 local via Ollama (privacidade total e offline na sua máquina)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Google Gemini Flash &amp; Hugging Face integrados</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Motor Pedagógico BNCC estruturado sem custos de API</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-sky-50 dark:bg-slate-800 dark:hover:bg-sky-950/60 text-slate-700 hover:text-sky-600 dark:text-slate-300 dark:hover:text-sky-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Criar Plano com IA</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 4: MATERIAL COMPLEMENTAR ANEXO (RAG STATELESS) */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">attach_file</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                        Contexto &amp; RAG
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        4. Material Complementar Anexo (RAG)
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Enriqueça a geração do plano anexando arquivos PDF ou textos de apoio com até 8.000 caracteres para incorporação direta na dinâmica pedagógica.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Leitura e extração de PDF e TXT até 8.000 caracteres</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Arquitetura Stateless sem persistência de arquivos em servidor</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Injeção contextual automática nas atividades e materiais da aula</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-teal-950/60 text-slate-700 hover:text-teal-600 dark:text-slate-300 dark:hover:text-teal-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Criar com Material Anexo</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 5: REFINAMENTO DIDÁTICO INTELIGENTE */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">auto_fix_high</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                        Adaptação Pedagógica
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        5. Refinamento Didático Inteligente
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Adapte e aperfeiçoe seu plano gerado com botões inteligentes: foco prático, inclusão/AEE (Desenho Universal), ajuste de tempo e avaliação formativa.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Adaptação para Inclusão e AEE (Desenho Universal / DUA)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Transformação em atividade Mão na Massa / Mais Prática</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Ajuste de tempo de aula e instrumentos de avaliação formativa</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-purple-50 dark:bg-slate-800 dark:hover:bg-purple-950/60 text-slate-700 hover:text-purple-600 dark:text-slate-300 dark:hover:text-purple-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Configurar no Gerador</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 6: MEUS PLANOS, IMPRESSÃO A4 & BACKUP */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'planos') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">print</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                        Gestão &amp; Portabilidade
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        6. Meus Planos, Impressão A4 &amp; Backup
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Armazene seus planos no navegador, exporte em folha A4 oficial para a coordenação e proteja seus dados com backup e restauração em JSON.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Impressão A4 oficial diagramada e download direto em PDF</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Privacidade total: dados armazenados no navegador (LocalStorage)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Exportação e Importação JSON com modo de Mesclagem (Merge)</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('saved_plans')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Ver Meus Planos</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 7: NATE DA 2ª DIREC */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'suporte') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">support_agent</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                        Suporte Pedagógico
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        7. NATE da 2ª DIREC (SEEC/RN)
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Apoio institucional da SEEC/RN para formação docente, esclarecimento de dúvidas sobre a BNCC Computação e atendimento especializado aos professores.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Suporte pedagógico da 2ª Diretoria Regional de Educação (RN)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Orientação sobre os eixos e competências de Computação</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Formulário direto de contato e solicitação de oficinas</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => {
+                      const el = document.getElementById('nate-contact-section');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-700 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Contatar Equipe NATE</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+                  </button>
+                </div>
+              )}
+
+            </div>
+
+            {/* SEÇÃO FAQ (PERGUNTAS FREQUENTES INTERATIVAS) */}
+            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-primary dark:text-indigo-400 uppercase tracking-wider">
+                    <span className="material-symbols-outlined text-[18px]">quiz</span>
+                    <span>Tire suas Dúvidas</span>
+                  </div>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white">
+                    Perguntas Frequentes (FAQ)
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Dúvidas pedagógicas e recursos operantes da plataforma
+                </span>
+              </div>
+
+              {/* Lista de Accordions */}
+              <div className="space-y-3">
+                {[
+                  {
+                    q: "1. O que é o selo de '🎯 Mapa de Foco' nas habilidades?",
+                    a: "O Mapa de Foco é uma priorização curricular elaborada pelo Instituto Reúna que identifica as 396 habilidades essenciais da BNCC. Ele serve para orientar o planejamento docente e acelerar a recomposição de aprendizagens e defasagens escolares."
+                  },
+                  {
+                    q: "2. Como funciona o upload de Material Complementar (RAG)?",
+                    a: "O recurso de Material Complementar Anexo (RAG Stateless) permite anexar arquivos PDF ou textos de apoio com até 8.000 caracteres (como apostilas, artigos, poemas ou roteiros). O motor de IA extrai o texto de forma stateless (sem gravar arquivos em servidores) e incorpora o conteúdo de forma contextual nas atividades e materiais do plano de aula."
+                  },
+                  {
+                    q: "3. Quais provedores de Inteligência Artificial posso utilizar?",
+                    a: "A plataforma oferece suporte multi-provedor universal de ponta: você pode usar a IA Integrada do Google Chrome (Gemini Nano) que executa 100% localmente no navegador com custo zero e total privacidade de dados; o modelo Gemma 3 via Ollama local (100% gratuito e privado); conectar sua chave do Google Gemini Flash na nuvem ou Hugging Face; ou utilizar o Motor Pedagógico BNCC estruturado nativo sem requerer nenhuma chave externa."
+                  },
+                  {
+                    q: "4. O que é e como funciona o Refinamento Didático Inteligente?",
+                    a: "Após a geração do plano de aula, você pode aplicar refinamentos com um clique para adaptar a proposta didática: tornando as atividades Mais Práticas (Mão na Massa), ajustando a abordagem para Inclusão e AEE (Desenho Universal para Aprendizagem - DUA), readequando a carga horária ou aprofundando os critérios de Avaliação Formativa."
+                  },
+                  {
+                    q: "5. As habilidades de Computação são obrigatórias na BNCC?",
+                    a: "Sim. O Conselho Nacional de Educação (CNE) aprovou as Normas sobre Computação na Educação Básica (Resolução CNE/CP nº 1/2022). No Rio Grande do Norte, a SEEC/RN disponibilizou diretrizes curriculares integradas aos eixos de Pensamento Computacional, Mundo Digital e Cultura Digital, todas disponíveis para consulta e planejamento neste ambiente."
+                  },
+                  {
+                    q: "6. Onde ficam salvos os Meus Planos e como funciona o Backup?",
+                    a: "Todos os seus planos de aula ficam salvos localmente e com total privacidade no armazenamento do seu próprio navegador (LocalStorage). Você pode gerar um arquivo de backup em formato JSON a qualquer momento através da Central de Backup para salvar na nuvem ou restaurar em outro computador com a opção de mesclagem (Merge)."
+                  },
+                  {
+                    q: "7. Como imprimir ou salvar o plano em formato PDF (Folha A4 Oficial)?",
+                    a: "Na visualização de qualquer plano salvo em 'Meus Planos', clique no botão 'Imprimir / Salvar PDF (A4)'. O sistema abre uma folha diagramada institucionalmente com regras de @media print limpas, sem botões de tela, pronta para impressão física ou download direto em PDF pelo navegador."
+                  },
+                  {
+                    q: "8. Como entrar em contato ou solicitar suporte ao NATE da 2ª DIREC?",
+                    a: "Você pode preencher o formulário institucional no final desta página ou entrar em contato direto com a equipe pedagógica do NATE da 2ª DIREC (Parnamirim/RN) para agendamento de oficinas e esclarecimento de dúvidas sobre a integração curricular."
+                  }
+                ]
+                .filter(item => {
+                  if (!helpSearchQuery) return true;
+                  const qLower = helpSearchQuery.toLowerCase();
+                  return item.q.toLowerCase().includes(qLower) || item.a.toLowerCase().includes(qLower);
+                })
+                .map((faq, idx) => (
+                  <div 
+                    key={idx}
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 overflow-hidden transition-all duration-200"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIndex(openFaqIndex === idx ? null : idx)}
+                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-xs sm:text-sm text-slate-900 dark:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60 transition cursor-pointer"
+                    >
+                      <span>{faq.q}</span>
+                      <span className={`material-symbols-outlined text-[20px] text-slate-400 transition-transform duration-200 ${openFaqIndex === idx ? 'rotate-180 text-primary' : ''}`}>
+                        expand_more
+                      </span>
+                    </button>
+                    {openFaqIndex === idx && (
+                      <div className="px-5 pb-4 pt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-200/60 dark:border-slate-700/60 animate-fade-in">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* SEÇÃO INSTITUCIONAL NATE DA 2ª DIREC & FORMULÁRIO DE CONTATO */}
+            <div id="nate-contact-section" className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              
+              {/* CARD INSTITUCIONAL DO NATE */}
+              <div className="lg:col-span-5 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-950 text-white border border-indigo-800/60 shadow-xl space-y-6 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-bold text-sky-300 border border-white/15">
+                    <span className="material-symbols-outlined text-[16px]">assured_workload</span>
+                    <span>Secretaria de Estado da Educação - SEEC/RN</span>
+                  </div>
+
+                  <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl sm:text-2xl text-white tracking-tight leading-snug">
+                    Núcleo de Apoio à Tecnologia Educacional (NATE)
+                  </h3>
+
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    O <strong>NATE da 2ª DIREC</strong> atua diretamente na formação continuada de professores, na integração de tecnologias digitais ao currículo e na disseminação das diretrizes de Computação para as escolas da rede estadual do Rio Grande do Norte.
+                  </p>
+
+                  <div className="space-y-2.5 pt-2 text-xs text-slate-300">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-sky-300">
+                        <span className="material-symbols-outlined text-[16px]">location_on</span>
+                      </div>
+                      <span>2ª Diretoria Regional de Educação e Cultura • Parnamirim/RN</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-emerald-300">
+                        <span className="material-symbols-outlined text-[16px]">verified</span>
+                      </div>
+                      <span>Plataforma Oficial EduPlan AI • Versão 3.5 (2026)</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-purple-300">
+                        <span className="material-symbols-outlined text-[16px]">code</span>
+                      </div>
+                      <span>Eixos: Pensamento Computacional, Mundo Digital &amp; Cultura Digital</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-xs text-sky-100 flex items-center gap-3">
+                  <span className="material-symbols-outlined text-[24px] text-sky-300 shrink-0">info</span>
+                  <p>
+                    Para solicitação de oficinas escolares ou capacitações pedagógicas sobre a BNCC Computação, utilize o canal ao lado.
+                  </p>
+                </div>
+              </div>
+
+              {/* FORMULÁRIO DE CONTATO PEDAGÓGICO / DÚVIDAS */}
+              <div className="lg:col-span-7 p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+                <div className="space-y-1 border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white">
+                    Canal de Contato &amp; Suporte Pedagógico
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Envie sua dúvida, sugestão ou solicitação de suporte à equipe do NATE da 2ª DIREC
+                  </p>
+                </div>
+
+                {isContactSent ? (
+                  <div className="p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-3 animate-fade-in">
+                    <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[28px]">mark_email_read</span>
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="font-bold text-sm text-emerald-950 dark:text-emerald-200">
+                        Mensagem Preparada com Sucesso!
+                      </h4>
+                      <p className="text-xs text-emerald-800 dark:text-emerald-300 max-w-md mx-auto">
+                        Obrigado, professor(a) <strong>{contactForm.nome}</strong>! Sua mensagem para o NATE da 2ª DIREC foi formatada e copiada para a área de transferência.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsContactSent(false)}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition cursor-pointer"
+                    >
+                      Enviar Nova Mensagem
+                    </button>
+                  </div>
+                ) : (
+                  <form 
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const fullMsg = `[EduPlan AI - Contato Pedagógico]\nNome: ${contactForm.nome}\nEscola: ${contactForm.escola || 'Não informada'}\nE-mail: ${contactForm.email}\n\nMensagem/Dúvida:\n${contactForm.mensagem}`;
+                      try {
+                        navigator.clipboard.writeText(fullMsg);
+                      } catch (err) {}
+                      setIsContactSent(true);
+                      showNotification('Mensagem formatada e copiada para a área de transferência! ✨');
+                    }}
+                    className="space-y-4 text-xs"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="font-bold text-slate-700 dark:text-slate-300">Seu Nome Completo *</label>
+                        <input 
+                          type="text" 
+                          required
+                          value={contactForm.nome}
+                          onChange={(e) => setContactForm(prev => ({ ...prev, nome: e.target.value }))}
+                          placeholder="Ex: Prof. Mariana Silva"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="font-bold text-slate-700 dark:text-slate-300">Escola Estadual / Município</label>
+                        <input 
+                          type="text"
+                          value={contactForm.escola}
+                          onChange={(e) => setContactForm(prev => ({ ...prev, escola: e.target.value }))}
+                          placeholder="Ex: E. E. Santos Dumont • Parnamirim/RN"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700 dark:text-slate-300">E-mail Institucional ou Pessoal *</label>
+                      <input 
+                        type="email" 
+                        required
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm(prev => ({ ...prev, email: e.target.value }))}
+                        placeholder="Ex: mariana.prof@educacao.rn.gov.br"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700 dark:text-slate-300">Dúvida, Sugestão ou Necessidade de Suporte *</label>
+                      <textarea 
+                        required
+                        rows={4}
+                        value={contactForm.mensagem}
+                        onChange={(e) => setContactForm(prev => ({ ...prev, mensagem: e.target.value }))}
+                        placeholder="Descreva sua dúvida sobre o uso da plataforma, habilidades BNCC ou solicitação de suporte do NATE..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none resize-none"
+                      />
+                    </div>
+
+                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Atendimento aos docentes da rede estadual do RN
+                      </span>
+                      <button 
+                        type="submit"
+                        className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-primary to-indigo-600 hover:from-indigo-600 hover:to-primary text-white font-bold shadow-md shadow-primary/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">send</span>
+                        <span>Copiar &amp; Enviar ao NATE</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
+            </div>
+
+          </div>
+        )}
+
+        {/* ============================================================ */}
+        {/* RODAPÉ GLOBAL DA APLICAÇÃO (Estilo Stitch Design System) */}
+        {/* ============================================================ */}
+        {currentView !== 'landing' && (
+          <footer className="mt-auto border-t border-slate-200/80 dark:border-slate-800/80 py-5 bg-white/70 dark:bg-slate-950/70 backdrop-blur-md select-none">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <EduPlanLogo size="sm" onClick={() => setCurrentView('landing')} />
+                <span>• © 2026 EduPlan AI</span>
+                <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/70 dark:border-indigo-800/60 shadow-xs">
+                  <span className="material-symbols-outlined text-[15px] text-indigo-600 dark:text-indigo-400">verified</span>
+                  Produzido pelo NATE da 2ª DIREC
+                </span>
+              </div>
+              <div className="flex items-center gap-4 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                <span className="flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                  SEEC / RN • 2ª DIREC
+                </span>
+                <span>•</span>
+                <span>BNCC &amp; Computação Básica</span>
+              </div>
+            </div>
+          </footer>
+        )}
+
       </div>
 
       {/* ============================================================ */}
@@ -4787,266 +6591,7 @@ function App() {
         </div>
       )}
 
-      {/* Modal de Configuração Universal do Motor de IA (Ollama, Gemini, Hugging Face, Auto) */}
-      {isSettingsModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setIsSettingsModalOpen(false)}></div>
-          <div className="relative bg-white dark:bg-slate-900 w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up max-h-[92vh] flex flex-col">
-            
-            {/* Header do Modal */}
-            <div className="p-6 bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] text-white flex justify-between items-center relative overflow-hidden">
-              <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-              <div className="relative z-10 flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-lg">
-                  <span className="material-symbols-outlined text-[24px]">psychology</span>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl tracking-tight text-white">Centro de Inteligência Artificial</h2>
-                    <span className="px-2 py-0.5 bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold rounded-full uppercase">Universal</span>
-                  </div>
-                  <p className="text-xs text-white/80">Configure o Ollama local (gemma3:4b) ou provedores em nuvem</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => setIsSettingsModalOpen(false)} 
-                className="relative z-10 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-
-            {/* Conteúdo com Scroll */}
-            <div className="p-6 overflow-y-auto space-y-6 text-slate-700 dark:text-slate-200 text-sm">
-
-              {/* Seletor de Provedor de IA */}
-              <div>
-                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider mb-2">
-                  Selecione o Motor de IA Principal:
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  
-                  {/* Card Ollama */}
-                  <div 
-                    onClick={() => setAiProvider('ollama')}
-                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
-                      aiProvider === 'ollama'
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Ollama Local
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded">gemma3:4b</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Roda 100% privado na sua máquina</p>
-                  </div>
-
-                  {/* Card Google Gemini Cloud */}
-                  <div 
-                    onClick={() => setAiProvider('gemini')}
-                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
-                      aiProvider === 'gemini'
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[16px] text-sky-500">cloud</span>
-                        Google Gemini
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 rounded">Cloud</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Nuvem ultra-rápida (Gratuito)</p>
-                  </div>
-
-                  {/* Card Hugging Face */}
-                  <div 
-                    onClick={() => setAiProvider('huggingface')}
-                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
-                      aiProvider === 'huggingface'
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className="text-[16px]">🤗</span>
-                        Hugging Face
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 rounded">BYOK</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Modelos abertos (Qwen/Gemma)</p>
-                  </div>
-
-                  {/* Card Modo Automático */}
-                  <div 
-                    onClick={() => setAiProvider('auto')}
-                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
-                      aiProvider === 'auto'
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[16px] text-violet-500">auto_mode</span>
-                        Automático
-                      </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300 rounded">Auto-Failover</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Tenta Ollama &gt; Nuvem &gt; BNCC</p>
-                  </div>
-
-                </div>
-              </div>
-
-              {/* Seção 1: Configuração do Ollama */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400">terminal</span>
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">Ollama Local & Túnel</span>
-                  </div>
-                  <button
-                    onClick={() => handleTestAiConnection('ollama')}
-                    disabled={isTestingAi}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 rounded-lg text-xs font-bold text-indigo-600 dark:text-indigo-300 transition-colors shadow-2xs"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">{isTestingAi ? 'sync' : 'network_check'}</span>
-                    {isTestingAi ? 'Testando...' : 'Testar Conexão'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">URL do Ollama (Local ou Túnel):</label>
-                    <input 
-                      type="text"
-                      value={ollamaUrl}
-                      onChange={(e) => setOllamaUrl(e.target.value)}
-                      placeholder="http://localhost:11434 ou https://seu-tunel.ngrok-free.app"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nome do Modelo:</label>
-                    <input 
-                      type="text"
-                      value={ollamaModel}
-                      onChange={(e) => setOllamaModel(e.target.value)}
-                      placeholder="gemma3:4b"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Feedback de Teste */}
-                {aiTestResult && (
-                  <div className={`p-2.5 rounded-xl text-xs flex items-center gap-2 ${
-                    aiTestResult.success 
-                      ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                  }`}>
-                    <span className="material-symbols-outlined text-[16px]">
-                      {aiTestResult.success ? 'check_circle' : 'info'}
-                    </span>
-                    <span>{aiTestResult.message}</span>
-                  </div>
-                )}
-
-                {/* Guia Rápido de Comandos */}
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200 dark:border-slate-700/60">
-                  <p className="font-semibold text-slate-700 dark:text-slate-300">💡 Como conectar ao seu Ollama na nuvem ou local:</p>
-                  <p>1. No terminal do seu computador, inicie o Ollama liberando o CORS para o navegador:</p>
-                  <code className="block bg-slate-900 text-emerald-400 p-2 rounded-lg font-mono text-[10px] select-all">
-                    OLLAMA_ORIGINS="*" ollama serve
-                  </code>
-                  <p>2. Em outro terminal, baixe e execute o gemma3:4b:</p>
-                  <code className="block bg-slate-900 text-emerald-400 p-2 rounded-lg font-mono text-[10px] select-all">
-                    ollama run gemma3:4b
-                  </code>
-                </div>
-              </div>
-
-              {/* Seção 2: Google Gemini Cloud Key (Opcional) */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[20px] text-sky-600 dark:text-sky-400">key</span>
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">Google Gemini API Key (Nuvem Gratuita)</span>
-                  </div>
-                  <a 
-                    href="https://aistudio.google.com/app/apikey" 
-                    target="_blank" 
-                    rel="noreferrer" 
-                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    Obter Chave Grátis ➔
-                  </a>
-                </div>
-                <input 
-                  type="password"
-                  value={geminiApiKey}
-                  onChange={(e) => setGeminiApiKey(e.target.value)}
-                  placeholder="AIzaSy... (Chave opcional para rodar na nuvem sem precisar do Ollama ligado)"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              {/* Seção 3: Hugging Face Token (Opcional) */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[18px]">🤗</span>
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">Hugging Face Token (hf_...)</span>
-                  </div>
-                  <a 
-                    href="https://huggingface.co/settings/tokens" 
-                    target="_blank" 
-                    rel="noreferrer" 
-                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-                  >
-                    Criar Token HF ➔
-                  </a>
-                </div>
-                <input 
-                  type="password"
-                  value={hfToken}
-                  onChange={(e) => setHfToken(e.target.value)}
-                  placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxx (Opcional)"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-            </div>
-
-            {/* Footer do Modal */}
-            <div className="p-5 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-              <button 
-                onClick={() => setIsSettingsModalOpen(false)}
-                className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button 
-                onClick={saveAiSettings}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold text-xs shadow-md hover:shadow-indigo-500/25 transition-all flex items-center gap-2"
-              >
-                <span className="material-symbols-outlined text-[16px]">save</span>
-                Salvar Configurações
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
-
-
+      {/* Modal de Configuração Universal do Motor de IA (Chrome Built-in AI, Ollama, Gemini, Hugging Face, Auto) */}
       {/* Modal de Edição de Plano de Aula */}
       {editingPlanModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">

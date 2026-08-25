@@ -29,7 +29,7 @@ logger = logging.getLogger("eduplan-ai")
 # ============================================================
 DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 DEFAULT_OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
-DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "300"))  # 5 minutos
 
 
@@ -176,21 +176,21 @@ def _call_gemini(
         return ""
 
 
-def _call_huggingface(
+def _call_groq(
     prompt: str,
     system: str = "",
     temperature: float = 0.7,
-    token: Optional[str] = None,
-    model: str = "Qwen/Qwen2.5-72B-Instruct"
+    api_key: Optional[str] = None,
+    model: str = "llama-3.3-70b-versatile"
 ) -> str:
     """
-    Chama a Hugging Face Serverless Router API.
+    Chama a API Groq.
     """
-    hf_token = token or os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_TOKEN")
-    if not hf_token:
+    key = api_key or os.getenv("GROQ_API_KEY")
+    if not key:
         return ""
 
-    url = "https://router.huggingface.co/v1/chat/completions"
+    url = "https://api.groq.com/openai/v1/chat/completions"
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
@@ -199,7 +199,7 @@ def _call_huggingface(
     payload = {
         "model": model,
         "messages": messages,
-        "max_tokens": 2048,
+        "max_completion_tokens": 2048,
         "temperature": temperature
     }
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -208,7 +208,7 @@ def _call_huggingface(
         data=body,
         headers={
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {hf_token}"
+            "Authorization": f"Bearer {key}"
         },
         method="POST"
     )
@@ -217,10 +217,10 @@ def _call_huggingface(
         with urllib.request.urlopen(req, timeout=45) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             text = data.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
-            logger.info(f"[HuggingFace Router] Geração concluída ({len(text)} chars)")
+            logger.info(f"[Groq API] Geração concluída ({len(text)} chars)")
             return text
     except Exception as e:
-        logger.warning(f"[HuggingFace Router] Erro: {e}")
+        logger.warning(f"[Groq API] Erro: {e}")
         return ""
 
 
@@ -229,36 +229,25 @@ def _execute_universal_ai(
     system: str = "",
     temperature: float = 0.7,
     provider: str = "auto",
-    ollama_url: Optional[str] = None,
-    ollama_model: Optional[str] = None,
     gemini_key: Optional[str] = None,
-    hf_token: Optional[str] = None
+    groq_key: Optional[str] = None
 ) -> tuple[str, str]:
     """
-    Orquestrador Universal de IA em Cascata:
-    1. Tenta o provedor selecionado explicitamente ou modo 'auto'
-    2. Sequência de fallback: Ollama -> Gemini Cloud -> Hugging Face -> Falha graciosa (para fallback estruturado)
+    Orquestrador de IA Fixo:
+    1. Tenta SEMPRE o Gemini Cloud (Principal)
+    2. Se falhar, faz fallback automático para o Groq (Llama 3.3)
     Retorna (texto_gerado, nome_do_motor_usado).
     """
-    # 1. Se pediu Ollama ou modo auto: tenta Ollama
-    if provider in ("ollama", "auto"):
-        target_model = ollama_model or DEFAULT_OLLAMA_MODEL
-        target_url = ollama_url or DEFAULT_OLLAMA_URL
-        res = _call_ollama(prompt, system, temperature, base_url=target_url, model=target_model)
-        if res:
-            return res, f"ollama/{target_model}"
+    # 1. Tenta Gemini Cloud primeiro
+    res = _call_gemini(prompt, system, temperature, api_key=gemini_key)
+    if res:
+        return res, f"gemini/{DEFAULT_GEMINI_MODEL}"
 
-    # 2. Se pediu Gemini ou se o Ollama falhou no modo auto: tenta Gemini Cloud
-    if provider in ("gemini", "auto"):
-        res = _call_gemini(prompt, system, temperature, api_key=gemini_key)
-        if res:
-            return res, f"gemini/{DEFAULT_GEMINI_MODEL}"
-
-    # 3. Se pediu Hugging Face ou fallback: tenta Hugging Face
-    if provider in ("huggingface", "auto"):
-        res = _call_huggingface(prompt, system, temperature, token=hf_token)
-        if res:
-            return res, "huggingface/router"
+    # 2. Fallback para Groq se o Gemini falhou ou não retornou nada
+    logger.info("[Orquestrador] Gemini falhou. Fazendo fallback para Groq.")
+    res = _call_groq(prompt, system, temperature, api_key=groq_key)
+    if res:
+        return res, "groq/llama-3.3-70b-versatile"
 
     return "", "fallback/deterministic_bncc"
 
@@ -279,8 +268,9 @@ def _ollama_available(base_url: Optional[str] = None, model: Optional[str] = Non
         return False, []
 
 
-# Importa o módulo do bncc_mcp
+# Importa o módulo do bncc_mcp e motor de busca semântica
 from bncc_mcp.server import REGISTROS, _INDICE, _norm
+from bncc_mcp.semantic_search import get_semantic_engine, BNCCSemanticEngine, normalize_text, expand_query_semantics
 
 app = FastAPI(title="BNCC Explorer & AI Lesson Planner API", version="1.1.0")
 
@@ -317,6 +307,9 @@ class GenerateObjectivesRequest(BaseModel):
     ollama_model: Optional[str] = None
     gemini_key: Optional[str] = None
     hf_token: Optional[str] = None
+    document_id: Optional[str] = None
+    document_text: Optional[str] = None
+    filename: Optional[str] = None
 
 
 class GeneratePlanRequest(BaseModel):
@@ -328,6 +321,8 @@ class GeneratePlanRequest(BaseModel):
     classroom_description: Optional[str] = ""
     curated_objectives: Optional[str] = ""
     document_id: Optional[str] = None
+    document_text: Optional[str] = None
+    filename: Optional[str] = None
     ai_provider: Optional[str] = "auto" # 'auto', 'ollama', 'gemini', 'huggingface'
     ollama_url: Optional[str] = None
     ollama_model: Optional[str] = None
@@ -347,11 +342,9 @@ class RefinePlanRequest(BaseModel):
 
 
 class TestAIConnectionRequest(BaseModel):
-    provider: str = "ollama" # 'ollama', 'gemini', 'huggingface'
-    ollama_url: Optional[str] = "http://localhost:11434"
-    ollama_model: Optional[str] = "gemma3:4b"
+    provider: str = "gemini" # 'gemini', 'groq'
     gemini_key: Optional[str] = None
-    hf_token: Optional[str] = None
+    groq_key: Optional[str] = None
 
 
 def _match_ano_custom(rec: dict, ano_filtro: str) -> bool:
@@ -509,6 +502,39 @@ def get_filters(response: Response):
     }
 
 
+@app.get("/api/semantic-search")
+def semantic_search_endpoint(
+    response: Response,
+    q: str = Query(..., min_length=1, description="Consulta semântica, tema pedagógico ou código BNCC"),
+    etapa: str = Query("", description="Filtro por etapa"),
+    componente: str = Query("", description="Filtro por componente"),
+    ano: str = Query("", description="Filtro por ano"),
+    apenas_foco: bool = Query(False, description="Apenas Mapa de Foco"),
+    apenas_computacao: bool = Query(False, description="Apenas Computação"),
+    apenas_rn_comp: bool = Query(False, description="Apenas RN-COMP"),
+    limit: int = Query(20, ge=1, le=100, description="Limite máximo de resultados"),
+    min_score: float = Query(0.05, ge=0.0, le=1.0, description="Pontuação mínima de relevância")
+):
+    """Busca semântica pedagógica de alta velocidade com indexação vetorial TF-IDF n-grams e similaridade de cosseno."""
+    response.headers["Cache-Control"] = "public, max-age=1800, s-maxage=86400, stale-while-revalidate=86400"
+    
+    cands = _filtra_custom(REGISTROS.values(), etapa=etapa, componente=componente, ano=ano, apenas_foco=apenas_foco)
+    if apenas_computacao:
+        cands = [r for r in cands if "CO" in r.get("codigo", "") or r.get("componente") == "Computação"]
+    if apenas_rn_comp:
+        cands = [r for r in cands if "RN-COMP" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN"]
+
+    engine = get_semantic_engine(REGISTROS)
+    search_res = engine.search(
+        query=q,
+        candidates=cands,
+        limit=limit,
+        min_score=min_score,
+        boost_exact_code=True
+    )
+    return search_res
+
+
 @app.get("/api/skills")
 def search_skills(
     response: Response,
@@ -522,7 +548,7 @@ def search_skills(
     page: int = Query(1, ge=1, description="Número da página"),
     page_size: int = Query(18, ge=1, le=100, description="Itens por página")
 ):
-    """Busca e filtra habilidades com paginação rápida e Edge Caching."""
+    """Busca e filtra habilidades com ranking semântico vetorial, paginação rápida e Edge Caching."""
     response.headers["Cache-Control"] = "public, max-age=1800, s-maxage=86400, stale-while-revalidate=86400"
     cands = _filtra_custom(REGISTROS.values(), etapa=etapa, componente=componente, ano=ano, apenas_foco=apenas_foco)
     
@@ -532,12 +558,20 @@ def search_skills(
     if apenas_rn_comp:
         cands = [r for r in cands if "RN-COMP" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN"]
 
-    nt = _norm(q)
-    if nt:
-        termos = nt.split()
-        cands = [r for r in cands if all(t in _INDICE[r["codigo"]] for t in termos)]
+    if q and q.strip():
+        engine = get_semantic_engine(REGISTROS)
+        search_res = engine.search(
+            query=q.strip(),
+            candidates=cands,
+            limit=0,  # Retorna todos os candidatos ordenados por relevância para paginação
+            min_score=0.01,
+            boost_exact_code=True
+        )
+        cands = search_res.get("results", [])
+    else:
+        cands = [dict(r, semantic_score=1.0) for r in cands]
+        cands.sort(key=lambda r: r["codigo"])
 
-    cands.sort(key=lambda r: r["codigo"])
     total = len(cands)
     total_pages = (total + page_size - 1) // page_size if total > 0 else 1
     
@@ -570,6 +604,135 @@ def get_skill(codigo: str, response: Response):
                 return v
         raise HTTPException(status_code=404, detail=f"Habilidade '{cod}' não encontrada.")
     return rec
+
+
+# Dicionário de Expansão Semântica Pedagógica
+_CONCEPT_GRAPH = {
+    "sustentabilidade": ["meio ambiente", "reciclagem", "ecologia", "biodiversidade", "recursos naturais", "poluição", "desenvolvimento sustentavel", "clima", "consumo consciente", "pegada de carbono", "preservacao", "energia limpa", "ecossistema"],
+    "fake news": ["desinformacao", "noticias falsas", "checagem de fatos", "midias digitais", "fontes confiaveis", "pensamento critico", "discurso de odio", "veracidade", "critica textual", "leitura critica", "jornalismo", "propaganda"],
+    "pensamento computacional": ["algoritmo", "programacao", "decomposicao", "reconhecimento de padroes", "abstracao", "automacao", "logica", "computacao", "fluxograma", "codigo", "robotica", "resolucao de problemas"],
+    "educacao financeira": ["dinheiro", "orcamento", "poupanca", "consumo", "juros", "porcentagem", "planejamento financeiro", "economia", "investimento", "despesas", "educacao para o consumo", "lucro", "preco"],
+    "fracoes": ["fracao", "numeros racionais", "partes do todo", "equivalencia", "simplificacao", "denominador", "numerador", "razao", "proporcao", "divisao", "porcentagem", "decimal"],
+    "inteligencia artificial": ["ia", "aprendizado de maquina", "algoritmos", "automacao", "dados", "redes neurais", "etica digital", "processamento de dados", "transformacao digital", "modelos", "reconhecimento"],
+    "mudancas climaticas": ["aquecimento global", "efeito estufa", "emissoes de carbono", "clima", "temperatura global", "desmatamento", "fenomenos meteorologicos", "sustentabilidade", "acordo de paris", "energia renovavel"],
+    "argumentacao": ["debate", "tese", "ponto de vista", "contra-argumento", "retorica", "discurso", "opiniao", "persuasao", "artigo de opiniao", "fundamentacao", "dialogo", "etica"],
+    "geometria": ["formas geometricas", "angulos", "poligonos", "area", "perimetro", "volume", "tridimensional", "plano cartesiano", "espacial", "simetria", "congruencia", "triangulos"],
+    "genetica": ["dna", "rna", "hereditariedade", "genes", "evolucao", "celula", "mutacao", "selecao natural", "biologia molecular", "cromossomos", "biotecnologia", "organismos"],
+    "democracia": ["cidadania", "direitos humanos", "constituicao", "voto", "sociedade", "participacao social", "leis", "igualdade", "pluralismo", "politica", "estado de direito", "etica"],
+    "inclusao": ["acessibilidade", "diversidade", "empatia", "direitos humanos", "diferencas", "respeito", "equidade", "necessidades especiais", "integracao", "convivencia"],
+    "probabilidade": ["estatistica", "amostragem", "chances", "eventos aleatorios", "frequencia", "graficos e tabelas", "media", "mediana", "analise de dados", "incerteza"],
+    "poesia": ["rimas", "metrica", "versos", "estrofes", "figuras de linguagem", "sonoridade", "expressao poetica", "literatura", "musicalidade", "leitura expressiva"]
+}
+
+def _calc_semantic_match(query: str, skill: dict) -> float:
+    """Calcula a similaridade semântica de uma habilidade em relação à busca (0.0 a 1.0)."""
+    norm_q = _norm(query)
+    if not norm_q:
+        return 0.0
+    
+    # Busca exata de código
+    cod_norm = _norm(skill.get("codigo", ""))
+    if norm_q in cod_norm:
+        return 0.99
+    
+    # Expansão semântica
+    expanded_terms = set(norm_q.split())
+    for concept, syns in _CONCEPT_GRAPH.items():
+        if concept in norm_q or any(s in norm_q for s in syns):
+            expanded_terms.add(concept)
+            for s in syns:
+                expanded_terms.add(s)
+                
+    hab_norm = _norm(skill.get("habilidade", ""))
+    obj_norm = _norm(skill.get("objeto_conhecimento", ""))
+    und_norm = _norm(skill.get("unidade_tematica", ""))
+    cmp_norm = _norm(skill.get("componente", ""))
+    eix_norm = _norm(skill.get("eixo", ""))
+    full_text = f"{cod_norm} {hab_norm} {obj_norm} {und_norm} {cmp_norm} {eix_norm}"
+    
+    raw_terms = norm_q.split()
+    matched_raw = sum(1 for t in raw_terms if t in full_text)
+    raw_ratio = matched_raw / max(1, len(raw_terms))
+    
+    matched_exp = sum(1 for t in expanded_terms if t in full_text)
+    exp_ratio = matched_exp / max(1, len(expanded_terms))
+    
+    # Bônus por posição e campo
+    field_bonus = 0.0
+    if any(t in hab_norm for t in raw_terms):
+        field_bonus += 0.20
+    if any(t in obj_norm for t in raw_terms):
+        field_bonus += 0.15
+    if any(t in und_norm for t in raw_terms):
+        field_bonus += 0.10
+    if any(t in cmp_norm for t in raw_terms):
+        field_bonus += 0.10
+        
+    score = (raw_ratio * 0.55) + (exp_ratio * 0.25) + field_bonus
+    # Normaliza entre 0.60 e 0.98 quando há match relevante
+    if score > 0.15:
+        scaled = min(0.98, 0.65 + (score * 0.33))
+        return round(scaled, 4)
+    elif score > 0:
+        return round(min(0.64, 0.50 + score), 4)
+    return 0.0
+
+
+@app.get("/api/semantic-search")
+@app.post("/api/semantic-search")
+def semantic_search(
+    response: Response,
+    q: str = Query("", description="Termo ou conceito pedagógico"),
+    etapa: str = Query("", description="Filtro por etapa"),
+    componente: str = Query("", description="Filtro por componente"),
+    ano: str = Query("", description="Filtro por ano"),
+    apenas_foco: bool = Query(False, description="Apenas Mapa de Foco"),
+    apenas_computacao: bool = Query(False, description="Apenas Computação"),
+    apenas_rn_comp: bool = Query(False, description="Apenas RN-COMP"),
+    page: int = Query(1, ge=1, description="Número da página"),
+    page_size: int = Query(18, ge=1, le=100, description="Itens por página")
+):
+    """Busca semântica inteligente de habilidades da BNCC com IA Pedagógica e pontuação de similaridade."""
+    response.headers["Cache-Control"] = "public, max-age=1800, s-maxage=86400, stale-while-revalidate=86400"
+    cands = _filtra_custom(REGISTROS.values(), etapa=etapa, componente=componente, ano=ano, apenas_foco=apenas_foco)
+    
+    if apenas_computacao:
+        cands = [r for r in cands if "CO" in r.get("codigo", "") or r.get("componente") == "Computação"]
+    if apenas_rn_comp:
+        cands = [r for r in cands if "RN-COMP" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN"]
+
+    query_str = (q or "").strip()
+    if query_str:
+        scored = []
+        for r in cands:
+            score = _calc_semantic_match(query_str, r)
+            if score > 0:
+                item_copy = dict(r)
+                item_copy["semantic_score"] = score
+                item_copy["semanticMatch"] = int(score * 100)
+                scored.append(item_copy)
+        # Ordenar por maior pontuação semântica
+        scored.sort(key=lambda x: (x["semantic_score"], x["codigo"]), reverse=True)
+        cands = scored
+    else:
+        cands = [dict(r, semantic_score=0.0, semanticMatch=0) for r in cands]
+        cands.sort(key=lambda r: r["codigo"])
+
+    total = len(cands)
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 1
+    start = (page - 1) * page_size
+    end = start + page_size
+    paginated = cands[start:end]
+
+    return {
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+        "query": query_str,
+        "semantic_active": bool(query_str),
+        "items": paginated
+    }
 
 
 # ----------------------------------------------------------------------------
@@ -669,15 +832,33 @@ def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, durati
         )
 
     methodology_map = {
-        "metodologias_ativas": "Metodologias Ativas e Aprendizagem Colaborativa",
-        "investigativa": "Ensino por Investigação e Análise Crítica de Mídias / Problemas",
-        "gamificada_maker": "Abordagem Maker e Gamificação Educacional",
-        "expositiva_dialogada": "Exposição Dialogada com Mediação e Prática Guiada"
+        "investigativa": "Investigativa (Investigação científica, descoberta guiada, experimentação e formulação de hipóteses)",
+        "problematizadora": "Problematizadora (PBL - Aprendizagem Baseada em Problemas, situações-problema e estudos de caso)",
+        "ativa": "Ativa (Sala de aula invertida, rotação por estações e aprendizagem entre pares)",
+        "gamificada": "Gamificada (Gamificação educacional, desafios progressivos, missões e narrativas engajadoras)",
+        "maker": "Maker (Cultura Maker, prototipagem prática, construção de artefatos e programação)",
+        "colaborativa": "Colaborativa (Aprendizagem cooperativa, método Jigsaw, peer instruction e equipes com papéis definidos)",
+        "hibrida_digital": "Híbrida e Digital (Ensino híbrido integrado, percursos multimodais e tecnologias digitais interativas)",
+        "inclusiva_personalizada": "Inclusiva e Personalizada (DUA - Desenho Universal para a Aprendizagem, diferenciação pedagógica e trilhas personalizadas)",
+        # Compatibilidade com chaves legadas
+        "metodologias_ativas": "Ativa (Sala invertida, rotação e aprendizagem entre pares)",
+        "gamificada_maker": "Maker e Gamificada",
+        "expositiva_dialogada": "Expositiva-Dialogada com Mediação e Investigação"
     }
     method_name = methodology_map.get(methodology, methodology)
 
     skills_block = "\n".join(skill_lines)
-    rag_block = f"\n\n### Material Complementar Anexo:\n{rag_context[:2000]}" if rag_context else ""
+    rag_block = ""
+    if rag_context:
+        rag_block = (
+            f"\n\n### MATERIAL COMPLEMENTAR ANEXADO (RAG PEDAGÓGICO):\n"
+            f"----------------------------------------\n"
+            f"{rag_context[:8000]}\n"
+            f"----------------------------------------\n"
+            f"DIRETIVA MANDATÓRIA DE CONTEXTO: O professor forneceu o material anexo acima. Você DEVE obrigatoriamente "
+            f"incorporar os experimentos, terminologias, dados e conceitos desse documento na 'visao_geral', nos 'materiais_necessarios' "
+            f"e nas etapas detalhadas das 'atividades'!"
+        )
     turma_block = f"\n- Características da Turma: {classroom_description}" if classroom_description else ""
     obj_block = f"\n- Objetivos Aprovados pelo Professor:\n{curated_objectives}" if curated_objectives else ""
 
@@ -959,31 +1140,7 @@ def test_ai_connection(req: TestAIConnectionRequest):
     """Testa em tempo real a conectividade com o motor de IA selecionado (Ollama, Gemini ou HF)."""
     start_time = time.time()
     
-    if req.provider == "ollama":
-        target_url = req.ollama_url or DEFAULT_OLLAMA_URL
-        target_model = req.ollama_model or DEFAULT_OLLAMA_MODEL
-        available, models = _ollama_available(base_url=target_url, model=target_model)
-        
-        if not available:
-            return {
-                "success": False,
-                "provider": "ollama",
-                "message": f"Não foi possível conectar ao Ollama em '{target_url}'. Certifique-se de que o Ollama está rodando ('ollama serve' ou 'ollama run {target_model}').",
-                "models": models
-            }
-            
-        latency = round((time.time() - start_time) * 1000, 1)
-        return {
-            "success": True,
-            "provider": "ollama",
-            "model": target_model,
-            "url": target_url,
-            "latency_ms": latency,
-            "message": f"Conexão com Ollama bem-sucedida! Modelo '{target_model}' pronto para uso.",
-            "models": models
-        }
-
-    elif req.provider == "gemini":
+    if req.provider == "gemini":
         key = req.gemini_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
         if not key:
             return {
@@ -1008,29 +1165,29 @@ def test_ai_connection(req: TestAIConnectionRequest):
                 "message": "Falha ao autenticar com a Google Gemini API. Verifique sua chave."
             }
 
-    elif req.provider == "huggingface":
-        token = req.hf_token or os.getenv("HF_TOKEN")
-        if not token:
+    elif req.provider == "groq":
+        key = req.groq_key or os.getenv("GROQ_API_KEY")
+        if not key:
             return {
                 "success": False,
-                "provider": "huggingface",
-                "message": "Nenhum token do Hugging Face fornecido."
+                "provider": "groq",
+                "message": "Nenhuma chave de API da Groq fornecida."
             }
-        test_res = _call_huggingface("Diga OK", system="Teste", token=token)
+        test_res = _call_groq("Diga OK", system="Teste", api_key=key)
         latency = round((time.time() - start_time) * 1000, 1)
         if test_res:
             return {
                 "success": True,
-                "provider": "huggingface",
-                "model": "Qwen/Qwen2.5-72B",
+                "provider": "groq",
+                "model": "llama-3.3-70b-versatile",
                 "latency_ms": latency,
-                "message": "Conexão com Hugging Face Router estabelecida com sucesso!"
+                "message": "Conexão com Groq estabelecida com sucesso!"
             }
         else:
             return {
                 "success": False,
-                "provider": "huggingface",
-                "message": "Falha ao consultar a Hugging Face API. Verifique seu Token."
+                "provider": "groq",
+                "message": "Falha ao consultar a Groq API. Verifique seu Token."
             }
 
     return {
@@ -1050,16 +1207,24 @@ async def upload_context(file: UploadFile = File(...)):
             if PyPDF2:
                 pdf_reader = PyPDF2.PdfReader(io.BytesIO(content_bytes))
                 for page in pdf_reader.pages:
-                    content_text += page.extract_text() + "\n"
+                    content_text += (page.extract_text() or "") + "\n"
             else:
                 content_text = "PyPDF2 não instalado. Arquivo: " + file.filename
         else:
             content_text = content_bytes.decode("utf-8", errors="ignore")
+        
+        extracted_snippet = content_text[:8000]
         rag_documents[doc_id] = {
             "filename": file.filename,
-            "text": content_text[:8000]
+            "text": extracted_snippet
         }
-        return {"status": "success", "doc_id": doc_id, "filename": file.filename, "chars": len(content_text)}
+        return {
+            "status": "success",
+            "doc_id": doc_id,
+            "filename": file.filename,
+            "chars": len(content_text),
+            "text": extracted_snippet
+        }
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -1113,12 +1278,16 @@ def generate_ai_lesson_plan(req: GeneratePlanRequest):
     if not skills_data:
         raise HTTPException(status_code=404, detail="Habilidades selecionadas não foram encontradas.")
 
-    # Injeção RAG
+    # Injeção RAG Stateless Resiliente
     rag_context = ""
-    doc_id = getattr(req, "document_id", None)
-    if doc_id and doc_id in rag_documents:
-        doc = rag_documents[doc_id]
-        rag_context = f"[Documento Anexo: {doc['filename']}]\n{doc['text']}"
+    if getattr(req, "document_text", None):
+        fname = getattr(req, "filename", None) or "documento_anexo"
+        rag_context = f"[Documento Anexo: {fname}]\n{req.document_text[:8000]}"
+    else:
+        doc_id = getattr(req, "document_id", None)
+        if doc_id and doc_id in rag_documents:
+            doc = rag_documents[doc_id]
+            rag_context = f"[Documento Anexo: {doc['filename']}]\n{doc['text']}"
 
     plan = _generate_pedagogical_lesson_plan(
         skills_data=skills_data,
@@ -1140,6 +1309,7 @@ def generate_ai_lesson_plan(req: GeneratePlanRequest):
 
 
 @app.post("/api/ai/refine-lesson-plan")
+@app.post("/api/ai/refine-plan")
 def refine_ai_lesson_plan(req: RefinePlanRequest):
     """Aplica refinamento iterativo no plano de aula existente via loop de prompt."""
     plan = req.current_plan
