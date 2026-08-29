@@ -1,0 +1,34 @@
+================================================================================
+PLANO DE AULA INTERDISCIPLINAR: A REVOLUÇÃO INDUSTRIAL E A ERA DA INFORMAÇÃO
+Componente Curricular: História & Computação Integrada
+Público-Alvo: Ensino Fundamental - Anos Finais (8º e 9º Anos)
+Duração: 4 aulas (50 min cada)
+================================================================================
+
+1. CONTEXTUALIZAÇÃO HISTÓRICA E PEDAGÓGICA
+A Primeira Revolução Industrial (século XVIII) e a Revolução Digital (século XXI) representam momentos cruciais de transformação nas relações humanas de produção, trabalho e comunicação. Ao analisar o impacto do tear mecânico e da máquina a vapor na sociedade britânica oitocentista, estabelece-se um paralelo direto com o advento dos microprocessadores, automação algorítmica e Inteligência Artificial no mundo contemporâneo.
+
+2. DOCUMENTO HISTÓRICO DE ANÁLISE PRIMÁRIA
+"Depoimento perante a Comissão Parlamentar sobre o Trabalho Infantil (Inglaterra, 1832) - Matthew Crabtree:
+Pergunta: Em que idade você começou a trabalhar na tecelagem de algodão?
+Resposta: Aos oito anos de idade.
+Pergunta: Quais eram as suas horas de trabalho?
+Resposta: Das 6 da manhã às 8 da noite, com 40 minutos de intervalo ao meio-dia.
+Pergunta: Havia tempo para instrução escolar?
+Resposta: Não havia tempo algum. Ao término do turno, a exaustão impedia qualquer atividade intelectual."
+
+3. RELAÇÃO COM A BNCC E DIRETRIZES DE COMPUTAÇÃO
+- Habilidade BNCC História: EF08HI03 (Analisar os impactos da Revolução Industrial na produção e circulação de bens e na organização do trabalho).
+- Habilidade BNCC Computação: EF08CO05 (Compreender e debater o impacto das tecnologias digitais de informação e comunicação no mundo do trabalho e na sociedade).
+- Pensamento Computacional: Identificação de padrões históricos de automação e modelagem de cenários sociotécnicos.
+
+4. SEQUÊNCIA DIDÁTICA DETALHADA
+- Aula 1: Leitura compartilhada do documento histórico e tempestade de ideias sobre trabalho humano vs. maquinário.
+- Aula 2: Mapeamento em grupos dos setores que passaram por transição mecânica no século XIX vs. setores automatizados por IA e algoritmos no século XXI.
+- Aula 3: Oficina prática de Pensamento Computacional: Elaboração de fluxograma de processos industriais antigos versus automações modernas com sensores e software.
+- Aula 4: Debate simulado: "Trabalho, Tecnologia e Direitos Humanos: da Revolução Industrial aos Algoritmos e Plataformas Digitais".
+
+5. CRITÉRIOS DE AVALIAÇÃO FORMATIVA
+- Capacidade de correlacionar fontes históricas primárias com a realidade contemporânea.
+- Produção de síntese crítica sobre ética, tecnologia e transformações sociais.
+- Participação ativa na construção dos fluxogramas e no debate simulado.

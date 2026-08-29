@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dashboard - EduPlan AI</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed": "#71f8e4",
+                        "inverse-on-surface": "#eaf1ff",
+                        "outline-variant": "#c7c4d8",
+                        "primary-fixed": "#e2dfff",
+                        "error": "#ba1a1a",
+                        "primary-fixed-dim": "#c3c0ff",
+                        "secondary": "#006b5f",
+                        "surface": "#f8f9ff",
+                        "surface-variant": "#d3e4fe",
+                        "on-secondary-container": "#006f64",
+                        "primary-container": "#4f46e5",
+                        "on-tertiary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-container-highest": "#d3e4fe",
+                        "outline": "#777587",
+                        "on-secondary-fixed-variant": "#005048",
+                        "on-primary-fixed": "#0f0069",
+                        "inverse-primary": "#c3c0ff",
+                        "tertiary-container": "#885500",
+                        "surface-container-low": "#eff4ff",
+                        "on-surface-variant": "#464555",
+                        "primary": "#3525cd",
+                        "surface-dim": "#cbdbf5",
+                        "inverse-surface": "#213145",
+                        "tertiary-fixed": "#ffddb8",
+                        "surface-container-lowest": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "secondary-container": "#6df5e1",
+                        "surface-tint": "#4d44e3",
+                        "on-background": "#0b1c30",
+                        "on-tertiary-fixed-variant": "#653e00",
+                        "tertiary-fixed-dim": "#ffb95f",
+                        "surface-bright": "#f8f9ff",
+                        "surface-container-high": "#dce9ff",
+                        "on-primary-container": "#dad7ff",
+                        "on-secondary-fixed": "#00201c",
+                        "tertiary": "#684000",
+                        "on-tertiary-fixed": "#2a1700",
+                        "on-tertiary-container": "#ffd4a4",
+                        "secondary-fixed-dim": "#4fdbc8",
+                        "on-secondary": "#ffffff",
+                        "surface-container": "#e5eeff",
+                        "background": "#f8f9ff",
+                        "on-primary-fixed-variant": "#3323cc",
+                        "on-error": "#ffffff",
+                        "on-surface": "#0b1c30",
+                        "on-primary": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-max": "1280px",
+                        "xl": "64px",
+                        "lg": "40px",
+                        "xs": "4px",
+                        "sm": "12px",
+                        "base": "8px",
+                        "gutter": "24px",
+                        "md": "24px"
+                    },
+                    "fontFamily": {
+                        "body-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "headline-md": ["Plus Jakarta Sans"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "label-md": ["Inter"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "60px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased overflow-x-hidden min-h-screen flex">
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-full flex flex-col p-4 z-40 bg-surface-container-low border-r border-outline-variant w-64 hidden md:flex">
+<div class="flex flex-col h-full justify-between">
+<div>
+<!-- Header -->
+<div class="flex items-center gap-3 mb-8 px-2">
+<img alt="Foto do Professor" class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="A professional, modern headshot of a smiling male teacher in his mid-30s. He is wearing a neat button-down shirt, set against a bright, airy classroom background. The lighting is soft and natural, conveying approachability and competence in an educational setting. High-quality EdTech branding style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTiTnL9NcV1CO6KaOzbW5j-iizY44_TIzgyTRY2imCLNn3BGz8tXMvJbn7IUqqyCVZdcIcZqdTSCY3v9ZZSv9DhTysEsKSy8VI25o3dhO3qYkHxnWSYgV3ZSJ5c9CGwvq4V-O0w39gSGBujMcJDWsF1LFK8Kj0n4t01IXihLs3ePYP1_7-spkFGZYrAJieUjJSvLUQcjNO4JJrSxCeYr1dRG160MMBVfoJOcQrCO3aa_XQ-FWVGkkJ"/>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">EduPlan AI</h1>
+<p class="font-label-md text-label-md text-on-surface-variant">Área do Professor</p>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="flex flex-col gap-2">
+<!-- Dashboard (Active) -->
+<a class="flex items-center gap-3 text-primary font-bold bg-primary-container rounded-lg px-4 py-2 scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<!-- Novo Plano -->
+<a class="flex items-center gap-3 text-on-surface-variant px-4 py-2 hover:bg-surface-variant transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">auto_awesome</span>
+<span class="font-label-md text-label-md">Novo Plano</span>
+</a>
+<!-- Meus Planos -->
+<a class="flex items-center gap-3 text-on-surface-variant px-4 py-2 hover:bg-surface-variant transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-label-md text-label-md">Meus Planos</span>
+</a>
+<!-- Configurações -->
+<a class="flex items-center gap-3 text-on-surface-variant px-4 py-2 hover:bg-surface-variant transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-md text-label-md">Configurações</span>
+</a>
+</nav>
+</div>
+<div>
+<!-- CTA -->
+<button class="w-full bg-primary text-on-primary font-label-md text-label-md py-sm px-4 rounded-lg mb-6 hover:opacity-90 transition-opacity shadow-[0px_4px_12px_rgba(53,37,205,0.15)] flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                    Criar Plano BNCC
+                </button>
+<!-- Footer Tabs -->
+<div class="flex flex-col gap-2 border-t border-outline-variant pt-4">
+<a class="flex items-center gap-3 text-on-surface-variant px-4 py-2 hover:bg-surface-variant transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="font-label-md text-label-md">Ajuda</span>
+</a>
+<a class="flex items-center gap-3 text-on-surface-variant px-4 py-2 hover:bg-surface-variant transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">logout</span>
+<span class="font-label-md text-label-md">Sair</span>
+</a>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 md:ml-64 bg-background min-h-screen">
+<div class="max-w-container-max mx-auto px-gutter py-lg md:py-xl">
+<!-- Welcome Header -->
+<header class="mb-lg">
+<h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-2">Olá, Prof. Ricardo</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Pronto para inspirar seus alunos hoje? Aqui está o resumo da sua semana.</p>
+</header>
+<!-- Stats Overview (Bento Grid Style) -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-xl">
+<!-- Stat Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 relative overflow-hidden group">
+<div class="absolute -right-4 -top-4 w-24 h-24 bg-primary-fixed rounded-full opacity-20 group-hover:scale-110 transition-transform duration-500"></div>
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant">Total de Planos</span>
+<span class="material-symbols-outlined text-primary bg-primary-container/10 p-2 rounded-lg">description</span>
+</div>
+<div class="font-display-lg text-display-lg text-on-surface mb-1">42</div>
+<p class="font-body-sm text-body-sm text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">trending_up</span> +5 nesta semana
+                    </p>
+</div>
+<!-- Stat Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 relative overflow-hidden group">
+<div class="absolute -right-4 -top-4 w-24 h-24 bg-secondary-container rounded-full opacity-20 group-hover:scale-110 transition-transform duration-500"></div>
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant">Horas Economizadas</span>
+<span class="material-symbols-outlined text-secondary bg-secondary-container/20 p-2 rounded-lg">schedule</span>
+</div>
+<div class="font-display-lg text-display-lg text-on-surface mb-1">18h</div>
+<p class="font-body-sm text-body-sm text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">bolt</span> Estimativa via IA
+                    </p>
+</div>
+<!-- Quick Actions Panel -->
+<div class="bg-primary-container text-on-primary rounded-xl p-6 flex flex-col justify-between relative overflow-hidden shadow-[0px_4px_12px_rgba(53,37,205,0.2)]">
+<div class="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent pointer-events-none"></div>
+<div>
+<h3 class="font-headline-md text-headline-md mb-2">Ações Rápidas</h3>
+<p class="font-body-sm text-body-sm text-primary-fixed mb-6">O que vamos planejar agora?</p>
+</div>
+<div class="flex flex-col gap-3 relative z-10">
+<button class="w-full bg-surface-container-lowest text-primary font-label-md text-label-md py-sm px-4 rounded-lg hover:bg-surface transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+                            Criar Novo Plano
+                        </button>
+<button class="w-full bg-transparent border border-primary-fixed text-primary-fixed font-label-md text-label-md py-sm px-4 rounded-lg hover:bg-primary-fixed/10 transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">travel_explore</span>
+                            Explorar Habilidades BNCC
+                        </button>
+</div>
+</div>
+</section>
+<!-- Recent Plans Section -->
+<section>
+<div class="flex items-center justify-between mb-6">
+<h3 class="font-headline-md text-headline-md text-on-surface">Meus Planos Recentes</h3>
+<a class="font-label-md text-label-md text-primary hover:underline flex items-center gap-1" href="#">
+                        Ver todos <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+<!-- Plan Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-secondary rounded-xl p-5 hover:shadow-[0px_4px_12px_rgba(0,0,0,0.05)] transition-shadow">
+<div class="flex justify-between items-start mb-3">
+<span class="bg-surface-container text-on-surface-variant font-label-sm text-label-sm px-2 py-1 rounded-md">Ciências da Natureza</span>
+<span class="material-symbols-outlined text-outline-variant hover:text-primary cursor-pointer transition-colors">more_vert</span>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-2 line-clamp-2">Ecossistemas Brasileiros e Sustentabilidade</h4>
+<div class="flex items-center gap-4 text-on-surface-variant font-body-sm text-body-sm mt-4">
+<div class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">calendar_today</span> 24 Out</div>
+<div class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">school</span> 6º Ano</div>
+</div>
+</div>
+<!-- Plan Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-primary rounded-xl p-5 hover:shadow-[0px_4px_12px_rgba(0,0,0,0.05)] transition-shadow">
+<div class="flex justify-between items-start mb-3">
+<span class="bg-surface-container text-on-surface-variant font-label-sm text-label-sm px-2 py-1 rounded-md">Matemática</span>
+<span class="material-symbols-outlined text-outline-variant hover:text-primary cursor-pointer transition-colors">more_vert</span>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-2 line-clamp-2">Introdução a Frações com Elementos Visuais</h4>
+<div class="flex items-center gap-4 text-on-surface-variant font-body-sm text-body-sm mt-4">
+<div class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">calendar_today</span> 22 Out</div>
+<div class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">school</span> 5º Ano</div>
+</div>
+</div>
+<!-- Plan Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-outline rounded-xl p-5 hover:shadow-[0px_4px_12px_rgba(0,0,0,0.05)] transition-shadow opacity-70">
+<div class="flex justify-between items-start mb-3">
+<div class="flex gap-2">
+<span class="bg-surface-container text-on-surface-variant font-label-sm text-label-sm px-2 py-1 rounded-md">História</span>
+<span class="bg-surface-variant text-on-surface-variant font-label-sm text-label-sm px-2 py-1 rounded-md">Rascunho</span>
+</div>
+<span class="material-symbols-outlined text-outline-variant hover:text-primary cursor-pointer transition-colors">more_vert</span>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-2 line-clamp-2">Revolução Industrial: Impactos Sociais</h4>
+<div class="flex items-center gap-4 text-on-surface-variant font-body-sm text-body-sm mt-4">
+<div class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">edit</span> Editado ontem</div>
+<div class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">school</span> 8º Ano</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Mobile Nav Toggle (Simplified for context) -->
+<button class="md:hidden fixed bottom-4 right-4 bg-primary text-on-primary p-4 rounded-full shadow-[0px_12px_32px_rgba(53,37,205,0.3)] z-50">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</body></html>

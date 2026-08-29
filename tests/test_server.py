@@ -140,3 +140,22 @@ def test_mapa_de_foco_campos():
     for campo in ("classificacao", "conhecimento_previo", "objetivos_aprendizagem",
                   "competencias_relacionadas", "habilidades_relacionadas", "comentarios"):
         assert campo in mf
+
+
+# --- PDF Document Loader & Tool MCP -----------------------------------------
+
+def test_extrair_documento_pdf_inexistente():
+    r = s.bncc_extrair_documento_pdf("arquivo_que_nao_existe_123.pdf")
+    assert r["status"] == "error"
+    assert "erro" in r
+
+
+def test_extrair_documento_pdf_valido():
+    import os
+    pdf_path = os.path.join(os.path.dirname(__file__), "pedagogical_science_experiment.pdf")
+    if os.path.exists(pdf_path):
+        r = s.bncc_extrair_documento_pdf(pdf_path)
+        assert r["status"] == "success"
+        assert r["num_paginas"] >= 1
+        assert "conteudo_markdown" in r
+        assert len(r["conteudo_markdown"]) > 0

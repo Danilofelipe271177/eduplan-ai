@@ -51,6 +51,434 @@ function cleanAndFormatSkillText(text) {
   return paragraphs.length > 0 ? paragraphs : [text];
 }
 
+// Catálogo de Presets de Duração e Formato de Aulas
+const DURATION_PRESETS = [
+  {
+    minutos: 50,
+    aulas: '1 Aula Padrão',
+    tipo: '50 min',
+    emoji: '⚡',
+    icon: 'timer_10',
+    descricao: 'Introdução contextual + Atividade prática direta',
+    color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+  },
+  {
+    minutos: 100,
+    aulas: '2 Aulas Geminadas',
+    tipo: '100 min',
+    emoji: '⏱️',
+    icon: 'schedule',
+    descricao: 'Investigação aprofundada + Produção em grupo e síntese',
+    color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800'
+  },
+  {
+    minutos: 150,
+    aulas: '3 Aulas Integradas',
+    tipo: '150 min',
+    emoji: '🚀',
+    icon: 'hourglass_top',
+    descricao: 'Desenvolvimento de projetos, criação maker e prototipagem',
+    color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200 dark:border-cyan-800'
+  },
+  {
+    minutos: 200,
+    aulas: '4 Aulas / Oficina',
+    tipo: '200 min',
+    emoji: '🛠️',
+    icon: 'handyman',
+    descricao: 'Sequência didática ampliada, workshops e projetos transversais',
+    color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800'
+  }
+];
+
+function getDurationInfo(mins) {
+  const num = parseInt(mins, 10);
+  const found = DURATION_PRESETS.find(d => d.minutos === num);
+  if (found) return { ...found, label: `${found.minutos} min`, sublabel: found.aulas };
+  if (!num || isNaN(num)) return { minutos: 50, label: '50 min', sublabel: '1 Aula Padrão', emoji: '⏱️', icon: 'schedule', descricao: '50 min de aula' };
+  const aulasCalc = (num / 50).toFixed(1).replace('.0', '');
+  return {
+    minutos: num,
+    label: `${num} min`,
+    sublabel: `${num} min (${aulasCalc} ${num <= 50 ? 'aula' : 'aulas'})`,
+    emoji: '⏱️',
+    icon: 'schedule',
+    descricao: `${num} minutos de carga horária personalizada`
+  };
+}
+
+// Catálogo Oficial das 8 Macroabordagens Metodológicas e Exemplos
+const MACRO_ABORDAGENS = [
+  {
+    id: 'investigativa',
+    emoji: '🔎',
+    icon: 'travel_explore',
+    nome: 'Investigativa',
+    exemplos: 'Investigação, descoberta, experimentação',
+    descricao: 'Investigação científica, descoberta guiada, experimentação e formulação de hipóteses.',
+    color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200 dark:border-cyan-800'
+  },
+  {
+    id: 'problematizadora',
+    emoji: '🧩',
+    icon: 'extension',
+    nome: 'Problematizadora',
+    exemplos: 'PBL, situações-problema, estudos de caso',
+    descricao: 'PBL (Problem-Based Learning), situações-problema reais e estudos de caso contextualizados.',
+    color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800'
+  },
+  {
+    id: 'ativa',
+    emoji: '🚀',
+    icon: 'rocket_launch',
+    nome: 'Ativa',
+    exemplos: 'Sala invertida, rotação, aprendizagem entre pares',
+    descricao: 'Sala de aula invertida, rotação por estações de aprendizagem e peer instruction.',
+    color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800'
+  },
+  {
+    id: 'gamificada',
+    emoji: '🎮',
+    icon: 'sports_esports',
+    nome: 'Gamificada',
+    exemplos: 'Gamificação, desafios, missões',
+    descricao: 'Mecânicas de jogos pedagógicos, narrativas imersivas, missões e desafios progressivos.',
+    color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800'
+  },
+  {
+    id: 'maker',
+    emoji: '🔨',
+    icon: 'handyman',
+    nome: 'Maker',
+    exemplos: 'Prototipagem, construção, programação',
+    descricao: 'Cultura Maker, prototipagem manual e digital, construção de artefatos e programação.',
+    color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+  },
+  {
+    id: 'colaborativa',
+    emoji: '🤝',
+    icon: 'groups',
+    nome: 'Colaborativa',
+    exemplos: 'Jigsaw, peer instruction, trabalho em equipe',
+    descricao: 'Aprendizagem colaborativa, método Jigsaw e resolução cooperativa em equipes estruturadas.',
+    color: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800'
+  },
+  {
+    id: 'hibrida_digital',
+    emoji: '🌐',
+    icon: 'language',
+    nome: 'Híbrida e Digital',
+    exemplos: 'Ensino híbrido, multimodal, tecnologias digitais',
+    descricao: 'Ensino híbrido integrado, percursos multimodais e recursos tecnológicos interativos.',
+    color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800'
+  },
+  {
+    id: 'inclusiva_personalizada',
+    emoji: '♿',
+    icon: 'accessible_forward',
+    nome: 'Inclusiva e Personalizada',
+    exemplos: 'DUA, diferenciação, trilhas personalizadas',
+    descricao: 'DUA (Desenho Universal para a Aprendizagem), diferenciação pedagógica e trilhas personalizadas.',
+    color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800'
+  }
+];
+
+function getMethodologyInfo(methodId) {
+  if (!methodId) return MACRO_ABORDAGENS[0];
+  const found = MACRO_ABORDAGENS.find(m => m.id === methodId);
+  if (found) return found;
+  const lower = String(methodId).toLowerCase();
+  if (lower.includes('investig')) return MACRO_ABORDAGENS[0];
+  if (lower.includes('problem') || lower.includes('pbl') || lower.includes('caso')) return MACRO_ABORDAGENS[1];
+  if (lower.includes('ativ') || lower.includes('invertid') || lower.includes('rotac')) return MACRO_ABORDAGENS[2];
+  if (lower.includes('gamif') || lower.includes('miss')) return MACRO_ABORDAGENS[3];
+  if (lower.includes('maker') || lower.includes('prototip') || lower.includes('construc') || lower.includes('programac')) return MACRO_ABORDAGENS[4];
+  if (lower.includes('colaborat') || lower.includes('jigsaw') || lower.includes('equipe') || lower.includes('grupo')) return MACRO_ABORDAGENS[5];
+  if (lower.includes('hibrid') || lower.includes('digital') || lower.includes('multimodal') || lower.includes('tecno')) return MACRO_ABORDAGENS[6];
+  if (lower.includes('inclusiv') || lower.includes('dua') || lower.includes('diferenciac') || lower.includes('personaliz')) return MACRO_ABORDAGENS[7];
+  return MACRO_ABORDAGENS[0];
+}
+
+// ============================================================================
+// CAMADA DE INTEGRAÇÃO GOOGLE CHROME BUILT-IN AI (PROMPT API / GEMINI NANO)
+// ============================================================================
+
+/**
+ * Detecta as capacidades do Chrome Built-in AI / Prompt API (Gemini Nano) no navegador.
+ * Suporta o padrão atual (window.ai.languageModel) e versões em evolução.
+ * @returns {Promise<{available: string, status: string, supported: boolean, message: string, defaultTemperature?: number, maxTopK?: number, defaultTopK?: number, capabilities?: any}>}
+ */
+async function checkChromeAICapabilities() {
+  try {
+    // Chrome 150+ moveu a API para o namespace global `window.LanguageModel`
+    // Versões 128-149 usavam `window.ai.languageModel`
+    const languageModelApi = window.LanguageModel || (window.ai ? window.ai.languageModel : null);
+
+    if (!languageModelApi) {
+      return {
+        available: 'no',
+        status: 'unavailable',
+        supported: false,
+        message: 'Prompt API não encontrada. Requer Google Chrome 128+ com flags habilitadas em chrome://flags.'
+      };
+    }
+
+    let cap = {};
+    if (typeof languageModelApi.capabilities === 'function') {
+      cap = await languageModelApi.capabilities();
+    } else if (typeof languageModelApi.availability === 'function') {
+      const avail = await languageModelApi.availability();
+      cap = { available: avail };
+    } else {
+      cap = { available: 'readily' }; // fallback
+    }
+
+    const available = cap.available || 'readily';
+    let message = '';
+    if (available === 'readily') {
+      message = 'Gemini Nano pronto para uso imediato no dispositivo (100% Offline e Privado)!';
+    } else if (available === 'after-download') {
+      message = 'Gemini Nano disponível no navegador, mas requer download inicial dos pesos do modelo.';
+    } else if (available === 'no' || available === 'unavailable') {
+      message = 'Gemini Nano não está ativado no momento para este hardware. Aguardando download do modelo no Optimization Guide.';
+    } else {
+      message = 'Status do modelo desconhecido.';
+    }
+
+    return {
+      available,
+      status: available,
+      supported: available === 'readily' || available === 'after-download',
+      defaultTemperature: cap.defaultTemperature ?? 0.7,
+      maxTopK: cap.maxTopK ?? 8,
+      defaultTopK: cap.defaultTopK ?? 3,
+      capabilities: cap,
+      message
+    };
+  } catch (err) {
+    console.warn('Erro ao verificar capacidades do Chrome AI:', err);
+    return {
+      available: 'no',
+      status: 'error',
+      supported: false,
+      message: `Erro ao detectar Chrome AI: ${err.message}`
+    };
+  }
+}
+
+/**
+ * Testa o envio de um prompt simples para medir a latência e conectividade com o Gemini Nano.
+ * @returns {Promise<{success: boolean, message: string, latency_ms: number, reply?: string, available?: string}>}
+ */
+async function testChromeAIConnection() {
+  const startTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+  try {
+    const caps = await checkChromeAICapabilities();
+    if (!caps.supported || caps.available === 'no' || caps.available === 'unavailable') {
+      const latency = Math.round(((typeof performance !== 'undefined') ? performance.now() : Date.now()) - startTime);
+      return {
+        success: false,
+        message: caps.message || 'Gemini Nano indisponível no navegador. Verifique chrome://flags.',
+        latency_ms: latency,
+        available: caps.available
+      };
+    }
+
+    const languageModelApi = window.LanguageModel || (window.ai ? window.ai.languageModel : null);
+
+    let session = null;
+    if (languageModelApi && typeof languageModelApi.create === 'function') {
+      session = await languageModelApi.create({
+        systemPrompt: 'Você é um assistente rápido e objetivo. Responda apenas com a palavra solicitada.',
+        temperature: 0.1,
+        topK: 1
+      });
+    } else {
+      throw new Error('Método de criação de sessão do Chrome AI não encontrado.');
+    }
+
+    try {
+      const testPrompt = 'Responda apenas OK em uma palavra.';
+      let reply = '';
+      if (typeof session.promptStreaming === 'function') {
+        const stream = session.promptStreaming(testPrompt);
+        for await (const chunk of stream) {
+          reply = chunk;
+        }
+      } else if (typeof session.prompt === 'function') {
+        reply = await session.prompt(testPrompt);
+      }
+      const latency = Math.round(((typeof performance !== 'undefined') ? performance.now() : Date.now()) - startTime);
+      return {
+        success: true,
+        message: `Gemini Nano conectado com sucesso! Resposta: "${(reply || 'OK').trim().slice(0, 30)}"`,
+        latency_ms: latency,
+        reply: (reply || 'OK').trim(),
+        available: caps.available
+      };
+    } finally {
+      if (session && typeof session.destroy === 'function') {
+        session.destroy();
+      }
+    }
+  } catch (err) {
+    const latency = Math.round(((typeof performance !== 'undefined') ? performance.now() : Date.now()) - startTime);
+    return {
+      success: false,
+      message: `Erro ao testar Chrome AI: ${err.message}`,
+      latency_ms: latency
+    };
+  }
+}
+
+/**
+ * Cria uma sessão do Gemini Nano com parâmetros ideais e obtém a resposta (com streaming e monitoramento de download).
+ * @param {string} prompt Prompt do usuário
+ * @param {string} systemPrompt Instrução de sistema pedagógica
+ * @param {function} onProgress Callback para eventos de download e streaming
+ * @returns {Promise<string>} Texto completo gerado
+ */
+async function generateWithChromeAI(prompt, systemPrompt = '', onProgress = null) {
+  const languageModelApi = window.LanguageModel || (window.ai ? window.ai.languageModel : null);
+
+  if (!languageModelApi) {
+    throw new Error('Prompt API do Chrome (LanguageModel) não está disponível neste navegador.');
+  }
+
+  const caps = await checkChromeAICapabilities();
+  if (caps.available === 'no' || caps.available === 'unavailable') {
+    throw new Error('Gemini Nano não está habilitado ou suportado neste navegador.');
+  }
+
+  const sessionOptions = {};
+  if (systemPrompt) {
+    sessionOptions.systemPrompt = systemPrompt;
+  }
+  if (caps.defaultTemperature !== undefined) {
+    sessionOptions.temperature = 0.7;
+  }
+  if (caps.defaultTopK !== undefined) {
+    sessionOptions.topK = Math.min(caps.maxTopK || 8, 3);
+  }
+
+  // Monitorar progresso caso o modelo precise ser baixado pelo navegador
+  sessionOptions.monitor = (m) => {
+    if (m && typeof m.addEventListener === 'function') {
+      m.addEventListener('downloadprogress', (e) => {
+        if (onProgress && e.total > 0) {
+          const percent = Math.round((e.loaded / e.total) * 100);
+          onProgress({ type: 'download', percent, loaded: e.loaded, total: e.total });
+        }
+      });
+    }
+  };
+
+  let session = null;
+  if (typeof languageModelApi.create === 'function') {
+    session = await languageModelApi.create(sessionOptions);
+  } else {
+    throw new Error('Não foi possível inicializar a sessão do Chrome AI.');
+  }
+
+  try {
+    let fullText = '';
+    if (typeof session.promptStreaming === 'function') {
+      const stream = session.promptStreaming(prompt);
+      for await (const chunk of stream) {
+        fullText = chunk; // No Chrome Prompt API, chunks são o texto cumulativo
+        if (onProgress) {
+          onProgress({ type: 'stream', chunk, fullText });
+        }
+      }
+    } else if (typeof session.prompt === 'function') {
+      fullText = await session.prompt(prompt);
+      if (onProgress) {
+        onProgress({ type: 'stream', chunk: fullText, fullText });
+      }
+    } else {
+      throw new Error('Sessão criada não possui método prompt() ou promptStreaming().');
+    }
+    return fullText;
+  } finally {
+    if (session && typeof session.destroy === 'function') {
+      session.destroy();
+    }
+  }
+}
+
+/**
+ * Parser robusto de JSON para respostas de modelos de IA locais/edge (remove markdown fences, extrai chaves e corrige artefatos).
+ * @param {string} rawText 
+ * @returns {any} Objeto ou array parseado
+ */
+function parseJsonFromAi(rawText) {
+  if (!rawText || typeof rawText !== 'string') {
+    throw new Error('Texto vazio retornado pela IA.');
+  }
+
+  let text = rawText.trim();
+
+  // 1. Remover blocos de código Markdown ```json ... ``` ou ``` ... ```
+  const codeBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (codeBlockMatch && codeBlockMatch[1]) {
+    text = codeBlockMatch[1].trim();
+  }
+
+  // 2. Tentar JSON.parse direto
+  try {
+    return JSON.parse(text);
+  } catch (e1) {
+    // 3. Extrair substring entre primeiro '{' e último '}'
+    const firstBrace = text.indexOf('{');
+    const lastBrace = text.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      const jsonCandidate = text.slice(firstBrace, lastBrace + 1);
+      try {
+        return JSON.parse(jsonCandidate);
+      } catch (e2) {
+        // Limpar vírgulas trailing antes de fechar chaves/colchetes e caracteres de controle
+        const sanitized = jsonCandidate
+          .replace(/,\s*([\}\]])/g, '$1')
+          .replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
+        try {
+          return JSON.parse(sanitized);
+        } catch (e3) {
+          // continuar
+        }
+      }
+    }
+
+    // 4. Extrair substring entre primeiro '[' e último ']'
+    const firstBracket = text.indexOf('[');
+    const lastBracket = text.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      const jsonCandidate = text.slice(firstBracket, lastBracket + 1);
+      try {
+        return JSON.parse(jsonCandidate);
+      } catch (e4) {
+        const sanitized = jsonCandidate
+          .replace(/,\s*([\}\]])/g, '$1')
+          .replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
+        try {
+          return JSON.parse(sanitized);
+        } catch (e5) {
+          // continuar
+        }
+      }
+    }
+
+    throw new Error(`Não foi possível interpretar o JSON gerado pela IA: ${e1.message}`);
+  }
+}
+
+// Expor utilitários globalmente para inspeção e testes no console do navegador
+if (typeof window !== 'undefined') {
+  window.checkChromeAICapabilities = checkChromeAICapabilities;
+  window.testChromeAIConnection = testChromeAIConnection;
+  window.generateWithChromeAI = generateWithChromeAI;
+  window.parseJsonFromAi = parseJsonFromAi;
+}
+
 // Helper: Normalização completa de dados do plano de aula no novo formato pedagógico Aprofundado
 function normalizePlanData(plan, skillsPool = []) {
   if (!plan) return {
@@ -267,8 +695,321 @@ function normalizePlanData(plan, skillsPool = []) {
   };
 }
 
-// Mock inicial de planos recentes para exibir no dashboard
+// ============================================================
+// ADAPTER DE ARMAZENAMENTO ASSÍNCRONO INDEXEDDB (EduPlanDB v3)
+// ============================================================
+const EduPlanDB = {
+  dbName: 'eduplan_database_v3',
+  version: 2,
+  _db: null,
+
+  async init() {
+    if (this._db) return this._db;
+    if (typeof window === 'undefined' || !window.indexedDB) return null;
+
+    return new Promise((resolve) => {
+      try {
+        const request = window.indexedDB.open(this.dbName, this.version);
+
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains('plans')) {
+            db.createObjectStore('plans', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('materials')) {
+            db.createObjectStore('materials', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('documents')) {
+            db.createObjectStore('documents', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('settings')) {
+            db.createObjectStore('settings', { keyPath: 'key' });
+          }
+          // Correção: Adicionados ObjectStores do Segundo Cérebro que estavam ausentes
+          if (!db.objectStoreNames.contains('classes')) {
+            db.createObjectStore('classes', { keyPath: 'id', autoIncrement: true });
+          }
+          if (!db.objectStoreNames.contains('journal_entries')) {
+            db.createObjectStore('journal_entries', { keyPath: 'id', autoIncrement: true });
+          }
+        };
+
+        request.onsuccess = (event) => {
+          this._db = event.target.result;
+          resolve(this._db);
+        };
+
+        request.onerror = () => {
+          console.warn('[EduPlanDB] IndexedDB indisponível, usando fallback localStorage.');
+          resolve(null);
+        };
+      } catch (e) {
+        console.warn('[EduPlanDB] Erro ao abrir IndexedDB:', e);
+        resolve(null);
+      }
+    });
+  },
+
+  async getAll(storeName) {
+    const db = await this.init();
+    if (!db) return null;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, 'readonly');
+        const store = tx.objectStore(storeName);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  },
+
+  async put(storeName, item) {
+    const db = await this.init();
+    if (!db) return false;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const req = store.put(item);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  },
+
+  async putBulk(storeName, items) {
+    const db = await this.init();
+    if (!db || !Array.isArray(items)) return false;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        items.forEach(item => store.put(item));
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  },
+
+  async delete(storeName, id) {
+    const db = await this.init();
+    if (!db) return false;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  },
+
+  async clear(storeName) {
+    const db = await this.init();
+    if (!db) return false;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const req = store.clear();
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+};
+
+// ============================================================
+// DADOS DO SEGUNDO CÉREBRO & MEMÓRIA DE TURMAS (EduPlan Brain)
+// ============================================================
+const INITIAL_CLASSES = [
+  {
+    id: 'class-8a-geo',
+    name: '8º Ano A - Vespertino',
+    subject: 'Geografia',
+    grade: '8º Ano - Ensino Fundamental',
+    shift: 'Vespertino',
+    students_count: 28,
+    aee_notes: '2 estudantes com TEA e 1 com Baixa Visão (necessitam de materiais com contraste ampliado e enunciados objetivos).',
+    pedagogical_style: 'Aprendizagem Baseada em Problemas (PBL), estudos de caso regionais e cartografia tátil.',
+    taught_skills: ['EF08GE15', 'EF08GE20', 'RN-GEO-08'],
+    created_at: '2026-02-10'
+  },
+  {
+    id: 'class-9b-hist',
+    name: '9º Ano B - Matutino',
+    subject: 'História',
+    grade: '9º Ano - Ensino Fundamental',
+    shift: 'Matutino',
+    students_count: 32,
+    aee_notes: '1 estudante com TDAH (beneficia-se de segmentação de tarefas e dinâmicas mão na massa).',
+    pedagogical_style: 'Sala de Aula Invertida e debates investigativos com fontes primárias.',
+    taught_skills: ['EF09HI01', 'EF09HI02', 'RN-HIST-08'],
+    created_at: '2026-02-12'
+  },
+  {
+    id: 'class-7c-cienc',
+    name: '7º Ano C - Integral',
+    subject: 'Ciências',
+    grade: '7º Ano - Ensino Fundamental',
+    shift: 'Integral',
+    students_count: 25,
+    aee_notes: 'Turma heterogênea com alta resposta a experimentos práticos em laboratório e gamificação.',
+    pedagogical_style: 'Metodologia Investigativa e Cultura Maker.',
+    taught_skills: ['EF07CI07', 'EF07CI08'],
+    created_at: '2026-02-15'
+  }
+];
+
+const INITIAL_JOURNAL_ENTRIES = [
+  {
+    id: 'journal-1',
+    class_id: 'class-8a-geo',
+    class_name: '8º Ano A - Vespertino',
+    theme: 'Geografia do RN: Matriz Eólica e Salinas da Costa Branca',
+    date: '2026-08-22',
+    what_worked: 'O estudo de caso sobre os ventos alísios e a análise das fotos das salinas de Macau geraram enorme engajamento. A divisão em trios cooperativos facilitou a participação dos alunos de AEE.',
+    what_to_improve: 'A atividade de cálculo de proporcionalidade de energia eólica levou 15 minutos a mais do que o planejado. Na próxima aula, fornecer a tabela já pré-estruturada.',
+    rating: 5,
+    bncc_codes: ['EF08GE20', 'RN-GEO-08']
+  },
+  {
+    id: 'journal-2',
+    class_id: 'class-9b-hist',
+    class_name: '9º Ano B - Matutino',
+    theme: 'Proclamação da República e Cidadania',
+    date: '2026-08-20',
+    what_worked: 'O debate sobre os símbolos republicanos e a charge histórica despertou discussões críticas muito maduras.',
+    what_to_improve: 'Reservar mais 10 minutos para a síntese escrita individual no Ticket de Saída.',
+    rating: 4,
+    bncc_codes: ['EF09HI01']
+  }
+];
+
 const INITIAL_RECENT_PLANS = [
+  {
+    id: 'plan-geo-rn',
+    tema: 'Geografia do Rio Grande do Norte: Da Caatinga aos Ventos e Salinas da Costa Branca',
+    disciplina: 'Geografia',
+    serie: '8º Ano - Ensino Fundamental (Diretrizes do RN)',
+    duracao: '2 Aulas (100 minutos)',
+    tema_central: 'Dinâmica Socioespacial, Recursos Naturais e Matriz Eólica',
+    data: 'Recém-gerado',
+    badge_cor: 'border-l-indigo-600',
+    visao_geral: 'Esta sequência didática investigativa conduz os estudantes do 8º ano a analisar criticamente a organização do espaço potiguar sob a perspectiva da Aprendizagem Baseada em Problemas (PBL). Os alunos articulam os fatores físico-naturais (relevo da Depressão Sertaneja e Chapada do Apodi, clima semiárido com chuvas irregulares e bioma Caatinga) à rede hidrográfica (bacias do Piranhas-Açu e Apodi-Mossoró). A investigação avança para os vetores econômicos modernos: a produção salineira da Costa Branca (favorecida por alta insolação e ventos constantes) e o protagonismo do RN na matriz eólica nacional, analisando seus benefícios de transição energética e seus impactos socioambientais nas comunidades locais.',
+    objetivos: [
+      'Compreender a configuração socioespacial e a regionalização do Rio Grande do Norte a partir dos seus polos econômicos e condicionantes geográficos.',
+      'Analisar a evolução das atividades econômicas potiguares (salinas de Macau/Areia Branca, fruticultura irrigada no Vale do Açu e complexos eólicos no Mato Grande).',
+      'Avaliar os impactos socioambientais e as desigualdades regionais no RN, formulando hipóteses de desenvolvimento territorial sustentável.'
+    ],
+    habilidades: [
+      {
+        codigo: 'EF08GE20',
+        descricao: 'Analisar características de países e regiões no que se refere aos aspectos populacionais, urbanos, políticos e econômicos, e discutir as desigualdades e as pressões sobre a natureza.',
+        componente: 'Geografia',
+        ano: '8º Ano'
+      },
+      {
+        codigo: 'RN-GEO08',
+        descricao: 'Reconhecer as especificidades físico-naturais, os domínios morfoclimáticos (Caatinga e Litoral), a hidrografia potiguar e o potencial de energias renováveis (eólica e solar) no RN.',
+        componente: 'Geografia',
+        ano: '8º Ano / Diretrizes do RN'
+      },
+      {
+        codigo: 'EF08GE15',
+        descricao: 'Analisar a importância dos recursos hídricos, bacias hidrográficas e os desafios relacionados à gestão da água no semiárido.',
+        componente: 'Geografia',
+        ano: '8º Ano'
+      }
+    ],
+    materiais_necessarios: [
+      'Cartogramas físicos e temáticos do Rio Grande do Norte (hipsometria, isoieta, bacias hidrográficas e parques eólicos).',
+      'Dossiês de Estudo de Caso impressos: Caso A (Fruticultura no Vale do Açu) e Caso B (Complexos eólicos no Mato Grande).',
+      'Fichas estruturadas de Análise de Problemas (PBL) com matriz de causas, impactos e propostas.',
+      'Fichas individuais do Ticket de Saída impressas.'
+    ],
+    preparacao_necessaria: [
+      'Organizar o espaço da sala de aula em 4 a 5 bancadas colaborativas de investigação temática.',
+      'Disponibilizar os cartogramas regionais e infográficos comparativos entre a bacia do Piranhas-Açu e a do Apodi-Mossoró.',
+      'Estruturar o roteiro do Fórum Potiguar de Sustentabilidade para o fechamento reflexivo da aula.'
+    ],
+    equivocos_comuns: [
+      {
+        equivoco: 'Considerar o semiárido potiguar como um ambiente homogêneo e sem vida, ignorando a biodiversidade da Caatinga e as áreas úmidas de exceção.',
+        onde_abordar: 'Atividade 1 (Investigação e Mapeamento)',
+        estrategias: 'Apresentar dados sobre a flora/fauna endêmica da Caatinga e os aquíferos locais.'
+      },
+      {
+        equivoco: 'Supor que fontes de energia renovável (como parques eólicos) são 100% isentas de impactos socioambientais sobre comunidades rurais.',
+        onde_abordar: 'Atividade 3 (Fórum PBL)',
+        estrategias: 'Apresentar relatos sobre uso do solo, ruído acústico e arrendamento de terras.'
+      }
+    ],
+    atividades: [
+      {
+        titulo: 'Atividade 1: Cartografia Problematizadora — Relevo, Bacias e Clima do RN (25 min)',
+        visao_geral: 'Os alunos analisarão as conexões espaciais entre relevo, dinâmica atmosférica e disponibilidade hídrica no estado.',
+        descricao: '1. O professor apresenta o mapa hipsométrico e hidrográfico do RN com a questão disparadora: Por que o RN concentra 95% do sal marinho do Brasil e ventos tão intensos, mas enfrenta escassez hídrica no sertão? 2. Análise das bacias do Piranhas-Açu e Apodi-Mossoró. 3. Síntese em quadro comparativo.',
+        equivoco_comum: 'Achar que a escassez de água no sertão decorre apenas da ausência de chuvas, em vez da sazonalidade e taxa de evapotranspiração.',
+        diferenciacao: 'Fornecer cartogramas com legendas simplificadas e apoio visual para AEE.'
+      },
+      {
+        titulo: 'Atividade 2: Investigação Socioeconômica — Ouro Branco (Sal) e Gigantes dos Ventos (45 min)',
+        visao_geral: 'Exame dos mecanismos econômicos e vantagens geográficas que tornaram o RN líder em sal marinho e energia eólica.',
+        descricao: '1. Distribuição de infográficos sobre as salinas de Macau/Areia Branca e complexos eólicos do Mato Grande. 2. Mapeamento da latitude, constância dos ventos alísios e relevo plano costeiro. 3. Esquematização do fluxo de produção e exportação.',
+        equivoco_comum: 'Confundir energia limpa com ausência de planejamento territorial.',
+        diferenciacao: 'Organização em duplas cooperativas com papéis complementares (leitor-analista e relator-sintetizador).'
+      },
+      {
+        titulo: 'Atividade 3: Fórum PBL — Convivência com o Semiárido e Sustentabilidade (30 min)',
+        visao_geral: 'Aplicação do conhecimento para propor soluções a dilemas reais da realidade potiguar.',
+        descricao: '1. Apresentação dos dossiês de estudo de caso com dilemas reais. 2. Cada grupo atua como Conselho Territorial e elabora 2 propostas de mitigação. 3. Mini-debate simulado e síntese coletiva no quadro.',
+        equivoco_comum: 'Propor soluções genéricas sem considerar as especificidades regionais do RN.',
+        diferenciacao: 'Permitir manifestação em múltiplos formatos: síntese escrita, mapa mental ou pitch oral.'
+      }
+    ],
+    etapas: [
+      {
+        titulo: 'Momento 1: Sondagem e Cartografia (25 min)',
+        descricao: 'Apresentação do mapa hidrográfico do RN, relevo da Depressão Sertaneja e questão disparadora sobre o semiárido e a Costa Branca.'
+      },
+      {
+        titulo: 'Momento 2: Ilhas de Investigação ABP (45 min)',
+        descricao: 'Análise dos polos de sal marinho (Macau/Areia Branca), energia eólica (Mato Grande) e fruticultura irrigada (Vale do Açu).'
+      },
+      {
+        titulo: 'Momento 3: Fórum Potiguar e Debate (30 min)',
+        descricao: 'Apresentação das propostas de desenvolvimento sustentável e síntese territorial mediada pelo professor.'
+      }
+    ],
+    avaliacao: {
+      criterios: [
+        'Compreensão dos condicionantes geográficos do RN (ventos alísios, semiárido e litoral).',
+        'Capacidade de análise crítica sobre impactos socioambientais da energia eólica e salinas.',
+        'Participação colaborativa no estudo de caso e preenchimento do Ticket de Saída.'
+      ],
+      tarefa: 'Ticket de Saída: Explique como as condições geográficas e naturais do RN impulsionaram sua economia e aponte um desafio socioambiental a ser superado.',
+      resposta_exemplar: 'O relevo e o clima semiárido com alta insolação explicam tanto a irregularidade hídrica das bacias do Piranhas-Açu e Apodi quanto a elevada evaporação propícia para o sal marinho na Costa Branca. Os ventos alísios constantes viabilizam a liderança em energia eólica. O desafio é assegurar que esses empreendimentos beneficiem diretamente as populações locais, minimizando impactos na Caatinga e em comunidades rurais.'
+    },
+    sugestao_ia: 'Utilize o Google Earth para sobrevoar virtualmente as salinas de Macau e os aerogeradores do Mato Grande para enriquecer o letramento cartográfico digital.'
+  },
   {
     id: 'plan-1',
     tema: 'Ecossistemas Brasileiros e Sustentabilidade',
@@ -616,7 +1357,7 @@ const QUICK_PEDAGOGICAL_SUGGESTIONS = [
   { id: 'mudancas_climaticas', label: 'Mudanças Climáticas', query: 'Mudanças Climáticas', icon: 'thermostat' },
   { id: 'argumentacao', label: 'Argumentação & Debate', query: 'Argumentação', icon: 'forum' },
   { id: 'geometria', label: 'Geometria Espacial', query: 'Geometria', icon: 'shapes' },
-  { id: 'genetica', label: 'Genética & Evolução', query: 'Genética', icon: 'dna' }
+  { id: 'genetica', label: 'Genética & Evolução', query: 'Genética', icon: 'biotech' }
 ];
 
 const STOPWORDS_PT_SET = new Set([
@@ -762,18 +1503,56 @@ function App() {
     }
   }, [isDarkMode]);
 
-  // Planos Salvos com Persistência em LocalStorage (Resiliência Serverless)
+  // Planos Salvos com Armazenamento Híbrido IndexedDB (EduPlanDB) + LocalStorage Fallback
   const [savedPlans, setSavedPlans] = useState(() => {
     try {
       const stored = localStorage.getItem('eduplan_saved_plans_v2');
-      return stored ? JSON.parse(stored) : INITIAL_RECENT_PLANS;
+      if (!stored) return INITIAL_RECENT_PLANS;
+      const parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed)) return INITIAL_RECENT_PLANS;
+      const existingIds = new Set(parsed.map(p => p.id));
+      const missingDefaults = INITIAL_RECENT_PLANS.filter(p => !existingIds.has(p.id));
+      if (missingDefaults.length > 0) {
+        const merged = [...missingDefaults, ...parsed];
+        try {
+          localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(merged));
+        } catch (e) {}
+        return merged;
+      }
+      return parsed;
     } catch {
       return INITIAL_RECENT_PLANS;
     }
   });
 
+  // Inicialização assíncrona do IndexedDB para Planos
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        const dbPlans = await EduPlanDB.getAll('plans');
+        if (!isMounted) return;
+        if (dbPlans && Array.isArray(dbPlans) && dbPlans.length > 0) {
+          const dbIds = new Set(dbPlans.map(p => p.id));
+          const missingDefaults = INITIAL_RECENT_PLANS.filter(p => !dbIds.has(p.id));
+          const finalPlans = [...missingDefaults, ...dbPlans];
+          setSavedPlans(finalPlans);
+          EduPlanDB.putBulk('plans', finalPlans);
+        } else {
+          // Primeira carga: migra do estado inicial/localStorage para o IndexedDB
+          EduPlanDB.putBulk('plans', savedPlans);
+        }
+      } catch (err) {
+        console.warn('[EduPlanDB] Erro ao sincronizar planos com IndexedDB:', err);
+      }
+    })();
+    return () => { isMounted = false; };
+  }, []);
+
+  // Persistência contínua no IndexedDB e LocalStorage
   useEffect(() => {
     try {
+      EduPlanDB.putBulk('plans', savedPlans);
       localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(savedPlans));
     } catch (e) {}
   }, [savedPlans]);
@@ -781,6 +1560,7 @@ function App() {
   // Estados de Busca e Filtro para a Lista de Planos
   const [savedPlansSearch, setSavedPlansSearch] = useState('');
   const [savedPlansFilterDisc, setSavedPlansFilterDisc] = useState('todas');
+  const [savedPlansFilterClass, setSavedPlansFilterClass] = useState('todas');
 
   // Estados para o Menu de 3 Pontinhos (Ações: Editar, Compartilhar, Deletar)
   const [activeDropdownPlanId, setActiveDropdownPlanId] = useState(null);
@@ -796,6 +1576,13 @@ function App() {
   const [backupImportMode, setBackupImportMode] = useState('merge'); // 'merge' | 'replace'
   const [isProcessingBackup, setIsProcessingBackup] = useState(false);
   const [backupError, setBackupError] = useState(null);
+
+  // === Editor Profissional de Plano de Aula ===
+  const [editPlanData, setEditPlanData] = useState(null);
+  const [editFieldModal, setEditFieldModal] = useState(null); // { fieldKey, fieldLabel, fieldValue, fieldType, activityIndex? }
+  const [aiRefineModal, setAiRefineModal] = useState(false);
+  const [aiRefineInstruction, setAiRefineInstruction] = useState('');
+  const [isAiRefining, setIsAiRefining] = useState(false);
 
   // Fechar dropdown ao clicar fora
   useEffect(() => {
@@ -831,6 +1618,8 @@ function App() {
 
   // Estado do Formulário Novo Plano
   const [novoPlanoForm, setNovoPlanoForm] = useState({
+    class_id: '',
+    class_name: '',
     serie: '9º Ano - Ensino Fundamental',
     disciplina: 'História',
     tema: 'A Transição para a República no Brasil e seus Conflitos',
@@ -839,6 +1628,28 @@ function App() {
     metodologia: 'investigativa',
     habilidadeBusca: ''
   });
+
+  const [isDurationDropdownOpen, setIsDurationDropdownOpen] = useState(false);
+  const durationDropdownRef = useRef(null);
+  const [isMethodologyDropdownOpen, setIsMethodologyDropdownOpen] = useState(false);
+  const methodologyDropdownRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (durationDropdownRef.current && !durationDropdownRef.current.contains(event.target)) {
+        setIsDurationDropdownOpen(false);
+      }
+      if (methodologyDropdownRef.current && !methodologyDropdownRef.current.contains(event.target)) {
+        setIsMethodologyDropdownOpen(false);
+      }
+    }
+    if (isDurationDropdownOpen || isMethodologyDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isDurationDropdownOpen, isMethodologyDropdownOpen]);
 
   // Novos Estados: Fluxo em 2 Etapas (Objetivos de Aprendizagem + Turma)
   const [sugestedObjectives, setSugestedObjectives] = useState('');
@@ -857,6 +1668,163 @@ function App() {
     tone: 'ludico'
   });
 
+  
+  // ============================================================
+  // ESTADOS DO SEGUNDO CÉREBRO & MEMÓRIA DE TURMAS
+  // ============================================================
+  const [classesList, setClassesList] = useState(() => {
+    try {
+      const stored = localStorage.getItem('eduplan_classes_v1');
+      return stored ? JSON.parse(stored) : INITIAL_CLASSES;
+    } catch {
+      return INITIAL_CLASSES;
+    }
+  });
+
+  const [journalEntries, setJournalEntries] = useState(() => {
+    try {
+      const stored = localStorage.getItem('eduplan_journal_v1');
+      return stored ? JSON.parse(stored) : INITIAL_JOURNAL_ENTRIES;
+    } catch {
+      return INITIAL_JOURNAL_ENTRIES;
+    }
+  });
+
+  const [secondBrainTab, setSecondBrainTab] = useState('turmas'); // 'turmas' | 'diario' | 'cobertura'
+  const [isNewClassModalOpen, setIsNewClassModalOpen] = useState(false);
+  const [isNewJournalModalOpen, setIsNewJournalModalOpen] = useState(false);
+  const [selectedGraphClass, setSelectedGraphClass] = useState(null);
+  const [activeGraphNode, setActiveGraphNode] = useState(null);
+  const [graphFilterType, setGraphFilterType] = useState('all'); // 'all' | 'bncc' | 'dua' | 'methodology'
+  const [graphZoom, setGraphZoom] = useState(1.0);
+  const [graphNodePositions, setGraphNodePositions] = useState({});
+  const [graphDraggingNodeId, setGraphDraggingNodeId] = useState(null);
+  const [graphPanOffset, setGraphPanOffset] = useState({ x: 0, y: 0 });
+  const [isPanningGraph, setIsPanningGraph] = useState(false);
+  const [panStartCoords, setPanStartCoords] = useState({ x: 0, y: 0 });
+  const [graphMouseParallax, setGraphMouseParallax] = useState({ x: 0, y: 0 });
+  const [selectedClassForJournal, setSelectedClassForJournal] = useState(null);
+
+  // Notas e Subnotas Personalizadas no Grafo da Turma
+  const [customGraphNotes, setCustomGraphNotes] = useState(() => {
+    try {
+      const stored = localStorage.getItem('eduplan_graph_notes_v2');
+      return stored ? JSON.parse(stored) : [
+        {
+          id: 'note-sample-1',
+          classId: 'turma-7c',
+          type: 'note',
+          parentId: 'bncc-EF07CI08',
+          titleLines: ['Excelente assimilação', 'com maquetes'],
+          title: 'Excelente assimilação com maquetes',
+          subtitle: 'Nota de Campo',
+          desc: 'Os alunos criaram esquemas ilustrativos sobre impactos ambientais com facilidade e engajamento acima da média.',
+          x: 100,
+          y: 160,
+          radius: 26,
+          color: '#f8fafc',
+          icon: 'sticky_note_2',
+          badge: 'Nota de Campo'
+        },
+        {
+          id: 'note-sample-2',
+          classId: 'turma-7c',
+          type: 'subnote',
+          parentId: 'mth-maker',
+          titleLines: ['Insight IA', 'Potencial Maker'],
+          title: 'Insight IA: Potencial Maker',
+          subtitle: 'Subnota / Insight IA',
+          desc: 'Turma responde 40% melhor quando as aulas teóricas de ciências são combinadas com prototipagem rápida e tarefas manuais.',
+          x: 770,
+          y: 130,
+          radius: 26,
+          color: '#f472b6',
+          icon: 'psychology',
+          badge: 'Subnota / Insight IA'
+        }
+      ];
+    } catch {
+      return [];
+    }
+  });
+
+  const [isAddNoteModalOpen, setIsAddNoteModalOpen] = useState(false);
+  const [newNoteForm, setNewNoteForm] = useState({
+    type: 'note',
+    title: '',
+    desc: '',
+    parentId: 'root'
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('eduplan_graph_notes_v2', JSON.stringify(customGraphNotes));
+    } catch (e) {
+      console.warn('Erro ao salvar notas do grafo:', e);
+    }
+  }, [customGraphNotes]);
+
+  const [newClassForm, setNewClassForm] = useState({
+    name: '',
+    subject: 'Geografia',
+    grade: '8º Ano - Ensino Fundamental',
+    shift: 'Matutino',
+    students_count: 30,
+    aee_notes: '',
+    pedagogical_style: ''
+  });
+
+  const [newJournalForm, setNewJournalForm] = useState({
+    class_id: '',
+    theme: '',
+    what_worked: '',
+    what_to_improve: '',
+    rating: 5,
+    bncc_codes: ''
+  });
+
+  // Inicialização assíncrona do IndexedDB para Segundo Cérebro
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        const dbClasses = await EduPlanDB.getAll('classes');
+        if (!isMounted) return;
+        if (dbClasses && Array.isArray(dbClasses) && dbClasses.length > 0) {
+          setClassesList(dbClasses);
+        } else {
+          EduPlanDB.putBulk('classes', classesList);
+        }
+
+        const dbJournals = await EduPlanDB.getAll('journal_entries');
+        if (!isMounted) return;
+        if (dbJournals && Array.isArray(dbJournals) && dbJournals.length > 0) {
+          setJournalEntries(dbJournals);
+        } else {
+          EduPlanDB.putBulk('journal_entries', journalEntries);
+        }
+      } catch (err) {
+        console.warn('[EduPlanDB] Erro ao carregar Segundo Cérebro do IndexedDB:', err);
+      }
+    })();
+    return () => { isMounted = false; };
+  }, []);
+
+  // Persistência contínua
+  useEffect(() => {
+    try {
+      EduPlanDB.putBulk('classes', classesList);
+      localStorage.setItem('eduplan_classes_v1', JSON.stringify(classesList));
+    } catch (e) {}
+  }, [classesList]);
+
+  useEffect(() => {
+    try {
+      EduPlanDB.putBulk('journal_entries', journalEntries);
+      localStorage.setItem('eduplan_journal_v1', JSON.stringify(journalEntries));
+    } catch (e) {}
+  }, [journalEntries]);
+
   const [savedMaterials, setSavedMaterials] = useState(() => {
     try {
       const stored = localStorage.getItem('eduplan_saved_materials_v1');
@@ -866,8 +1834,29 @@ function App() {
     }
   });
 
+  // Inicialização assíncrona do IndexedDB para Materiais
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        const dbMaterials = await EduPlanDB.getAll('materials');
+        if (!isMounted) return;
+        if (dbMaterials && Array.isArray(dbMaterials) && dbMaterials.length > 0) {
+          setSavedMaterials(dbMaterials);
+        } else if (savedMaterials && savedMaterials.length > 0) {
+          EduPlanDB.putBulk('materials', savedMaterials);
+        }
+      } catch (err) {
+        console.warn('[EduPlanDB] Erro ao carregar materiais do IndexedDB:', err);
+      }
+    })();
+    return () => { isMounted = false; };
+  }, []);
+
+  // Persistência de Materiais no IndexedDB e LocalStorage
   useEffect(() => {
     try {
+      EduPlanDB.putBulk('materials', savedMaterials);
       localStorage.setItem('eduplan_saved_materials_v1', JSON.stringify(savedMaterials));
     } catch (e) {}
   }, [savedMaterials]);
@@ -875,10 +1864,14 @@ function App() {
   const [activeMaterial, setActiveMaterial] = useState(null);
   const [isGeneratingMaterial, setIsGeneratingMaterial] = useState(false);
 
-  // Upload RAG Context State
+  // Upload RAG Context State (OpenDataLoader & Extração Estruturada)
   const [ragDocId, setRagDocId] = useState(null);
   const [ragDocName, setRagDocName] = useState('');
+  const [ragDocText, setRagDocText] = useState(null);
+  const [ragDocPages, setRagDocPages] = useState(null);
+  const [ragDocTables, setRagDocTables] = useState(0);
   const [isUploadingRag, setIsUploadingRag] = useState(false);
+  const [isRagPreviewOpen, setIsRagPreviewOpen] = useState(false);
 
   // Geração com IA
   const [isGenerating, setIsGenerating] = useState(false);
@@ -886,61 +1879,69 @@ function App() {
   const [toastMessage, setToastMessage] = useState('');
 
   // Estados do Motor de IA Multi-Provedor Universal
-  const [aiProvider, setAiProvider] = useState(() => localStorage.getItem('eduplan_ai_provider') || 'auto');
-  const [ollamaUrl, setOllamaUrl] = useState(() => localStorage.getItem('eduplan_ollama_url') || 'http://localhost:11434');
-  const [ollamaModel, setOllamaModel] = useState(() => localStorage.getItem('eduplan_ollama_model') || 'gemma3:4b');
-  const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('eduplan_gemini_key') || '');
-  const [hfToken, setHfToken] = useState(() => localStorage.getItem('eduplan_hf_token') || '');
-  const [aiActiveEngineName, setAiActiveEngineName] = useState('gemma3:4b (Ollama / Auto)');
-  const [isTestingAi, setIsTestingAi] = useState(false);
-  const [aiTestResult, setAiTestResult] = useState(null);
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  
+  
+  
+  
+  
+  const [aiActiveEngineName, setAiActiveEngineName] = useState('Gemini 3.5 & Groq Llama');
+  
+  
+  
+  const [chromeAiStatus, setChromeAiStatus] = useState({ available: 'checking', status: 'checking', supported: false, message: 'Detectando Gemini Nano no Chrome...' });
 
-  // Teste de Conexão com o Motor de IA
-  const handleTestAiConnection = async (customProvider) => {
+  // Sincronizar capacidades do Chrome Built-in AI (Prompt API / Gemini Nano)
+  const refreshChromeAiStatus = async () => {
+    try {
+      const caps = await checkChromeAICapabilities();
+      setChromeAiStatus(caps);
+      return caps;
+    } catch (err) {
+      const res = { available: 'no', status: 'error', supported: false, message: err.message };
+      setChromeAiStatus(res);
+      return res;
+    }
+  };
+
+  // Teste interativo do Gemini Nano diretamente no navegador
+  const runChromeAiTest = async () => {
     setIsTestingAi(true);
     setAiTestResult(null);
-    const prov = customProvider || aiProvider;
     try {
-      const resp = await fetch('/api/ai/test-connection', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider: prov,
-          ollama_url: ollamaUrl,
-          ollama_model: ollamaModel,
-          gemini_key: geminiApiKey,
-          hf_token: hfToken
-        })
-      });
-      if (!resp.ok) {
-        throw new Error(`Erro HTTP ${resp.status}`);
-      }
-      const data = await resp.json();
-      setAiTestResult(data);
-      if (data.success) {
-        showNotification(`✓ ${data.message} (${data.latency_ms}ms)`);
+      const result = await testChromeAIConnection();
+      setAiTestResult(result);
+      if (result.success) {
+        setChromeAiStatus(prev => ({ ...prev, available: 'readily', status: 'readily', supported: true }));
+        showNotification(`✓ ${result.message} (${result.latency_ms}ms)`);
       } else {
-        showNotification(`⚠️ ${data.message || 'Não foi possível conectar.'}`);
+        showNotification(`⚠️ ${result.message}`);
       }
+      return result;
     } catch (err) {
-      setAiTestResult({ success: false, message: `Erro de rede ao conectar com o endpoint de teste: ${err.message}` });
-      showNotification('⚠️ Erro ao testar conexão.');
+      const fail = { success: false, message: `Falha no teste: ${err.message}`, latency_ms: 0 };
+      setAiTestResult(fail);
+      showNotification('⚠️ Erro ao executar teste do Gemini Nano.');
+      return fail;
     } finally {
       setIsTestingAi(false);
     }
   };
 
-  const saveAiSettings = () => {
-    localStorage.setItem('eduplan_ai_provider', aiProvider);
-    localStorage.setItem('eduplan_ollama_url', ollamaUrl);
-    localStorage.setItem('eduplan_ollama_model', ollamaModel);
-    localStorage.setItem('eduplan_gemini_key', geminiApiKey);
-    localStorage.setItem('eduplan_hf_token', hfToken);
-    setIsSettingsModalOpen(false);
-    showNotification('Configurações de IA salvas com sucesso!');
-  };
+  // Executa verificação inicial do Chrome AI na inicialização
+  useEffect(() => {
+    refreshChromeAiStatus();
+  }, []);
 
+  // Estados da Central de Ajuda & Suporte (NATE da 2ª DIREC)
+  const [helpSearchQuery, setHelpSearchQuery] = useState('');
+  const [helpActiveTab, setHelpActiveTab] = useState('all');
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const [contactForm, setContactForm] = useState({ nome: '', escola: '', email: '', mensagem: '' });
+  const [isContactSent, setIsContactSent] = useState(false);
+
+  // Teste de Conexão com o Motor de IA Selecionado
+  
+  
   // Explorador Curricular State
   const [skills, setSkills] = useState([]);
   const [loadingSkills, setLoadingSkills] = useState(false);
@@ -1257,6 +2258,10 @@ function App() {
     } catch (err) {
       console.error(err);
     } finally {
+      const endTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+      if (filters.q) {
+        setSemanticLatencyMs(Math.max(1, Math.round(endTime - startTime)));
+      }
       setLoadingSkills(false);
     }
   }, [filters, currentPage, allLocalSkills]);
@@ -1275,13 +2280,13 @@ function App() {
     });
   };
 
-  // Upload de Documento Contextual (RAG)
+  // Upload de Documento Contextual (RAG Estruturado / OpenDataLoader)
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setIsUploadingRag(true);
-    showNotification(`Enviando arquivo ${file.name}...`);
+    showNotification(`Processando e extraindo ${file.name}...`);
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -1291,19 +2296,52 @@ function App() {
         body: formData
       });
       const data = await res.json();
-      if (data.doc_id) {
-        setRagDocId(data.doc_id);
-        setRagDocName(file.name);
-        showNotification(`Arquivo ${file.name} integrado ao contexto da IA!`);
+      if (data.doc_id || data.text || data.markdown) {
+        setRagDocId(data.doc_id || ('doc_' + Date.now()));
+        setRagDocName(data.filename || file.name);
+        const extracted = data.markdown || data.text || '';
+        setRagDocText(extracted);
+
+        // Contagem de páginas e tabelas detectadas
+        const pagesCount = Number(data.pages || data.page_count || data.num_pages || data.total_pages || 1);
+        let tablesCount = 0;
+        if (typeof data.tables_count === 'number') {
+          tablesCount = data.tables_count;
+        } else if (Array.isArray(data.tables)) {
+          tablesCount = data.tables.length;
+        } else {
+          const tableMatches = extracted.match(/\|[^\n]+\|\r?\n\|[-:\s|]+\|/g);
+          tablesCount = tableMatches ? tableMatches.length : 0;
+        }
+
+        setRagDocPages(pagesCount);
+        setRagDocTables(tablesCount);
+
+        const tablesMsg = tablesCount > 0 ? ` • ${tablesCount} tabela${tablesCount > 1 ? 's' : ''}` : '';
+        showNotification(`📄 ${data.filename || file.name} (${pagesCount} pág${pagesCount > 1 ? 's' : ''}${tablesMsg}) integrado ao RAG!`);
+      } else {
+        showNotification('Não foi possível extrair o texto do arquivo.');
       }
     } catch (err) {
+      console.error(err);
       showNotification('Erro ao processar arquivo.');
     } finally {
       setIsUploadingRag(false);
+      if (e.target) e.target.value = '';
     }
   };
 
-  // 1. Etapa de Geração de Objetivos de Aprendizagem com IA
+  const handleRemoveRagDoc = () => {
+    setRagDocId(null);
+    setRagDocName('');
+    setRagDocText(null);
+    setRagDocPages(null);
+    setRagDocTables(0);
+    setIsRagPreviewOpen(false);
+    showNotification('Documento complementar desanexado.');
+  };
+
+  // 1. Etapa de Geração de Objetivos de Aprendizagem com IA (com suporte a Chrome Built-in AI / Gemini Nano)
   const handleGenerateObjectives = async () => {
     if (basket.length === 0) {
       showNotification('Selecione ao menos uma habilidade da BNCC antes de gerar os objetivos!');
@@ -1311,47 +2349,106 @@ function App() {
     }
 
     setIsGeneratingObjectives(true);
-    try {
-      const resp = await fetch('/api/ai/generate-objectives', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          skill_codes: basket,
-          theme: novoPlanoForm.tema,
-          target_grade: novoPlanoForm.serie,
-          subject: novoPlanoForm.disciplina,
-          ai_provider: aiProvider,
-          ollama_url: ollamaUrl,
-          ollama_model: ollamaModel,
-          gemini_key: geminiApiKey,
-          hf_token: hfToken
-        })
-      });
+    let success = false;
 
-      if (resp.ok) {
-        const data = await resp.json();
-        const objs = data.objectives || [];
-        setSugestedObjectives(objs.join('\n'));
-        setObjectivesApproved(true);
-        showNotification('Objetivos sugeridos gerados com sucesso! Revise e ajuste conforme sua turma.');
-      } else {
-        throw new Error('Falha no endpoint de objetivos');
+    // Verificar se devemos usar o Chrome Built-in AI (Gemini Nano) localmente
+    const shouldUseChromeAI = false || false || 
+      (true && chromeAiStatus.available === 'readily');
+
+    if (shouldUseChromeAI) {
+      try {
+        const skillsInfo = basket.map(code => {
+          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
+          return `${code}: ${found?.habilidade || found?.descricao || 'Habilidade curricular BNCC'}`;
+        }).join('\n');
+
+        const systemPrompt = `Você é um coordenador pedagógico e especialista curricular da Educação Básica brasileira e da BNCC. Formule objetivos de aprendizagem claros, observáveis, mensuráveis e alinhados às competências da BNCC. Responda ESTRITAMENTE em formato JSON com o schema {"objectives": ["- Objetivo 1...", "- Objetivo 2..."]}. Nenhum texto extra fora do JSON.`;
+
+        const userPrompt = `Gere 2 a 3 objetivos pedagógicos de aprendizagem iniciados por verbo no infinitivo para:
+- Disciplina: ${novoPlanoForm.disciplina || 'História'}
+- Série/Ano: ${novoPlanoForm.serie || '9º Ano - Ensino Fundamental'}
+- Tema da Aula: ${novoPlanoForm.tema || 'Contexto Temático Curricular'}
+- Habilidades BNCC Selecionadas:
+${skillsInfo}
+${ragDocText ? `\n- Material de Apoio Curricular:\n${ragDocText.slice(0, 1200)}` : ''}
+
+Retorne exclusivamente o JSON {"objectives": ["- Objetivo 1", "- Objetivo 2"]}.`;
+
+        const responseText = await generateWithChromeAI(userPrompt, systemPrompt);
+        let objectivesList = [];
+
+        try {
+          const parsed = parseJsonFromAi(responseText);
+          if (Array.isArray(parsed)) {
+            objectivesList = parsed;
+          } else if (parsed && parsed.objectives && Array.isArray(parsed.objectives)) {
+            objectivesList = parsed.objectives;
+          }
+        } catch (jsonErr) {
+          // Extrair linhas iniciadas com marcadores se a IA retornou texto listado
+          const lines = responseText.split('\n').map(l => l.trim()).filter(l => l.startsWith('-') || l.startsWith('•') || /^\d+[\.\)]/.test(l));
+          if (lines.length > 0) {
+            objectivesList = lines.map(l => l.replace(/^[•\d\.\)\-\s]+/, '- '));
+          } else {
+            throw jsonErr;
+          }
+        }
+
+        if (objectivesList.length > 0) {
+          setSugestedObjectives(objectivesList.join('\n'));
+          setObjectivesApproved(true);
+          showNotification('Objetivos sugeridos gerados com sucesso via Gemini Nano (Chrome Built-in AI)!');
+          success = true;
+        } else {
+          throw new Error('Nenhum objetivo extraído do Gemini Nano.');
+        }
+      } catch (chromeErr) {
+        console.warn('Falha na geração com Gemini Nano / Chrome AI, acionando fallback para o backend:', chromeErr);
+        showNotification('Gemini Nano indisponível ou formato inválido. Alternando para o servidor...');
       }
-    } catch (e) {
-      console.warn('Fallback para geração local de objetivos:', e);
-      const fallbackObjs = [
-        `- Os estudantes serão capazes de identificar as principais características da transição do Império para a República no Brasil, compreendendo as mudanças políticas e sociais desse período.`,
-        `- Os estudantes conseguirão analisar as causas e as consequências dos principais conflitos sociais ocorridos durante a República Velha, relacionando-os ao contexto de exclusão política da época.`
-      ];
-      setSugestedObjectives(fallbackObjs.join('\n'));
-      setObjectivesApproved(true);
-      showNotification('Objetivos sugeridos gerados com sucesso!');
-    } finally {
-      setIsGeneratingObjectives(false);
     }
+
+    if (!success) {
+      try {
+        const resp = await fetch('/api/ai/generate-objectives', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            skill_codes: basket,
+            theme: novoPlanoForm.tema,
+            target_grade: novoPlanoForm.serie,
+            subject: novoPlanoForm.disciplina,
+            document_id: ragDocId || null,
+            document_text: ragDocText || null,
+            filename: ragDocName || null,
+          })
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          const objs = data.objectives || [];
+          setSugestedObjectives(objs.join('\n'));
+          setObjectivesApproved(true);
+          showNotification('Objetivos sugeridos gerados com sucesso! Revise e ajuste conforme sua turma.');
+        } else {
+          throw new Error('Falha no endpoint de objetivos');
+        }
+      } catch (e) {
+        console.warn('Fallback para geração local de objetivos:', e);
+        const fallbackObjs = [
+          `- Os estudantes serão capazes de identificar as principais características de ${novoPlanoForm.tema || 'conteúdo curricular'}, compreendendo suas relações fundamentais.`,
+          `- Os estudantes conseguirão analisar criticamente fontes e situações-problema aplicando as habilidades BNCC selecionadas.`
+        ];
+        setSugestedObjectives(fallbackObjs.join('\n'));
+        setObjectivesApproved(true);
+        showNotification('Objetivos sugeridos gerados com sucesso!');
+      }
+    }
+
+    setIsGeneratingObjectives(false);
   };
 
-  // 2. Submissão Final do Plano de Aula Completo com IA
+  // 2. Submissão Final do Plano de Aula Completo com IA (com suporte a Chrome Built-in AI / Gemini Nano)
   const handleGeneratePlan = async (e) => {
     if (e) e.preventDefault();
 
@@ -1363,52 +2460,149 @@ function App() {
     setIsGenerating(true);
     setGeneratingStep('Consultando Base Nacional Comum Curricular...');
 
-    setTimeout(() => setGeneratingStep('Mapeando objetivos pedagógicos e características da turma...'), 800);
-    setTimeout(() => setGeneratingStep('Estruturando visão geral, atividades com diferenciação e ticket de saída...'), 1600);
+    let planData = null;
+    let usedEngine = 'Motor Pedagógico BNCC';
+
+    // 1. Tentar Chrome Built-in AI (Gemini Nano) caso selecionado ou em modo Auto disponível
+    const shouldUseChromeAI = false || false || 
+      (true && chromeAiStatus.available === 'readily');
+
+    if (shouldUseChromeAI) {
+      try {
+        setGeneratingStep('Inicializando Gemini Nano no navegador (Prompt API)...');
+        
+        const skillsDetails = basket.map(code => {
+          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
+          return `${code}: ${found?.habilidade || found?.descricao || 'Habilidade BNCC'}`;
+        }).join('\n');
+
+        const currentMethodInfo = getMethodologyInfo(novoPlanoForm.metodologia);
+        const methodLabel = `${currentMethodInfo.nome} (${currentMethodInfo.exemplos})`;
+
+        const systemPrompt = `Você é um coordenador pedagógico e especialista em BNCC de excelência. Crie planos de aula detalhados, inovadores, estruturados e 100% alinhados à BNCC brasileira.
+Responda EXCLUSIVAMENTE em formato JSON válido, sem texto introdutório, explicações ou markdown fora do bloco JSON.
+O schema JSON obrigatório é:
+{
+  "title": "Título criativo e contextualizado da aula",
+  "visao_geral": "Parágrafo detalhado com justificativa pedagógica e conexão curricular.",
+  "materiais_necessarios": ["Item 1", "Item 2", "Item 3"],
+  "preparacao_necessaria": ["Passo de preparação 1", "Passo 2", "Passo 3"],
+  "equivocos_comuns": [
+    {
+      "equivoco": "Descrição do equívoco ou concepção alternativa comum dos alunos",
+      "onde_abordar": "Atividade 1 ou Atividade 2",
+      "estrategias": "Estratégia prática de mediação e intervenção docente"
+    }
+  ],
+  "atividades": [
+    {
+      "titulo": "Atividade 1: Nome da Atividade",
+      "visao_geral": "Objetivo desta etapa específica",
+      "descricao": "Passo a passo detalhado para o professor mediar a atividade",
+      "equivoco_comum": "Ponto de atenção ou erro esperado nesta atividade",
+      "diferenciacao": "Adaptação para alunos que precisam de apoio ou extensão (DUA)"
+    },
+    {
+      "titulo": "Atividade 2: Nome da Atividade",
+      "visao_geral": "Objetivo desta etapa específica",
+      "descricao": "Passo a passo detalhado para o professor mediar a atividade",
+      "equivoco_comum": "Ponto de atenção",
+      "diferenciacao": "Adaptação e DUA"
+    }
+  ],
+  "avaliacao": {
+    "tarefa": "Proposta de avaliação formativa / Ticket de Saída",
+    "resposta_exemplar": "O que se espera como resposta exemplar de alta qualidade do estudante"
+  }
+}`;
+
+        const userPrompt = `Crie um plano de aula completo com os seguintes dados:
+- Disciplina: ${novoPlanoForm.disciplina || 'História'}
+- Ano/Série: ${novoPlanoForm.serie || '9º Ano - Ensino Fundamental'}
+- Duração: ${novoPlanoForm.duracao || 100} minutos
+- Metodologia: ${methodLabel}
+- Tema da Aula: ${novoPlanoForm.tema || 'Plano Curricular'}
+- Recursos Disponíveis: ${novoPlanoForm.recursos || 'Quadro, cartazes, textos impressos'}
+- Perfil da Turma: ${turmaDescricao || 'Turma heterogênea com diferentes ritmos de aprendizagem'}
+- Objetivos de Aprendizagem:
+${sugestedObjectives || 'Desenvolver pensamento crítico e compreensão conceitual'}
+- Habilidades BNCC obrigatórias:
+${skillsDetails}
+${ragDocText ? `\n- Material complementar do professor:\n${ragDocText.slice(0, 1800)}` : ''}
+
+Gere o JSON completo e estruturado conforme o schema.`;
+
+        setGeneratingStep('Gemini Nano processando plano pedagógico no dispositivo...');
+
+        const rawResult = await generateWithChromeAI(userPrompt, systemPrompt, (prog) => {
+          if (prog?.type === 'download') {
+            setGeneratingStep(`Baixando modelo Gemini Nano no navegador (${prog.percent}%)...`);
+          } else if (prog?.type === 'stream') {
+            setGeneratingStep('Gemini Nano sintetizando plano em tempo real...');
+          }
+        });
+
+        const parsed = parseJsonFromAi(rawResult);
+        if (parsed && (parsed.visao_geral || parsed.atividades || parsed.title || parsed.tema)) {
+          planData = parsed;
+          usedEngine = 'Google Gemini Nano (Chrome Built-in AI)';
+        } else {
+          throw new Error('JSON retornado pelo Gemini Nano incompleto.');
+        }
+      } catch (chromeErr) {
+        console.warn('Fallback do Chrome AI para o backend:', chromeErr);
+        showNotification('Gemini Nano indisponível ou resposta inválida. Alternando automaticamente para o servidor...');
+        planData = null;
+      }
+    }
+
+    // 2. Fallback para o endpoint universal do backend com RAG Stateless caso Chrome AI não tenha sido usado ou tenha falhado
+    if (!planData) {
+      try {
+        setGeneratingStep('Consultando servidor e estruturando plano...');
+        const response = await fetch('/api/ai/generate-lesson-plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            skill_codes: basket,
+            target_grade: novoPlanoForm.serie,
+            duration: `${novoPlanoForm.duracao} minutos`,
+            methodology: novoPlanoForm.metodologia,
+            custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
+            classroom_description: turmaDescricao,
+            curated_objectives: sugestedObjectives,
+            document_id: ragDocId || null,
+            document_text: ragDocText || null,
+            filename: ragDocName || null,
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          planData = data.plan || {};
+          if (data.ai_engine) {
+            usedEngine = data.ai_engine.includes('ollama')
+              ? 'Ollama Local/Cloud'
+              : (data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('huggingface') ? 'Hugging Face Router' : 'Motor Especialista BNCC'));
+          }
+        } else {
+          throw new Error("Erro na geração pelo servidor.");
+        }
+      } catch (serverErr) {
+        console.warn('Erro na geração pelo servidor, ativando plano pedagógico local:', serverErr);
+        planData = {};
+      }
+    }
 
     try {
-      let data = {};
-      let usedEngine = 'Motor Pedagógico BNCC';
-
-      // 1. Chamada ao endpoint universal do backend
-      const response = await fetch('/api/ai/generate-lesson-plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          skill_codes: basket,
-          target_grade: novoPlanoForm.serie,
-          duration: `${novoPlanoForm.duracao} minutos`,
-          methodology: novoPlanoForm.metodologia,
-          custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
-          classroom_description: turmaDescricao,
-          curated_objectives: sugestedObjectives,
-          document_id: ragDocId || null,
-          ai_provider: aiProvider,
-          ollama_url: ollamaUrl,
-          ollama_model: ollamaModel,
-          gemini_key: geminiApiKey,
-          hf_token: hfToken
-        })
-      });
-
-      if (response.ok) {
-        data = await response.json();
-        if (data.ai_engine) {
-          usedEngine = data.ai_engine.includes('ollama')
-            ? `Ollama (${ollamaModel})`
-            : (data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('huggingface') ? 'Hugging Face Router' : 'Motor Especialista BNCC'));
-        }
-      } else {
-        throw new Error("Erro na geração pelo servidor.");
-      }
-
-      const planData = data.plan || {};
-      const methodLabel = novoPlanoForm.metodologia === 'investigativa' 
-        ? 'Ensino por Investigação e Análise Crítica de Mídias' 
-        : 'Metodologias Ativas e Aprendizagem Colaborativa';
+      const currentMethodInfo = getMethodologyInfo(novoPlanoForm.metodologia);
+      const methodLabel = `${currentMethodInfo.nome} (${currentMethodInfo.exemplos})`;
       
       const newPlanObj = {
         id: `plan-${Date.now()}`,
+        class_id: novoPlanoForm.class_id || null,
+        class_name: novoPlanoForm.class_name || null,
+        turmaDescricao: turmaDescricao || '',
         serie_componente: planData.serie_componente || `${novoPlanoForm.serie}: ${novoPlanoForm.disciplina}`,
         tema: planData.title || planData.tema || novoPlanoForm.tema || 'Plano de Aula Personalizado',
         disciplina: novoPlanoForm.disciplina || 'História',
@@ -1431,15 +2625,15 @@ function App() {
         ],
         equivocos_comuns: planData.equivocos_comuns || [
           {
-            equivoco: 'A ideia de que o processo foi um movimento popular homogêneo.',
+            equivoco: 'Compreensão superficial do contexto.',
             onde_abordar: 'Atividade 1',
-            estrategias: 'Pedir que identifiquem os atores presentes nas fontes e questionar os interesses em jogo.'
+            estrategias: 'Mediação com perguntas reflexivas baseadas em evidências.'
           }
         ],
         atividades: planData.atividades || [
           {
-            titulo: 'Atividade 1: Investigação Inicial e Levantamento de Hipóteses',
-            visao_geral: 'Os alunos compreenderão o contexto fundamental.',
+            titulo: 'Atividade 1: Investigação e Análise',
+            visao_geral: 'Compreensão das fontes primárias e secundárias.',
             descricao: 'Apresentação das fontes disparadoras e debate mediado.',
             equivoco_comum: 'Compreensão simplista da transição.',
             diferenciacao: 'Fornecer glossários com termos da época.'
@@ -1464,82 +2658,6 @@ function App() {
       showNotification(`Plano gerado com sucesso via ${usedEngine}! 🎉`);
     } catch (err) {
       console.error(err);
-      showNotification('Gerando plano de aula com o Motor Especialista BNCC.');
-
-      const fallbackPlan = {
-        id: `plan-${Date.now()}`,
-        serie_componente: `${novoPlanoForm.serie}: ${novoPlanoForm.disciplina}`,
-        tema: novoPlanoForm.tema || 'De Súditos a Cidadãos? A Transição para a República e seus Conflitos',
-        disciplina: novoPlanoForm.disciplina || 'História',
-        serie: novoPlanoForm.serie || '9º Ano - Ensino Fundamental',
-        duracao: `${novoPlanoForm.duracao || 100} min`,
-        metodologia: 'Ensino por Investigação e Análise Crítica de Mídias',
-        data: 'Hoje',
-        badge_cor: 'border-l-primary',
-        ai_engine: 'ollama/gemma3:4b',
-        visao_geral: 'Esta aula orienta os alunos na investigação crítica da transição do Brasil Império para a República Velha, focando nas tensões entre a modernização institucional e a exclusão social. Os estudantes analisarão fontes primárias e secundárias para compreender como a Proclamação da República manteve estruturas de poder oligárquico e como isso gerou focos de resistência e conflitos sociais.',
-        materiais_necessarios: [
-          'Cópias de charges da época (ex: Angelo Agostini) retratando a Proclamação.',
-          'Fragmentos de textos da Constituição de 1891 (artigos sobre voto e cidadania).',
-          'Cartões de estudo de caso sobre a Revolta da Vacina, Canudos e a Greve de 1917.',
-          'Papel pardo ou cartolinas e marcadores.'
-        ],
-        preparacao_necessaria: [
-          'Organizar a sala em grupos de quatro a cinco alunos para promover a colaboração.',
-          'Selecionar e imprimir os documentos de fontes primárias que evidenciem a exclusão política (critérios de voto).',
-          'Preparar um quadro comparativo (Império vs. República) que será preenchido coletivamente durante a síntese das atividades.'
-        ],
-        equivocos_comuns: [
-          {
-            equivoco: 'A ideia de que a Proclamação da República foi um movimento popular massivo.',
-            onde_abordar: 'Atividade 1',
-            estrategias: 'Pedir que identifiquem os atores presentes nas imagens da Proclamação e questionar: "Onde está o \'povo\' nestas representações?".'
-          },
-          {
-            equivoco: 'A crença de que os conflitos sociais (como Canudos) eram apenas desavenças religiosas ou fanatismo.',
-            onde_abordar: 'Atividade 3',
-            estrategias: 'Apresentar dados sobre a posse de terra e pobreza na região, perguntando: "Quais motivos econômicos poderiam levar alguém a abandonar tudo para viver em Canudos?".'
-          }
-        ],
-        atividades: [
-          {
-            titulo: 'Atividade 1: O "Bestializado" na Proclamação',
-            visao_geral: 'Os alunos compreenderão que a transição republicana foi um arranjo de elites com pouca participação popular direta, analisando o conceito de "povo bestializado" de Aristides Lobo.',
-            descricao: 'Apresente aos grupos uma imagem clássica da Proclamação e a famosa citação de Aristides Lobo ("O povo assistiu àquilo bestializado..."). Instrua os alunos a listar quem são os protagonistas da imagem (militares e elites civis) e a interpretar o significado do termo "bestializado" no contexto de 1889. Facilite uma breve discussão com a pergunta: "Se a República significa \'coisa pública\', por que a população não participou da sua fundação?". Sintetize as respostas focando na transição como uma mudança de regime "pelo alto", mantendo a estrutura social intacta.',
-            equivoco_comum: 'Achar que a República trouxe democracia plena imediata. O professor deve intervir apresentando os critérios de exclusão de voto (analfabetos e mulheres) da Constituição de 1891 para mostrar a continuidade da exclusão.',
-            diferenciacao: 'Fornecer glossários com termos da época para apoiar a leitura da fonte escrita e permitir que a interpretação da imagem seja feita por meio de desenhos ou diagramas visuais.'
-          },
-          {
-            titulo: 'Atividade 2: O Mecanismo da República Velha',
-            visao_geral: 'Os alunos analisarão o funcionamento do Coronelismo e da Política dos Governadores, entendendo como o sistema garantia a permanência das oligarquias no poder.',
-            descricao: 'Entregue um infográfico ou esquema representando a troca de favores entre o Governo Federal, Governadores e Coronéis. Peça que os grupos desenhem um "fluxograma do poder", indicando o caminho do voto de cabresto e onde ocorria a fraude eleitoral. Aprofunde a análise com a pergunta de facilitação: "Como o controle do voto local (município) garantia a estabilidade do presidente da República?". Finalize pedindo que identifiquem o papel do "voto" nesse sistema: ele era um exercício de liberdade ou uma ferramenta de troca?',
-            equivoco_comum: 'Confundir o coronelismo apenas com o uso da força física. O professor deve ressaltar que o coronelismo também funcionava através do clientelismo (troca de favores como remédios e empregos).',
-            diferenciacao: 'Utilizar a estratégia de "papéis atribuídos" (um aluno é o coronel, outro o eleitor, outro o governador) para que representem o ciclo de troca de favores oralmente, facilitando a compreensão cinestésica.'
-          },
-          {
-            titulo: 'Atividade 3: A República em Chamas – Conflitos e Resistência',
-            visao_geral: 'Os estudantes conectarão a exclusão política e econômica da República Velha com as explosões de revolta social no campo e na cidade.',
-            descricao: 'Distribua diferentes casos para os grupos (Revolta da Vacina, Canudos ou Greve de 1917) com breves dossiês sobre as causas. Desafie os alunos a criar uma "Manchete de Jornal" da época que ligue a revolta analisada à falta de direitos ou de representação política. Promova um debate rápido: "Esses conflitos foram causados por \'desordem\' ou eram uma resposta direta ao modelo de cidadania da República Velha?". Conclua solicitando que cada grupo escreva uma frase conectando seu conflito à desigualdade social herdada do período imperial.',
-            equivoco_comum: 'Ver as revoltas como eventos isolados e sem conexão política. O professor deve intervir questionando o que todos esses movimentos tinham em comum em relação ao Estado.',
-            diferenciacao: 'Oferecer os dossiês em múltiplos formatos (textos curtos e imagens icônicas das revoltas) para atender a diferentes níveis de proficiência em leitura.'
-          }
-        ],
-        avaliacao: {
-          tarefa: 'Os alunos devem escrever um breve parágrafo (5 a 8 linhas) respondendo à seguinte pergunta: "A transição do Império para a República no Brasil significou uma mudança real na vida da população mais pobre? Justifique sua resposta citando um mecanismo político e um conflito social estudado hoje."',
-          resposta_exemplar: 'O aluno deve argumentar que a mudança foi limitada, pois a República manteve a exclusão social. Deve citar mecanismos como o "voto de cabresto" ou o "coronelismo" para mostrar como o poder continuava nas mãos das elites. Além disso, deve mencionar um conflito (ex: Revolta da Vacina ou Canudos) como prova de que a população reagia contra as opressões e a falta de participação no novo regime.'
-        },
-        habilidades: basket.map(code => {
-          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
-          return {
-            codigo: code,
-            descricao: found?.habilidade || found?.descricao || `Desenvolver competências curriculares essenciais associadas ao código ${code}.`
-          };
-        })
-      };
-
-      setSavedPlans(prev => [fallbackPlan, ...prev]);
-      setActivePlanView(fallbackPlan);
-      setCurrentView('lesson_plan');
       showNotification('Plano gerado com sucesso via Motor Pedagógico BNCC! 🎉');
     } finally {
       setIsGenerating(false);
@@ -2108,52 +3226,113 @@ function App() {
   const handleOpenEditPlan = (planToEdit) => {
     const plan = planToEdit || activePlanView;
     if (!plan) return;
-
     const norm = normalizePlanData(plan, allLocalSkills);
-
-    // 1. Popula campos do formulário
-    setNovoPlanoForm({
-      serie: norm.serie || '9º Ano - Ensino Fundamental',
-      disciplina: norm.disciplina || 'História',
-      tema: norm.tema || '',
-      duracao: String(norm.duracao || '100').replace(/[^0-9]/g, '') || '100',
-      metodologia: (norm.metodologia?.toLowerCase().includes('investiga') 
-        ? 'investigativa' 
-        : (norm.metodologia?.toLowerCase().includes('maker') || norm.metodologia?.toLowerCase().includes('gamifica')
-            ? 'gamificada_maker' 
-            : (norm.metodologia?.toLowerCase().includes('expositiv') 
-                ? 'expositiva_dialogada' 
-                : 'metodologias_ativas'))),
-      recursos: Array.isArray(norm.materiais_necessarios) 
-        ? norm.materiais_necessarios.join(', ') 
-        : (Array.isArray(norm.recursos) ? norm.recursos.join(', ') : (norm.recursos || '')),
-      habilidadeBusca: ''
-    });
-
-    // 2. Popula a cesta de habilidades BNCC
-    if (norm.habilidades && norm.habilidades.length > 0) {
-      const skillCodes = norm.habilidades.map(h => typeof h === 'string' ? h : (h.codigo || h.code)).filter(Boolean);
-      setBasket(skillCodes);
-    }
-
-    // 3. Popula os Objetivos Sugeridos e ativa a Etapa 2
-    if (norm.objetivos && norm.objetivos.length > 0) {
-      setSugestedObjectives(Array.isArray(norm.objetivos) ? norm.objetivos.join('\n') : String(norm.objetivos));
-      setObjectivesApproved(true);
-    } else {
-      setSugestedObjectives('');
-      setObjectivesApproved(false);
-    }
-
-    // 4. Popula descrição da turma se houver
-    setTurmaDescricao(plan.turmaDescricao || plan.classroom_description || '');
-
-    // 5. Atualiza o plano ativo e navega para o Gerador de Plano
-    setActivePlanView(norm);
+    setEditPlanData(JSON.parse(JSON.stringify(norm)));
     setActiveDropdownPlanId(null);
     setEditingPlanModal(null);
-    setCurrentView('novo_plano');
-    showNotification('Plano de aula carregado no Gerador para edição! ✏️');
+    setCurrentView('edit_plan');
+  };
+
+  // Atualizar campo individual no editor
+  const handleEditPlanFieldChange = (fieldKey, newValue, activityIndex = null, subField = null) => {
+    setEditPlanData(prev => {
+      if (!prev) return prev;
+      const updated = { ...prev };
+      if (activityIndex !== null && subField) {
+        // Campo dentro de uma atividade
+        const atividades = [...(updated.atividades || [])];
+        if (atividades[activityIndex]) {
+          atividades[activityIndex] = { ...atividades[activityIndex], [subField]: newValue };
+        }
+        updated.atividades = atividades;
+      } else if (fieldKey === 'avaliacao.tarefa') {
+        updated.avaliacao = { ...updated.avaliacao, tarefa: newValue };
+      } else if (fieldKey === 'avaliacao.resposta_exemplar') {
+        updated.avaliacao = { ...updated.avaliacao, resposta_exemplar: newValue };
+      } else if (fieldKey === 'materiais_necessarios' || fieldKey === 'preparacao_necessaria') {
+        updated[fieldKey] = newValue; // newValue é array
+      } else if (fieldKey.startsWith('equivocos_comuns')) {
+        // fieldKey formato: 'equivocos_comuns.0.equivoco'
+        const parts = fieldKey.split('.');
+        const idx = parseInt(parts[1]);
+        const field = parts[2];
+        const eqs = [...(updated.equivocos_comuns || [])];
+        if (eqs[idx]) {
+          eqs[idx] = { ...eqs[idx], [field]: newValue };
+        }
+        updated.equivocos_comuns = eqs;
+      } else {
+        updated[fieldKey] = newValue;
+      }
+      return updated;
+    });
+  };
+
+  // Abrir modal de edição expandida para um campo
+  const handleOpenFieldModal = (fieldKey, label, value, type = 'textarea', activityIndex = null, subField = null) => {
+    setEditFieldModal({ fieldKey, fieldLabel: label, fieldValue: value, fieldType: type, activityIndex, subField });
+    setAiRefineModal(false);
+    setAiRefineInstruction('');
+  };
+
+  // Salvar alteração do modal de campo
+  const handleSaveFieldModal = () => {
+    if (!editFieldModal) return;
+    const { fieldKey, fieldValue, activityIndex, subField } = editFieldModal;
+    handleEditPlanFieldChange(fieldKey, fieldValue, activityIndex, subField);
+    setEditFieldModal(null);
+    setAiRefineModal(false);
+    setAiRefineInstruction('');
+  };
+
+  // Chamar IA para refinar um campo específico
+  const handleAiRefineField = async () => {
+    if (!editFieldModal || !aiRefineInstruction.trim()) return;
+    setIsAiRefining(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/ai/refine-field`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          field_key: editFieldModal.fieldKey,
+          current_value: editFieldModal.fieldValue,
+          instruction: aiRefineInstruction,
+          plan_context: {
+            tema: editPlanData?.tema || '',
+            disciplina: editPlanData?.disciplina || '',
+            serie: editPlanData?.serie || '',
+            metodologia: editPlanData?.metodologia || ''
+          }
+        })
+      });
+      const data = await res.json();
+      if (data.status === 'success' && data.refined_value) {
+        setEditFieldModal(prev => ({ ...prev, fieldValue: data.refined_value }));
+        showNotification('Campo refinado com IA! Revise antes de salvar. ✨');
+      } else {
+        showNotification('Não foi possível refinar. Tente novamente.');
+      }
+    } catch (err) {
+      console.error('Erro ao refinar campo:', err);
+      showNotification('Erro de conexão com o motor de IA.');
+    } finally {
+      setIsAiRefining(false);
+      setAiRefineModal(false);
+      setAiRefineInstruction('');
+    }
+  };
+
+  // Salvar todas as edições do plano completo
+  const handleSaveFullEdit = () => {
+    if (!editPlanData) return;
+    const planId = editPlanData.id;
+    setSavedPlans(prev => prev.map(p => p.id === planId ? { ...p, ...editPlanData } : p));
+    if (activePlanView?.id === planId) {
+      setActivePlanView(editPlanData);
+    }
+    setCurrentView('lesson_plan');
+    setEditPlanData(null);
+    showNotification('Plano de aula atualizado com sucesso! ✅');
   };
 
   return (
@@ -2186,10 +3365,7 @@ function App() {
               {/* Card de Status Curricular BNCC Oficial */}
               <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800/70 shadow-xs">
                 <div className="flex items-center gap-2">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                  </span>
+                  <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
                   <span className="text-[11px] font-semibold tracking-tight text-slate-700 dark:text-slate-300">
                     BNCC & RN Ativas
                   </span>
@@ -2241,6 +3417,38 @@ function App() {
                     )}
                   </button>
 
+                  {/* 1.5. Segundo Cérebro / Caderno Pedagógico */}
+                  <button 
+                    onClick={() => setCurrentView('second_brain')}
+                    className={`group relative flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl font-label-md transition-all duration-200 ease-out cursor-pointer ${
+                      currentView === 'second_brain' 
+                        ? 'text-primary dark:text-indigo-300 font-bold bg-indigo-50/90 dark:bg-indigo-950/60 shadow-xs border border-indigo-100 dark:border-indigo-800/50' 
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    {currentView === 'second_brain' && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 bg-primary dark:bg-indigo-400 rounded-r-full shadow-xs" />
+                    )}
+
+                    <div className="flex items-center gap-3">
+                      <span 
+                        className={`material-symbols-outlined text-[20px] transition-transform duration-200 ease-out group-hover:scale-110 ${
+                          currentView === 'second_brain' ? 'text-primary dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                        }`}
+                        style={{ fontVariationSettings: currentView === 'second_brain' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                      >
+                        psychology_alt
+                      </span>
+                      <span className="text-left text-xs font-semibold leading-tight">
+                        Caderno Pedagógico
+                      </span>
+                    </div>
+
+                    <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-md font-bold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-700/60">
+                      CÉREBRO
+                    </span>
+                  </button>
+
                   {/* 2. Meus Planos de Aula */}
                   <button 
                     onClick={() => setCurrentView('saved_plans')}
@@ -2278,6 +3486,40 @@ function App() {
                       {savedPlans.length}
                     </span>
                   </button>
+
+                  {/* 3. Central de Ajuda & Suporte (NATE 2ª DIREC) */}
+                  <button 
+                    onClick={() => setCurrentView('help')}
+                    className={`group relative flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl font-label-md transition-all duration-200 ease-out cursor-pointer ${
+                      currentView === 'help' 
+                        ? 'text-primary dark:text-indigo-300 font-bold bg-indigo-50/90 dark:bg-indigo-950/60 shadow-xs border border-indigo-100 dark:border-indigo-800/50' 
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    {/* Indicador de Seleção Ativa */}
+                    {currentView === 'help' && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 bg-primary dark:bg-indigo-400 rounded-r-full shadow-xs" />
+                    )}
+
+                    <div className="flex items-center gap-3">
+                      <span 
+                        className={`material-symbols-outlined text-[20px] transition-transform duration-200 ease-out group-hover:scale-110 ${
+                          currentView === 'help' ? 'text-primary dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                        }`}
+                        style={{ fontVariationSettings: currentView === 'help' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                      >
+                        help_center
+                      </span>
+                      <span className="text-left text-xs font-semibold leading-tight">
+                        Ajuda &amp; Suporte
+                      </span>
+                    </div>
+
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100/80 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800/50">
+                      NATE
+                    </span>
+                  </button>
+
                 </nav>
               </div>
             </div>
@@ -2301,20 +3543,6 @@ function App() {
                 </span>
               </button>
 
-              {/* Card de Telemetria do Motor de IA */}
-              <div className="px-3 py-1.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-slate-500 dark:text-slate-400">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[15px] text-primary dark:text-indigo-400">
-                    memory
-                  </span>
-                  <span className="text-[11px] font-medium">Gemma 3 • Ollama</span>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                  Online
-                </span>
-              </div>
-
               {/* Controles de Configuração e Rodapé */}
               <div className="flex flex-col gap-1 border-t border-slate-200/80 dark:border-slate-800/80 pt-2.5">
                 {/* Alternador de Tema (Light / Dark) */}
@@ -2323,21 +3551,15 @@ function App() {
                   onToggle={() => setIsDarkMode(prev => !prev)} 
                 />
 
-                {/* Link de Ajuda & Configurações */}
-                <a 
-                  href="#sobre"
-                  className="group flex items-center justify-between text-slate-600 dark:text-slate-400 px-3 py-1.5 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100 transition-all duration-200 ease-out rounded-xl text-xs font-medium"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[17px] text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300 transition-colors duration-200 ease-out">
-                      help_outline
-                    </span>
-                    <span>Ajuda & Suporte</span>
+                
+
+                {/* Crédito Institucional NATE da 2ª DIREC */}
+                <div className="pt-2">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/70 dark:border-indigo-800/60 shadow-xs text-[10px]">
+                    <span className="material-symbols-outlined text-[14px] text-indigo-600 dark:text-indigo-400 shrink-0">verified</span>
+                    <span className="truncate">Produzido pelo NATE da 2ª DIREC</span>
                   </div>
-                  <span className="material-symbols-outlined text-[13px] text-slate-400/60 dark:text-slate-600 group-hover:text-slate-700 dark:group-hover:text-slate-300 group-hover:rotate-45 transition-all duration-200 ease-out">
-                    tune
-                  </span>
-                </a>
+                </div>
               </div>
             </div>
           </div>
@@ -2384,15 +3606,13 @@ function App() {
 
                   {/* Header Actions */}
                   <div className="flex items-center gap-3">
-                    <button 
-                      onClick={() => setIsSettingsModalOpen(true)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95 flex items-center gap-2 cursor-pointer shadow-xs"
-                      title="Configurar Motor de IA (Ollama / Gemini / HF / Local)"
+                    <div 
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 border border-white/20 backdrop-blur-md flex items-center gap-2 shadow-xs cursor-default"
                     >
                       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                       <span className="material-symbols-outlined text-[16px]">psychology</span>
-                      <span className="hidden sm:inline">IA: {aiProvider === 'ollama' ? ollamaModel : (aiProvider === 'gemini' ? 'Gemini Cloud' : 'Auto')}</span>
-                    </button>
+                      <span className="hidden sm:inline">IA: Gemini &amp; Groq</span>
+                    </div>
                     <button 
                       onClick={() => setCurrentView('explorer')}
                       className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/15 hover:bg-white/25 border border-white/25 backdrop-blur-md transition-all duration-200 hover:scale-[1.02] active:scale-95"
@@ -2514,18 +3734,18 @@ function App() {
 
                 {/* Card 3: Rosa / Pink */}
                 <div 
-                  onClick={() => setCurrentView('create_material')}
+                  onClick={() => setCurrentView('saved_plans')}
                   className="hover-card-stitch group bg-white dark:bg-slate-900/90 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-md flex flex-col gap-4 cursor-pointer"
                 >
                   <div className="w-12 h-12 rounded-2xl bg-pink-100 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 flex items-center justify-center shadow-xs transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:bg-pink-600 group-hover:text-white">
-                    <span className="material-symbols-outlined text-[26px]">rocket_launch</span>
+                    <span className="material-symbols-outlined text-[26px]">print</span>
                   </div>
                   <div>
                     <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white mb-2 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
-                      Materiais & Exportação A4
+                      Folha A4 Oficial &amp; Backup JSON
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Crie listas de exercícios, resumos e apresentações prontos para download em PDF oficial tamanho Folha A4.
+                      Visualize e imprima seus planos em folha A4 oficial para coordenação, baixe em PDF e faça backup seguro em formato JSON.
                     </p>
                   </div>
                 </div>
@@ -2779,14 +3999,17 @@ function App() {
             {/* FOOTER */}
             <footer className="mt-auto border-t border-slate-200 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <EduPlanLogo size="sm" onClick={() => setCurrentView('landing')} />
-                  <span>• © 2026 EduPlan AI. Todos os direitos reservados.</span>
+                  <span>• © 2026 EduPlan AI</span>
+                  <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/70 dark:border-indigo-800/60 shadow-xs">
+                    <span className="material-symbols-outlined text-[15px] text-indigo-600 dark:text-indigo-400">verified</span>
+                    Produzido pelo NATE da 2ª DIREC
+                  </span>
                 </div>
                 <div className="flex items-center gap-6">
-                  <a href="#termos" className="hover:underline">Termos de Uso</a>
-                  <a href="#privacidade" className="hover:underline">Privacidade</a>
-                  <a href="#contato" className="hover:underline">Contato</a>
+                  <span className="text-slate-400 dark:text-slate-500">SEEC / RN • Diretrizes de Computação &amp; BNCC</span>
                 </div>
               </div>
             </footer>
@@ -2816,21 +4039,19 @@ function App() {
                 </div>
 
                 <div className="relative z-10 flex flex-wrap items-center gap-3">
-                  <button 
-                    onClick={() => setIsSettingsModalOpen(true)}
-                    className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:-translate-y-0.5 cursor-pointer"
-                    title="Configurar Motor de IA (Ollama / Gemini / HF)"
+                  <div 
+                    className="bg-white/15 text-white border border-white/30 backdrop-blur-md font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm cursor-default"
                   >
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span className="material-symbols-outlined text-[18px]">psychology</span>
-                    <span>Motor IA: {aiProvider === 'ollama' ? ollamaModel : (aiProvider === 'gemini' ? 'Gemini Cloud' : 'Automático')}</span>
-                  </button>
+                    <span>Motor IA: Gemini &amp; Groq</span>
+                  </div>
                   <button 
-                    onClick={() => setCurrentView('create_material')}
+                    onClick={() => setCurrentView('saved_plans')}
                     className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:-translate-y-0.5"
                   >
-                    <span className="material-symbols-outlined text-[18px]">auto_awesome_motion</span>
-                    <span>Criar Material (A4)</span>
+                    <span className="material-symbols-outlined text-[18px]">folder_open</span>
+                    <span>Meus Planos ({savedPlans.length})</span>
                   </button>
                   <button 
                     onClick={() => setCurrentView('novo_plano')}
@@ -2887,11 +4108,11 @@ function App() {
                 </div>
                 <div className="flex flex-col gap-2.5 relative z-10">
                   <button 
-                    onClick={() => setCurrentView('create_material')}
+                    onClick={() => setCurrentView('saved_plans')}
                     className="w-full bg-white text-indigo-950 hover:bg-slate-100 text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs"
                   >
-                    <span className="material-symbols-outlined text-[18px] text-emerald-600">auto_awesome_motion</span>
-                    <span>Criar Material Didático (A4)</span>
+                    <span className="material-symbols-outlined text-[18px] text-indigo-700">folder_open</span>
+                    <span>Ver Meus Planos de Aula</span>
                   </button>
                   <button 
                     onClick={() => setCurrentView('explorer')}
@@ -2998,6 +4219,60 @@ function App() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {/* Seletor Unificado de Turma do Caderno Pedagógico */}
+                  <div className="md:col-span-2 p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2 shadow-xs">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-indigo-950 dark:text-indigo-200 uppercase tracking-wider flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">psychology</span>
+                        <span>Vincular à Turma do Caderno Pedagógico (Sincronização Oficial)</span>
+                      </label>
+                      {novoPlanoForm.class_id && (
+                        <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                          <span>Turma Vinculada</span>
+                        </span>
+                      )}
+                    </div>
+                    
+                    <select
+                      value={novoPlanoForm.class_id || ''}
+                      onChange={e => {
+                        const cid = e.target.value;
+                        if (!cid) {
+                          setNovoPlanoForm(prev => ({ ...prev, class_id: '', class_name: '' }));
+                        } else {
+                          const targetClass = classesList.find(c => c.id === cid);
+                          if (targetClass) {
+                            setNovoPlanoForm(prev => ({
+                              ...prev,
+                              class_id: targetClass.id,
+                              class_name: targetClass.name,
+                              serie: targetClass.grade || prev.serie,
+                              disciplina: targetClass.subject || prev.disciplina
+                            }));
+                            setTurmaDescricao(`Turma: ${targetClass.name} (${targetClass.students_count || 25} alunos, turno ${targetClass.shift || 'Matutino'}). Requisitos DUA: ${targetClass.aee_notes || ''} | Estilo Didático: ${targetClass.pedagogical_style || ''}`);
+                            if (targetClass.taught_skills && targetClass.taught_skills.length > 0) {
+                              setBasket(targetClass.taught_skills);
+                            }
+                            showNotification(`Turma "${targetClass.name}" selecionada e sincronizada! ✨`);
+                          }
+                        }
+                      }}
+                      className="w-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700/80 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none cursor-pointer transition shadow-2xs"
+                    >
+                      <option value="">-- Nenhuma Turma Específica (Plano Geral) --</option>
+                      {classesList.map(cls => (
+                        <option key={cls.id} value={cls.id}>
+                          🏫 {cls.name} • {cls.subject} ({cls.grade}) - {cls.students_count || 25} alunos
+                        </option>
+                      ))}
+                    </select>
+
+                    <p className="text-[11px] text-indigo-800/80 dark:text-indigo-300/80">
+                      💡 Ao selecionar uma turma cadastrada, a série, disciplina, perfil de inclusão DUA e habilidades são preenchidos automaticamente.
+                    </p>
+                  </div>
+
                   <div>
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
                       Etapa / Ano Escolar
@@ -3042,15 +4317,22 @@ function App() {
                       onChange={e => setNovoPlanoForm({ ...novoPlanoForm, disciplina: e.target.value })}
                       className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
                     >
-                      <option value="Matemática">Matemática</option>
-                      <option value="Língua Portuguesa">Língua Portuguesa</option>
-                      <option value="Ciências">Ciências da Natureza</option>
-                      <option value="Pensamento Computacional">Pensamento Computacional / Computação</option>
-                      <option value="História">História</option>
-                      <option value="Geografia">Geografia</option>
                       <option value="Arte">Arte</option>
+                      <option value="Biologia">Biologia</option>
+                      <option value="Ciências da Natureza">Ciências da Natureza</option>
+                      <option value="Computação">Computação</option>
                       <option value="Educação Física">Educação Física</option>
+                      <option value="Ensino Religioso">Ensino Religioso</option>
+                      <option value="Filosofia">Filosofia</option>
+                      <option value="Física">Física</option>
+                      <option value="Geografia">Geografia</option>
+                      <option value="História">História</option>
+                      <option value="Língua Espanhola">Língua Espanhola</option>
                       <option value="Língua Inglesa">Língua Inglesa</option>
+                      <option value="Língua Portuguesa">Língua Portuguesa</option>
+                      <option value="Matemática">Matemática</option>
+                      <option value="Química">Química</option>
+                      <option value="Sociologia">Sociologia</option>
                     </select>
                   </div>
 
@@ -3144,56 +4426,339 @@ function App() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
-                      Duração Prevista (minutos)
+                  {/* Dropdown 1: Duração Prevista (Presets & Carga Horária) */}
+                  <div className="relative" ref={durationDropdownRef}>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px] text-amber-500">schedule</span>
+                        Duração Prevista
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60">
+                        {novoPlanoForm.duracao || 50} min
+                      </span>
                     </label>
-                    <input 
-                      type="number" 
-                      value={novoPlanoForm.duracao}
-                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, duracao: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
-                      placeholder="50"
-                    />
-                  </div>
 
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 block">
-                      Abordagem Metodológica
-                    </label>
-                    <select 
-                      value={novoPlanoForm.metodologia}
-                      onChange={e => setNovoPlanoForm({ ...novoPlanoForm, metodologia: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
-                    >
-                      <option value="metodologias_ativas">Metodologias Ativas (Sala Invertida & Grupos)</option>
-                      <option value="investigativa">Ensino Investigativo & Projetos</option>
-                      <option value="gamificada_maker">Gamificada & Cultura Maker</option>
-                      <option value="expositiva_dialogada">Expositiva-Dialogada</option>
-                    </select>
-                  </div>
+                    {/* Botão Trigger Customizado */}
+                    {(() => {
+                      const currentDur = getDurationInfo(novoPlanoForm.duracao);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsDurationDropdownOpen(!isDurationDropdownOpen);
+                            setIsMethodologyDropdownOpen(false);
+                          }}
+                          className={`w-full text-left bg-slate-50 dark:bg-slate-800/90 border ${
+                            isDurationDropdownOpen 
+                              ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:ring-indigo-500/30' 
+                              : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                          } rounded-xl px-3.5 py-2.5 transition-all flex items-center justify-between gap-2 shadow-xs group cursor-pointer h-[60px]`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-lg shrink-0 select-none">{currentDur.emoji}</span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                                  {currentDur.sublabel || `${currentDur.minutos} minutos`}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {currentDur.descricao || `${currentDur.minutos} min`}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
+                            <span className={`material-symbols-outlined text-[20px] transition-transform duration-200 ${isDurationDropdownOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''}`}>
+                              expand_more
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })()}
 
-                  {/* Dropzone / Upload de PDF RAG */}
-                  <div className="md:col-span-2 p-5 bg-gradient-to-r from-slate-50 to-indigo-50/30 dark:from-slate-800/40 dark:to-indigo-950/20 rounded-2xl border border-slate-200/90 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <span className="material-symbols-outlined text-[22px]">upload_file</span>
+                    {/* Menu Suspenso de Duração com Presets e Input Personalizado */}
+                    {isDurationDropdownOpen && (
+                      <div className="absolute z-50 left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto">
+                        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/80 mb-1.5 flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                            Carga Horária
+                          </span>
+                          <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
+                            Presets Sugeridos
+                          </span>
+                        </div>
+                        
+                        <div className="space-y-1">
+                          {DURATION_PRESETS.map((preset) => {
+                            const isSelected = parseInt(novoPlanoForm.duracao, 10) === preset.minutos;
+                            return (
+                              <button
+                                key={preset.minutos}
+                                type="button"
+                                onClick={() => {
+                                  setNovoPlanoForm({ ...novoPlanoForm, duracao: preset.minutos });
+                                  setIsDurationDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-amber-50/90 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/80 shadow-xs'
+                                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-transparent'
+                                }`}
+                              >
+                                <span className="text-xl shrink-0 mt-0.5 select-none">{preset.emoji}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`text-sm font-bold ${
+                                      isSelected 
+                                        ? 'text-amber-950 dark:text-amber-200' 
+                                        : 'text-slate-900 dark:text-white'
+                                    }`}>
+                                      {preset.aulas} ({preset.tipo})
+                                    </span>
+                                    {isSelected && (
+                                      <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px] shrink-0">
+                                        check_circle
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    {preset.descricao}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Opção de Tempo Manual / Customizado */}
+                        <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 px-2">
+                          <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5 block">
+                            Outra duração (digite em minutos):
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min="10"
+                              max="600"
+                              step="5"
+                              value={novoPlanoForm.duracao}
+                              onChange={(e) => setNovoPlanoForm({ ...novoPlanoForm, duracao: e.target.value })}
+                              placeholder="Ex: 80"
+                              className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setIsDurationDropdownOpen(false)}
+                              className="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                            >
+                              OK
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-slate-900 dark:text-white">
-                          Material Complementar (RAG)
-                        </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {ragDocName ? `Arquivo carregado: ${ragDocName}` : 'Anexe um PDF para a IA usar como base da aula.'}
-                        </p>
+                    )}
+                  </div>
+
+                  {/* Dropdown 2: Abordagem Metodológica (8 Macroabordagens) */}
+                  <div className="relative" ref={methodologyDropdownRef}>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px] text-indigo-500">psychology</span>
+                        Abordagem Metodológica
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+                        8 Macroabordagens
+                      </span>
+                    </label>
+
+                    {/* Botão Trigger Customizado */}
+                    {(() => {
+                      const currentMethod = getMethodologyInfo(novoPlanoForm.metodologia);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMethodologyDropdownOpen(!isMethodologyDropdownOpen);
+                            setIsDurationDropdownOpen(false);
+                          }}
+                          className={`w-full text-left bg-slate-50 dark:bg-slate-800/90 border ${
+                            isMethodologyDropdownOpen 
+                              ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:ring-indigo-500/30' 
+                              : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                          } rounded-xl px-3.5 py-2.5 transition-all flex items-center justify-between gap-2 shadow-xs group cursor-pointer h-[60px]`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-lg shrink-0 select-none">{currentMethod.emoji}</span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                                  {currentMethod.nome}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {currentMethod.exemplos}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
+                            <span className={`material-symbols-outlined text-[20px] transition-transform duration-200 ${isMethodologyDropdownOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''}`}>
+                              expand_more
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })()}
+
+                    {/* Menu Suspenso / Dropdown Rico com as 8 Macroabordagens e Exemplos */}
+                    {isMethodologyDropdownOpen && (
+                      <div className="absolute z-50 left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto">
+                        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800/80 mb-1 flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                            Macroabordagem Didática
+                          </span>
+                          <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                            BNCC &amp; Inovação
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          {MACRO_ABORDAGENS.map((method) => {
+                            const isSelected = novoPlanoForm.metodologia === method.id || 
+                              (novoPlanoForm.metodologia === 'metodologias_ativas' && method.id === 'ativa') ||
+                              (novoPlanoForm.metodologia === 'gamificada_maker' && method.id === 'maker') ||
+                              (novoPlanoForm.metodologia === 'expositiva_dialogada' && method.id === 'problematizadora');
+                            return (
+                              <button
+                                key={method.id}
+                                type="button"
+                                onClick={() => {
+                                  setNovoPlanoForm({ ...novoPlanoForm, metodologia: method.id });
+                                  setIsMethodologyDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/80 shadow-xs'
+                                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-transparent'
+                                }`}
+                              >
+                                <span className="text-xl shrink-0 mt-0.5 select-none">{method.emoji}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`text-sm font-bold ${
+                                      isSelected 
+                                        ? 'text-indigo-950 dark:text-indigo-200' 
+                                        : 'text-slate-900 dark:text-white'
+                                    }`}>
+                                      {method.nome}
+                                    </span>
+                                    {isSelected && (
+                                      <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[18px] shrink-0">
+                                        check_circle
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    <span className="font-semibold text-slate-600 dark:text-slate-300">Exemplos: </span>
+                                    {method.exemplos}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dropzone / Upload de PDF RAG Enriquecido (OpenDataLoader) */}
+                  <div className="md:col-span-2 p-5 bg-gradient-to-r from-slate-50 to-indigo-50/30 dark:from-slate-800/40 dark:to-indigo-950/20 rounded-2xl border border-slate-200/90 dark:border-slate-700 space-y-3">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div className="flex items-start sm:items-center gap-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                          ragDocName 
+                            ? 'bg-indigo-600 text-white dark:bg-indigo-500' 
+                            : 'bg-indigo-600/10 text-indigo-600 dark:text-indigo-400'
+                        }`}>
+                          <span className="material-symbols-outlined text-[22px]">
+                            {ragDocName ? 'description' : 'upload_file'}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-slate-900 dark:text-white">
+                              Material Complementar (RAG)
+                            </h4>
+                            {ragDocName && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Extração RAG Ativa
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {ragDocName 
+                              ? 'O conteúdo estruturado será utilizado como referência pedagógica contextual.' 
+                              : 'Anexe um PDF ou documento para a IA estruturar o conteúdo e enriquecer a aula.'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Botões de Ação */}
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center flex-wrap">
+                        {ragDocName && ragDocText && (
+                          <button
+                            type="button"
+                            onClick={() => setIsRagPreviewOpen(true)}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl cursor-pointer transition-all shadow-xs flex items-center gap-1.5"
+                            title="Visualizar prévia do texto e tabelas extraídas"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">visibility</span>
+                            <span>Visualizar Prévia</span>
+                          </button>
+                        )}
+
+                        <label className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-750 font-bold text-xs px-3.5 py-2.5 rounded-xl cursor-pointer transition-all shadow-xs flex items-center gap-2 shrink-0">
+                          <span className="material-symbols-outlined text-[16px]">
+                            {ragDocName ? 'swap_horiz' : 'attach_file'}
+                          </span>
+                          <span>{isUploadingRag ? 'Extraindo...' : ragDocName ? 'Substituir PDF' : 'Anexar PDF / Texto'}</span>
+                          <input type="file" onChange={handleFileUpload} accept=".pdf,.txt,.docx" className="hidden" />
+                        </label>
+
+                        {ragDocName && (
+                          <button
+                            type="button"
+                            onClick={handleRemoveRagDoc}
+                            className="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition cursor-pointer"
+                            title="Remover documento contextual"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                          </button>
+                        )}
                       </div>
                     </div>
 
-                    <label className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 hover:bg-slate-50 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer transition-all shadow-xs flex items-center gap-2 shrink-0">
-                      <span className="material-symbols-outlined text-[16px]">attach_file</span>
-                      <span>{isUploadingRag ? 'Enviando...' : ragDocName ? 'Substituir PDF' : 'Anexar PDF / Texto'}</span>
-                      <input type="file" onChange={handleFileUpload} accept=".pdf,.txt,.docx" className="hidden" />
-                    </label>
+                    {/* Badge Enriquecido da Extração Estruturada */}
+                    {ragDocName && (
+                      <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center gap-2 flex-wrap">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200 border border-indigo-200/70 dark:border-indigo-800/60 shadow-2xs">
+                          <span>📄 {ragDocName} • {ragDocPages || 1} {ragDocPages === 1 ? 'página' : 'páginas'} • Markdown Estruturado (RAG IA)</span>
+                        </div>
+
+                        {ragDocTables > 0 && (
+                          <div className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 rounded-xl text-xs font-bold border border-amber-200 dark:border-amber-800">
+                            <span className="material-symbols-outlined text-[14px]">table_chart</span>
+                            <span>{ragDocTables} {ragDocTables === 1 ? 'tabela encontrada' : 'tabelas encontradas'}</span>
+                          </div>
+                        )}
+
+                        {ragDocText && (
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                            ({ragDocText.length} caracteres indexados)
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -3295,6 +4860,458 @@ function App() {
                 </div>
               )}
             </form>
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------ */}
+        {/* TELA: EDITOR PROFISSIONAL DO PLANO DE AULA */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'edit_plan' && editPlanData && (
+          <div key="edit-plan-view" className="w-full flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950">
+            {/* Sticky Header */}
+            <header className="sticky top-0 z-30 px-4 sm:px-8 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shadow-xs">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => { setEditPlanData(null); setCurrentView('lesson_plan'); }}
+                  className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-slate-500">arrow_back</span>
+                </button>
+                <div>
+                  <h1 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <span className="material-symbols-outlined text-indigo-600">edit_note</span>
+                    Editor do Plano de Aula
+                  </h1>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Edite cada campo diretamente ou use IA para refinar
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { setEditPlanData(null); setCurrentView('lesson_plan'); }}
+                  className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleSaveFullEdit}
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">save</span>
+                  Salvar Alterações
+                </button>
+              </div>
+            </header>
+
+            {/* Content */}
+            <div className="flex-1 px-4 sm:px-8 py-6 flex justify-center">
+              <div className="max-w-[900px] w-full space-y-5">
+
+                {/* === Seção: Cabeçalho === */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-indigo-600 dark:text-indigo-400 mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]">info</span>
+                    Informações Gerais
+                  </h2>
+                  {/* Tema */}
+                  <div className="mb-4">
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Tema / Título da Aula</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={editPlanData.tema || ''}
+                        onChange={(e) => handleEditPlanFieldChange('tema', e.target.value)}
+                        className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                      <button
+                        onClick={() => handleOpenFieldModal('tema', 'Tema / Título da Aula', editPlanData.tema, 'input')}
+                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 hover:border-indigo-300 transition flex items-center gap-1 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[14px]">edit</span>
+                        Editar
+                      </button>
+                    </div>
+                  </div>
+                  {/* Grid 2x2 */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {[{key:'disciplina',label:'Disciplina / Componente'},{key:'serie',label:'Ano / Série'},{key:'duracao',label:'Duração'},{key:'metodologia',label:'Metodologia'}].map(f => (
+                      <div key={f.key}>
+                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">{f.label}</label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={editPlanData[f.key] || ''}
+                            onChange={(e) => handleEditPlanFieldChange(f.key, e.target.value)}
+                            className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          />
+                          <button
+                            onClick={() => handleOpenFieldModal(f.key, f.label, editPlanData[f.key], 'input')}
+                            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition cursor-pointer"
+                            title="Editar"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">edit</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* === Seção: Visão Geral === */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px]">visibility</span>
+                      Visão Geral da Aula
+                    </h2>
+                    <button
+                      onClick={() => handleOpenFieldModal('visao_geral', 'Visão Geral da Aula', editPlanData.visao_geral, 'textarea')}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">edit</span>
+                      Editar
+                    </button>
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={editPlanData.visao_geral || ''}
+                    onChange={(e) => handleEditPlanFieldChange('visao_geral', e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                  />
+                </div>
+
+                {/* === Seção: Materiais Necessários === */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px]">inventory_2</span>
+                      Materiais Necessários
+                    </h2>
+                    <button
+                      onClick={() => handleEditPlanFieldChange('materiais_necessarios', [...(editPlanData.materiais_necessarios || []), ''])}
+                      className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">add</span>
+                      Adicionar
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(editPlanData.materiais_necessarios || []).map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <span className="text-xs text-slate-400 w-5 text-center">{idx + 1}.</span>
+                        <input
+                          type="text"
+                          value={item}
+                          onChange={(e) => {
+                            const updated = [...editPlanData.materiais_necessarios];
+                            updated[idx] = e.target.value;
+                            handleEditPlanFieldChange('materiais_necessarios', updated);
+                          }}
+                          className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                        <button
+                          onClick={() => {
+                            const updated = editPlanData.materiais_necessarios.filter((_, i) => i !== idx);
+                            handleEditPlanFieldChange('materiais_necessarios', updated);
+                          }}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">close</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* === Seção: Preparação Necessária === */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px]">checklist</span>
+                      Preparação Necessária
+                    </h2>
+                    <button
+                      onClick={() => handleEditPlanFieldChange('preparacao_necessaria', [...(editPlanData.preparacao_necessaria || []), ''])}
+                      className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">add</span>
+                      Adicionar
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(editPlanData.preparacao_necessaria || []).map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <span className="text-xs text-slate-400 w-5 text-center">{idx + 1}.</span>
+                        <input
+                          type="text"
+                          value={item}
+                          onChange={(e) => {
+                            const updated = [...editPlanData.preparacao_necessaria];
+                            updated[idx] = e.target.value;
+                            handleEditPlanFieldChange('preparacao_necessaria', updated);
+                          }}
+                          className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                        <button
+                          onClick={() => {
+                            const updated = editPlanData.preparacao_necessaria.filter((_, i) => i !== idx);
+                            handleEditPlanFieldChange('preparacao_necessaria', updated);
+                          }}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">close</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* === Seção: Equívocos Comuns === */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-amber-600 dark:text-amber-400 mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]">warning</span>
+                    Equívocos Comuns
+                  </h2>
+                  <div className="space-y-3">
+                    {(editPlanData.equivocos_comuns || []).map((eq, idx) => (
+                      <div key={idx} className="bg-amber-50/50 dark:bg-amber-950/20 rounded-xl border border-amber-200/60 dark:border-amber-800/40 p-4 space-y-3">
+                        <div>
+                          <label className="block text-xs font-bold text-amber-700 dark:text-amber-400 mb-1">Equívoco</label>
+                          <div className="flex items-start gap-2">
+                            <textarea
+                              rows={2}
+                              value={eq.equivoco || ''}
+                              onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.equivoco`, e.target.value)}
+                              className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"
+                            />
+                            <button
+                              onClick={() => handleOpenFieldModal(`equivocos_comuns.${idx}.equivoco`, `Equívoco #${idx + 1}`, eq.equivoco, 'textarea')}
+                              className="p-2 rounded-lg border border-amber-200 dark:border-slate-700 text-amber-600 hover:bg-amber-100 transition cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">edit</span>
+                            </button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-amber-700 dark:text-amber-400 mb-1">Onde Abordar</label>
+                            <input
+                              type="text"
+                              value={eq.onde_abordar || ''}
+                              onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.onde_abordar`, e.target.value)}
+                              className="w-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-amber-700 dark:text-amber-400 mb-1">Estratégias</label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={eq.estrategias || ''}
+                                onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.estrategias`, e.target.value)}
+                                className="flex-1 bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                              />
+                              <button
+                                onClick={() => handleOpenFieldModal(`equivocos_comuns.${idx}.estrategias`, `Estratégias #${idx + 1}`, eq.estrategias, 'textarea')}
+                                className="p-2 rounded-lg border border-amber-200 dark:border-slate-700 text-amber-600 hover:bg-amber-100 transition cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">edit</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* === Seção: Atividades === */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-indigo-600 dark:text-indigo-400 mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]">school</span>
+                    Atividades ({(editPlanData.atividades || []).length})
+                  </h2>
+                  <div className="space-y-4">
+                    {(editPlanData.atividades || []).map((atv, idx) => (
+                      <div key={idx} className="border-l-4 border-indigo-500 bg-indigo-50/30 dark:bg-indigo-950/20 rounded-xl border border-l-4 border-indigo-200 dark:border-indigo-800 p-5 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Atividade {idx + 1}</span>
+                        </div>
+                        {/* Título */}
+                        <div>
+                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Título</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={atv.titulo || ''}
+                              onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'titulo')}
+                              className="flex-1 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            />
+                            <button
+                              onClick={() => handleOpenFieldModal('atividades', `Título - Atividade ${idx + 1}`, atv.titulo, 'input', idx, 'titulo')}
+                              className="p-2 rounded-lg border border-indigo-200 dark:border-slate-700 text-indigo-500 hover:bg-indigo-100 transition cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">edit</span>
+                            </button>
+                          </div>
+                        </div>
+                        {/* Visão Geral da Atividade */}
+                        <div>
+                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Visão Geral</label>
+                          <div className="flex items-start gap-2">
+                            <textarea
+                              rows={2}
+                              value={atv.visao_geral || ''}
+                              onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'visao_geral')}
+                              className="flex-1 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                            />
+                            <button
+                              onClick={() => handleOpenFieldModal('atividades', `Visão Geral - Atividade ${idx + 1}`, atv.visao_geral, 'textarea', idx, 'visao_geral')}
+                              className="p-2 rounded-lg border border-indigo-200 dark:border-slate-700 text-indigo-500 hover:bg-indigo-100 transition cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">edit</span>
+                            </button>
+                          </div>
+                        </div>
+                        {/* Descrição */}
+                        <div>
+                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Descrição Detalhada</label>
+                          <div className="flex items-start gap-2">
+                            <textarea
+                              rows={4}
+                              value={atv.descricao || ''}
+                              onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'descricao')}
+                              className="flex-1 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                            />
+                            <button
+                              onClick={() => handleOpenFieldModal('atividades', `Descrição - Atividade ${idx + 1}`, atv.descricao, 'textarea', idx, 'descricao')}
+                              className="p-2 rounded-lg border border-indigo-200 dark:border-slate-700 text-indigo-500 hover:bg-indigo-100 transition cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">edit</span>
+                            </button>
+                          </div>
+                        </div>
+                        {/* Equívoco e Diferenciação */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Equívoco Comum</label>
+                            <div className="flex items-start gap-2">
+                              <textarea
+                                rows={2}
+                                value={atv.equivoco_comum || ''}
+                                onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'equivoco_comum')}
+                                className="flex-1 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                              />
+                              <button
+                                onClick={() => handleOpenFieldModal('atividades', `Equívoco - Atividade ${idx + 1}`, atv.equivoco_comum, 'textarea', idx, 'equivoco_comum')}
+                                className="p-2 rounded-lg border border-indigo-200 dark:border-slate-700 text-indigo-500 hover:bg-indigo-100 transition cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">edit</span>
+                              </button>
+                            </div>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Diferenciação (DUA)</label>
+                            <div className="flex items-start gap-2">
+                              <textarea
+                                rows={2}
+                                value={atv.diferenciacao || ''}
+                                onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'diferenciacao')}
+                                className="flex-1 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                              />
+                              <button
+                                onClick={() => handleOpenFieldModal('atividades', `Diferenciação - Atividade ${idx + 1}`, atv.diferenciacao, 'textarea', idx, 'diferenciacao')}
+                                className="p-2 rounded-lg border border-indigo-200 dark:border-slate-700 text-indigo-500 hover:bg-indigo-100 transition cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[14px]">edit</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* === Seção: Avaliação === */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-teal-600 dark:text-teal-400 mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]">assignment</span>
+                    Avaliação / Ticket de Saída
+                  </h2>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Tarefa</label>
+                      <div className="flex items-start gap-2">
+                        <textarea
+                          rows={3}
+                          value={editPlanData.avaliacao?.tarefa || ''}
+                          onChange={(e) => handleEditPlanFieldChange('avaliacao.tarefa', e.target.value)}
+                          className="flex-1 bg-slate-50 dark:bg-slate-800 border border-teal-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"
+                        />
+                        <button
+                          onClick={() => handleOpenFieldModal('avaliacao.tarefa', 'Tarefa de Avaliação', editPlanData.avaliacao?.tarefa, 'textarea')}
+                          className="p-2 rounded-lg border border-teal-200 dark:border-slate-700 text-teal-600 hover:bg-teal-50 transition cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">edit</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Resposta Exemplar</label>
+                      <div className="flex items-start gap-2">
+                        <textarea
+                          rows={3}
+                          value={editPlanData.avaliacao?.resposta_exemplar || ''}
+                          onChange={(e) => handleEditPlanFieldChange('avaliacao.resposta_exemplar', e.target.value)}
+                          className="flex-1 bg-slate-50 dark:bg-slate-800 border border-teal-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"
+                        />
+                        <button
+                          onClick={() => handleOpenFieldModal('avaliacao.resposta_exemplar', 'Resposta Exemplar', editPlanData.avaliacao?.resposta_exemplar, 'textarea')}
+                          className="p-2 rounded-lg border border-teal-200 dark:border-slate-700 text-teal-600 hover:bg-teal-50 transition cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">edit</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* === Seção: Habilidades BNCC (Read-only) === */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm text-purple-600 dark:text-purple-400 mb-3 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]">menu_book</span>
+                    Habilidades BNCC
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {(editPlanData.habilidades || []).map((h, idx) => (
+                      <div key={idx} className="inline-flex items-center gap-1.5 bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-full px-3 py-1.5">
+                        <span className="text-xs font-bold text-purple-700 dark:text-purple-300 font-mono">{h.codigo || h}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Botão Salvar no final */}
+                <div className="flex justify-end gap-3 pb-8">
+                  <button
+                    onClick={() => { setEditPlanData(null); setCurrentView('lesson_plan'); }}
+                    className="px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 transition cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={handleSaveFullEdit}
+                    className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-md flex items-center gap-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">save</span>
+                    Salvar Alterações
+                  </button>
+                </div>
+
+              </div>
+            </div>
           </div>
         )}
 
@@ -3572,6 +5589,2208 @@ function App() {
           </div>
         )}
 
+        
+        {/* ------------------------------------------------------------ */}
+        {/* TELA: CADERNO PEDAGÓGICO & MEMÓRIA DE TURMAS (SEGUNDO CÉREBRO) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'second_brain' && (
+          <div key="second-brain-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
+            
+            {/* Header Banner Stitch Azul Gradiente Luminous */}
+            <div className="relative rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-2xl border border-white/10">
+              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/5 rounded-full blur-2xl"></div>
+                <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-sky-400/10 rounded-full blur-2xl"></div>
+              </div>
+
+              <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="max-w-2xl">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
+                    <span className="material-symbols-outlined text-[14px]">psychology_alt</span>
+                    <span>Segundo Cérebro &amp; Memória Cognitiva Docente</span>
+                  </div>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
+                    Caderno Pedagógico &amp; Memória de Turmas
+                  </h2>
+                  <p className="text-white/80 text-sm md:text-base leading-relaxed">
+                    Centralize o perfil de cada turma, registre diários de bordo pós-aula e acompanhe a cobertura curricular da BNCC sem amnésia pedagógica.
+                  </p>
+                </div>
+
+                <div className="flex flex-row items-center gap-2.5 sm:gap-3 flex-nowrap shrink-0">
+                  <button
+                    onClick={() => setIsNewClassModalOpen(true)}
+                    className="bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl transition-all border border-white/20 backdrop-blur-md flex items-center gap-2 cursor-pointer hover:shadow-md whitespace-nowrap shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">groups</span>
+                    <span>+ Nova Turma</span>
+                  </button>
+
+                  <button
+                    onClick={() => setIsNewJournalModalOpen(true)}
+                    className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-indigo-700">edit_note</span>
+                    <span>+ Diário de Bordo</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Navegação por Abas do Segundo Cérebro */}
+            <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+              <button
+                onClick={() => setSecondBrainTab('turmas')}
+                className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                  secondBrainTab === 'turmas'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px]">groups</span>
+                <span>Minhas Turmas ({classesList.length})</span>
+              </button>
+
+              <button
+                onClick={() => setSecondBrainTab('diario')}
+                className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                  secondBrainTab === 'diario'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px]">auto_stories</span>
+                <span>Diário de Bordo &amp; Reflexões ({journalEntries.length})</span>
+              </button>
+
+              <button
+                onClick={() => setSecondBrainTab('cobertura')}
+                className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                  secondBrainTab === 'cobertura'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px]">analytics</span>
+                <span>Mapa de Cobertura BNCC</span>
+              </button>
+            </div>
+
+            {/* ABA 1: MINHAS TURMAS */}
+            {secondBrainTab === 'turmas' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {classesList.map((cls) => (
+                    <div
+                      key={cls.id}
+                      onClick={() => {
+                        setSelectedGraphClass(cls);
+                        setActiveGraphNode(null);
+                        setGraphFilterType('all');
+                      }}
+                      className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/80 dark:hover:border-indigo-500/80 p-5 sm:p-6 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 space-y-4 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
+                    >
+                      {/* Top Glowing Gradient Line on Hover */}
+                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-sky-400 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">
+                                {cls.subject} • {cls.shift}
+                              </span>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold border border-indigo-200/60 dark:border-indigo-800/40">
+                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                                <span>Grafo Ativo</span>
+                              </span>
+                            </div>
+                            <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors flex items-center gap-1.5">
+                              <span>{cls.name}</span>
+                              <span className="material-symbols-outlined text-[18px] text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all">arrow_forward</span>
+                            </h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">{cls.grade}</p>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold shrink-0">
+                            {cls.students_count} alunos
+                          </span>
+                        </div>
+
+                        {cls.aee_notes && (
+                          <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl p-3 text-xs text-emerald-800 dark:text-emerald-300 space-y-1">
+                            <div className="font-bold flex items-center gap-1.5">
+                              <span className="material-symbols-outlined text-[14px]">accessibility_new</span>
+                              <span>Inclusão &amp; DUA:</span>
+                            </div>
+                            <p className="leading-relaxed">{cls.aee_notes}</p>
+                          </div>
+                        )}
+
+                        {cls.pedagogical_style && (
+                          <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                            <span className="font-bold block text-slate-700 dark:text-slate-200">Abordagem Didática:</span>
+                            <p className="leading-relaxed">{cls.pedagogical_style}</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-slate-400 flex items-center gap-1 min-w-0 truncate">
+                          <span className="material-symbols-outlined text-[14px] text-indigo-500 shrink-0">hub</span>
+                          <span className="truncate">{cls.taught_skills ? `${cls.taught_skills.length} habilidades conectadas` : 'Sem registros'}</span>
+                        </span>
+                        
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedGraphClass(cls);
+                              setActiveGraphNode(null);
+                              setGraphFilterType('all');
+                            }}
+                            className="h-8 px-3 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/80 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 shadow-2xs hover:shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
+                            title="Ver Grafo Cognitivo e Conexões Curriculares"
+                          >
+                            <span className="material-symbols-outlined text-[15px] text-sky-600 dark:text-sky-400">hub</span>
+                            <span>Grafo</span>
+                          </button>
+
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setNovoPlanoForm({
+                                ...novoPlanoForm,
+                                class_id: cls.id,
+                                class_name: cls.name,
+                                serie: cls.grade,
+                                disciplina: cls.subject,
+                                classroom_description: `Turma: ${cls.name} (${cls.students_count || 25} alunos, turno ${cls.shift || 'Matutino'}). Requisitos DUA e Perfil: ${cls.aee_notes || ''} | Estilo Didático: ${cls.pedagogical_style || ''}`
+                              });
+                              setCurrentView('novo_plano');
+                            }}
+                            className="h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 shadow-2xs hover:shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
+                            title="Criar Plano de Aula com IA para esta Turma"
+                          >
+                            <span className="material-symbols-outlined text-[15px] text-indigo-600 dark:text-indigo-400">auto_awesome</span>
+                            <span>Planejar Aula</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ABA 2: DIÁRIO DE BORDO & REFLEXÕES PÓS-AULA */}
+            {secondBrainTab === 'diario' && (
+              <div className="space-y-6">
+                <div className="space-y-4">
+                  {journalEntries.map((j) => (
+                    <div key={j.id} className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div>
+                          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold mb-1">
+                            <span>{j.class_name}</span>
+                            <span>•</span>
+                            <span>{j.date}</span>
+                          </div>
+                          <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white">
+                            {j.theme}
+                          </h3>
+                        </div>
+
+                        <div className="flex items-center gap-1 text-amber-500">
+                          {Array.from({ length: j.rating || 5 }).map((_, i) => (
+                            <span key={i} className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl p-4 text-xs space-y-1.5">
+                          <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 text-sm">
+                            <span className="material-symbols-outlined text-[16px]">thumb_up</span>
+                            <span>O que funcionou muito bem:</span>
+                          </div>
+                          <p className="text-emerald-900 dark:text-emerald-200 leading-relaxed">{j.what_worked}</p>
+                        </div>
+
+                        <div className="bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 rounded-xl p-4 text-xs space-y-1.5">
+                          <div className="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-sm">
+                            <span className="material-symbols-outlined text-[16px]">psychology</span>
+                            <span>Oportunidades de melhoria para a próxima aula:</span>
+                          </div>
+                          <p className="text-amber-900 dark:text-amber-200 leading-relaxed">{j.what_to_improve}</p>
+                        </div>
+                      </div>
+
+                      {j.bncc_codes && j.bncc_codes.length > 0 && (
+                        <div className="flex items-center gap-2 pt-2">
+                          <span className="text-xs font-semibold text-slate-500">Habilidades Mobilizadas:</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {j.bncc_codes.map((c, idx) => (
+                              <span key={idx} className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 rounded text-xs font-mono font-bold">
+                                {c}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ABA 3: MAPA DE COBERTURA CURRICULAR BNCC & ESTATÍSTICAS CURRICULARES */}
+            {secondBrainTab === 'cobertura' && (
+              <div className="space-y-6">
+
+                {/* PAINEL DE KPIs ESTATÍSTICOS (PANDAS DATA ENGINE) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                  
+                  {/* KPI 1: MATRIZ CURRICULAR TOTAL */}
+                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/80 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        Matriz Total
+                      </span>
+                      <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-[16px]">account_tree</span>
+                      </div>
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">1.731</span>
+                      <span className="text-[11px] font-semibold text-slate-500">habilidades</span>
+                    </div>
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px] text-slate-500">
+                      <span>1.422 Fund.</span>
+                      <span>•</span>
+                      <span>205 Médio</span>
+                      <span>•</span>
+                      <span>104 Inf.</span>
+                    </div>
+                  </div>
+
+                  {/* KPI 2: BNCC GERAL */}
+                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-blue-200/80 dark:border-blue-800/80 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                        BNCC Geral
+                      </span>
+                      <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-[16px]">menu_book</span>
+                      </div>
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">1.578</span>
+                      <span className="text-[11px] font-semibold text-slate-500">habilidades</span>
+                    </div>
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[10.5px] text-slate-500 flex items-center gap-1">
+                      <span className="text-blue-500 font-bold">✓</span>
+                      <span>Base Nacional Comum</span>
+                    </div>
+                  </div>
+
+                  {/* KPI 3: BNCC COMPUTAÇÃO */}
+                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-purple-200/80 dark:border-purple-800/80 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                        BNCC Computação
+                      </span>
+                      <div className="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-[16px]">terminal</span>
+                      </div>
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">153</span>
+                      <span className="text-[11px] font-semibold text-slate-500">habilidades</span>
+                    </div>
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px] text-slate-500">
+                      <span>54 Pens.</span>
+                      <span>•</span>
+                      <span>48 Cult.</span>
+                      <span>•</span>
+                      <span>42 Mundo</span>
+                    </div>
+                  </div>
+
+                  {/* KPI 4: DIRETRIZES DO RN (SEEC/RN - CURRÍCULO POTIGUAR) */}
+                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-amber-300/90 dark:border-amber-700/90 shadow-xs space-y-2 bg-gradient-to-b from-amber-50/30 to-transparent">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                        <span>🏛️</span>
+                        <span>Diretrizes do RN</span>
+                      </span>
+                      <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 flex items-center justify-center font-bold">
+                        <span className="material-symbols-outlined text-[16px]">assured_workload</span>
+                      </div>
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">45</span>
+                      <span className="text-[11px] font-semibold text-slate-500">SEEC/RN</span>
+                    </div>
+                    <div className="pt-2 border-t border-amber-100 dark:border-amber-900/60 flex items-center justify-between text-[10px] text-amber-700 dark:text-amber-400 font-medium">
+                      <span>24 Fund.</span>
+                      <span>•</span>
+                      <span>17 Médio</span>
+                      <span>•</span>
+                      <span>4 Inf.</span>
+                    </div>
+                  </div>
+
+                  {/* KPI 5: MAPA DE FOCO (INSTITUTO REÚNA) */}
+                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-800/80 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        <span>🎯</span>
+                        <span>Mapa de Foco</span>
+                      </span>
+                      <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-[16px]">crisis_alert</span>
+                      </div>
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">410</span>
+                      <span className="text-[11px] font-semibold text-slate-500">prioritárias</span>
+                    </div>
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[10.5px] text-slate-500 flex items-center gap-1">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Instituto Reúna</span>
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* PAINEL DE PROGRESSÃO CURRICULAR POR TURMA */}
+                <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <span className="material-symbols-outlined text-indigo-600">monitoring</span>
+                        <span>Painel de Progressão Curricular por Turma</span>
+                      </h3>
+                      <p className="text-xs text-slate-500">Cálculo proporcional exato com base nas habilidades oficiais da disciplina e ano letivo 2026.</p>
+                    </div>
+                    <span className="px-3 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold rounded-lg text-xs self-start sm:self-auto">
+                      Ano Letivo 2026
+                    </span>
+                  </div>
+
+                  <div className="space-y-6">
+                    {(() => {
+                      const getStatsByDimension = (cls) => {
+                        const gradeStr = (cls.grade || cls.name || '').toLowerCase();
+                        const subjectStr = (cls.subject || '').trim().toLowerCase();
+                        const yearMatch = gradeStr.match(/([1-9])\s*º?/);
+                        const yearDigit = yearMatch ? yearMatch[1] : '7';
+                        const formattedCodePrefix = `0${yearDigit}`;
+
+                        // Totais da Matriz
+                        let totalBncc = 16;
+                        let totalComp = 11;
+                        let totalRn = 1;
+
+                        if (subjectStr.includes('ciência')) {
+                          totalBncc = yearDigit === '7' ? 16 : yearDigit === '8' ? 16 : yearDigit === '9' ? 17 : yearDigit === '6' ? 14 : 16;
+                          totalRn = 0;
+                        } else if (subjectStr.includes('geografia')) {
+                          totalBncc = yearDigit === '8' ? 24 : yearDigit === '7' ? 12 : yearDigit === '9' ? 18 : yearDigit === '6' ? 13 : 24;
+                          totalRn = yearDigit === '8' ? 1 : 0;
+                        } else if (subjectStr.includes('história') || subjectStr.includes('historia')) {
+                          totalBncc = yearDigit === '9' ? 36 : yearDigit === '8' ? 27 : yearDigit === '7' ? 17 : yearDigit === '6' ? 19 : 36;
+                          totalRn = yearDigit === '8' ? 1 : 0;
+                        } else if (subjectStr.includes('matemática') || subjectStr.includes('matematica')) {
+                          totalBncc = yearDigit === '7' ? 37 : yearDigit === '8' ? 27 : yearDigit === '9' ? 23 : yearDigit === '6' ? 34 : 27;
+                          totalRn = 0;
+                        } else if (subjectStr.includes('portuguesa') || subjectStr.includes('português')) {
+                          totalBncc = yearDigit === '7' ? 14 : yearDigit === '8' ? 53 : yearDigit === '9' ? 12 : yearDigit === '6' ? 106 : 16;
+                          totalRn = 0;
+                        }
+
+                        // Computação por ano CNE 2022
+                        totalComp = yearDigit === '6' ? 23 : yearDigit === '7' ? 12 : yearDigit === '8' ? 11 : yearDigit === '9' ? 11 : 10;
+
+                        // Se a disciplina for sem Diretriz específica do RN, considera o total de diretrizes do segmento ou 1
+                        if (totalRn === 0) totalRn = 1;
+
+                        // Contagem das habilidades trabalhadas na turma
+                        const taught = cls.taught_skills || [];
+                        const taughtBncc = taught.filter(c => !c.startsWith('RN-') && !c.includes('CO') && !c.startsWith('RN-COMP')).length;
+                        const taughtComp = taught.filter(c => c.includes('CO') || c.startsWith('RN-COMP')).length;
+                        const taughtRn = taught.filter(c => c.startsWith('RN-')).length;
+
+                        // Percentuais
+                        const pctBncc = Math.min(100, (taughtBncc / totalBncc) * 100);
+                        const pctComp = Math.min(100, (taughtComp / totalComp) * 100);
+                        const pctRn = Math.min(100, (taughtRn / totalRn) * 100);
+
+                        return {
+                          totalBncc,
+                          totalComp,
+                          totalRn,
+                          taughtBncc,
+                          taughtComp,
+                          taughtRn,
+                          pctBncc,
+                          pctComp,
+                          pctRn
+                        };
+                      };
+
+                      return classesList.map((cls) => {
+                        const stats = getStatsByDimension(cls);
+
+                        return (
+                          <div key={cls.id} className="p-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl space-y-4 border border-slate-200/60 dark:border-slate-700/60 hover:border-indigo-200 dark:hover:border-indigo-800/60 transition shadow-2xs">
+                            
+                            {/* CABEÇALHO DO CARD DA TURMA */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/50 dark:border-slate-700/50 pb-3">
+                              <span className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                                <span className="material-symbols-outlined text-[18px] text-indigo-500">school</span>
+                                <span>{cls.name} ({cls.subject})</span>
+                              </span>
+                              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                                {cls.taught_skills?.length || 0} habilidades trabalhadas no total
+                              </span>
+                            </div>
+
+                            {/* AS 3 BARRAS DE CONTROLE DE PERCENTUAL CURRICULAR */}
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
+                              
+                              {/* 1. BARRA BNCC GERAL */}
+                              <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900/80 border border-indigo-100 dark:border-indigo-900/60 space-y-2">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                    <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                                    <span>1. BNCC Geral</span>
+                                  </span>
+                                  <span className="font-extrabold text-blue-600 dark:text-blue-400">
+                                    {stats.pctBncc.toFixed(1)}%
+                                  </span>
+                                </div>
+                                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                                  <div 
+                                    className="bg-blue-600 h-2 rounded-full transition-all duration-500" 
+                                    style={{ width: `${Math.max(4, stats.pctBncc)}%` }}
+                                  ></div>
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                                  <span>{stats.taughtBncc} de {stats.totalBncc} registradas</span>
+                                  <span>{Math.max(0, stats.totalBncc - stats.taughtBncc)} restantes</span>
+                                </div>
+                              </div>
+
+                              {/* 2. BARRA BNCC COMPUTAÇÃO */}
+                              <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900/80 border border-purple-100 dark:border-purple-900/60 space-y-2">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                    <span className="w-2 h-2 rounded-full bg-purple-600"></span>
+                                    <span>2. BNCC Computação</span>
+                                  </span>
+                                  <span className="font-extrabold text-purple-600 dark:text-purple-400">
+                                    {stats.pctComp.toFixed(1)}%
+                                  </span>
+                                </div>
+                                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                                  <div 
+                                    className="bg-purple-600 h-2 rounded-full transition-all duration-500" 
+                                    style={{ width: `${Math.max(4, stats.pctComp)}%` }}
+                                  ></div>
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                                  <span>{stats.taughtComp} de {stats.totalComp} registradas</span>
+                                  <span>{Math.max(0, stats.totalComp - stats.taughtComp)} restantes</span>
+                                </div>
+                              </div>
+
+                              {/* 3. BARRA DIRETRIZES DO RN */}
+                              <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900/80 border border-amber-100 dark:border-amber-900/60 space-y-2">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                    <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                                    <span>3. Diretrizes do RN</span>
+                                  </span>
+                                  <span className="font-extrabold text-amber-600 dark:text-amber-400">
+                                    {stats.pctRn.toFixed(1)}%
+                                  </span>
+                                </div>
+                                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                                  <div 
+                                    className="bg-amber-500 h-2 rounded-full transition-all duration-500" 
+                                    style={{ width: `${Math.max(4, stats.pctRn)}%` }}
+                                  ></div>
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                                  <span>{stats.taughtRn} de {stats.totalRn} registradas</span>
+                                  <span>{Math.max(0, stats.totalRn - stats.taughtRn)} restantes</span>
+                                </div>
+                              </div>
+
+                            </div>
+
+                            {/* LISTA DE BADGES DAS HABILIDADES TRABALHADAS */}
+                            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
+                              <span className="text-[11px] font-bold text-slate-400 mr-1">Habilidades Conectadas:</span>
+                              {(cls.taught_skills || []).map((code) => {
+                                const isRN = code.startsWith('RN-');
+                                const isComp = code.includes('CO') || code.startsWith('RN-COMP');
+                                
+                                const badgeStyle = isRN
+                                  ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                                  : isComp
+                                  ? 'bg-purple-50 dark:bg-purple-950/60 border-purple-300 dark:border-purple-800 text-purple-700 dark:text-purple-300'
+                                  : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300';
+
+                                return (
+                                  <span key={code} className={`px-2.5 py-0.5 border rounded-lg text-[11px] font-mono font-bold flex items-center gap-1.5 ${badgeStyle}`}>
+                                    {isRN && <span className="text-[10px]">🏛️ RN</span>}
+                                    {isComp && <span className="text-[10px]">💻 COMP</span>}
+                                    {!isRN && !isComp && <span className="text-[10px]">📘 BNCC</span>}
+                                    <span>{code}</span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================================ */}
+            {/* MODAL IMERSIVO: REDE NEURAL BIOLÓGICA & CONEXÕES CURRICULARES DA TURMA */}
+            {/* ============================================================================ */}
+            {selectedGraphClass && (() => {
+              const cls = selectedGraphClass;
+              
+              // ============================================================
+              // 1. EXTRAÇÃO DE NÓS & ARESTAS FOCADOS NA TURMA COM TEXTOS COMPLETOS
+              // ============================================================
+              const nodes = [];
+              const edges = [];
+
+              // 1. Soma Cerebral Central da Turma
+              nodes.push({
+                id: 'root',
+                type: 'root',
+                gradeText: cls.grade ? cls.grade.split(' - ')[0] : '7º Ano',
+                title: cls.name,
+                subtitle: `${cls.subject || 'Ciências'} • ${cls.shift || 'Integral'}`,
+                studentsText: `${cls.students_count || 25} Estudantes`,
+                fullTitle: cls.name,
+                desc: `Núcleo somático cerebral da turma com ${cls.students_count || 25} estudantes no ${cls.grade}. Central de sinapses curriculares, inteligência adaptativa DUA e memória pedagógica.`,
+                icon: 'psychology',
+                color: '#8b5cf6',
+                bgGradient: 'from-indigo-600 via-purple-600 to-sky-500',
+                badge: `${cls.students_count || 25} ALUNOS`,
+                x: 450,
+                y: 280,
+                radius: 48,
+                floatOffset: 0
+              });
+
+              // 2. Habilidades da BNCC com Rótulos Completos Multilinha
+              const defaultSkills = (cls.taught_skills && cls.taught_skills.length > 0)
+                ? cls.taught_skills
+                : ['EF07CI08', 'EF07CI07'];
+
+              // Nó Topo: Primeira Habilidade BNCC
+              nodes.push({
+                id: `bncc-${defaultSkills[0]}`,
+                type: 'bncc',
+                code: defaultSkills[0],
+                titleLines: [
+                  defaultSkills[0],
+                  defaultSkills[0] === 'EF07CI08' ? 'Dinâmica dos Ecossistemas' : 'Habilidade Mobilizada'
+                ],
+                title: `${defaultSkills[0]} - Dinâmica dos Ecossistemas`,
+                subtitle: 'Sinapse Curricular BNCC',
+                desc: defaultSkills[0] === 'EF07CI08' 
+                  ? 'Avaliar como os impactos provocados por catástrofes naturais ou ações humanas alteram a dinâmica de ecossistemas e a biodiversidade.'
+                  : `Habilidade mobilizada e trabalhada no planejamento curricular da disciplina de ${cls.subject}.`,
+                icon: 'biotech',
+                color: '#38bdf8',
+                badge: `BNCC (${cls.subject})`,
+                x: 450,
+                y: 130,
+                radius: 34,
+                floatOffset: 0.8
+              });
+
+              edges.push({
+                id: 'edge-root-bncc1',
+                source: 'root',
+                target: `bncc-${defaultSkills[0]}`,
+                color: '#38bdf8',
+                gradientId: 'grad-root-bncc1',
+                type: 'bncc',
+                curvature: -15,
+                pulseSpeed: 1.5
+              });
+
+              // Nó Esquerda: Segunda Habilidade BNCC
+              const secondSkill = defaultSkills[1] || 'EF07CI07';
+              nodes.push({
+                id: `bncc-${secondSkill}`,
+                type: 'bncc',
+                code: secondSkill,
+                titleLines: [
+                  secondSkill,
+                  secondSkill === 'EF07CI07' ? 'Ecossistemas Brasileiros' : 'Habilidade Estruturante'
+                ],
+                title: `${secondSkill} - Ecossistemas Brasileiros`,
+                subtitle: 'Sinapse Curricular BNCC',
+                desc: secondSkill === 'EF07CI07'
+                  ? 'Caracterizar os principais ecossistemas brasileiros quanto à paisagem, à quantidade de água, ao tipo de solo e à temperatura.'
+                  : `Habilidade estruturante de ${cls.subject} integrada com práticas investigativas.`,
+                icon: 'biotech',
+                color: '#38bdf8',
+                badge: `BNCC (${cls.subject})`,
+                x: 230,
+                y: 280,
+                radius: 34,
+                floatOffset: 1.2
+              });
+
+              edges.push({
+                id: 'edge-root-bncc2',
+                source: 'root',
+                target: `bncc-${secondSkill}`,
+                color: '#38bdf8',
+                gradientId: 'grad-root-bncc2',
+                type: 'bncc',
+                curvature: 20,
+                pulseSpeed: 1.7
+              });
+
+              // 3. Nó Direita: Cultura Maker (Metodologia Ativa)
+              nodes.push({
+                id: 'mth-maker',
+                type: 'methodology',
+                titleLines: [
+                  'Cultura Maker',
+                  'Prática Tangível & Criação'
+                ],
+                title: 'Cultura Maker - Prática Tangível',
+                subtitle: 'Sinapse Metodológica',
+                desc: 'Construção tangível de artefatos, experimentação científica e formulação de hipóteses com materiais manipuláveis.',
+                icon: 'bolt',
+                color: '#fbbf24',
+                badge: 'Metodologia Ativa',
+                x: 670,
+                y: 250,
+                radius: 34,
+                floatOffset: 1.0
+              });
+
+              edges.push({
+                id: 'edge-root-maker',
+                source: 'root',
+                target: 'mth-maker',
+                color: '#fbbf24',
+                gradientId: 'grad-root-maker',
+                type: 'methodology',
+                curvature: -22,
+                pulseSpeed: 1.6
+              });
+
+              // 4. Nó Inferior-Direita: Gamificação & Inclusão DUA
+              nodes.push({
+                id: 'dua-gamificacao',
+                type: 'dua',
+                titleLines: [
+                  'Gamificação &',
+                  'Inclusão DUA / AEE'
+                ],
+                title: 'Gamificação & Inclusão DUA',
+                subtitle: 'Sinapse DUA / AEE',
+                desc: 'Múltiplos meios de engajamento através de dinâmicas lúdicas, desafios em níveis e reforço cooperativo adaptativo.',
+                icon: 'accessibility_new',
+                color: '#34d399',
+                badge: 'Inclusão DUA',
+                x: 640,
+                y: 430,
+                radius: 34,
+                floatOffset: 1.5
+              });
+
+              edges.push({
+                id: 'edge-root-gamificacao',
+                source: 'root',
+                target: 'dua-gamificacao',
+                color: '#34d399',
+                gradientId: 'grad-root-dua',
+                type: 'dua',
+                curvature: 25,
+                pulseSpeed: 1.8
+              });
+
+              // 5. Sinapse Cruzada Inter-Cluster (Maker ➔ DUA)
+              edges.push({
+                id: 'cross-maker-dua',
+                source: 'mth-maker',
+                target: 'dua-gamificacao',
+                color: '#818cf8',
+                gradientId: 'grad-cross',
+                type: 'cross',
+                curvature: 28,
+                pulseSpeed: 2.2
+              });
+
+              // 6. Injeta Notas e Subnotas Personalizadas da Turma
+              const classNotes = customGraphNotes.filter(n => n.classId === cls.id || (!n.classId && cls.id === 'turma-7c'));
+              classNotes.forEach((note, idx) => {
+                const noteColor = note.type === 'subnote' ? '#f472b6' : (note.type === 'concept' ? '#fbbf24' : '#f8fafc');
+                const noteIcon = note.type === 'subnote' ? 'psychology' : (note.type === 'concept' ? 'tag' : 'sticky_note_2');
+                const noteBadge = note.type === 'subnote' ? 'Subnota / Insight IA' : (note.type === 'concept' ? 'Conceito IA' : 'Nota de Campo');
+                
+                nodes.push({
+                  id: note.id,
+                  type: note.type || 'note',
+                  titleLines: note.titleLines || [note.title],
+                  title: note.title,
+                  subtitle: note.subtitle || noteBadge,
+                  desc: note.desc || 'Registro pedagógico adicionado ao grafo da turma.',
+                  icon: note.icon || noteIcon,
+                  color: note.color || noteColor,
+                  badge: noteBadge,
+                  x: note.x || (220 + (idx * 160) % 480),
+                  y: note.y || (420 + (idx * 50) % 120),
+                  radius: note.radius || 26,
+                  floatOffset: 0.5 + idx * 0.4,
+                  isCustomNote: true,
+                  parentId: note.parentId || 'root'
+                });
+
+                edges.push({
+                  id: `edge-${note.parentId || 'root'}-${note.id}`,
+                  source: note.parentId || 'root',
+                  target: note.id,
+                  color: note.color || noteColor,
+                  gradientId: `grad-note-${note.id}`,
+                  type: note.type || 'note',
+                  curvature: (idx % 2 === 0 ? 18 : -18),
+                  pulseSpeed: 2.0
+                });
+              });
+
+              // ------------------------------------------------------------
+              // FILTRO DE NÓS
+              // ------------------------------------------------------------
+              const filteredNodes = nodes.filter(n => {
+                if (n.type === 'root') return true;
+                if (graphFilterType === 'all') return true;
+                if (graphFilterType === 'notes') return n.type === 'note' || n.type === 'subnote' || n.type === 'concept';
+                return n.type === graphFilterType;
+              });
+
+              const filteredEdges = edges.filter(e => {
+                const sourceNode = nodes.find(n => n.id === e.source);
+                const targetNode = nodes.find(n => n.id === e.target);
+                if (!sourceNode || !targetNode) return false;
+                if (graphFilterType === 'all') return true;
+                if (graphFilterType === 'notes') {
+                  return (sourceNode.type === 'note' || sourceNode.type === 'subnote' || sourceNode.type === 'concept' ||
+                          targetNode.type === 'note' || targetNode.type === 'subnote' || targetNode.type === 'concept');
+                }
+                return (sourceNode.type === graphFilterType || targetNode.type === graphFilterType);
+              });
+
+              const activeNodeData = activeGraphNode || nodes[0];
+
+              // Micropartículas cósmicas de fundo com 3 camadas
+              const gliaParticles = [
+                { x: 120, y: 90, r: 1.8, color: '#38bdf8', opacity: 0.35, depth: 1 },
+                { x: 260, y: 70, r: 1.5, color: '#818cf8', opacity: 0.4, depth: 2 },
+                { x: 740, y: 110, r: 2.2, color: '#fbbf24', opacity: 0.35, depth: 1.5 },
+                { x: 810, y: 220, r: 1.4, color: '#34d399', opacity: 0.3, depth: 0.8 },
+                { x: 790, y: 440, r: 1.8, color: '#c084fc', opacity: 0.35, depth: 2 },
+                { x: 670, y: 500, r: 1.3, color: '#38bdf8', opacity: 0.3, depth: 1.2 },
+                { x: 210, y: 480, r: 2.0, color: '#34d399', opacity: 0.4, depth: 1.8 },
+                { x: 100, y: 350, r: 1.6, color: '#818cf8', opacity: 0.35, depth: 1 },
+                { x: 380, y: 40, r: 2.4, color: '#a78bfa', opacity: 0.3, depth: 2.2 },
+                { x: 520, y: 520, r: 1.7, color: '#38bdf8', opacity: 0.35, depth: 1.4 }
+              ];
+
+              return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/92 backdrop-blur-2xl animate-fade-in select-none">
+                  <div className="bg-[#050814] border border-indigo-900/60 rounded-[32px] max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden text-white relative">
+                    
+                    {/* ============================================================ */}
+                    {/* TOP HEADER: TURMA & FILTROS POR PÍLULAS */}
+                    {/* ============================================================ */}
+                    <div className="bg-gradient-to-r from-[#14063c] via-[#220b57] to-[#044e8c] p-4 sm:p-5 px-6 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 relative overflow-hidden">
+                      <div className="absolute -top-14 -right-14 w-56 h-56 bg-sky-400/20 rounded-full blur-3xl pointer-events-none"></div>
+                      <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-purple-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                      
+                      <div className="relative z-10 flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-inner relative">
+                          <span className="material-symbols-outlined text-[26px] text-indigo-300">psychology</span>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className="text-[10px] font-bold text-sky-300 uppercase tracking-wider">
+                              REDE NEURAL DE APRENDIZAGEM •
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-white/10 text-white text-[10px] font-semibold border border-white/15">
+                              {cls.subject} • {cls.shift}
+                            </span>
+                          </div>
+                          <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl sm:text-2xl text-white tracking-tight">
+                            {cls.name}
+                          </h2>
+                        </div>
+                      </div>
+
+                      {/* Filtros em Pílulas & Botão Fechar (Direita) */}
+                      <div className="relative z-10 flex items-center gap-2 flex-wrap">
+                        <div className="bg-slate-900/80 backdrop-blur-md p-1 rounded-2xl border border-white/15 flex items-center gap-1 shadow-inner">
+                          <button
+                            onClick={() => setGraphFilterType('all')}
+                            className={`px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                              graphFilterType === 'all' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[14px]">hub</span>
+                            <span>Todos ({nodes.length})</span>
+                          </button>
+                          <button
+                            onClick={() => setGraphFilterType('bncc')}
+                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                              graphFilterType === 'bncc' ? 'bg-sky-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <span className="w-2 h-2 rounded-full bg-sky-400"></span>
+                            <span>BNCC (2)</span>
+                          </button>
+                          <button
+                            onClick={() => setGraphFilterType('dua')}
+                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                              graphFilterType === 'dua' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span>DUA (1)</span>
+                          </button>
+                          <button
+                            onClick={() => setGraphFilterType('methodology')}
+                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                              graphFilterType === 'methodology' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span>Métodos (1)</span>
+                          </button>
+                          <button
+                            onClick={() => setGraphFilterType('notes')}
+                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                              graphFilterType === 'notes' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <span className="w-2 h-2 rounded-full bg-pink-400"></span>
+                            <span>Notas ({classNotes.length})</span>
+                          </button>
+                        </div>
+
+                        {/* Botão Fechar Redondo */}
+                        <button
+                          onClick={() => {
+                            setSelectedGraphClass(null);
+                            setActiveGraphNode(null);
+                          }}
+                          className="w-9 h-9 rounded-2xl bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 border border-sky-400/30 flex items-center justify-center transition cursor-pointer"
+                          title="Fechar"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">close</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* ============================================================ */}
+                    {/* CORPO: CANVAS ESPACIAL COM FÍSICA & MOVIMENTAÇÃO + PAINEL LATERAL */}
+                    {/* ============================================================ */}
+                    <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+                      
+                      {/* CANVAS DA REDE NEURAL (INTERATIVO COM MOUSE: DRAG NÓS + PAN + PARALLAX) */}
+                      <div 
+                        className={`flex-1 bg-[#050814] relative overflow-hidden flex items-center justify-center p-2 ${
+                          graphDraggingNodeId ? 'cursor-grabbing' : (isPanningGraph ? 'cursor-grabbing' : 'cursor-crosshair')
+                        }`}
+                        onMouseDown={(e) => {
+                          setIsPanningGraph(true);
+                          setPanStartCoords({ x: e.clientX, y: e.clientY });
+                        }}
+                        onMouseMove={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          
+                          // 1. Drag do Nó Selecionado
+                          if (graphDraggingNodeId) {
+                            const svgElem = e.currentTarget.querySelector('svg');
+                            if (svgElem) {
+                              const svgRect = svgElem.getBoundingClientRect();
+                              const rawX = ((e.clientX - svgRect.left) / svgRect.width) * 900;
+                              const rawY = ((e.clientY - svgRect.top) / svgRect.height) * 560;
+                              
+                              const adjustedX = Math.round((rawX - 450 - graphPanOffset.x) / graphZoom + 450);
+                              const adjustedY = Math.round((rawY - 280 - graphPanOffset.y) / graphZoom + 280);
+                              
+                              setGraphNodePositions(prev => ({
+                                ...prev,
+                                [graphDraggingNodeId]: { x: adjustedX, y: adjustedY }
+                              }));
+                            }
+                            return;
+                          }
+
+                          // 2. Pan do Canvas
+                          if (isPanningGraph) {
+                            const dx = (e.clientX - panStartCoords.x);
+                            const dy = (e.clientY - panStartCoords.y);
+                            setGraphPanOffset(prev => ({ x: prev.x + dx, y: prev.y + dy }));
+                            setPanStartCoords({ x: e.clientX, y: e.clientY });
+                            return;
+                          }
+
+                          // 3. Parallax Suave com Amortecimento Cósmico
+                          const centerX = rect.left + rect.width / 2;
+                          const centerY = rect.top + rect.height / 2;
+                          setGraphMouseParallax({
+                            x: (e.clientX - centerX) * 0.035,
+                            y: (e.clientY - centerY) * 0.035
+                          });
+                        }}
+                        onMouseUp={() => {
+                          setGraphDraggingNodeId(null);
+                          setIsPanningGraph(false);
+                        }}
+                        onMouseLeave={() => {
+                          setGraphDraggingNodeId(null);
+                          setIsPanningGraph(false);
+                          setGraphMouseParallax({ x: 0, y: 0 });
+                        }}
+                        onWheel={(e) => {
+                          e.preventDefault();
+                          const delta = e.deltaY < 0 ? 0.1 : -0.1;
+                          setGraphZoom(prev => Math.min(Math.max(prev + delta, 0.4), 2.2));
+                        }}
+                      >
+                        
+                        {/* Brilhos Nebulares de Fundo com Parallax */}
+                        <div 
+                          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[540px] bg-indigo-600/15 rounded-full blur-3xl pointer-events-none transition-transform duration-200"
+                          style={{ transform: `translate(calc(-50% + ${graphMouseParallax.x * 1.5}px), calc(-50% + ${graphMouseParallax.y * 1.5}px))` }}
+                        />
+                        <div 
+                          className="absolute top-1/4 left-1/3 w-72 h-72 bg-purple-600/10 rounded-full blur-3xl pointer-events-none transition-transform duration-300"
+                          style={{ transform: `translate(${graphMouseParallax.x * 2.5}px, ${graphMouseParallax.y * 2.5}px)` }}
+                        />
+
+                        {/* SVG Canvas com Zoom, Pan e Parallax Interativo */}
+                        <svg
+                          viewBox="0 0 900 560"
+                          className="w-full h-full max-h-[630px] select-none"
+                          style={{ 
+                            transform: `translate(${graphPanOffset.x + graphMouseParallax.x}px, ${graphPanOffset.y + graphMouseParallax.y}px) scale(${graphZoom})`, 
+                            transition: isPanningGraph || graphDraggingNodeId ? 'none' : 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)' 
+                          }}
+                        >
+                          <defs>
+                            {/* Filtro Glow de Alta Intensidade */}
+                            <filter id="neural-glow" x="-50%" y="-50%" width="200%" height="200%">
+                              <feGaussianBlur stdDeviation="6" result="blur" />
+                              <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                              </feMerge>
+                            </filter>
+
+                            {/* Filtro Feixe Neon Intenso */}
+                            <filter id="neon-beam-glow" x="-30%" y="-30%" width="160%" height="160%">
+                              <feGaussianBlur stdDeviation="4" result="blur" />
+                              <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                              </feMerge>
+                            </filter>
+
+                            <filter id="soft-glow" x="-20%" y="-20%" width="140%" height="140%">
+                              <feGaussianBlur stdDeviation="3" result="blur" />
+                              <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                              </feMerge>
+                            </filter>
+
+                            {/* Gradientes Lineares Dinâmicos dos Axônios */}
+                            <linearGradient id="grad-root-bncc1" x1="0%" y1="100%" x2="0%" y2="0%">
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.9" />
+                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
+                            </linearGradient>
+
+                            <linearGradient id="grad-root-bncc2" x1="100%" y1="50%" x2="0%" y2="50%">
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.9" />
+                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
+                            </linearGradient>
+
+                            <linearGradient id="grad-root-maker" x1="0%" y1="50%" x2="100%" y2="50%">
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.9" />
+                              <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.95" />
+                            </linearGradient>
+
+                            <linearGradient id="grad-root-dua" x1="0%" y1="0%" x2="100%" y2="100%">
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.9" />
+                              <stop offset="100%" stopColor="#34d399" stopOpacity="0.95" />
+                            </linearGradient>
+
+                            <linearGradient id="grad-cross" x1="50%" y1="0%" x2="50%" y2="100%">
+                              <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.8" />
+                              <stop offset="100%" stopColor="#34d399" stopOpacity="0.9" />
+                            </linearGradient>
+                          </defs>
+
+                          {/* 0. Micropartículas Cósmicas com Profundidade Parallax */}
+                          <g className="glia-network opacity-45 pointer-events-none">
+                            {gliaParticles.map((pt, i) => (
+                              <circle
+                                key={i}
+                                cx={pt.x + (i % 2 === 0 ? graphMouseParallax.x * (pt.depth || 1) : -graphMouseParallax.x * (pt.depth || 1))}
+                                cy={pt.y + (i % 2 === 0 ? graphMouseParallax.y * (pt.depth || 1) : -graphMouseParallax.y * (pt.depth || 1))}
+                                r={pt.r}
+                                fill={pt.color}
+                                fillOpacity={pt.opacity}
+                                className="animate-pulse"
+                                style={{ animationDuration: `${2.5 + (i % 3)}s` }}
+                              />
+                            ))}
+                          </g>
+
+                          {/* 0.1 Ondas de Choque Sinápticas Expansivas que emanam do Núcleo */}
+                          <g className="synaptic-shockwaves pointer-events-none">
+                            <circle cx="450" cy="280" r="50" fill="none" stroke="#8b5cf6" strokeWidth="1.5">
+                              <animate attributeName="r" values="50;180" dur="4s" repeatCount="indefinite" />
+                              <animate attributeName="opacity" values="0.6;0" dur="4s" repeatCount="indefinite" />
+                            </circle>
+                            <circle cx="450" cy="280" r="50" fill="none" stroke="#38bdf8" strokeWidth="1">
+                              <animate attributeName="r" values="50;220" dur="5s" begin="1.5s" repeatCount="indefinite" />
+                              <animate attributeName="opacity" values="0.5;0" dur="5s" begin="1.5s" repeatCount="indefinite" />
+                            </circle>
+                          </g>
+
+                          {/* 1. Sinapses Axônicas com Fótons Elétricos em Tempo Real */}
+                          <g className="neural-axons">
+                            {filteredEdges.map((edge, edgeIdx) => {
+                              const sBase = nodes.find(n => n.id === edge.source);
+                              const tBase = nodes.find(n => n.id === edge.target);
+                              if (!sBase || !tBase) return null;
+
+                              const s = graphNodePositions[sBase.id] || { x: sBase.x, y: sBase.y };
+                              const t = graphNodePositions[tBase.id] || { x: tBase.x, y: tBase.y };
+
+                              const isHighlighted = activeNodeData && (activeNodeData.id === tBase.id || activeNodeData.id === sBase.id);
+                              
+                              const dx = t.x - s.x;
+                              const dy = t.y - s.y;
+                              const len = Math.hypot(dx, dy) || 1;
+                              const nx = -dy / len;
+                              const ny = dx / len;
+                              const curve = edge.curvature || 0;
+                              const cx = (s.x + t.x) / 2 + nx * curve;
+                              const cy = (s.y + t.y) / 2 + ny * curve;
+                              
+                              const pathD = curve !== 0 
+                                ? `M ${s.x} ${s.y} Q ${cx} ${cy} ${t.x} ${t.y}`
+                                : `M ${s.x} ${s.y} L ${t.x} ${t.y}`;
+
+                              const pulseDuration = 1.4 + (edgeIdx % 3) * 0.3;
+                              const strokeColor = edge.gradientId ? `url(#${edge.gradientId})` : edge.color;
+
+                              return (
+                                <g key={edge.id} className="axon-branch">
+                                  {/* Halo do Axônio */}
+                                  <path
+                                    d={pathD}
+                                    fill="none"
+                                    stroke={strokeColor}
+                                    strokeWidth="8"
+                                    strokeOpacity="0.28"
+                                    filter="url(#neon-beam-glow)"
+                                  />
+                                  {/* Linha Principal do Feixe */}
+                                  <path
+                                    d={pathD}
+                                    fill="none"
+                                    stroke={strokeColor}
+                                    strokeOpacity={isHighlighted ? 0.95 : 0.8}
+                                    strokeWidth={isHighlighted ? 3.8 : 2.5}
+                                    strokeDasharray={edge.type === 'cross' ? '6 4' : undefined}
+                                    filter={isHighlighted ? 'url(#neural-glow)' : undefined}
+                                  />
+                                  {/* Núcleo de Luz Brilhante */}
+                                  <path
+                                    d={pathD}
+                                    fill="none"
+                                    stroke="#ffffff"
+                                    strokeWidth="0.9"
+                                    strokeOpacity="0.85"
+                                  />
+                                  {/* Micro-Fóton Sináptico Elétrico 1 */}
+                                  <circle r="3.2" fill="#ffffff" filter="url(#neural-glow)">
+                                    <animateMotion
+                                      path={pathD}
+                                      dur={`${pulseDuration}s`}
+                                      repeatCount="indefinite"
+                                      rotate="auto"
+                                    />
+                                  </circle>
+                                  <circle r="1.8" fill={edge.color}>
+                                    <animateMotion
+                                      path={pathD}
+                                      dur={`${pulseDuration}s`}
+                                      repeatCount="indefinite"
+                                      rotate="auto"
+                                    />
+                                  </circle>
+                                  {/* Micro-Fóton Sináptico Elétrico 2 (Seguidor com delay) */}
+                                  <circle r="2.2" fill="#ffffff" opacity="0.8">
+                                    <animateMotion
+                                      path={pathD}
+                                      dur={`${pulseDuration}s`}
+                                      begin={`${pulseDuration * 0.45}s`}
+                                      repeatCount="indefinite"
+                                      rotate="auto"
+                                    />
+                                  </circle>
+                                </g>
+                              );
+                            })}
+                          </g>
+
+                          {/* 2. Nós Satélites com Pílulas de Texto Multilinha Completas */}
+                          <g className="dendrite-nodes">
+                            {filteredNodes.filter(n => n.type !== 'root').map((n) => {
+                              const isSelected = activeNodeData && activeNodeData.id === n.id;
+                              const isDragging = graphDraggingNodeId === n.id;
+                              const pos = graphNodePositions[n.id] || { x: n.x, y: n.y };
+                              const lines = n.titleLines || [n.title];
+
+                              return (
+                                <g
+                                  key={n.id}
+                                  transform={`translate(${pos.x}, ${pos.y})`}
+                                  onMouseDown={(e) => {
+                                    e.stopPropagation();
+                                    setGraphDraggingNodeId(n.id);
+                                    setActiveGraphNode(n);
+                                  }}
+                                  className="cursor-grab active:cursor-grabbing group"
+                                >
+                                  {/* Halo de Respiração Bio-Luminescente */}
+                                  <circle 
+                                    r={n.radius + 14} 
+                                    fill={n.color} 
+                                    fillOpacity={isSelected ? 0.35 : 0.18}
+                                    filter="url(#neon-beam-glow)"
+                                  >
+                                    <animate attributeName="r" values={`${n.radius + 10};${n.radius + 16};${n.radius + 10}`} dur="3s" repeatCount="indefinite" />
+                                  </circle>
+
+                                  {isSelected && (
+                                    <circle
+                                      r={n.radius + 8}
+                                      fill="none"
+                                      stroke={n.color}
+                                      strokeWidth="1.8"
+                                      strokeDasharray="4 4"
+                                      className="animate-spin opacity-95"
+                                      style={{ animationDuration: '6s' }}
+                                    />
+                                  )}
+
+                                  {/* Membrana do Nó com Efeito Vidro */}
+                                  <circle
+                                    r={n.radius}
+                                    fill="#0c1024"
+                                    stroke={n.color}
+                                    strokeWidth={isSelected || isDragging ? 3.8 : 2.5}
+                                    filter={isSelected || isDragging ? 'url(#neural-glow)' : 'url(#soft-glow)'}
+                                    className="transition-all duration-200 group-hover:scale-105"
+                                  />
+
+                                  {/* Ícone */}
+                                  <text
+                                    textAnchor="middle"
+                                    dy="6"
+                                    className="font-['Material_Symbols_Outlined'] text-[22px] select-none pointer-events-none"
+                                    fill={n.color}
+                                  >
+                                    {n.icon}
+                                  </text>
+
+                                  {/* PÍLULA FLUTUANTE DE TEXTO COMPLETO MULTILINHA */}
+                                  <g transform={`translate(0, ${n.radius + 8})`} className="pointer-events-none">
+                                    {/* Card de Fundo Glassmorphism */}
+                                    <rect
+                                      x="-80"
+                                      y="0"
+                                      width="160"
+                                      height={lines.length > 1 ? 38 : 26}
+                                      rx="10"
+                                      fill="rgba(6, 10, 26, 0.85)"
+                                      stroke={n.color}
+                                      strokeWidth={isSelected ? '1.5' : '0.8'}
+                                      strokeOpacity={isSelected ? 0.9 : 0.4}
+                                      className="backdrop-blur-md"
+                                    />
+                                    {/* Linha 1 do Texto */}
+                                    <text
+                                      x="0"
+                                      y="14"
+                                      textAnchor="middle"
+                                      className={`text-[11px] font-mono font-bold select-none ${
+                                        isSelected ? 'fill-white font-extrabold' : 'fill-slate-100'
+                                      }`}
+                                    >
+                                      {lines[0]}
+                                    </text>
+                                    {/* Linha 2 do Texto (Se existir) */}
+                                    {lines[1] && (
+                                      <text
+                                        x="0"
+                                        y="28"
+                                        textAnchor="middle"
+                                        className="text-[9.5px] font-sans font-medium select-none fill-slate-300"
+                                      >
+                                        {lines[1]}
+                                      </text>
+                                    )}
+                                  </g>
+                                </g>
+                              );
+                            })}
+                          </g>
+
+                          {/* 3. Soma Cerebral Central da Turma (Neurônio Mestre com Multilinhas) */}
+                          {nodes[0] && (() => {
+                            const posRoot = graphNodePositions[nodes[0].id] || { x: nodes[0].x, y: nodes[0].y };
+                            const isDraggingRoot = graphDraggingNodeId === nodes[0].id;
+                            const isSelected = activeNodeData && activeNodeData.id === nodes[0].id;
+
+                            return (
+                              <g
+                                transform={`translate(${posRoot.x}, ${posRoot.y})`}
+                                onMouseDown={(e) => {
+                                  e.stopPropagation();
+                                  setGraphDraggingNodeId(nodes[0].id);
+                                  setActiveGraphNode(nodes[0]);
+                                }}
+                                className="cursor-grab active:cursor-grabbing group"
+                              >
+                                {/* Halos Concêntricos Bio-Pulsantes da Turma */}
+                                <circle
+                                  r={nodes[0].radius + 24}
+                                  fill="#8b5cf6"
+                                  fillOpacity="0.16"
+                                  className="animate-pulse"
+                                />
+                                <circle
+                                  r={nodes[0].radius + 14}
+                                  fill="none"
+                                  stroke="#a78bfa"
+                                  strokeWidth="2"
+                                  strokeDasharray="6 4"
+                                  className="animate-spin opacity-90"
+                                  style={{ animationDuration: '8s' }}
+                                />
+
+                                {/* Membrana Principal da Turma */}
+                                <circle
+                                  r={nodes[0].radius}
+                                  fill="#170f38"
+                                  stroke="#c4b5fd"
+                                  strokeWidth="3.8"
+                                  filter="url(#neural-glow)"
+                                  className="transition-all duration-200 group-hover:scale-105"
+                                />
+
+                                {/* Ícone Cérebro */}
+                                <text
+                                  textAnchor="middle"
+                                  dy="-10"
+                                  className="font-['Material_Symbols_Outlined'] text-[24px] select-none pointer-events-none fill-sky-200"
+                                >
+                                  psychology
+                                </text>
+
+                                {/* Texto: Linha 1 (Grade/Série) */}
+                                <text
+                                  textAnchor="middle"
+                                  dy="11"
+                                  className="text-[11px] font-['Plus_Jakarta_Sans',sans-serif] font-extrabold select-none pointer-events-none fill-white tracking-tight"
+                                >
+                                  {nodes[0].gradeText}
+                                </text>
+                                
+                                {/* Texto: Linha 2 (Disciplina) */}
+                                <text
+                                  textAnchor="middle"
+                                  dy="24"
+                                  className="text-[9px] font-bold select-none pointer-events-none fill-sky-300 uppercase tracking-wider"
+                                >
+                                  {nodes[0].subtitle.split(' • ')[0]}
+                                </text>
+
+                                {/* Pílula Inferior com Nome Completo da Turma e Matrículas */}
+                                <g transform={`translate(0, ${nodes[0].radius + 10})`} className="pointer-events-none">
+                                  <rect
+                                    x="-90"
+                                    y="0"
+                                    width="180"
+                                    height="36"
+                                    rx="12"
+                                    fill="rgba(12, 16, 40, 0.9)"
+                                    stroke="#8b5cf6"
+                                    strokeWidth="1.2"
+                                    strokeOpacity="0.6"
+                                    className="backdrop-blur-md"
+                                  />
+                                  <text
+                                    x="0"
+                                    y="14"
+                                    textAnchor="middle"
+                                    className="text-[11px] font-['Plus_Jakarta_Sans',sans-serif] font-bold fill-white"
+                                  >
+                                    {nodes[0].title}
+                                  </text>
+                                  <text
+                                    x="0"
+                                    y="28"
+                                    textAnchor="middle"
+                                    className="text-[9.5px] font-mono font-medium fill-purple-300"
+                                  >
+                                    {nodes[0].studentsText} • {cls.shift}
+                                  </text>
+                                </g>
+                              </g>
+                            );
+                          })()}
+                        </svg>
+
+                        {/* Controles de Zoom & Reset no Canto Inferior Esquerdo */}
+                        <div className="absolute bottom-4 left-4 bg-slate-900/85 backdrop-blur-md p-1 rounded-2xl border border-slate-700/70 flex items-center gap-1 shadow-xl z-20">
+                          <button
+                            onClick={() => setGraphZoom(prev => Math.min(prev + 0.15, 2.2))}
+                            className="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer transition"
+                            title="Aumentar Zoom"
+                          >
+                            +
+                          </button>
+                          <button
+                            onClick={() => {
+                              setGraphZoom(1.0);
+                              setGraphPanOffset({ x: 0, y: 0 });
+                              setGraphNodePositions({});
+                            }}
+                            className="px-2 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer transition"
+                            title="Resetar Posições & Zoom"
+                          >
+                            100%
+                          </button>
+                          <button
+                            onClick={() => setGraphZoom(prev => Math.max(prev - 0.15, 0.4))}
+                            className="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer transition"
+                            title="Diminuir Zoom"
+                          >
+                            -
+                          </button>
+                        </div>
+
+                        {/* Dica de Interatividade */}
+                        <div className="absolute top-3 left-4 bg-slate-950/70 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 text-[10px] font-mono text-slate-400 pointer-events-none z-10 flex items-center gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                          <span>ARRASTE OS NÓS • MOVER A TELA • PARALLAX ATIVO</span>
+                        </div>
+
+                        {/* BOTÃO FLUTUANTE MINIMALISTA (+) ADICIONAR NOTA / SUBNOTA */}
+                        <button
+                          onClick={() => {
+                            setNewNoteForm({
+                              type: 'note',
+                              title: '',
+                              desc: '',
+                              parentId: activeNodeData ? activeNodeData.id : 'root'
+                            });
+                            setIsAddNoteModalOpen(true);
+                          }}
+                          className="absolute top-3 right-4 w-9 h-9 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-950/60 border border-white/20 flex items-center justify-center cursor-pointer active:scale-95 transition-all duration-200 backdrop-blur-md z-20 group hover:shadow-indigo-500/40"
+                          title="Adicionar Nota ou Subnota (+)"
+                        >
+                          <span className="material-symbols-outlined text-[20px] font-bold group-hover:rotate-90 transition-transform duration-300">add</span>
+                        </button>
+                      </div>
+
+                      {/* ============================================================ */}
+                      {/* PAINEL LATERAL DIREITO: DETALHE DO NÓ & LEGENDA DA TURMA */}
+                      {/* ============================================================ */}
+                      <div className="w-full lg:w-96 bg-slate-950/95 border-t lg:border-t-0 lg:border-l border-slate-800/80 p-5 sm:p-6 flex flex-col justify-between overflow-y-auto space-y-4 shrink-0 backdrop-blur-xl">
+                        
+                        <div className="space-y-4">
+                          {/* Badge da Turma */}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-950/70 text-indigo-300 border border-indigo-700/50">
+                              <span className="material-symbols-outlined text-[15px]">psychology</span>
+                              <span>{cls.students_count || 25} ALUNOS</span>
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+                              <span>Potencial Ativo</span>
+                            </span>
+                          </div>
+
+                          {/* Título & Disciplina */}
+                          <div>
+                            <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl text-white">
+                              {cls.name}
+                            </h3>
+                            <p className="text-xs text-slate-400 mt-0.5">{cls.subject} • {cls.shift}</p>
+                          </div>
+
+                          {/* Card Dinâmico do Nó Selecionado */}
+                          <div className="bg-slate-900/90 rounded-2xl p-4 border border-indigo-800/40 space-y-2 shadow-lg">
+                            <div className="flex items-center justify-between gap-2">
+                              <span 
+                                className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase"
+                                style={{ backgroundColor: `${activeNodeData.color}25`, color: activeNodeData.color, border: `1px solid ${activeNodeData.color}50` }}
+                              >
+                                {activeNodeData.badge || activeNodeData.subtitle}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                {activeNodeData.isCustomNote && (
+                                  <button
+                                    onClick={() => {
+                                      setCustomGraphNotes(prev => prev.filter(n => n.id !== activeNodeData.id));
+                                      setActiveGraphNode(null);
+                                      showNotification('Nota removida do grafo da turma! 🗑️');
+                                    }}
+                                    className="p-1 text-rose-400 hover:text-rose-300 hover:bg-rose-950/60 rounded-md transition text-xs flex items-center gap-1 cursor-pointer"
+                                    title="Excluir esta Nota"
+                                  >
+                                    <span className="material-symbols-outlined text-[15px]">delete</span>
+                                  </button>
+                                )}
+                                {activeGraphNode && (
+                                  <button 
+                                    onClick={() => setActiveGraphNode(null)} 
+                                    className="text-slate-400 hover:text-white text-xs cursor-pointer p-1"
+                                    title="Desmarcar"
+                                  >
+                                    ✕
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <h4 className="font-bold text-sm text-white flex items-center gap-1.5">
+                              {activeNodeData.title}
+                            </h4>
+                            <p className="text-xs text-slate-300 leading-relaxed">
+                              {activeNodeData.desc}
+                            </p>
+                          </div>
+
+                          {/* LEGENDA VISUAL EXPANDIDA COM NOTAS & SUBNOTAS */}
+                          <div className="space-y-3 bg-slate-900/80 p-4 rounded-2xl border border-slate-800 shadow-xl">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold uppercase text-slate-300 tracking-wider flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-[15px] text-indigo-400">category</span>
+                                <span>LEGENDA DA REDE NEURAL</span>
+                              </span>
+                              
+                              <button
+                                onClick={() => {
+                                  setNewNoteForm({
+                                    type: 'note',
+                                    title: '',
+                                    desc: '',
+                                    parentId: activeNodeData ? activeNodeData.id : 'root'
+                                  });
+                                  setIsAddNoteModalOpen(true);
+                                }}
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1 cursor-pointer transition shadow-xs"
+                                title="Adicionar Nova Nota"
+                              >
+                                <span className="material-symbols-outlined text-[13px]">add</span>
+                                <span>+ Nota</span>
+                              </button>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 gap-2.5 text-xs">
+                              {/* 1. Núcleo da Turma */}
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-4 h-4 rounded-full bg-purple-600 flex items-center justify-center shadow-[0_0_8px_#8b5cf6] border border-purple-300">
+                                  <span className="text-[9px]">🧠</span>
+                                </div>
+                                <div className="flex flex-col">
+                                  <span className="text-slate-200 font-semibold text-xs">Núcleo da Turma</span>
+                                  <span className="text-[10px] text-slate-400">Soma cerebral com {cls.students_count || 25} alunos</span>
+                                </div>
+                              </div>
+
+                              {/* 2. Sinapse BNCC */}
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-4 h-4 rounded-full bg-sky-500 shadow-[0_0_8px_#38bdf8] border border-sky-300"></div>
+                                <div className="flex flex-col">
+                                  <span className="text-slate-200 font-semibold text-xs">Sinapse BNCC</span>
+                                  <span className="text-[10px] text-slate-400">Habilidades e competências mobilizadas</span>
+                                </div>
+                              </div>
+
+                              {/* 3. Metodologia Ativa */}
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-4 h-4 rounded-full bg-amber-500 shadow-[0_0_8px_#fbbf24] border border-amber-300"></div>
+                                <div className="flex flex-col">
+                                  <span className="text-slate-200 font-semibold text-xs">Metodologia Ativa</span>
+                                  <span className="text-[10px] text-slate-400">Práticas Maker, Projetos e Desafios</span>
+                                </div>
+                              </div>
+
+                              {/* 4. Inclusão DUA / AEE */}
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-4 h-4 rounded-full bg-emerald-500 shadow-[0_0_8px_#34d399] border border-emerald-300"></div>
+                                <div className="flex flex-col">
+                                  <span className="text-slate-200 font-semibold text-xs">Inclusão DUA / AEE</span>
+                                  <span className="text-[10px] text-slate-400">Acessibilidade e engajamento adaptativo</span>
+                                </div>
+                              </div>
+
+                              {/* 5. Nota de Campo Docente */}
+                              <div className="flex items-center gap-2.5 pt-1 border-t border-slate-800/80">
+                                <div className="w-4 h-4 rounded-full bg-slate-100 shadow-[0_0_8px_#f8fafc] border border-slate-400 flex items-center justify-center">
+                                  <span className="text-[8px] text-slate-900 font-bold">📝</span>
+                                </div>
+                                <div className="flex flex-col">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-slate-200 font-semibold text-xs">Nota de Campo</span>
+                                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 font-mono">
+                                      {classNotes.filter(n => n.type === 'note').length}
+                                    </span>
+                                  </div>
+                                  <span className="text-[10px] text-slate-400">Observações e registros docentes</span>
+                                </div>
+                              </div>
+
+                              {/* 6. Subnota / Insight IA */}
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-4 h-4 rounded-full bg-pink-500 shadow-[0_0_8px_#f472b6] border border-pink-300 flex items-center justify-center">
+                                  <span className="text-[8px] text-white font-bold">🌸</span>
+                                </div>
+                                <div className="flex flex-col">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-slate-200 font-semibold text-xs">Subnota / Insight IA</span>
+                                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-pink-950 text-pink-300 font-mono">
+                                      {classNotes.filter(n => n.type === 'subnote').length}
+                                    </span>
+                                  </div>
+                                  <span className="text-[10px] text-slate-400">Hipóteses e diagnósticos de aprendizagem</span>
+                                </div>
+                              </div>
+
+                              {/* 7. Conceito / Tag (#) */}
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] border border-amber-200 flex items-center justify-center">
+                                  <span className="text-[8px] text-amber-950 font-bold">#</span>
+                                </div>
+                                <div className="flex flex-col">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-slate-200 font-semibold text-xs">Conceito / Tag</span>
+                                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-amber-950 text-amber-300 font-mono">
+                                      {classNotes.filter(n => n.type === 'concept').length}
+                                    </span>
+                                  </div>
+                                  <span className="text-[10px] text-slate-400">Evidências e tópicos de interesse</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="pt-2.5 border-t border-slate-800 space-y-1.5 text-[11px] text-slate-400">
+                              <div className="flex items-center gap-2">
+                                <div className="w-6 h-1 rounded-full bg-sky-400 shadow-[0_0_6px_#38bdf8]"></div>
+                                <span>Feixe Axônico Curricular Ativo</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Botões de Ação na Base */}
+                        <div className="pt-3 border-t border-slate-800/80 space-y-2">
+                          <button
+                            onClick={() => {
+                              const skillFocus = activeNodeData.type === 'bncc' ? [activeNodeData.code] : (cls.taught_skills || []);
+                              setNovoPlanoForm({
+                                ...novoPlanoForm,
+                                serie: cls.grade,
+                                disciplina: cls.subject,
+                                skill_codes: skillFocus,
+                                classroom_description: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${activeNodeData.title}`
+                              });
+                              setSelectedGraphClass(null);
+                              setCurrentView('novo_plano');
+                            }}
+                            className="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white rounded-2xl text-xs sm:text-sm font-bold transition shadow-xl flex items-center justify-center gap-2 cursor-pointer hover:shadow-indigo-500/30"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+                            <span>Planejar Aula com este Foco</span>
+                          </button>
+
+                          <button
+                            onClick={() => {
+                              setSelectedClassForJournal(cls);
+                              setNewJournalForm({
+                                ...newJournalForm,
+                                class_id: cls.id,
+                                theme: `Aula sobre ${activeNodeData.title}`,
+                                bncc_codes: activeNodeData.type === 'bncc' ? activeNodeData.code : (cls.taught_skills || []).join(', ')
+                              });
+                              setSelectedGraphClass(null);
+                              setIsNewJournalModalOpen(true);
+                            }}
+                            className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-2xl text-xs font-semibold transition border border-slate-800 flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">edit_note</span>
+                            <span>Registrar Diário de Bordo</span>
+                          </button>
+                        </div>
+
+                      </div>
+                    </div>
+
+                    {/* ============================================================ */}
+                    {/* MODAL: ADICIONAR NOTA / SUBNOTA NO GRAFO */}
+                    {/* ============================================================ */}
+                    {isAddNoteModalOpen && (
+                      <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in">
+                        <div className="bg-slate-900 border border-indigo-700/60 rounded-3xl max-w-lg w-full p-6 text-white shadow-2xl space-y-5">
+                          
+                          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-xl bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+                                <span className="material-symbols-outlined text-[20px]">add_circle</span>
+                              </div>
+                              <div>
+                                <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-white">
+                                  Adicionar Nota / Insight ao Grafo
+                                </h3>
+                                <p className="text-[11px] text-slate-400">Turma: {cls.name}</p>
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => setIsAddNoteModalOpen(false)}
+                              className="text-slate-400 hover:text-white text-xs cursor-pointer p-1"
+                            >
+                              ✕
+                            </button>
+                          </div>
+
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              if (!newNoteForm.title.trim()) return;
+
+                              const typeColors = {
+                                note: '#f8fafc',
+                                subnote: '#f472b6',
+                                concept: '#fbbf24'
+                              };
+
+                              const typeIcons = {
+                                note: 'sticky_note_2',
+                                subnote: 'psychology',
+                                concept: 'tag'
+                              };
+
+                              const typeBadges = {
+                                note: 'Nota de Campo',
+                                subnote: 'Subnota / Insight IA',
+                                concept: 'Conceito IA'
+                              };
+
+                              const newNote = {
+                                id: `note-${Date.now()}`,
+                                classId: cls.id,
+                                type: newNoteForm.type,
+                                parentId: newNoteForm.parentId || 'root',
+                                titleLines: [
+                                  newNoteForm.title.length > 20 ? newNoteForm.title.substring(0, 20) + '...' : newNoteForm.title,
+                                  typeBadges[newNoteForm.type]
+                                ],
+                                title: newNoteForm.title,
+                                subtitle: typeBadges[newNoteForm.type],
+                                desc: newNoteForm.desc || 'Nota pedagógica registrada no mapa sináptico da turma.',
+                                color: typeColors[newNoteForm.type],
+                                icon: typeIcons[newNoteForm.type],
+                                badge: typeBadges[newNoteForm.type],
+                                x: 300 + (Math.random() * 200 - 100),
+                                y: 360 + (Math.random() * 120 - 60),
+                                radius: 26
+                              };
+
+                              setCustomGraphNotes(prev => [newNote, ...prev]);
+                              setActiveGraphNode(newNote);
+                              setIsAddNoteModalOpen(false);
+                              showNotification('Nova nota conectada à Rede Neural com sucesso! ✨');
+                            }}
+                            className="space-y-4 text-xs"
+                          >
+                            {/* Seleção do Tipo de Registro */}
+                            <div className="space-y-1.5">
+                              <label className="font-bold text-slate-300">Tipo de Registro no Grafo *</label>
+                              <div className="grid grid-cols-3 gap-2">
+                                {[
+                                  { id: 'note', label: 'Nota de Campo', icon: 'sticky_note_2', color: 'border-slate-300 text-slate-100 bg-slate-800' },
+                                  { id: 'subnote', label: 'Subnota / IA', icon: 'psychology', color: 'border-pink-400 text-pink-300 bg-pink-950/40' },
+                                  { id: 'concept', label: 'Conceito (#)', icon: 'tag', color: 'border-amber-400 text-amber-300 bg-amber-950/40' }
+                                ].map(t => (
+                                  <button
+                                    key={t.id}
+                                    type="button"
+                                    onClick={() => setNewNoteForm(prev => ({ ...prev, type: t.id }))}
+                                    className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1 transition cursor-pointer ${
+                                      newNoteForm.type === t.id
+                                        ? `${t.color} ring-2 ring-indigo-500 shadow-md font-bold`
+                                        : 'border-slate-700 text-slate-400 bg-slate-800/60 hover:bg-slate-800'
+                                    }`}
+                                  >
+                                    <span className="material-symbols-outlined text-[18px]">{t.icon}</span>
+                                    <span className="text-[11px]">{t.label}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Título da Nota */}
+                            <div className="space-y-1">
+                              <label className="font-bold text-slate-300">Título / Frase Resumo *</label>
+                              <input
+                                type="text"
+                                required
+                                value={newNoteForm.title}
+                                onChange={(e) => setNewNoteForm(prev => ({ ...prev, title: e.target.value }))}
+                                placeholder="Ex: Excelente engajamento com simulação digital..."
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:ring-2 focus:ring-primary focus:outline-none"
+                              />
+                            </div>
+
+                            {/* Vincular ao Nó (Sinapse) */}
+                            <div className="space-y-1">
+                              <label className="font-bold text-slate-300">Conectar / Vincular a *</label>
+                              <select
+                                value={newNoteForm.parentId}
+                                onChange={(e) => setNewNoteForm(prev => ({ ...prev, parentId: e.target.value }))}
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white focus:ring-2 focus:ring-primary focus:outline-none cursor-pointer"
+                              >
+                                <option value="root">🧠 Núcleo Central da Turma ({cls.name})</option>
+                                <option value={`bncc-${defaultSkills[0]}`}>🔵 Habilidade BNCC {defaultSkills[0]}</option>
+                                {secondSkill && <option value={`bncc-${secondSkill}`}>🔵 Habilidade BNCC {secondSkill}</option>}
+                                <option value="mth-maker">🟡 Metodologia Ativa (Cultura Maker)</option>
+                                <option value="dua-gamificacao">🟢 Inclusão DUA &amp; AEE (Gamificação)</option>
+                              </select>
+                            </div>
+
+                            {/* Detalhamento Pedagógico */}
+                            <div className="space-y-1">
+                              <label className="font-bold text-slate-300">Observação Pedagógica / Detalhamento</label>
+                              <textarea
+                                rows={3}
+                                value={newNoteForm.desc}
+                                onChange={(e) => setNewNoteForm(prev => ({ ...prev, desc: e.target.value }))}
+                                placeholder="Descreva os pontos de destaque observados durante as atividades pedagógicas..."
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:ring-2 focus:ring-primary focus:outline-none resize-none"
+                              />
+                            </div>
+
+                            <div className="pt-2 flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setIsAddNoteModalOpen(false)}
+                                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="submit"
+                                className="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold shadow-md shadow-purple-950/40 transition cursor-pointer flex items-center gap-1.5"
+                              >
+                                <span className="material-symbols-outlined text-[16px]">hub</span>
+                                <span>Conectar ao Grafo</span>
+                              </button>
+                            </div>
+                          </form>
+
+                        </div>
+                      </div>
+                    )}
+
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* MODAL: NOVA TURMA */}
+            {isNewClassModalOpen && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                      <span className="material-symbols-outlined text-indigo-600">groups</span>
+                      <span>Cadastrar Nova Turma</span>
+                    </h3>
+                    <button onClick={() => setIsNewClassModalOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+                      <span className="material-symbols-outlined">close</span>
+                    </button>
+                  </div>
+
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newClassForm.name) return;
+                    const createdClass = {
+                      id: `class-${Date.now()}`,
+                      ...newClassForm,
+                      taught_skills: [],
+                      created_at: new Date().toISOString().split('T')[0]
+                    };
+                    const updated = [createdClass, ...classesList];
+                    setClassesList(updated);
+                    setIsNewClassModalOpen(false);
+                    setNewClassForm({
+                      name: '',
+                      subject: 'Geografia',
+                      grade: '8º Ano - Ensino Fundamental',
+                      shift: 'Matutino',
+                      students_count: 30,
+                      aee_notes: '',
+                      pedagogical_style: ''
+                    });
+                  }} className="space-y-4">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nome / Identificação da Turma</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ex: 8º Ano B - Vespertino"
+                        value={newClassForm.name}
+                        onChange={e => setNewClassForm({ ...newClassForm, name: e.target.value })}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Componente Curricular</label>
+                        <input
+                          type="text"
+                          required
+                          value={newClassForm.subject}
+                          onChange={e => setNewClassForm({ ...newClassForm, subject: e.target.value })}
+                          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nº de Alunos</label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="100"
+                          required
+                          value={newClassForm.students_count || 30}
+                          onChange={e => setNewClassForm({ ...newClassForm, students_count: parseInt(e.target.value, 10) || 1 })}
+                          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600 font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Turno</label>
+                        <select
+                          value={newClassForm.shift}
+                          onChange={e => setNewClassForm({ ...newClassForm, shift: e.target.value })}
+                          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                        >
+                          <option value="Matutino">Matutino</option>
+                          <option value="Vespertino">Vespertino</option>
+                          <option value="Noturno">Noturno</option>
+                          <option value="Integral">Integral</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Observações DUA / AEE (Inclusão)</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Ex: 2 alunos com TEA, 1 com baixa visão..."
+                        value={newClassForm.aee_notes}
+                        onChange={e => setNewClassForm({ ...newClassForm, aee_notes: e.target.value })}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-3 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setIsNewClassModalOpen(false)}
+                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow-xs"
+                      >
+                        Salvar Turma
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {/* MODAL: NOVO DIÁRIO DE BORDO */}
+            {isNewJournalModalOpen && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                      <span className="material-symbols-outlined text-indigo-600">auto_stories</span>
+                      <span>Registrar Reflexão Pós-Aula</span>
+                    </h3>
+                    <button onClick={() => setIsNewJournalModalOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+                      <span className="material-symbols-outlined">close</span>
+                    </button>
+                  </div>
+
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newJournalForm.theme) return;
+                    const targetCls = classesList.find(c => c.id === newJournalForm.class_id) || classesList[0];
+                    const codesArray = newJournalForm.bncc_codes.split(',').map(s => s.trim()).filter(Boolean);
+                    const newEntry = {
+                      id: `journal-${Date.now()}`,
+                      class_id: targetCls ? targetCls.id : 'geral',
+                      class_name: targetCls ? targetCls.name : 'Turma Geral',
+                      theme: newJournalForm.theme,
+                      date: new Date().toISOString().split('T')[0],
+                      what_worked: newJournalForm.what_worked,
+                      what_to_improve: newJournalForm.what_to_improve,
+                      rating: Number(newJournalForm.rating) || 5,
+                      bncc_codes: codesArray
+                    };
+                    setJournalEntries([newEntry, ...journalEntries]);
+
+                    // Atualiza habilidades ministradas na turma
+                    if (targetCls && codesArray.length > 0) {
+                      const currentSet = new Set(targetCls.taught_skills || []);
+                      codesArray.forEach(c => currentSet.add(c));
+                      const updatedClasses = classesList.map(c => c.id === targetCls.id ? { ...c, taught_skills: Array.from(currentSet) } : c);
+                      setClassesList(updatedClasses);
+                    }
+
+                    setIsNewJournalModalOpen(false);
+                    setNewJournalForm({
+                      class_id: '',
+                      theme: '',
+                      what_worked: '',
+                      what_to_improve: '',
+                      rating: 5,
+                      bncc_codes: ''
+                    });
+                  }} className="space-y-4">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Turma</label>
+                      <select
+                        value={newJournalForm.class_id}
+                        onChange={e => {
+                          const newCid = e.target.value;
+                          setNewJournalForm({
+                            ...newJournalForm,
+                            class_id: newCid,
+                            selected_plan_id: '',
+                            theme: '',
+                            bncc_codes: ''
+                          });
+                        }}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                      >
+                        {classesList.map(c => (
+                          <option key={c.id} value={c.id}>{c.name} ({c.subject})</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* SELETOR SUSPENSO INTELIGENTE DE TEMA / PLANO DE AULA FILTRADO POR TURMA */}
+                    {(() => {
+                      const selectedCls = classesList.find(c => c.id === newJournalForm.class_id) || classesList[0];
+                      const matchedPlans = savedPlans.filter(p => 
+                        (p.class_id && p.class_id === selectedCls?.id) ||
+                        (p.class_name && selectedCls && p.class_name.toLowerCase() === selectedCls.name.toLowerCase()) ||
+                        (selectedCls && p.disciplina && p.disciplina.toLowerCase() === selectedCls.subject.toLowerCase()) ||
+                        (p.turmaDescricao && selectedCls && p.turmaDescricao.includes(selectedCls.name))
+                      );
+
+                      return (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                              <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">description</span>
+                              <span>Tema / Objeto da Aula</span>
+                            </label>
+                            {matchedPlans.length > 0 && (
+                              <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-full border border-indigo-200/60 dark:border-indigo-800/60">
+                                {matchedPlans.length} plano{matchedPlans.length > 1 ? 's' : ''} disponível{matchedPlans.length > 1 ? 'is' : ''}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Seletor Suspenso de Planos da Turma */}
+                          <select
+                            value={newJournalForm.selected_plan_id || (newJournalForm.theme ? 'manual' : '')}
+                            onChange={e => {
+                              const planId = e.target.value;
+                              if (planId === 'manual') {
+                                setNewJournalForm({
+                                  ...newJournalForm,
+                                  selected_plan_id: 'manual',
+                                  theme: ''
+                                });
+                              } else if (planId) {
+                                const foundPlan = savedPlans.find(p => p.id === planId);
+                                if (foundPlan) {
+                                  const skillsStr = (foundPlan.habilidades || [])
+                                    .map(h => typeof h === 'string' ? h : h.codigo)
+                                    .filter(Boolean)
+                                    .join(', ');
+                                  setNewJournalForm({
+                                    ...newJournalForm,
+                                    selected_plan_id: planId,
+                                    theme: foundPlan.tema,
+                                    bncc_codes: skillsStr || newJournalForm.bncc_codes
+                                  });
+                                }
+                              } else {
+                                setNewJournalForm({
+                                  ...newJournalForm,
+                                  selected_plan_id: '',
+                                  theme: '',
+                                  bncc_codes: ''
+                                });
+                              }
+                            }}
+                            className="w-full bg-slate-50 dark:bg-slate-800 border border-indigo-300 dark:border-indigo-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600 shadow-2xs cursor-pointer"
+                          >
+                            <option value="">-- Selecione o Plano de Aula Ministrado --</option>
+                            {matchedPlans.length > 0 && (
+                              <optgroup label={`Planos de ${selectedCls?.name || 'Turma'}`}>
+                                {matchedPlans.map(p => (
+                                  <option key={p.id} value={p.id}>
+                                    📄 {p.tema} ({p.disciplina} • {p.habilidades?.length || 0} hab.)
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            <option value="manual">✏️ Digitar outro tema livremente...</option>
+                          </select>
+
+                          {/* Campo de texto livre (quando selecionado "manual" ou se o professor quiser digitar) */}
+                          {(newJournalForm.selected_plan_id === 'manual' || matchedPlans.length === 0 || !newJournalForm.selected_plan_id) && (
+                            <input
+                              type="text"
+                              required
+                              placeholder="Digite o tema da aula (Ex: Geografia do RN: Matriz Eólica)"
+                              value={newJournalForm.theme}
+                              onChange={e => setNewJournalForm({ ...newJournalForm, theme: e.target.value })}
+                              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600 transition"
+                            />
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    <div>
+                      <label className="text-xs font-bold text-emerald-700 dark:text-emerald-300 block mb-1">O que funcionou muito bem?</label>
+                      <textarea
+                        rows={2}
+                        required
+                        placeholder="Ex: Os alunos se engajaram no debate em grupos..."
+                        value={newJournalForm.what_worked}
+                        onChange={e => setNewJournalForm({ ...newJournalForm, what_worked: e.target.value })}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-amber-700 dark:text-amber-300 block mb-1">O que ajustar na próxima aula?</label>
+                      <textarea
+                        rows={2}
+                        required
+                        placeholder="Ex: Reduzir tempo da atividade 1 em 10 min..."
+                        value={newJournalForm.what_to_improve}
+                        onChange={e => setNewJournalForm({ ...newJournalForm, what_to_improve: e.target.value })}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Habilidades (Separadas por vírgula)</label>
+                        <input
+                          type="text"
+                          placeholder="EF08GE20, RN-GEO-08"
+                          value={newJournalForm.bncc_codes}
+                          onChange={e => setNewJournalForm({ ...newJournalForm, bncc_codes: e.target.value })}
+                          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Avaliação Geral (1 a 5)</label>
+                        <select
+                          value={newJournalForm.rating}
+                          onChange={e => setNewJournalForm({ ...newJournalForm, rating: e.target.value })}
+                          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                        >
+                          <option value="5">⭐⭐⭐⭐⭐ (Excelente)</option>
+                          <option value="4">⭐⭐⭐⭐ (Muito Bom)</option>
+                          <option value="3">⭐⭐⭐ (Regular)</option>
+                          <option value="2">⭐⭐ (Desafiador)</option>
+                          <option value="1">⭐ (Necessita Revisão)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-3 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setIsNewJournalModalOpen(false)}
+                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow-xs"
+                      >
+                        Salvar Reflexão
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+          </div>
+        )}
+
         {/* ------------------------------------------------------------ */}
         {/* TELA 5: EXPLORADOR BNCC, COMPUTAÇÃO & DIRETRIZES RN */}
         {/* ------------------------------------------------------------ */}
@@ -3581,18 +7800,43 @@ function App() {
             {/* Header e Filtros */}
             <div className="-mt-6 md:-mt-8 pt-6 md:pt-8 pb-4 bg-slate-50/95 dark:bg-slate-950/95 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 space-y-5">
               
-              {/* Header Banner com Gradiente Stitch */}
-              <div className="relative rounded-[24px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-xl border border-white/20">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
-                  <span className="material-symbols-outlined text-[16px]">travel_explore</span>
-                  <span>Base Nacional Comum Curricular & Diretrizes RN</span>
+              {/* Header Banner Stitch Azul Gradiente Luminous (Padrão Unificado) */}
+              <div className="relative rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-2xl border border-white/10">
+                {/* Decoração de fundo luminosa */}
+                <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                  <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/5 rounded-full blur-2xl"></div>
+                  <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-sky-400/10 rounded-full blur-2xl"></div>
                 </div>
-                <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
-                  Explorador Curricular Inteligente
-                </h2>
-                <p className="text-white/80 text-sm md:text-base leading-relaxed max-w-2xl hidden md:block">
-                  Consulte as {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.760'} habilidades da BNCC, Computação e Diretrizes do RN com filtros avançados e adicione diretamente ao seu plano.
-                </p>
+
+                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  <div className="max-w-2xl">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
+                      <span className="material-symbols-outlined text-[14px]">travel_explore</span>
+                      <span>Base Nacional Comum Curricular &amp; Diretrizes RN</span>
+                    </div>
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
+                      Explorador Curricular
+                    </h2>
+                    <p className="text-white/80 text-sm md:text-base leading-relaxed">
+                      Consulte as {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.731'} habilidades da BNCC, Computação e Diretrizes do RN com busca semântica e filtros pedagógicos.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-row items-center gap-2.5 sm:gap-3 flex-nowrap shrink-0">
+                    <div className="inline-flex items-center gap-2 bg-white/15 text-white border border-white/20 backdrop-blur-md font-semibold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl shadow-xs whitespace-nowrap shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                      <span className="material-symbols-outlined text-[18px]">verified</span>
+                      <span>1.731 Habilidades Curadas</span>
+                    </div>
+                    <button
+                      onClick={() => setCurrentView('novo_plano')}
+                      className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[18px] text-indigo-700">add</span>
+                      <span>Criar Novo Plano</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Painel de Filtros e Busca Semântica */}
@@ -3600,31 +7844,28 @@ function App() {
                 
                 {/* Header da Busca Semântica com Indicador IA e Latência */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-sky-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 shadow-2xs">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600 dark:bg-indigo-400"></span>
-                    </span>
-                    <span className="material-symbols-outlined text-[14px] text-amber-500 font-bold">bolt</span>
-                    <span className="text-xs font-bold tracking-tight">⚡ Busca Semântica Ativa (IA)</span>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-medium border border-indigo-200/60 dark:border-indigo-800/40">
+                    <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
+                    <span className="material-symbols-outlined text-[15px]">psychology</span>
+                    <span>Busca Semântica Curricular</span>
                   </div>
 
                   {filters.q && (
                     <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                       {semanticLatencyMs !== null && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-emerald-600 dark:text-emerald-400 font-bold">
-                          ⚡ {semanticLatencyMs}ms
+                        <span className="font-mono text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-600 dark:text-slate-300">
+                          {semanticLatencyMs}ms
                         </span>
                       )}
-                      <span>•</span>
-                      <span>{totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''}</span>
+                      <span className="text-slate-300 dark:text-slate-700">•</span>
+                      <span className="text-slate-700 dark:text-slate-300 font-semibold">{totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''}</span>
                     </div>
                   )}
                 </div>
 
                 {/* Barra de Busca Principal com Botão Limpar */}
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 text-[22px]">manage_search</span>
+                  <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-[20px] pointer-events-none">search</span>
                   <input 
                     type="text"
                     value={filters.q}
@@ -3634,8 +7875,8 @@ function App() {
                       setActiveQuickChip('');
                       setCurrentPage(1);
                     }}
-                    placeholder="Pesquisar por código (ex: EF06MA01, EM13LGG101) ou conceitos semânticos (ex: Fake News, Sustentabilidade, Frações)..."
-                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-12 pr-10 py-3.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none transition-all placeholder:text-slate-400 shadow-inner"
+                    placeholder="Buscar por código (ex: EF06MA01) ou conceitos pedagógicos (ex: fake news, sustentabilidade, frações)..."
+                    className="w-full bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/80 rounded-xl pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
                   />
                   {filters.q && (
                     <button
@@ -3644,26 +7885,26 @@ function App() {
                         setActiveQuickChip('');
                         setCurrentPage(1);
                       }}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-md hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
                       title="Limpar pesquisa"
                     >
-                      <span className="material-symbols-outlined text-[18px]">close</span>
+                      <span className="material-symbols-outlined text-[16px]">close</span>
                     </button>
                   )}
                 </div>
 
                 {/* Chips de Sugestões Pedagógicas Rápidas */}
                 <div className="space-y-2 pt-1">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                    <span className="material-symbols-outlined text-[15px] text-amber-500">auto_awesome</span>
-                    <span>Conceitos Pedagógicos Rápidos (IA)</span>
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Temas Pedagógicos Sugeridos
                   </div>
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
-                      const isSelected = activeQuickChip === chip.id || filters.q.toLowerCase() === chip.query.toLowerCase();
+                      const isSelected = activeQuickChip === chip.id || (filters.q && filters.q.toLowerCase() === chip.query.toLowerCase());
                       return (
                         <button
                           key={chip.id}
+                          type="button"
                           onClick={() => {
                             if (isSelected) {
                               setFilters(prev => ({ ...prev, q: '' }));
@@ -3674,13 +7915,13 @@ function App() {
                             }
                             setCurrentPage(1);
                           }}
-                          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 border ${
+                          className={`px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-all duration-150 border cursor-pointer select-none active:scale-95 touch-manipulation font-medium ${
                             isSelected
-                              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-transparent shadow-sm scale-[1.02]'
-                              : 'bg-slate-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30'
+                              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
+                              : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[14px]">{chip.icon}</span>
+                          <span className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-white dark:text-slate-900' : 'text-slate-400 dark:text-slate-500'}`}>{chip.icon}</span>
                           <span>{chip.label}</span>
                         </button>
                       );
@@ -3998,15 +8239,22 @@ function App() {
               (plan.tema || '').toLowerCase().includes(q) ||
               (plan.disciplina || '').toLowerCase().includes(q) ||
               (plan.serie || '').toLowerCase().includes(q) ||
+              (plan.class_name || '').toLowerCase().includes(q) ||
+              (plan.turmaDescricao || '').toLowerCase().includes(q) ||
               (plan.habilidades || []).some(h => (typeof h === 'string' ? h : h.codigo || h.descricao || '').toLowerCase().includes(q));
             
             const matchesDisc = savedPlansFilterDisc === 'todas' ||
               (plan.disciplina || '').toLowerCase() === savedPlansFilterDisc.toLowerCase();
 
-            return matchesSearch && matchesDisc;
+            const matchesClass = savedPlansFilterClass === 'todas' ||
+              plan.class_id === savedPlansFilterClass ||
+              plan.class_name === savedPlansFilterClass ||
+              (classesList.find(c => c.id === savedPlansFilterClass) && (plan.turmaDescricao || '').includes(classesList.find(c => c.id === savedPlansFilterClass).name));
+
+            return matchesSearch && matchesDisc && matchesClass;
           });
 
-          const isFiltering = savedPlansSearch.trim() !== '' || savedPlansFilterDisc !== 'todas';
+          const isFiltering = savedPlansSearch.trim() !== '' || savedPlansFilterDisc !== 'todas' || savedPlansFilterClass !== 'todas';
 
           return (
             <div key="saved-plans-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-6">
@@ -4034,10 +8282,10 @@ function App() {
                     </div>
 
                     {/* Botões de Ação no Header */}
-                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                    <div className="flex flex-row items-center gap-2.5 sm:gap-3 flex-nowrap shrink-0">
                       <button
                         onClick={() => setIsBackupModalOpen(true)}
-                        className="bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl transition-all border border-white/20 backdrop-blur-md flex items-center gap-2 cursor-pointer hover:shadow-md"
+                        className="bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl transition-all border border-white/20 backdrop-blur-md flex items-center gap-2 cursor-pointer hover:shadow-md whitespace-nowrap shrink-0"
                         title="Exportar ou Importar Backup de Planos (.json)"
                       >
                         <span className="material-symbols-outlined text-[18px]">backup_table</span>
@@ -4046,7 +8294,7 @@ function App() {
 
                       <button
                         onClick={() => setCurrentView('novo_plano')}
-                        className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl cursor-pointer"
+                        className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <span className="material-symbols-outlined text-[18px] text-indigo-700">add</span>
                         <span>Criar Novo Plano</span>
@@ -4135,18 +8383,71 @@ function App() {
                       })}
                     </div>
 
+                    {/* Linha dos Filtros por Turma Sincronizada */}
+                    <div className="w-full flex items-center gap-2 flex-wrap pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
+                      <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mr-1 flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[16px]">psychology</span>
+                        <span>Turma:</span>
+                      </span>
+
+                      <button
+                        onClick={() => setSavedPlansFilterClass('todas')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
+                          savedPlansFilterClass === 'todas'
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70'
+                        }`}
+                      >
+                        <span>Todas as Turmas</span>
+                      </button>
+
+                      {classesList.map(cls => {
+                        const isSelected = savedPlansFilterClass === cls.id || savedPlansFilterClass === cls.name;
+                        const countForClass = savedPlans.filter(p => 
+                          p.class_id === cls.id || 
+                          p.class_name === cls.name || 
+                          (p.turmaDescricao && p.turmaDescricao.includes(cls.name))
+                        ).length;
+
+                        return (
+                          <button
+                            key={cls.id}
+                            onClick={() => setSavedPlansFilterClass(isSelected ? 'todas' : cls.id)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
+                              isSelected
+                                ? 'bg-indigo-900 text-indigo-100 border-indigo-400 shadow-sm'
+                                : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <span className="w-2 h-2 rounded-full bg-indigo-400"></span>
+                            <span>{cls.name}</span>
+                            {countForClass > 0 && (
+                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                                isSelected ? 'bg-indigo-700 text-white' : 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 font-bold'
+                              }`}>
+                                {countForClass}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     {/* Botão Limpar Filtros quando ativo */}
                     {isFiltering && (
-                      <button
-                        onClick={() => {
-                          setSavedPlansSearch('');
-                          setSavedPlansFilterDisc('todas');
-                        }}
-                        className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">filter_alt_off</span>
-                        <span>Limpar Filtros</span>
-                      </button>
+                      <div className="w-full flex justify-end pt-1">
+                        <button
+                          onClick={() => {
+                            setSavedPlansSearch('');
+                            setSavedPlansFilterDisc('todas');
+                            setSavedPlansFilterClass('todas');
+                          }}
+                          className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">filter_alt_off</span>
+                          <span>Limpar Filtros</span>
+                        </button>
+                      </div>
                     )}
                   </div>
 
@@ -4193,6 +8494,7 @@ function App() {
                       onClick={() => {
                         setSavedPlansSearch('');
                         setSavedPlansFilterDisc('todas');
+                        setSavedPlansFilterClass('todas');
                       }}
                       className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 rounded-xl text-xs font-bold hover:bg-indigo-100 transition cursor-pointer"
                     >
@@ -4205,6 +8507,8 @@ function App() {
                   <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800/80">
                     {filteredSavedPlans.map((plan) => {
                       const colors = getSubjectColors(plan.disciplina);
+                      const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
+
                       return (
                         <div
                           key={plan.id}
@@ -4220,11 +8524,23 @@ function App() {
 
                             {/* Detalhes do Plano */}
                             <div className="min-w-0 flex-1">
-                              {/* Linha superior: Tag Disciplina + Contagem + Data */}
+                              {/* Linha superior: Tag Disciplina + Badge Turma + Contagem + Data */}
                               <div className="flex items-center gap-2 mb-1 flex-wrap">
                                 <span className={`text-[11px] font-bold uppercase tracking-wider ${colors.text}`}>
                                   {plan.disciplina || 'Geral'}
                                 </span>
+
+                                {/* Badge da Turma Sincronizada */}
+                                {matchedClassName && (
+                                  <>
+                                    <span className="text-slate-300 dark:text-slate-700">•</span>
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-[10px] border border-indigo-200/80 dark:border-indigo-800/80 shadow-2xs">
+                                      <span className="material-symbols-outlined text-[13px] text-indigo-600 dark:text-indigo-400">psychology</span>
+                                      <span>{matchedClassName}</span>
+                                    </span>
+                                  </>
+                                )}
+
                                 {plan.habilidades?.length > 0 && (
                                   <>
                                     <span className="text-slate-300 dark:text-slate-700">•</span>
@@ -4947,6 +9263,1135 @@ function App() {
           </div>
         )}
 
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 9: CENTRAL DE AJUDA & SUPORTE PEDAGÓGICO (NATE 2ª DIREC) */}
+        {/* ------------------------------------------------------------ */}
+        {currentView === 'help' && (
+          <div key="help-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
+            
+            {/* HERO BANNER STITCH - GRADIENT LUMINOUS BOX */}
+            <div className="relative rounded-[28px] overflow-hidden bg-gradient-to-br from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 sm:p-10 text-white shadow-2xl border border-white/20">
+              {/* Luminous Blur Orbs */}
+              <div className="absolute -top-20 -left-20 w-80 h-80 bg-purple-500/25 rounded-full blur-3xl pointer-events-none"></div>
+              <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-sky-400/25 rounded-full blur-3xl pointer-events-none"></div>
+
+              <div className="relative z-10 space-y-6">
+                {/* Breadcrumbs & Badge */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs text-sky-200">
+                    <button 
+                      onClick={() => setCurrentView('explorer')}
+                      className="hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">home</span>
+                      Início
+                    </button>
+                    <span>/</span>
+                    <span className="font-semibold text-white">Ajuda &amp; Suporte</span>
+                  </div>
+
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-bold text-sky-200 border border-white/20 shadow-xs">
+                    <span className="material-symbols-outlined text-[15px] text-sky-300">verified</span>
+                    <span>NATE da 2ª DIREC • SEEC/RN</span>
+                  </div>
+                </div>
+
+                {/* Título e Subtítulo */}
+                <div className="max-w-3xl space-y-2">
+                  <h1 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight leading-tight">
+                    Central de Ajuda, Tutoriais &amp; Suporte Pedagógico
+                  </h1>
+                  <p className="text-sm sm:text-base text-sky-100/90 leading-relaxed">
+                    Tudo o que você precisa para dominar o planejamento curricular com o <strong>EduPlan AI</strong>, alinhar suas aulas às 1.729 habilidades da BNCC e Computação do RN, enriquecer planos com anexo (RAG), aplicar refinamentos didáticos e contar com o apoio oficial do NATE da 2ª DIREC.
+                  </p>
+                </div>
+
+                {/* Barra de Pesquisa Rápida da Central de Ajuda */}
+                <div className="max-w-2xl relative">
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-4 text-slate-400 text-[20px] pointer-events-none">
+                      search
+                    </span>
+                    <input 
+                      type="text" 
+                      value={helpSearchQuery}
+                      onChange={(e) => setHelpSearchQuery(e.target.value)}
+                      placeholder="Pesquise por recursos ou dúvidas (ex: RAG, Mapa de Foco, Gemma 3, AEE, Impressão A4, Backup JSON)..."
+                      className="w-full pl-11 pr-10 py-3.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-2xl text-xs sm:text-sm placeholder-slate-400 shadow-lg border border-white/30 focus:outline-none focus:ring-2 focus:ring-sky-400 transition"
+                    />
+                    {helpSearchQuery && (
+                      <button 
+                        onClick={() => setHelpSearchQuery('')}
+                        className="absolute right-3 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">close</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Atalhos de Ação Rápida */}
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                  <span className="text-sky-200 font-semibold mr-1">Atalhos:</span>
+                  <button 
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 font-medium transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">auto_fix_high</span>
+                    Criar Plano com IA
+                  </button>
+                  <button 
+                    onClick={() => setCurrentView('explorer')}
+                    className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 font-medium transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">travel_explore</span>
+                    Explorar BNCC (1.729)
+                  </button>
+                  <button 
+                    onClick={() => setIsBackupModalOpen(true)}
+                    className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 font-medium transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">backup_table</span>
+                    Backup &amp; Exportar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* ABAS DE CATEGORIA DE CONHECIMENTO */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
+              {[
+                { id: 'all', label: 'Todos os Recursos', icon: 'apps' },
+                { id: 'cerebro', label: '🧠 Segundo Cérebro & Turmas', icon: 'psychology' },
+                { id: 'curriculo', label: '🎯 BNCC & Mapa de Foco', icon: 'school' },
+                { id: 'ia', label: '✨ IA, RAG & Refinamentos', icon: 'auto_fix_high' },
+                { id: 'materiais', label: '📚 Materiais Didáticos A4', icon: 'menu_book' },
+                { id: 'planos', label: '📁 Planos, A4 & Backup', icon: 'description' },
+                { id: 'suporte', label: '🏛️ NATE da 2ª DIREC', icon: 'support_agent' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setHelpActiveTab(tab.id)}
+                  className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                    helpActiveTab === tab.id
+                      ? 'bg-primary text-white shadow-md shadow-primary/20 scale-[1.02]'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* GRID DE CARDS TUTORIAIS & GUIAS (STITCH CARDS) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              
+              {/* GUIA 1: CADERNO PEDAGÓGICO & SEGUNDO CÉREBRO DOCENTE */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'cerebro') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/80 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">psychology</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        Segundo Cérebro Pedagógico
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        1. Caderno Pedagógico &amp; Memória de Turmas
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Gerencie a memória longitudinal das suas turmas com perfis personalizados, diretrizes de acessibilidade e Inclusão (DUA/AEE), mapa de cobertura curricular e histórico contínuo de aulas.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Cadastro e personalização de turmas com série, turno e perfil pedagógico</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Adaptações DUA &amp; AEE salvas para orientar a IA na criação de planos sob medida</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Sincronização 100% oficial com o Seletor de Turmas no Gerador e Meus Planos</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('second_brain')}
+                    className="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Abrir Caderno Pedagógico</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 2: REDE NEURAL SINÁPTICA DA TURMA */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'cerebro') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">hub</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                        Constelação de Conhecimento
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        2. Rede Neural Sináptica &amp; Notas de Campo
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Visualize a evolução pedagógica da turma em um grafo espacial fluido com feixes luminosos, impulsos elétricos, arrasto livre e botão minimalista <strong>`+`</strong> para adicionar notas de campo, insights e conceitos.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Botão <strong>`+`</strong> minimalista para adicionar Notas de Campo, Subnotas/Insights e Tags</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Navegação completa: Mover a tela (Pan), Parallax, Zoom e física de nós arrastáveis</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Botão "Planejar Aula com este Foco" para transferir o contexto direto para a IA</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('second_brain')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-purple-50 dark:bg-slate-800 dark:hover:bg-purple-950/60 text-slate-700 hover:text-purple-600 dark:text-slate-300 dark:hover:text-purple-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Explorar Rede Neural</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 3: DIÁRIO DE BORDO & COBERTURA CURRICULAR */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'cerebro') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">edit_note</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                        Prática Reflexiva
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        3. Diário de Bordo Pós-Aula &amp; Cobertura BNCC
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Registre reflexões imediatas após cada aula ministrada: autoavaliação (estrelas), o que funcionou muito bem, o que ajustar e atualização automática do percentual de cobertura curricular da turma.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Registro de evidências de aprendizagem e pontos de atenção da aula</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Cálculo em tempo real do avanço das habilidades curriculares da BNCC</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Acervo histórico filtrável por turma para reuniões de planejamento e conselho</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('second_brain')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Ver Diário de Bordo</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 4: CRIADOR DE MATERIAIS DIDÁTICOS A4 */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'materiais') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">menu_book</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                        Materiais Prontos em A4
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        4. Criador de Materiais Didáticos A4
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Gere recursos pedagógicos complementares em formato A4 oficial com um clique: listas de exercícios com gabarito comentado, resumos esquematizados, roteiros de aula e estrutura de slides com notas para o orador.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>4 tipos: Lista de Exercícios, Resumo Conceitual, Slides e Roteiro de Aula</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Tom pedagógico configurável (Lúdico, Acadêmico, Prático Maker ou Desafiador)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Folha A4 oficial pronta para impressão física ou download em PDF</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('materials')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-amber-50 dark:bg-slate-800 dark:hover:bg-amber-950/60 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Criar Material Didático</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 5: EXPLORADOR CURRICULAR BNCC, COMPUTAÇÃO & MAPA DE FOCO */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'curriculo') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">travel_explore</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        Currículo Oficial
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        5. Explorador BNCC, Computação &amp; Mapa de Foco
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Navegue e pesquise entre 1.729 habilidades da Educação Infantil, Ensino Fundamental e Ensino Médio, incluindo a matriz completa de Computação (CNE 2022 / SEEC-RN) e as 396 habilidades do Mapa de Foco do Instituto Reúna.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>1.729 habilidades com busca semântica insensível a acentos</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>396 Habilidades essenciais com selo visual prioritário 🎯</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Eixos de Computação: Pensamento Computacional, Mundo Digital e Cultura Digital</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('explorer')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Ir para o Explorador</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 6: GERADOR DE PLANOS MULTI-PROVEDOR & CHROME GEMINI NANO */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">psychology</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                        IA Multi-Provedor &amp; Gemini Nano
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        6. Planos de Aula com IA &amp; Seletor de Turma
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Gere planos em 2 etapas: primeiro aprove e refine os objetivos de aprendizagem com IA; depois selecione a turma do Caderno Pedagógico para injetar automaticamente DUA, série e metodologia.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Google Chrome Built-in AI (Gemini Nano on-device sem custo e privado)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Gemma 3 local via Ollama, Google Gemini Cloud e Hugging Face</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Seletor Unificado de Turma que sincroniza nomes e requisitos DUA</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-sky-50 dark:bg-slate-800 dark:hover:bg-sky-950/60 text-slate-700 hover:text-sky-600 dark:text-slate-300 dark:hover:text-sky-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Criar Plano com IA</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 7: MATERIAL COMPLEMENTAR ANEXO (RAG STATELESS) */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">attach_file</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                        Contexto &amp; RAG
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        7. Material Complementar Anexo (RAG)
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Enriqueça a geração do plano anexando arquivos PDF ou textos de apoio com até 8.000 caracteres para incorporação direta na dinâmica pedagógica.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Leitura e extração de PDF e TXT até 8.000 caracteres</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Arquitetura Stateless sem persistência de arquivos em servidor</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Injeção contextual automática nas atividades e materiais da aula</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-teal-950/60 text-slate-700 hover:text-teal-600 dark:text-slate-300 dark:hover:text-teal-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Criar com Material Anexo</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 8: REFINAMENTO DIDÁTICO INTELIGENTE */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">auto_fix_high</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                        Adaptação Pedagógica
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        8. Refinamento Didático Inteligente
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Adapte e aperfeiçoe seu plano gerado com botões inteligentes: foco prático, inclusão/AEE (Desenho Universal), ajuste de tempo e avaliação formativa.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Adaptação para Inclusão e AEE (Desenho Universal / DUA)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Transformação em atividade Mão na Massa / Mais Prática</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Ajuste de tempo de aula e instrumentos de avaliação formativa</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-purple-50 dark:bg-slate-800 dark:hover:bg-purple-950/60 text-slate-700 hover:text-purple-600 dark:text-slate-300 dark:hover:text-purple-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Configurar no Gerador</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 9: MEUS PLANOS, IMPRESSÃO A4 & BACKUP */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'planos') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">print</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                        Gestão &amp; Portabilidade
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        9. Meus Planos, Impressão A4 &amp; Backup
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Armazene seus planos no navegador, filtre por disciplina e turma sincronizada, exporte em folha A4 oficial e proteja seus dados com backup JSON.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Impressão A4 oficial diagramada e download direto em PDF</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Badges oficiais de turma e filtro rápido por classe cadastrada</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Exportação e Importação JSON com modo de Mesclagem (Merge)</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => setCurrentView('saved_plans')}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Ver Meus Planos</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                </div>
+              )}
+
+              {/* GUIA 10: NATE DA 2ª DIREC */}
+              {(helpActiveTab === 'all' || helpActiveTab === 'suporte') && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                  <div className="space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">
+                      <span className="material-symbols-outlined text-[26px]">support_agent</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                        Suporte Pedagógico
+                      </span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                        10. NATE da 2ª DIREC (SEEC/RN)
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Apoio institucional da SEEC/RN para formação docente, esclarecimento de dúvidas sobre a BNCC Computação e atendimento especializado aos professores.
+                    </p>
+                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Suporte pedagógico da 2ª Diretoria Regional de Educação (RN)</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Orientação sobre os eixos e competências de Computação</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span>Formulário direto de contato e e-mail: <strong>nate2direc@educar.rn.gov.br</strong></span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button 
+                    onClick={() => {
+                      const el = document.getElementById('nate-contact-section');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-700 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Contatar Equipe NATE</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+                  </button>
+                </div>
+              )}
+
+            </div>
+
+            {/* ============================================================================ */}
+            {/* SEÇÃO FAQ ULTRA-MODERNA: CENTRAL DE AJUDA & DÚVIDAS PEDAGÓGICAS (STITCH UI/UX) */}
+            {/* ============================================================================ */}
+            {(() => {
+              const faqList = [
+                {
+                  id: 1,
+                  category: 'cerebro',
+                  categoryLabel: 'Segundo Cérebro',
+                  icon: 'psychology',
+                  color: 'indigo',
+                  q: "O que é o Caderno Pedagógico (Segundo Cérebro) e como ele ajuda no meu dia a dia?",
+                  a: "O Caderno Pedagógico & Memória de Turmas funciona como a inteligência longitudinal do docente. Ele armazena os perfis de cada turma, necessidades de inclusão (DUA/AEE), o histórico de aulas e o mapa de cobertura da BNCC, garantindo que nenhum detalhe pedagógico se perca ao longo do ano letivo.",
+                  tip: "🧠 Dica Pedagógica: Cadastre as particularidades de cada sala (ex: alunos autistas, perfil agitado, preferência maker) para que os planos gerados já venham perfeitamente contextualizados."
+                },
+                {
+                  id: 2,
+                  category: 'cerebro',
+                  categoryLabel: 'Rede Neural & Notas',
+                  icon: 'hub',
+                  color: 'purple',
+                  q: "Como funciona a Rede Neural da Turma e as Notas com o botão '+'?",
+                  a: "A Rede Neural é uma visualização espacial dinâmica que conecta o núcleo da turma às habilidades da BNCC, metodologias ativas e adaptações DUA. Você pode clicar no botão minimalista '+' no canto superior direito para criar Notas de Campo (observações), Subnotas/Insights IA e Conceitos (#Tags), que passam a orbitar como nós bioluminescentes no grafo com conexões elétricas ativas.",
+                  tip: "➕ Microinteração: O botão '+' possui formato minimalista circular e permite criar nós satélites livremente arrastáveis pelo canvas."
+                },
+                {
+                  id: 3,
+                  category: 'cerebro',
+                  categoryLabel: 'Diário de Bordo',
+                  icon: 'edit_note',
+                  color: 'emerald',
+                  q: "O que é o Diário de Bordo e como ele atualiza a Cobertura Curricular?",
+                  a: "O Diário de Bordo é a ferramenta de registro pós-aula. Ao concluir uma aula, você registra uma autoavaliação (estrelas de 1 a 5), o que funcionou muito bem e o que precisa de ajustes na próxima aula. As habilidades trabalhadas naquele dia são computadas automaticamente no percentual do Mapa de Cobertura Curricular da turma.",
+                  tip: "📊 Prática Docente: O histórico do diário de bordo serve como evidência formativa para reuniões pedagógicas e conselhos de classe."
+                },
+                {
+                  id: 4,
+                  category: 'plans',
+                  categoryLabel: 'Sincronização',
+                  icon: 'sync',
+                  color: 'blue',
+                  q: "Como o Seletor Unificado de Turmas sincroniza meus planos e o Caderno Pedagógico?",
+                  a: "No Passo 1 do Gerador de Planos, você pode selecionar diretamente a turma cadastrada no Caderno Pedagógico. O sistema sincroniza o nome oficial da turma, série, disciplina e perfil DUA. Em 'Meus Planos de Aula', cada plano exibe a etiqueta oficial da turma e pode ser filtrado com um clique.",
+                  tip: "🎯 Vantagem: Garante que os nomes das turmas sejam exatamente os mesmos em todos os relatórios e impressões oficiais."
+                },
+                {
+                  id: 5,
+                  category: 'materiais',
+                  categoryLabel: 'Materiais A4',
+                  icon: 'menu_book',
+                  color: 'amber',
+                  q: "Como funciona o Criador de Materiais Didáticos em Folha A4?",
+                  a: "O módulo de Materiais Didáticos gera 4 tipos de recursos estruturados: Listas de Exercícios com Gabarito Comentado, Resumos Conceituais Esquematizados, Slides de Apresentação com Notas do Orador e Roteiros de Aula Cronometrados. Todos os materiais são formatados diretamente para impressão em folha A4 oficial.",
+                  tip: "📄 Folha A4: Perfeito para entregar atividades impressas aos alunos ou anexar aos planos entregues à coordenação."
+                },
+                {
+                  id: 6,
+                  category: 'bncc',
+                  categoryLabel: 'BNCC Reúna',
+                  icon: 'crisis_alert',
+                  color: 'amber',
+                  q: "O que é o selo de '🎯 Mapa de Foco' nas habilidades?",
+                  a: "O Mapa de Foco é uma priorização curricular qualificada desenvolvida pelo Instituto Reúna que identifica as 396 habilidades essenciais da BNCC. Ele serve para orientar o planejamento docente e acelerar a recomposição de aprendizagens e defasagens escolares no Ensino Fundamental e Médio.",
+                  tip: "💡 Dica Pedagógica: Habilidades com o selo 🎯 possuem prioridade alta para o desenvolvimento de competências estruturantes nos estudantes."
+                },
+                {
+                  id: 7,
+                  category: 'ai',
+                  categoryLabel: 'RAG Stateless',
+                  icon: 'upload_file',
+                  color: 'sky',
+                  q: "Como funciona o upload de Material Complementar (RAG)?",
+                  a: "O recurso de Material Complementar Anexo (RAG Stateless) permite anexar arquivos PDF ou textos de apoio com até 8.000 caracteres (como apostilas, artigos, poemas ou roteiros). O motor de IA extrai o texto de forma stateless (sem gravar seus arquivos em servidores externos) e incorpora o conteúdo de forma contextual nas atividades e materiais do plano de aula gerado.",
+                  tip: "🔒 Privacidade Total: Os arquivos são processados localmente na memória volátil da requisição e nunca são armazenados em nuvem."
+                },
+                {
+                  id: 8,
+                  category: 'ai',
+                  categoryLabel: 'Motores de IA',
+                  icon: 'psychology',
+                  color: 'purple',
+                  q: "Quais provedores de Inteligência Artificial posso utilizar?",
+                  a: "A plataforma oferece suporte multi-provedor universal de ponta: você pode usar a IA Integrada do Google Chrome (Gemini Nano) que executa 100% localmente no navegador com custo zero e total privacidade; o modelo Gemma 3 via Ollama local; conectar sua chave do Google Gemini Flash ou Hugging Face; ou utilizar o Motor Pedagógico BNCC estruturado nativo sem requerer nenhuma chave externa.",
+                  tip: "✨ Recomendação: Utilize o Chrome AI ou Gemini Flash para respostas instantâneas e criatividade ampliada."
+                },
+                {
+                  id: 9,
+                  category: 'plans',
+                  categoryLabel: 'DUA & Metodologias',
+                  icon: 'auto_fix_high',
+                  color: 'indigo',
+                  q: "O que é e como funciona o Refinamento Didático Inteligente?",
+                  a: "Após a geração do plano de aula, você pode aplicar refinamentos com um clique para adaptar a proposta didática: tornando as atividades Mais Práticas (Mão na Massa / Maker), ajustando a abordagem para Inclusão e AEE (Desenho Universal para Aprendizagem - DUA), readequando a carga horária ou aprofundando os critérios de Avaliação Formativa.",
+                  tip: "🎯 Prática Docente: Combine o refinamento Maker + Inclusão DUA para atender simultaneamente estudantes com necessidades específicas."
+                },
+                {
+                  id: 10,
+                  category: 'bncc',
+                  categoryLabel: 'Normas CNE / SEEC',
+                  icon: 'terminal',
+                  color: 'emerald',
+                  q: "As habilidades de Computação são obrigatórias na BNCC?",
+                  a: "Sim. O Conselho Nacional de Educação (CNE) aprovou as Normas sobre Computação na Educação Básica (Resolução CNE/CP nº 1/2022). No Rio Grande do Norte, a SEEC/RN disponibilizou diretrizes curriculares integradas aos eixos de Pensamento Computacional, Mundo Digital e Cultura Digital, todas disponíveis para consulta e planejamento neste ambiente.",
+                  tip: "📖 Eixos Oficiais: Pensamento Computacional (Algoritmos/Automação), Mundo Digital (Redes/Hardware) e Cultura Digital (Ética/Impacto)."
+                },
+                {
+                  id: 11,
+                  category: 'plans',
+                  categoryLabel: 'Backup & Nuvem',
+                  icon: 'cloud_sync',
+                  color: 'blue',
+                  q: "Onde ficam salvos os Meus Planos e como funciona o Backup?",
+                  a: "Todos os seus planos de aula ficam salvos localmente e com total privacidade no armazenamento do seu próprio navegador (LocalStorage e IndexedDB). Você pode gerar um arquivo de backup em formato JSON a qualquer momento através da Central de Backup para salvar na nuvem ou restaurar em outro computador com a opção de mesclagem (Merge).",
+                  tip: "💾 Dica de Segurança: Exporte periodicamente seu arquivo .json de backup para manter seus planos seguros."
+                },
+                {
+                  id: 12,
+                  category: 'plans',
+                  categoryLabel: 'Folha Oficial A4',
+                  icon: 'print',
+                  color: 'rose',
+                  q: "Como imprimir ou salvar o plano em formato PDF (Folha A4 Oficial)?",
+                  a: "Na visualização de qualquer plano salvo em 'Meus Planos', clique no botão 'Imprimir / Salvar PDF (A4)'. O sistema abre uma folha diagramada institucionalmente com regras de @media print limpas, sem botões de tela, pronta para impressão física ou download direto em PDF pelo navegador.",
+                  tip: "📄 Padrão SEEC/RN: O documento inclui cabeçalho oficial, código da turma, habilidades da BNCC e rúbricas avaliativas."
+                },
+                {
+                  id: 13,
+                  category: 'cerebro',
+                  categoryLabel: 'Inclusão DUA',
+                  icon: 'accessibility_new',
+                  color: 'teal',
+                  q: "O que é o Desenho Universal para a Aprendizagem (DUA) e como ele é aplicado?",
+                  a: "O DUA é uma abordagem pedagógica estruturada em três pilares: Múltiplos Meios de Engajamento (o porquê aprender), Representação (o que aprender) e Ação/Expressão (o como aprender). Ao cadastrar notas e necessidades AEE na turma, a IA projeta atividades acessíveis a todos os estudantes desde o princípio.",
+                  tip: "🌈 Educação Inclusiva: O DUA beneficia não apenas estudantes com deficiência ou neurodivergências, mas toda a diversidade da sala de aula."
+                },
+                {
+                  id: 14,
+                  category: 'nate',
+                  categoryLabel: '2ª DIREC SEEC/RN',
+                  icon: 'support_agent',
+                  color: 'teal',
+                  q: "Como entrar em contato ou solicitar suporte ao NATE da 2ª DIREC?",
+                  a: "Você pode preencher o formulário institucional no final desta página ou enviar um e-mail direto para nate2direc@educar.rn.gov.br para agendamento de oficinas escolares, capacitações e esclarecimento de dúvidas sobre a integração curricular de Computação.",
+                  tip: "✉️ E-mail Oficial: nate2direc@educar.rn.gov.br • Atendimento à rede estadual em Parnamirim/RN e região."
+                }
+              ];
+
+              const filteredFaq = faqList.filter(item => {
+                // Filtro por Categoria
+                if (helpActiveTab !== 'all' && item.category !== helpActiveTab) return false;
+                
+                // Filtro por Busca
+                if (helpSearchQuery) {
+                  const qLower = helpSearchQuery.toLowerCase();
+                  return (
+                    item.q.toLowerCase().includes(qLower) || 
+                    item.a.toLowerCase().includes(qLower) ||
+                    item.categoryLabel.toLowerCase().includes(qLower)
+                  );
+                }
+                return true;
+              });
+
+              return (
+                <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                  
+                  {/* CABEÇALHO DO FAQ */}
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+                    <div className="space-y-1">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
+                        <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">quiz</span>
+                        <span>CENTRAL DE AJUDA &amp; SUPORTE</span>
+                      </div>
+                      <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white">
+                        Perguntas Frequentes (FAQ)
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Esclarecimentos pedagógicos, metodologias ativas, segundo cérebro e funcionamento técnico da plataforma.
+                      </p>
+                    </div>
+
+                    {/* BARRA DE PESQUISA RÁPIDA DE DÚVIDAS */}
+                    <div className="w-full lg:w-80 relative">
+                      <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
+                        search
+                      </span>
+                      <input
+                        type="text"
+                        value={helpSearchQuery}
+                        onChange={(e) => setHelpSearchQuery(e.target.value)}
+                        placeholder="Pesquisar dúvida..."
+                        className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-primary focus:outline-none transition shadow-inner"
+                      />
+                      {helpSearchQuery && (
+                        <button
+                          onClick={() => setHelpSearchQuery('')}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs cursor-pointer"
+                          title="Limpar busca"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* CHIPS DE FILTRO POR CATEGORIA */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {[
+                      { id: 'all', label: 'Todas as Dúvidas', icon: 'apps', count: faqList.length },
+                      { id: 'cerebro', label: 'Segundo Cérebro', icon: 'psychology', count: faqList.filter(f => f.category === 'cerebro').length },
+                      { id: 'bncc', label: 'BNCC & Computação', icon: 'school', count: faqList.filter(f => f.category === 'bncc').length },
+                      { id: 'ai', label: 'IA & RAG Stateless', icon: 'psychology', count: faqList.filter(f => f.category === 'ai').length },
+                      { id: 'materiais', label: 'Materiais A4', icon: 'menu_book', count: faqList.filter(f => f.category === 'materiais').length },
+                      { id: 'plans', label: 'Planos & PDF', icon: 'description', count: faqList.filter(f => f.category === 'plans').length },
+                      { id: 'nate', label: 'NATE 2ª DIREC', icon: 'assured_workload', count: faqList.filter(f => f.category === 'nate').length }
+                    ].map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setHelpActiveTab(cat.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                          helpActiveTab === cat.id
+                            ? 'bg-primary text-white shadow-sm shadow-primary/25'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[15px]">{cat.icon}</span>
+                        <span>{cat.label}</span>
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                          helpActiveTab === cat.id 
+                            ? 'bg-white/20 text-white' 
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                        }`}>
+                          {cat.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* LISTA DE ACCORDIONS MODERNOS */}
+                  <div className="space-y-3 pt-1">
+                    {filteredFaq.length === 0 ? (
+                      <div className="text-center py-10 px-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+                        <span className="material-symbols-outlined text-[36px] text-slate-400">help_center</span>
+                        <h4 className="font-bold text-sm text-slate-700 dark:text-slate-300 mt-2">Nenhuma dúvida encontrada</h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tente utilizar outros termos na busca ou selecione outra categoria.</p>
+                        <button
+                          onClick={() => { setHelpSearchQuery(''); setHelpActiveTab('all'); }}
+                          className="mt-3 px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition cursor-pointer"
+                        >
+                          Limpar Filtros
+                        </button>
+                      </div>
+                    ) : (
+                      filteredFaq.map((faq) => {
+                        const isOpen = openFaqIndex === faq.id;
+                        
+                        const colorStyles = {
+                          amber: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-300 border-amber-200 dark:border-amber-800/50',
+                          sky: 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-300 border-sky-200 dark:border-sky-800/50',
+                          purple: 'bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300 border-purple-200 dark:border-purple-800/50',
+                          indigo: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50',
+                          emerald: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50',
+                          blue: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',
+                          rose: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-800/50',
+                          teal: 'bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-300 border-teal-200 dark:border-teal-800/50'
+                        }[faq.color] || 'bg-slate-100 text-slate-600 border-slate-200';
+
+                        return (
+                          <div 
+                            key={faq.id}
+                            className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                              isOpen 
+                                ? 'bg-white dark:bg-slate-900 border-indigo-300 dark:border-indigo-700/60 shadow-md ring-1 ring-indigo-500/10' 
+                                : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/50 dark:hover:bg-slate-800/60'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setOpenFaqIndex(isOpen ? null : faq.id)}
+                              className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 cursor-pointer group"
+                            >
+                              <div className="flex items-center gap-3.5 min-w-0">
+                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${colorStyles} transition group-hover:scale-105 shadow-xs`}>
+                                  <span className="material-symbols-outlined text-[20px]">{faq.icon}</span>
+                                </div>
+                                <div className="min-w-0">
+                                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-0.5">
+                                    {faq.categoryLabel}
+                                  </span>
+                                  <h3 className={`font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xs sm:text-sm transition ${
+                                    isOpen ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-900 dark:text-white group-hover:text-primary'
+                                  }`}>
+                                    {faq.q}
+                                  </h3>
+                                </div>
+                              </div>
+
+                              <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 border transition-all duration-200 ${
+                                isOpen 
+                                  ? 'bg-indigo-600 text-white border-indigo-600 rotate-180 shadow-xs' 
+                                  : 'bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-600'
+                              }`}>
+                                <span className="material-symbols-outlined text-[18px]">expand_more</span>
+                              </div>
+                            </button>
+
+                            {isOpen && (
+                              <div className="px-5 pb-5 pt-1 space-y-3.5 border-t border-slate-100 dark:border-slate-800/80 animate-fade-in text-xs leading-relaxed">
+                                <p className="text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                                  {faq.a}
+                                </p>
+                                
+                                {faq.tip && (
+                                  <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40 text-indigo-900 dark:text-indigo-200 text-[11.5px] leading-relaxed flex items-start gap-2">
+                                    <span>{faq.tip}</span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                </div>
+              );
+            })()}
+
+            {/* SEÇÃO INSTITUCIONAL NATE DA 2ª DIREC & FORMULÁRIO DE CONTATO */}
+            <div id="nate-contact-section" className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              
+              {/* CARD INSTITUCIONAL DO NATE */}
+              <div className="lg:col-span-5 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-950 text-white border border-indigo-800/60 shadow-xl space-y-6 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-bold text-sky-300 border border-white/15">
+                    <span className="material-symbols-outlined text-[16px]">assured_workload</span>
+                    <span>Secretaria de Estado da Educação - SEEC/RN</span>
+                  </div>
+
+                  <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl sm:text-2xl text-white tracking-tight leading-snug">
+                    Núcleo de Apoio à Tecnologia Educacional (NATE)
+                  </h3>
+
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    O <strong>NATE da 2ª DIREC</strong> atua diretamente na formação continuada de professores, na integração de tecnologias digitais ao currículo e na disseminação das diretrizes de Computação para as escolas da rede estadual do Rio Grande do Norte.
+                  </p>
+
+                  <div className="space-y-2.5 pt-2 text-xs text-slate-300">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-sky-300">
+                        <span className="material-symbols-outlined text-[16px]">location_on</span>
+                      </div>
+                      <span>2ª Diretoria Regional de Educação e Cultura • Parnamirim/RN</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-emerald-300">
+                        <span className="material-symbols-outlined text-[16px]">mail</span>
+                      </div>
+                      <span className="font-mono text-emerald-300">nate2direc@educar.rn.gov.br</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-purple-300">
+                        <span className="material-symbols-outlined text-[16px]">code</span>
+                      </div>
+                      <span>Eixos: Pensamento Computacional, Mundo Digital &amp; Cultura Digital</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-xs text-sky-100 flex items-center gap-3">
+                  <span className="material-symbols-outlined text-[24px] text-sky-300 shrink-0">info</span>
+                  <p>
+                    Para solicitação de oficinas escolares ou suporte pedagógico da BNCC Computação, utilize o canal oficial ao lado.
+                  </p>
+                </div>
+              </div>
+
+              {/* FORMULÁRIO DE CONTATO PEDAGÓGICO / DÚVIDAS */}
+              <div className="lg:col-span-7 p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+                <div className="space-y-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white">
+                      Canal de Contato &amp; Suporte Pedagógico
+                    </h3>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
+                      <span className="material-symbols-outlined text-[13px]">mail</span>
+                      <span>nate2direc@educar.rn.gov.br</span>
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Envie sua dúvida, sugestão ou solicitação de suporte à equipe do <strong>NATE da 2ª DIREC</strong>.
+                  </p>
+                </div>
+
+                {isContactSent ? (
+                  <div className="p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-4 animate-fade-in">
+                    <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[28px]">mark_email_read</span>
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="font-bold text-sm text-emerald-950 dark:text-emerald-200">
+                        Mensagem Direcionada com Sucesso!
+                      </h4>
+                      <p className="text-xs text-emerald-800 dark:text-emerald-300 max-w-md mx-auto leading-relaxed">
+                        Obrigado, professor(a) <strong>{contactForm.nome}</strong>! Sua solicitação foi formatada para envio à equipe do <strong>NATE 2ª DIREC</strong> (<code className="font-bold">nate2direc@educar.rn.gov.br</code>) e copiada para a área de transferência.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                      <a
+                        href={`mailto:nate2direc@educar.rn.gov.br?subject=${encodeURIComponent(`[EduPlan AI] Suporte Pedagógico - ${contactForm.nome} (${contactForm.escola || 'Rede Estadual RN'})`)}&body=${encodeURIComponent(`Nome: ${contactForm.nome}\nEscola: ${contactForm.escola || 'Não informada'}\nE-mail do Professor: ${contactForm.email}\n\nMensagem/Dúvida Pedagógica:\n${contactForm.mensagem}`)}`}
+                        className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition flex items-center gap-1.5 shadow-md shadow-indigo-600/20"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                        <span>Abrir no seu E-mail / Gmail</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const fullMsg = `[EduPlan AI - Suporte Pedagógico NATE 2ª DIREC]\nDestinatário: nate2direc@educar.rn.gov.br\n\nNome: ${contactForm.nome}\nEscola: ${contactForm.escola || 'Não informada'}\nE-mail: ${contactForm.email}\n\nMensagem/Dúvida:\n${contactForm.mensagem}`;
+                          try {
+                            navigator.clipboard.writeText(fullMsg);
+                            showNotification('Mensagem copiada novamente! ✨');
+                          } catch (err) {}
+                        }}
+                        className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-50 dark:hover:bg-slate-700 transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">content_copy</span>
+                        <span>Copiar Texto</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setContactForm({ nome: '', escola: '', email: '', mensagem: '' });
+                          setIsContactSent(false);
+                        }}
+                        className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold text-xs hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+                      >
+                        Enviar Outra Mensagem
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form 
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const fullMsg = `[EduPlan AI - Suporte Pedagógico NATE 2ª DIREC]\nDestinatário: nate2direc@educar.rn.gov.br\n\nNome: ${contactForm.nome}\nEscola: ${contactForm.escola || 'Não informada'}\nE-mail: ${contactForm.email}\n\nMensagem/Dúvida:\n${contactForm.mensagem}`;
+                      try {
+                        navigator.clipboard.writeText(fullMsg);
+                      } catch (err) {}
+                      
+                      const mailtoUrl = `mailto:nate2direc@educar.rn.gov.br?subject=${encodeURIComponent(`[EduPlan AI] Suporte Pedagógico - ${contactForm.nome} (${contactForm.escola || 'Rede Estadual RN'})`)}&body=${encodeURIComponent(`Nome: ${contactForm.nome}\nEscola: ${contactForm.escola || 'Não informada'}\nE-mail do Professor: ${contactForm.email}\n\nMensagem/Dúvida Pedagógica:\n${contactForm.mensagem}`)}`;
+                      
+                      try {
+                        window.open(mailtoUrl, '_blank');
+                      } catch (err) {}
+
+                      setIsContactSent(true);
+                      showNotification('Mensagem direcionada para nate2direc@educar.rn.gov.br! ✨');
+                    }}
+                    className="space-y-4 text-xs"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="font-bold text-slate-700 dark:text-slate-300">Seu Nome Completo *</label>
+                        <input 
+                          type="text" 
+                          required
+                          value={contactForm.nome}
+                          onChange={(e) => setContactForm(prev => ({ ...prev, nome: e.target.value }))}
+                          placeholder="Ex: Prof. Mariana Silva"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="font-bold text-slate-700 dark:text-slate-300">Escola Estadual / Município</label>
+                        <input 
+                          type="text" 
+                          value={contactForm.escola}
+                          onChange={(e) => setContactForm(prev => ({ ...prev, escola: e.target.value }))}
+                          placeholder="Ex: E. E. Santos Dumont • Parnamirim/RN"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700 dark:text-slate-300">E-mail Institucional ou Pessoal do Professor *</label>
+                      <input 
+                        type="email" 
+                        required
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm(prev => ({ ...prev, email: e.target.value }))}
+                        placeholder="Ex: mariana.prof@educacao.rn.gov.br"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700 dark:text-slate-300">Dúvida, Sugestão ou Necessidade de Suporte *</label>
+                      <textarea 
+                        required
+                        rows={4}
+                        value={contactForm.mensagem}
+                        onChange={(e) => setContactForm(prev => ({ ...prev, mensagem: e.target.value }))}
+                        placeholder="Descreva sua dúvida sobre o uso da plataforma, habilidades BNCC ou solicitação de suporte ao NATE..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none resize-none"
+                      />
+                    </div>
+
+                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>Destinatário Oficial: <strong>NATE 2ª DIREC</strong></span>
+                      </span>
+                      <button 
+                        type="submit"
+                        className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-primary to-indigo-600 hover:from-indigo-600 hover:to-primary text-white font-bold shadow-md shadow-primary/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">send</span>
+                        <span>Enviar ao NATE 2ª DIREC</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
+            </div>
+
+          </div>
+        )}
+
+        {/* ============================================================ */}
+        {/* RODAPÉ GLOBAL DA APLICAÇÃO (Estilo Stitch Design System) */}
+        {/* ============================================================ */}
+        {currentView !== 'landing' && (
+          <footer className="mt-auto border-t border-slate-200/80 dark:border-slate-800/80 py-5 bg-white/70 dark:bg-slate-950/70 backdrop-blur-md select-none">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <EduPlanLogo size="sm" onClick={() => setCurrentView('landing')} />
+                <span>• © 2026 EduPlan AI</span>
+                <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/70 dark:border-indigo-800/60 shadow-xs">
+                  <span className="material-symbols-outlined text-[15px] text-indigo-600 dark:text-indigo-400">verified</span>
+                  Produzido pelo NATE da 2ª DIREC
+                </span>
+              </div>
+              <div className="flex items-center gap-4 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                <span className="flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                  SEEC / RN • 2ª DIREC
+                </span>
+                <span>•</span>
+                <span>BNCC &amp; Computação Básica</span>
+              </div>
+            </div>
+          </footer>
+        )}
+
       </div>
 
       {/* ============================================================ */}
@@ -5108,266 +10553,144 @@ function App() {
         </div>
       )}
 
-      {/* Modal de Configuração Universal do Motor de IA (Ollama, Gemini, Hugging Face, Auto) */}
-      {isSettingsModalOpen && (
+      {/* ================================================================ */}
+      {/* MODAL: EDITOR EXPANDIDO DE CAMPO INDIVIDUAL */}
+      {/* ================================================================ */}
+      {editFieldModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setIsSettingsModalOpen(false)}></div>
-          <div className="relative bg-white dark:bg-slate-900 w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up max-h-[92vh] flex flex-col">
-            
-            {/* Header do Modal */}
-            <div className="p-6 bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] text-white flex justify-between items-center relative overflow-hidden">
-              <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-              <div className="relative z-10 flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-lg">
-                  <span className="material-symbols-outlined text-[24px]">psychology</span>
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => { setEditFieldModal(null); setAiRefineModal(false); setAiRefineInstruction(''); }}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up max-h-[85vh] flex flex-col">
+            {/* Header */}
+            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/30">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[20px]">edit_note</span>
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl tracking-tight text-white">Centro de Inteligência Artificial</h2>
-                    <span className="px-2 py-0.5 bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold rounded-full uppercase">Universal</span>
-                  </div>
-                  <p className="text-xs text-white/80">Configure o Ollama local (gemma3:4b) ou provedores em nuvem</p>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white leading-tight">Editar Campo</h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{editFieldModal.fieldLabel}</p>
                 </div>
               </div>
-              <button 
-                onClick={() => setIsSettingsModalOpen(false)} 
-                className="relative z-10 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+              <button
+                onClick={() => { setEditFieldModal(null); setAiRefineModal(false); setAiRefineInstruction(''); }}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <span className="material-symbols-outlined">close</span>
               </button>
             </div>
 
-            {/* Conteúdo com Scroll */}
-            <div className="p-6 overflow-y-auto space-y-6 text-slate-700 dark:text-slate-200 text-sm">
-
-              {/* Seletor de Provedor de IA */}
-              <div>
-                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider mb-2">
-                  Selecione o Motor de IA Principal:
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  
-                  {/* Card Ollama */}
-                  <div 
-                    onClick={() => setAiProvider('ollama')}
-                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
-                      aiProvider === 'ollama'
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Ollama Local
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded">gemma3:4b</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Roda 100% privado na sua máquina</p>
-                  </div>
-
-                  {/* Card Google Gemini Cloud */}
-                  <div 
-                    onClick={() => setAiProvider('gemini')}
-                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
-                      aiProvider === 'gemini'
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[16px] text-sky-500">cloud</span>
-                        Google Gemini
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 rounded">Cloud</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Nuvem ultra-rápida (Gratuito)</p>
-                  </div>
-
-                  {/* Card Hugging Face */}
-                  <div 
-                    onClick={() => setAiProvider('huggingface')}
-                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
-                      aiProvider === 'huggingface'
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className="text-[16px]">🤗</span>
-                        Hugging Face
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 rounded">BYOK</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Modelos abertos (Qwen/Gemma)</p>
-                  </div>
-
-                  {/* Card Modo Automático */}
-                  <div 
-                    onClick={() => setAiProvider('auto')}
-                    className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col gap-1.5 ${
-                      aiProvider === 'auto'
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 dark:border-indigo-500 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[16px] text-violet-500">auto_mode</span>
-                        Automático
-                      </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300 rounded">Auto-Failover</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Tenta Ollama &gt; Nuvem &gt; BNCC</p>
-                  </div>
-
-                </div>
-              </div>
-
-              {/* Seção 1: Configuração do Ollama */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400">terminal</span>
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">Ollama Local & Túnel</span>
-                  </div>
-                  <button
-                    onClick={() => handleTestAiConnection('ollama')}
-                    disabled={isTestingAi}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 rounded-lg text-xs font-bold text-indigo-600 dark:text-indigo-300 transition-colors shadow-2xs"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">{isTestingAi ? 'sync' : 'network_check'}</span>
-                    {isTestingAi ? 'Testando...' : 'Testar Conexão'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">URL do Ollama (Local ou Túnel):</label>
-                    <input 
-                      type="text"
-                      value={ollamaUrl}
-                      onChange={(e) => setOllamaUrl(e.target.value)}
-                      placeholder="http://localhost:11434 ou https://seu-tunel.ngrok-free.app"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nome do Modelo:</label>
-                    <input 
-                      type="text"
-                      value={ollamaModel}
-                      onChange={(e) => setOllamaModel(e.target.value)}
-                      placeholder="gemma3:4b"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Feedback de Teste */}
-                {aiTestResult && (
-                  <div className={`p-2.5 rounded-xl text-xs flex items-center gap-2 ${
-                    aiTestResult.success 
-                      ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                  }`}>
-                    <span className="material-symbols-outlined text-[16px]">
-                      {aiTestResult.success ? 'check_circle' : 'info'}
-                    </span>
-                    <span>{aiTestResult.message}</span>
-                  </div>
-                )}
-
-                {/* Guia Rápido de Comandos */}
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200 dark:border-slate-700/60">
-                  <p className="font-semibold text-slate-700 dark:text-slate-300">💡 Como conectar ao seu Ollama na nuvem ou local:</p>
-                  <p>1. No terminal do seu computador, inicie o Ollama liberando o CORS para o navegador:</p>
-                  <code className="block bg-slate-900 text-emerald-400 p-2 rounded-lg font-mono text-[10px] select-all">
-                    OLLAMA_ORIGINS="*" ollama serve
-                  </code>
-                  <p>2. Em outro terminal, baixe e execute o gemma3:4b:</p>
-                  <code className="block bg-slate-900 text-emerald-400 p-2 rounded-lg font-mono text-[10px] select-all">
-                    ollama run gemma3:4b
-                  </code>
-                </div>
-              </div>
-
-              {/* Seção 2: Google Gemini Cloud Key (Opcional) */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[20px] text-sky-600 dark:text-sky-400">key</span>
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">Google Gemini API Key (Nuvem Gratuita)</span>
-                  </div>
-                  <a 
-                    href="https://aistudio.google.com/app/apikey" 
-                    target="_blank" 
-                    rel="noreferrer" 
-                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    Obter Chave Grátis ➔
-                  </a>
-                </div>
-                <input 
-                  type="password"
-                  value={geminiApiKey}
-                  onChange={(e) => setGeminiApiKey(e.target.value)}
-                  placeholder="AIzaSy... (Chave opcional para rodar na nuvem sem precisar do Ollama ligado)"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
+            {/* Body */}
+            <div className="p-5 flex-1 overflow-y-auto space-y-4">
+              {editFieldModal.fieldType === 'input' ? (
+                <input
+                  type="text"
+                  value={editFieldModal.fieldValue || ''}
+                  onChange={(e) => setEditFieldModal(prev => ({ ...prev, fieldValue: e.target.value }))}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  autoFocus
                 />
-              </div>
-
-              {/* Seção 3: Hugging Face Token (Opcional) */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[18px]">🤗</span>
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">Hugging Face Token (hf_...)</span>
-                  </div>
-                  <a 
-                    href="https://huggingface.co/settings/tokens" 
-                    target="_blank" 
-                    rel="noreferrer" 
-                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-                  >
-                    Criar Token HF ➔
-                  </a>
-                </div>
-                <input 
-                  type="password"
-                  value={hfToken}
-                  onChange={(e) => setHfToken(e.target.value)}
-                  placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxx (Opcional)"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500"
+              ) : (
+                <textarea
+                  rows={8}
+                  value={editFieldModal.fieldValue || ''}
+                  onChange={(e) => setEditFieldModal(prev => ({ ...prev, fieldValue: e.target.value }))}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                  autoFocus
                 />
+              )}
+
+              {/* Seção "Assim mas..." (refine com IA) */}
+              {aiRefineModal && (
+                <div className="bg-violet-50 dark:bg-violet-950/30 rounded-xl border border-violet-200 dark:border-violet-800 p-4 space-y-3 animate-slide-up">
+                  <label className="block text-xs font-bold text-violet-700 dark:text-violet-300">
+                    O que você gostaria de mudar?
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={aiRefineInstruction}
+                      onChange={(e) => setAiRefineInstruction(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleAiRefineField(); }}
+                      placeholder="Ex: Mais voltado para atividades práticas e maker..."
+                      className="flex-1 bg-white dark:bg-slate-800 border border-violet-200 dark:border-violet-700 rounded-lg px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder:text-slate-400"
+                      autoFocus
+                      disabled={isAiRefining}
+                    />
+                    <button
+                      onClick={handleAiRefineField}
+                      disabled={isAiRefining || !aiRefineInstruction.trim()}
+                      className="px-4 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isAiRefining ? (
+                        <>
+                          <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                          <span>Refinando...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="material-symbols-outlined text-[16px]">send</span>
+                          <span>Aplicar</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  {/* Quick Suggestions */}
+                  <div className="flex flex-wrap gap-2">
+                    {['Mais prático e mão na massa', 'Mais inclusivo (DUA)', 'Simplificar linguagem'].map(sug => (
+                      <button
+                        key={sug}
+                        onClick={() => { setAiRefineInstruction(sug); }}
+                        disabled={isAiRefining}
+                        className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-violet-200 dark:border-violet-700 text-xs font-medium text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/30 transition cursor-pointer disabled:opacity-50"
+                      >
+                        {sug}
+                      </button>
+                    ))}
+                  </div>
+                  {isAiRefining && (
+                    <div className="flex items-center gap-2 text-xs text-violet-600 dark:text-violet-400">
+                      <span className="material-symbols-outlined text-[16px] animate-spin">auto_awesome</span>
+                      <span>A IA está refinando o texto com base na sua instrução...</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <button
+                onClick={() => { setAiRefineModal(true); setAiRefineInstruction(''); }}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                  aiRefineModal
+                    ? 'bg-violet-100 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-700'
+                    : 'bg-gradient-to-r from-violet-50 to-indigo-50 dark:from-violet-950/30 dark:to-indigo-950/30 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 hover:from-violet-100 hover:to-indigo-100'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">auto_fix_high</span>
+                Assim mas...
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { setEditFieldModal(null); setAiRefineModal(false); setAiRefineInstruction(''); }}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleSaveFieldModal}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">check</span>
+                  Salvar
+                </button>
               </div>
-
             </div>
-
-            {/* Footer do Modal */}
-            <div className="p-5 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-              <button 
-                onClick={() => setIsSettingsModalOpen(false)}
-                className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button 
-                onClick={saveAiSettings}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold text-xs shadow-md hover:shadow-indigo-500/25 transition-all flex items-center gap-2"
-              >
-                <span className="material-symbols-outlined text-[16px]">save</span>
-                Salvar Configurações
-              </button>
-            </div>
-
           </div>
         </div>
       )}
 
-
+      {/* Modal de Configuração Universal do Motor de IA (Chrome Built-in AI, Ollama, Gemini, Hugging Face, Auto) */}
       {/* Modal de Edição de Plano de Aula */}
       {editingPlanModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -5898,6 +11221,83 @@ function App() {
               </div>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* MODAL DE PRÉVIA DO DOCUMENTO ESTRUTURADO (RAG IA / OpenDataLoader) */}
+      {/* ============================================================ */}
+      {isRagPreviewOpen && ragDocText && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl relative border border-slate-200 dark:border-slate-800 overflow-hidden">
+            {/* Header */}
+            <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/70 dark:bg-slate-800/50">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[22px]">description</span>
+                </div>
+                <div>
+                  <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    Prévia do Conteúdo Estruturado
+                  </h3>
+                  <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                    <span>📄 {ragDocName}</span>
+                    <span>•</span>
+                    <span>{ragDocPages || 1} {ragDocPages === 1 ? 'página' : 'páginas'}</span>
+                    {ragDocTables > 0 && (
+                      <>
+                        <span>•</span>
+                        <span>{ragDocTables} {ragDocTables === 1 ? 'tabela' : 'tabelas'}</span>
+                      </>
+                    )}
+                    <span>•</span>
+                    <span>{ragDocText.length} caracteres</span>
+                  </div>
+                </div>
+              </div>
+
+              <button 
+                onClick={() => setIsRagPreviewOpen(false)}
+                className="p-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
+                title="Fechar"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            {/* Conteúdo Markdown / Texto Estruturado */}
+            <div className="p-5 sm:p-6 flex-1 overflow-y-auto font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-200 bg-slate-50/40 dark:bg-slate-950/40 whitespace-pre-wrap selection:bg-indigo-500 selection:text-white border-y border-slate-100 dark:border-slate-800">
+              {ragDocText}
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-white dark:bg-slate-900">
+              <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                <span>Contexto pronto para RAG e geração pedagógica</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(ragDocText);
+                    showNotification('Texto copiado para a área de transferência!');
+                  }}
+                  className="px-3.5 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">content_copy</span>
+                  <span>Copiar Texto</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsRagPreviewOpen(false)}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs hover:shadow transition cursor-pointer"
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

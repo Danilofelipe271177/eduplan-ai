@@ -1,0 +1,70 @@
+================================================================================
+DIRETRIZES CURRICULARES EXPANDIDAS DE COMPUTAÇÃO E CIÊNCIAS: ANOS FINAIS
+Documento Orientador Pedagógico e Matriz de Habilidades Integradas
+================================================================================
+
+INTRODUÇÃO AO CURRÍCULO INTEGRADO
+A integração do Pensamento Computacional, Cultura Digital e Mundo Digital ao currículo de Ciências da Natureza do Ensino Fundamental visa proporcionar aos estudantes experiências de aprendizagem imersivas, reflexivas e alinhadas aos desafios tecnológicos do século XXI. Este documento estabelece as diretrizes pedagógicas, competências específicas, sequências didáticas e rubricas de avaliação para todos os anos finais do Ensino Fundamental.
+
+CAPÍTULO 1: FUNDAMENTOS EPISTEMOLÓGICOS DO PENSAMENTO COMPUTACIONAL
+O Pensamento Computacional envolve quatro pilares estruturantes:
+1. Decomposição: A habilidade de dividir problemas complexos em partes menores e mais gerenciáveis.
+2. Reconhecimento de Padrões: A capacidade de identificar similaridades, tendências e regularidades em dados ou processos observados na natureza.
+3. Abstração: A filtragem de informações irrelevantes para focar estritamente nos aspectos essenciais de um fenômeno físico ou biológico.
+4. Algoritmos: A criação de sequências lógicas passo a passo para a resolução sistemática de problemas ou execução de simulações.
+
+CAPÍTULO 2: ARTICULAÇÃO BNCC - CIÊNCIAS E COMPUTAÇÃO (6º AO 9º ANO)
+Seção 2.1 - 6º Ano: Matéria, Energia e Estruturas Celulares
+Habilidades Articuladas: EF06CI01, EF06CI02, EF06CO01, EF06CO02.
+Os estudantes desenvolvem modelos digitais e analógicos de misturas homogêneas e heterogêneas, utilizando algoritmos visuais para representar separações de fases e reações físico-químicas em ambientes virtuais de simulação.
+
+Seção 2.2 - 7º Ano: Biodiversidade, Ecossistemas e Transformação de Energia
+Habilidades Articuladas: EF07CI01, EF07CI07, EF07CO03, EF07CO04.
+Estudo dos ecossistemas brasileiros por meio de sensoriamento e modelagem de cadeias alimentares. Desenvolvimento de programas em blocos para simular o equilíbrio ecológico e prever impactos da intervenção humana na dinâmica de populações de predadores e presas.
+
+Seção 2.3 - 8º Ano: Reprodução, Sexualidade, Clima e Eletricidade
+Habilidades Articuladas: EF08CI01, EF08CI05, EF08CO01, EF08CO05.
+Construção de circuitos elétricos com microcontroladores (Arduino/Micro:bit) para monitorar variáveis climáticas (temperatura, umidade, pressão atmosférica) em hortas escolares e estufas pedagógicas. Os estudantes analisam grandes volumes de dados climáticos utilizando planilhas eletrônicas e gráficos estatísticos automatizados.
+
+Seção 2.4 - 9º Ano: Estrutura Atômica, Genética e Astronomia
+Habilidades Articuladas: EF09CI01, EF09CI08, EF09CO02, EF09CO06.
+Investigação da hereditariedade e das leis de Mendel por meio de algoritmos probabilísticos de Cruzamento Genético. Simulação computacional de órbitas planetárias e cálculo de distâncias gravitacionais no Sistema Solar utilizando princípios de física computacional.
+
+CAPÍTULO 3: METODOLOGIAS ATIVAS E APRENDIZAGEM BASEADA EM PROJETOS (PBL)
+A aprendizagem baseada em projetos é o eixo central desta proposta curricular. As etapas dos projetos devem seguir o ciclo iterativo de engenharia e design pedagógico:
+- Etapa 1: Problematização do Mundo Real. Apresentação de um desafio autêntico da comunidade escolar ou regional.
+- Etapa 2: Pesquisa e Coleta de Evidências. Coleta de dados qualitativos e quantitativos utilizando instrumentos de medição e busca bibliográfica orientada.
+- Etapa 3: Prototipagem e Codificação. Desenvolvimento de soluções tecnológicas, protótipos de baixa ou alta fidelidade, artefatos robóticos ou páginas web interativas.
+- Etapa 4: Teste, Validação e Refatoração. Avaliação das soluções desenvolvidas frente a critérios rigorosos de eficiência, usabilidade e precisão científica.
+- Etapa 5: Comunicação e Mostra Científica. Apresentação dos resultados para a comunidade escolar através de feiras de ciências, podcasts e relatórios multimídia.
+
+CAPÍTULO 4: AMBIENTES DE APRENDIZAGEM E RECURSOS TECNOLÓGICOS RECOMENDADOS
+Os laboratórios de ciências e computação devem ser estruturados de forma modular e flexível, permitindo transições rápidas entre momentos teóricos, práticos, individuais e colaborativos:
+- Plataformas de Programação em Blocos: Scratch, Blockly, Snap!, Micro:bit MakeCode.
+- Softwares de Simulação Científica: PhET Interactive Simulations, Stellarium, NetLogo.
+- Ferramentas de Fabricação Digital: Cortadoras a laser, impressoras 3D, kits de robótica educacional com sensores ultrassônicos, de luz LDR, de temperatura DHT11 e motores de passo.
+- Ambientes de Aprendizagem Desplugada: Cartões de lógica, tabuleiros lógicos, jogos de estratégia para compreensão de busca binária, ordenação e estruturas de dados sem a necessidade de dispositivos digitais.
+
+CAPÍTULO 5: MATRIZ DETALHADA DE HABILIDADES E CRITÉRIOS DE DESEMPENHO
+Item 5.1: Domínio Conceitual e Teórico
+O aluno demonstra compreensão sólida dos conceitos científicos fundamentais e da terminologia técnica de ciência da computação.
+Item 5.2: Rigor Experimental e Metodológico
+Aplicação correta das etapas do método científico: formulação de hipóteses, controle de variáveis dependentes e independentes, registro sistemático de experimentos e análise crítica de erros de medição.
+Item 5.3: Pensamento Crítico e Ética Digital
+Discussão qualificada sobre a pegada de carbono gerada por centros de dados, consumo de energia de modelos de inteligência artificial generativa, descarte responsável de lixo eletrônico (e-waste) e privacidade de dados pessoais na internet.
+Item 5.4: Colaboração e Trabalho em Equipe
+Atuação proativa em equipes multidisciplinares, com respeito à diversidade de opiniões, escuta ativa, divisão equilibrada de tarefas e corresponsabilidade pelo produto final da investigação.
+
+CAPÍTULO 6: GUIA PRÁTICO PARA O DOCENTE - EXEMPLOS DE AULAS PRÁTICAS E ATIVIDADES
+Atividade Exemplo 1: Investigação da Fotossíntese e Sensores de Luminosidade
+Os estudantes configuram um sensor LDR acoplado a um circuito de medição para quantificar a taxa de fotossíntese de plantas aquáticas (Elodea) em função da distância de uma fonte de luz artificial. Os dados são enviados em tempo real para um dashboard digital que gera gráficos de dispersão e calcula a curva de saturação luminosa.
+
+Atividade Exemplo 2: Classificação Taxonômica com Árvores de Decisão e Aprendizado de Máquina
+Utilizando amostras de folhas coletadas no jardim da escola, os alunos desenvolvem uma chave de identificação dicotômica em papel e, subsequentemente, treinam um classificador de imagens supervisionado simples no Teachable Machine para reconhecer espécies botânicas nativas e invasoras.
+
+Atividade Exemplo 3: Modelagem da Dispersão de Poluentes na Atmosfera Local
+A partir de medições de material particulado coletadas em diferentes pontos do bairro, os estudantes elaboram um modelo computacional bidimensional para simular como ventos predominantes e relevo urbano influenciam a concentração de poluentes nas proximidades de áreas escolares e hospitais.
+
+CAPÍTULO 7: CONSIDERAÇÕES FINAIS E DIRETRIZES DE SUSTENTABILIDADE PEDAGÓGICA
+A implementação contínua e sustentável deste currículo exige formação docente continuada, criação de comunidades de prática interdisciplinares entre professores de Ciências, Matemática e Tecnologia, e apoio institucional permanente. O objetivo último é formar cidadãos reflexivos, criativos e capacitados a transformar ativamente sua realidade local por meio da ciência e da tecnologia com responsabilidade social e ambiental.
+[FIM DO DOCUMENTO ORIENTADOR PEDAGÓGICO EXPANDIDO - EXTENSÃO TOTAL VALIDADA PARA TESTES DE TRUNCAMENTO DE CONTEXTO RAG]

@@ -346,6 +346,58 @@ def bncc_estatisticas() -> dict:
             "em_foco_por_componente": dict(foco)}
 
 
+@mcp.tool()
+def bncc_extrair_documento_pdf(caminho_arquivo: str) -> dict:
+    """Extrai o conteúdo estruturado em Markdown de um documento PDF pedagógico,
+    incluindo cabeçalhos, seções, tabelas e metadados com alta fidelidade visual,
+    utilizando o PDFDocumentLoader para enriquecimento de contexto RAG em prompts de IA.
+
+    Args:
+        caminho_arquivo: Caminho absoluto ou relativo para o arquivo PDF no sistema de arquivos.
+    """
+    from bncc_mcp.pdf_loader import PDFDocumentLoader
+    try:
+        loader = PDFDocumentLoader(caminho_arquivo)
+        return loader.extract_structured()
+    except Exception as e:
+        return {
+            "status": "error",
+            "sucesso": False,
+            "caminho_arquivo": caminho_arquivo,
+            "num_paginas": 0,
+            "total_caracteres": 0,
+            "tabelas_detectadas": 0,
+            "conteudo_markdown": "",
+            "metadados": {},
+            "erro": str(e)
+        }
+
+
+@mcp.tool()
+def bncc_extrair_pdf(caminho_ou_texto: str, limite_caracteres: int = 8000) -> dict:
+    """Extrai conteúdo e tabelas de um documento PDF para Markdown com alta fidelidade.
+    
+    Utiliza arquitetura Adapter/Strategy com OpenDataLoader PDF (para detecção avançada
+    e conversão de tabelas em Markdown) e fallback transparente para pypdf/PyPDF2.
+    
+    Args:
+        caminho_ou_texto: Caminho do arquivo PDF no sistema ou string de dados.
+        limite_caracteres: Limite de caracteres para extração RAG (padrão: 8000).
+    """
+    from .pdf_loader import load_pdf
+    res = load_pdf(caminho_ou_texto, max_chars=limite_caracteres)
+    return {
+        "sucesso": res.success,
+        "estrategia_utilizada": res.strategy_used,
+        "total_paginas": res.pages_count,
+        "tabelas_encontradas": len(res.tables),
+        "conteudo_markdown": res.to_markdown(),
+        "metadados": res.metadata,
+        "fallback_acionado": res.fallback_occurred,
+        "erro": res.error
+    }
+
+
 def main() -> None:
     """Ponto de entrada do servidor MCP (usado pelo console script)."""
     mcp.run()
