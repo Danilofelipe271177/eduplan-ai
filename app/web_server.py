@@ -14,6 +14,7 @@ from app.routes.curriculum import router as curriculum_router
 from app.routes.ai import router as ai_router
 from app.routes.documents import router as documents_router
 from app.routes.export import router as export_router
+from app.routes.pedagogical import router as pedagogical_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("eduplan-ai")
@@ -39,6 +40,7 @@ app.include_router(curriculum_router)
 app.include_router(ai_router)
 app.include_router(documents_router)
 app.include_router(export_router)
+app.include_router(pedagogical_router)
 
 # 3. Health Check
 @app.get("/api/health")
