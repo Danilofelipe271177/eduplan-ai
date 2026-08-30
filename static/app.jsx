@@ -1584,6 +1584,17 @@ function App() {
   const [aiRefineInstruction, setAiRefineInstruction] = useState('');
   const [isAiRefining, setIsAiRefining] = useState(false);
 
+  // === Configurações de Conexão com IA ===
+  const [aiSettings, setAiSettings] = useState(() => {
+    try {
+      const stored = localStorage.getItem('eduplan_ai_settings');
+      return stored ? JSON.parse(stored) : { provider: 'auto', geminiKey: '', groqKey: '', ollamaUrl: 'http://localhost:11434' };
+    } catch (e) {
+      return { provider: 'auto', geminiKey: '', groqKey: '', ollamaUrl: 'http://localhost:11434' };
+    }
+  });
+  const [isAiSettingsModalOpen, setIsAiSettingsModalOpen] = useState(false);
+
   // Fechar dropdown ao clicar fora
   useEffect(() => {
     const handleGlobalClick = () => setActiveDropdownPlanId(null);
@@ -2341,7 +2352,7 @@ function App() {
     showNotification('Documento complementar desanexado.');
   };
 
-  // 1. Etapa de Geração de Objetivos de Aprendizagem com IA (com suporte a Chrome Built-in AI / Gemini Nano)
+  // 1. Etapa de Geração de Objetivos de Aprendizagem com IA (Google Gemini Cloud)
   const handleGenerateObjectives = async () => {
     if (basket.length === 0) {
       showNotification('Selecione ao menos uma habilidade da BNCC antes de gerar os objetivos!');
@@ -2349,106 +2360,54 @@ function App() {
     }
 
     setIsGeneratingObjectives(true);
-    let success = false;
 
-    // Verificar se devemos usar o Chrome Built-in AI (Gemini Nano) localmente
-    const shouldUseChromeAI = false || false || 
-      (true && chromeAiStatus.available === 'readily');
+    try {
+      const resp = await fetch('/api/ai/generate-objectives', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skill_codes: basket,
+          theme: novoPlanoForm.tema,
+          target_grade: novoPlanoForm.serie,
+          subject: novoPlanoForm.disciplina,
+          document_id: ragDocId || null,
+          document_text: ragDocText || null,
+          filename: ragDocName || null,
+          provider: aiSettings.provider || 'auto',
+          gemini_key: aiSettings.geminiKey || null,
+          groq_key: aiSettings.groqKey || null
+        })
+      });
 
-    if (shouldUseChromeAI) {
-      try {
-        const skillsInfo = basket.map(code => {
-          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
-          return `${code}: ${found?.habilidade || found?.descricao || 'Habilidade curricular BNCC'}`;
-        }).join('\n');
-
-        const systemPrompt = `Você é um coordenador pedagógico e especialista curricular da Educação Básica brasileira e da BNCC. Formule objetivos de aprendizagem claros, observáveis, mensuráveis e alinhados às competências da BNCC. Responda ESTRITAMENTE em formato JSON com o schema {"objectives": ["- Objetivo 1...", "- Objetivo 2..."]}. Nenhum texto extra fora do JSON.`;
-
-        const userPrompt = `Gere 2 a 3 objetivos pedagógicos de aprendizagem iniciados por verbo no infinitivo para:
-- Disciplina: ${novoPlanoForm.disciplina || 'História'}
-- Série/Ano: ${novoPlanoForm.serie || '9º Ano - Ensino Fundamental'}
-- Tema da Aula: ${novoPlanoForm.tema || 'Contexto Temático Curricular'}
-- Habilidades BNCC Selecionadas:
-${skillsInfo}
-${ragDocText ? `\n- Material de Apoio Curricular:\n${ragDocText.slice(0, 1200)}` : ''}
-
-Retorne exclusivamente o JSON {"objectives": ["- Objetivo 1", "- Objetivo 2"]}.`;
-
-        const responseText = await generateWithChromeAI(userPrompt, systemPrompt);
-        let objectivesList = [];
-
-        try {
-          const parsed = parseJsonFromAi(responseText);
-          if (Array.isArray(parsed)) {
-            objectivesList = parsed;
-          } else if (parsed && parsed.objectives && Array.isArray(parsed.objectives)) {
-            objectivesList = parsed.objectives;
-          }
-        } catch (jsonErr) {
-          // Extrair linhas iniciadas com marcadores se a IA retornou texto listado
-          const lines = responseText.split('\n').map(l => l.trim()).filter(l => l.startsWith('-') || l.startsWith('•') || /^\d+[\.\)]/.test(l));
-          if (lines.length > 0) {
-            objectivesList = lines.map(l => l.replace(/^[•\d\.\)\-\s]+/, '- '));
-          } else {
-            throw jsonErr;
-          }
-        }
-
-        if (objectivesList.length > 0) {
-          setSugestedObjectives(objectivesList.join('\n'));
-          setObjectivesApproved(true);
-          showNotification('Objetivos sugeridos gerados com sucesso via Gemini Nano (Chrome Built-in AI)!');
-          success = true;
-        } else {
-          throw new Error('Nenhum objetivo extraído do Gemini Nano.');
-        }
-      } catch (chromeErr) {
-        console.warn('Falha na geração com Gemini Nano / Chrome AI, acionando fallback para o backend:', chromeErr);
-        showNotification('Gemini Nano indisponível ou formato inválido. Alternando para o servidor...');
-      }
-    }
-
-    if (!success) {
-      try {
-        const resp = await fetch('/api/ai/generate-objectives', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            skill_codes: basket,
-            theme: novoPlanoForm.tema,
-            target_grade: novoPlanoForm.serie,
-            subject: novoPlanoForm.disciplina,
-            document_id: ragDocId || null,
-            document_text: ragDocText || null,
-            filename: ragDocName || null,
-          })
-        });
-
-        if (resp.ok) {
-          const data = await resp.json();
-          const objs = data.objectives || [];
+      if (resp.ok) {
+        const data = await resp.json();
+        const objs = data.objectives || [];
+        if (objs.length > 0) {
           setSugestedObjectives(objs.join('\n'));
           setObjectivesApproved(true);
-          showNotification('Objetivos sugeridos gerados com sucesso! Revise e ajuste conforme sua turma.');
+          showNotification('Objetivos pedagógicos gerados com IA com sucesso! ✨');
         } else {
-          throw new Error('Falha no endpoint de objetivos');
+          throw new Error('Nenhum objetivo retornado.');
         }
-      } catch (e) {
-        console.warn('Fallback para geração local de objetivos:', e);
-        const fallbackObjs = [
-          `- Os estudantes serão capazes de identificar as principais características de ${novoPlanoForm.tema || 'conteúdo curricular'}, compreendendo suas relações fundamentais.`,
-          `- Os estudantes conseguirão analisar criticamente fontes e situações-problema aplicando as habilidades BNCC selecionadas.`
-        ];
-        setSugestedObjectives(fallbackObjs.join('\n'));
-        setObjectivesApproved(true);
-        showNotification('Objetivos sugeridos gerados com sucesso!');
+      } else {
+        throw new Error('Falha no endpoint de objetivos');
       }
+    } catch (e) {
+      console.warn('Fallback para geração contextual de objetivos:', e);
+      const fallbackObjs = [
+        `- Compreender as características e conceitos centrais de ${novoPlanoForm.tema || 'conteúdo curricular'}, articulando os conhecimentos prévios.`,
+        `- Analisar criticamente as causas, impactos e aplicações práticas através das habilidades da BNCC.`,
+        `- Elaborar sínteses colaborativas demonstrando domínio conceitual e argumentativo.`
+      ];
+      setSugestedObjectives(fallbackObjs.join('\n'));
+      setObjectivesApproved(true);
+      showNotification('Objetivos sugeridos gerados com sucesso!');
+    } finally {
+      setIsGeneratingObjectives(false);
     }
-
-    setIsGeneratingObjectives(false);
   };
 
-  // 2. Submissão Final do Plano de Aula Completo com IA (com suporte a Chrome Built-in AI / Gemini Nano)
+  // 2. Submissão Final do Plano de Aula Completo com IA (Google Gemini Cloud)
   const handleGeneratePlan = async (e) => {
     if (e) e.preventDefault();
 
@@ -2458,140 +2417,48 @@ Retorne exclusivamente o JSON {"objectives": ["- Objetivo 1", "- Objetivo 2"]}.`
     }
 
     setIsGenerating(true);
-    setGeneratingStep('Consultando Base Nacional Comum Curricular...');
+    setGeneratingStep('Sintetizando plano pedagógico com Inteligência Artificial...');
 
     let planData = null;
-    let usedEngine = 'Motor Pedagógico BNCC';
+    let usedEngine = 'Google Gemini Cloud';
 
-    // 1. Tentar Chrome Built-in AI (Gemini Nano) caso selecionado ou em modo Auto disponível
-    const shouldUseChromeAI = false || false || 
-      (true && chromeAiStatus.available === 'readily');
+    try {
+      const response = await fetch('/api/ai/generate-lesson-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skill_codes: basket,
+          target_grade: novoPlanoForm.serie,
+          duration: `${novoPlanoForm.duracao} minutos`,
+          methodology: novoPlanoForm.metodologia,
+          custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
+          classroom_description: turmaDescricao,
+          curated_objectives: sugestedObjectives,
+          document_id: ragDocId || null,
+          document_text: ragDocText || null,
+          filename: ragDocName || null,
+          provider: aiSettings.provider || 'auto',
+          ai_provider: aiSettings.provider || 'auto',
+          gemini_key: aiSettings.geminiKey || null,
+          groq_key: aiSettings.groqKey || null,
+          ollama_url: aiSettings.ollamaUrl || null
+        })
+      });
 
-    if (shouldUseChromeAI) {
-      try {
-        setGeneratingStep('Inicializando Gemini Nano no navegador (Prompt API)...');
-        
-        const skillsDetails = basket.map(code => {
-          const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
-          return `${code}: ${found?.habilidade || found?.descricao || 'Habilidade BNCC'}`;
-        }).join('\n');
-
-        const currentMethodInfo = getMethodologyInfo(novoPlanoForm.metodologia);
-        const methodLabel = `${currentMethodInfo.nome} (${currentMethodInfo.exemplos})`;
-
-        const systemPrompt = `Você é um coordenador pedagógico e especialista em BNCC de excelência. Crie planos de aula detalhados, inovadores, estruturados e 100% alinhados à BNCC brasileira.
-Responda EXCLUSIVAMENTE em formato JSON válido, sem texto introdutório, explicações ou markdown fora do bloco JSON.
-O schema JSON obrigatório é:
-{
-  "title": "Título criativo e contextualizado da aula",
-  "visao_geral": "Parágrafo detalhado com justificativa pedagógica e conexão curricular.",
-  "materiais_necessarios": ["Item 1", "Item 2", "Item 3"],
-  "preparacao_necessaria": ["Passo de preparação 1", "Passo 2", "Passo 3"],
-  "equivocos_comuns": [
-    {
-      "equivoco": "Descrição do equívoco ou concepção alternativa comum dos alunos",
-      "onde_abordar": "Atividade 1 ou Atividade 2",
-      "estrategias": "Estratégia prática de mediação e intervenção docente"
-    }
-  ],
-  "atividades": [
-    {
-      "titulo": "Atividade 1: Nome da Atividade",
-      "visao_geral": "Objetivo desta etapa específica",
-      "descricao": "Passo a passo detalhado para o professor mediar a atividade",
-      "equivoco_comum": "Ponto de atenção ou erro esperado nesta atividade",
-      "diferenciacao": "Adaptação para alunos que precisam de apoio ou extensão (DUA)"
-    },
-    {
-      "titulo": "Atividade 2: Nome da Atividade",
-      "visao_geral": "Objetivo desta etapa específica",
-      "descricao": "Passo a passo detalhado para o professor mediar a atividade",
-      "equivoco_comum": "Ponto de atenção",
-      "diferenciacao": "Adaptação e DUA"
-    }
-  ],
-  "avaliacao": {
-    "tarefa": "Proposta de avaliação formativa / Ticket de Saída",
-    "resposta_exemplar": "O que se espera como resposta exemplar de alta qualidade do estudante"
-  }
-}`;
-
-        const userPrompt = `Crie um plano de aula completo com os seguintes dados:
-- Disciplina: ${novoPlanoForm.disciplina || 'História'}
-- Ano/Série: ${novoPlanoForm.serie || '9º Ano - Ensino Fundamental'}
-- Duração: ${novoPlanoForm.duracao || 100} minutos
-- Metodologia: ${methodLabel}
-- Tema da Aula: ${novoPlanoForm.tema || 'Plano Curricular'}
-- Recursos Disponíveis: ${novoPlanoForm.recursos || 'Quadro, cartazes, textos impressos'}
-- Perfil da Turma: ${turmaDescricao || 'Turma heterogênea com diferentes ritmos de aprendizagem'}
-- Objetivos de Aprendizagem:
-${sugestedObjectives || 'Desenvolver pensamento crítico e compreensão conceitual'}
-- Habilidades BNCC obrigatórias:
-${skillsDetails}
-${ragDocText ? `\n- Material complementar do professor:\n${ragDocText.slice(0, 1800)}` : ''}
-
-Gere o JSON completo e estruturado conforme o schema.`;
-
-        setGeneratingStep('Gemini Nano processando plano pedagógico no dispositivo...');
-
-        const rawResult = await generateWithChromeAI(userPrompt, systemPrompt, (prog) => {
-          if (prog?.type === 'download') {
-            setGeneratingStep(`Baixando modelo Gemini Nano no navegador (${prog.percent}%)...`);
-          } else if (prog?.type === 'stream') {
-            setGeneratingStep('Gemini Nano sintetizando plano em tempo real...');
-          }
-        });
-
-        const parsed = parseJsonFromAi(rawResult);
-        if (parsed && (parsed.visao_geral || parsed.atividades || parsed.title || parsed.tema)) {
-          planData = parsed;
-          usedEngine = 'Google Gemini Nano (Chrome Built-in AI)';
-        } else {
-          throw new Error('JSON retornado pelo Gemini Nano incompleto.');
+      if (response.ok) {
+        const data = await response.json();
+        planData = data.plan || {};
+        if (data.ai_engine) {
+          usedEngine = data.ai_engine.includes('gemini')
+            ? 'Google Gemini Cloud'
+            : (data.ai_engine.includes('groq') ? 'Groq Cloud' : (data.ai_engine.includes('ollama') ? 'Ollama Local' : 'Motor Especialista BNCC'));
         }
-      } catch (chromeErr) {
-        console.warn('Fallback do Chrome AI para o backend:', chromeErr);
-        showNotification('Gemini Nano indisponível ou resposta inválida. Alternando automaticamente para o servidor...');
-        planData = null;
+      } else {
+        throw new Error("Erro na resposta do servidor.");
       }
-    }
-
-    // 2. Fallback para o endpoint universal do backend com RAG Stateless caso Chrome AI não tenha sido usado ou tenha falhado
-    if (!planData) {
-      try {
-        setGeneratingStep('Consultando servidor e estruturando plano...');
-        const response = await fetch('/api/ai/generate-lesson-plan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            skill_codes: basket,
-            target_grade: novoPlanoForm.serie,
-            duration: `${novoPlanoForm.duracao} minutos`,
-            methodology: novoPlanoForm.metodologia,
-            custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}`,
-            classroom_description: turmaDescricao,
-            curated_objectives: sugestedObjectives,
-            document_id: ragDocId || null,
-            document_text: ragDocText || null,
-            filename: ragDocName || null,
-          })
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          planData = data.plan || {};
-          if (data.ai_engine) {
-            usedEngine = data.ai_engine.includes('ollama')
-              ? 'Ollama Local/Cloud'
-              : (data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('huggingface') ? 'Hugging Face Router' : 'Motor Especialista BNCC'));
-          }
-        } else {
-          throw new Error("Erro na geração pelo servidor.");
-        }
-      } catch (serverErr) {
-        console.warn('Erro na geração pelo servidor, ativando plano pedagógico local:', serverErr);
-        planData = {};
-      }
+    } catch (serverErr) {
+      console.warn('Erro na geração pelo servidor, ativando plano pedagógico local:', serverErr);
+      planData = {};
     }
 
     try {
@@ -3006,6 +2873,88 @@ Gere o JSON completo e estruturado conforme o schema.`;
     }
   };
 
+  // ── EXPORTAR FICHA DE ATIVIDADES DO ALUNO (.DOCX) ──
+  const exportStudentWorksheetDocx = async (planToExport) => {
+    const rawPlan = planToExport || activePlanView;
+    const pool = (allLocalSkills && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
+    const plan = normalizePlanData(rawPlan, pool);
+
+    const filenameTema = (plan.tema || 'ficha_aluno')
+      .replace(/[/\\?%*:|"<> ]+/g, '_')
+      .toLowerCase()
+      .trim() || 'ficha_aluno';
+
+    showNotification('Gerando Ficha de Atividades do Aluno (.docx)... 📝');
+
+    try {
+      const response = await fetch('/api/export/docx/student-worksheet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(plan),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Servidor retornou status ${response.status}`);
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ficha_aluno_${filenameTema}.docx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      showNotification('Download da Ficha do Aluno (.docx) concluído! 📝✨');
+    } catch (err) {
+      console.warn('Erro ao exportar Ficha do Aluno:', err);
+      showNotification('⚠️ Não foi possível gerar a Ficha do Aluno pelo servidor.');
+    }
+  };
+
+  // ── EXPORTAR ROTEIRO DO PROFESSOR COM GABARITO (.DOCX) ──
+  const exportTeacherGuideDocx = async (planToExport) => {
+    const rawPlan = planToExport || activePlanView;
+    const pool = (allLocalSkills && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
+    const plan = normalizePlanData(rawPlan, pool);
+
+    const filenameTema = (plan.tema || 'roteiro_professor')
+      .replace(/[/\\?%*:|"<> ]+/g, '_')
+      .toLowerCase()
+      .trim() || 'roteiro_professor';
+
+    showNotification('Gerando Roteiro do Professor com Gabarito (.docx)... 📋');
+
+    try {
+      const response = await fetch('/api/export/docx/teacher-guide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: plan, rubric: plan.rubrica_analitica || plan.estagio_2_evidencias?.rubrica_analitica }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Servidor retornou status ${response.status}`);
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `roteiro_professor_${filenameTema}.docx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      showNotification('Download do Roteiro do Professor (.docx) concluído! 📋✨');
+    } catch (err) {
+      console.warn('Erro ao exportar Roteiro do Professor:', err);
+      showNotification('⚠️ Não foi possível gerar o Roteiro do Professor pelo servidor.');
+    }
+  };
+
   // ── EXPORTAR BACKUP COMPLETO (.JSON) ──
   const handleExportBackupJSON = () => {
     try {
@@ -3286,17 +3235,21 @@ Gere o JSON completo e estruturado conforme o schema.`;
   };
 
   // Chamar IA para refinar um campo específico
-  const handleAiRefineField = async () => {
-    if (!editFieldModal || !aiRefineInstruction.trim()) return;
+  const handleAiRefineField = async (instructionOverride = null) => {
+    const instructionToUse = (typeof instructionOverride === 'string' ? instructionOverride : aiRefineInstruction || '').trim();
+    if (!editFieldModal || !instructionToUse) return;
     setIsAiRefining(true);
     try {
-      const res = await fetch(`${API_BASE}/api/ai/refine-field`, {
+      const res = await fetch('/api/ai/refine-field', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           field_key: editFieldModal.fieldKey,
           current_value: editFieldModal.fieldValue,
-          instruction: aiRefineInstruction,
+          instruction: instructionToUse,
+          provider: aiSettings.provider || 'auto',
+          gemini_key: aiSettings.geminiKey || null,
+          groq_key: aiSettings.groqKey || null,
           plan_context: {
             tema: editPlanData?.tema || '',
             disciplina: editPlanData?.disciplina || '',
@@ -3308,7 +3261,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
       const data = await res.json();
       if (data.status === 'success' && data.refined_value) {
         setEditFieldModal(prev => ({ ...prev, fieldValue: data.refined_value }));
-        showNotification('Campo refinado com IA! Revise antes de salvar. ✨');
+        showNotification('Campo refinado com IA com sucesso! ✨');
       } else {
         showNotification('Não foi possível refinar. Tente novamente.');
       }
@@ -3517,6 +3470,24 @@ Gere o JSON completo e estruturado conforme o schema.`;
 
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100/80 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800/50">
                       NATE
+                    </span>
+                  </button>
+
+                  {/* 4. Conexão & Configuração de IA */}
+                  <button 
+                    onClick={() => setIsAiSettingsModalOpen(true)}
+                    className="group relative flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl font-label-md transition-all duration-200 ease-out cursor-pointer text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="material-symbols-outlined text-[20px] text-violet-500">
+                        psychology
+                      </span>
+                      <span className="text-left text-xs font-semibold leading-tight">
+                        Configurar IA
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-100/80 dark:bg-violet-950/80 text-violet-700 dark:text-violet-300 border border-violet-200/50 dark:border-violet-800/50 font-mono">
+                      {aiSettings.provider === 'groq' ? 'GROQ' : (aiSettings.provider === 'ollama' ? 'OLLAMA' : 'GEMINI')}
                     </span>
                   </button>
 
@@ -5341,19 +5312,35 @@ Gere o JSON completo e estruturado conforme o schema.`;
                 </button>
                 <button 
                   onClick={exportPlanToA4PDF}
-                  className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5 cursor-pointer"
-                  title="Baixar em formato PDF de alta resolução"
+                  className="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  title="Baixar Plano Completo em PDF A4"
                 >
                   <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
                   <span>PDF (.pdf)</span>
                 </button>
                 <button 
                   onClick={() => exportPlanToDocx(activePlanView, allLocalSkills)}
-                  className="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5 cursor-pointer"
-                  title="Baixar em formato Microsoft Word editável"
+                  className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  title="Baixar Plano Completo em Microsoft Word (.docx)"
                 >
                   <span className="material-symbols-outlined text-[16px]">description</span>
-                  <span>Word (.docx)</span>
+                  <span>Plano DOCX</span>
+                </button>
+                <button 
+                  onClick={() => exportStudentWorksheetDocx(activePlanView)}
+                  className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer border border-emerald-500"
+                  title="Baixar Caderno de Atividades para os Estudantes (sem gabarito)"
+                >
+                  <span className="material-symbols-outlined text-[16px]">assignment</span>
+                  <span>Ficha do Aluno (.docx)</span>
+                </button>
+                <button 
+                  onClick={() => exportTeacherGuideDocx(activePlanView)}
+                  className="px-3 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer border border-indigo-600"
+                  title="Baixar Roteiro com Cronograma, Gabarito Comentado e Intervenções"
+                >
+                  <span className="material-symbols-outlined text-[16px]">menu_book</span>
+                  <span>Roteiro do Professor (.docx)</span>
                 </button>
                 <button 
                   onClick={() => showNotification('Plano salvo no acervo com sucesso!')}
@@ -6601,9 +6588,14 @@ Gere o JSON completo e estruturado conforme o schema.`;
                           }}
                         >
                           <defs>
+                            {/* Grade de Pontos Estelares Modernos */}
+                            <pattern id="modern-dot-grid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
+                              <circle cx="14" cy="14" r="1.1" fill="#38bdf8" fillOpacity="0.16" />
+                            </pattern>
+
                             {/* Filtro Glow de Alta Intensidade */}
                             <filter id="neural-glow" x="-50%" y="-50%" width="200%" height="200%">
-                              <feGaussianBlur stdDeviation="6" result="blur" />
+                              <feGaussianBlur stdDeviation="5" result="blur" />
                               <feMerge>
                                 <feMergeNode in="blur" />
                                 <feMergeNode in="blur" />
@@ -6613,7 +6605,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
 
                             {/* Filtro Feixe Neon Intenso */}
                             <filter id="neon-beam-glow" x="-30%" y="-30%" width="160%" height="160%">
-                              <feGaussianBlur stdDeviation="4" result="blur" />
+                              <feGaussianBlur stdDeviation="3.5" result="blur" />
                               <feMerge>
                                 <feMergeNode in="blur" />
                                 <feMergeNode in="SourceGraphic" />
@@ -6621,7 +6613,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                             </filter>
 
                             <filter id="soft-glow" x="-20%" y="-20%" width="140%" height="140%">
-                              <feGaussianBlur stdDeviation="3" result="blur" />
+                              <feGaussianBlur stdDeviation="2.5" result="blur" />
                               <feMerge>
                                 <feMergeNode in="blur" />
                                 <feMergeNode in="SourceGraphic" />
@@ -6630,30 +6622,40 @@ Gere o JSON completo e estruturado conforme o schema.`;
 
                             {/* Gradientes Lineares Dinâmicos dos Axônios */}
                             <linearGradient id="grad-root-bncc1" x1="0%" y1="100%" x2="0%" y2="0%">
-                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.9" />
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.95" />
                               <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-bncc2" x1="100%" y1="50%" x2="0%" y2="50%">
-                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.9" />
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.95" />
                               <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-maker" x1="0%" y1="50%" x2="100%" y2="50%">
-                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.9" />
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.95" />
                               <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-dua" x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.9" />
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.95" />
                               <stop offset="100%" stopColor="#34d399" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-cross" x1="50%" y1="0%" x2="50%" y2="100%">
-                              <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.8" />
-                              <stop offset="100%" stopColor="#34d399" stopOpacity="0.9" />
+                              <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.85" />
+                              <stop offset="100%" stopColor="#34d399" stopOpacity="0.95" />
                             </linearGradient>
                           </defs>
+
+                          {/* Fundo com Grade Dotted de Alta Precisão */}
+                          <rect width="100%" height="100%" fill="url(#modern-dot-grid)" className="pointer-events-none" />
+
+                          {/* Anéis Orbitais Concêntricos de Radar Estelar */}
+                          <g className="orbital-radars pointer-events-none opacity-20">
+                            <circle cx="450" cy="280" r="110" fill="none" stroke="#818cf8" strokeWidth="1" strokeDasharray="3 6" />
+                            <circle cx="450" cy="280" r="190" fill="none" stroke="#38bdf8" strokeWidth="1" strokeDasharray="4 8" />
+                            <circle cx="450" cy="280" r="280" fill="none" stroke="#c084fc" strokeWidth="0.8" strokeDasharray="2 10" />
+                          </g>
 
                           {/* 0. Micropartículas Cósmicas com Profundidade Parallax */}
                           <g className="glia-network opacity-45 pointer-events-none">
@@ -6718,8 +6720,8 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                     d={pathD}
                                     fill="none"
                                     stroke={strokeColor}
-                                    strokeWidth="8"
-                                    strokeOpacity="0.28"
+                                    strokeWidth="7"
+                                    strokeOpacity="0.25"
                                     filter="url(#neon-beam-glow)"
                                   />
                                   {/* Linha Principal do Feixe */}
@@ -6728,7 +6730,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                     fill="none"
                                     stroke={strokeColor}
                                     strokeOpacity={isHighlighted ? 0.95 : 0.8}
-                                    strokeWidth={isHighlighted ? 3.8 : 2.5}
+                                    strokeWidth={isHighlighted ? 3.5 : 2.2}
                                     strokeDasharray={edge.type === 'cross' ? '6 4' : undefined}
                                     filter={isHighlighted ? 'url(#neural-glow)' : undefined}
                                   />
@@ -6737,11 +6739,11 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                     d={pathD}
                                     fill="none"
                                     stroke="#ffffff"
-                                    strokeWidth="0.9"
+                                    strokeWidth="0.8"
                                     strokeOpacity="0.85"
                                   />
                                   {/* Micro-Fóton Sináptico Elétrico 1 */}
-                                  <circle r="3.2" fill="#ffffff" filter="url(#neural-glow)">
+                                  <circle r="3" fill="#ffffff" filter="url(#neural-glow)">
                                     <animateMotion
                                       path={pathD}
                                       dur={`${pulseDuration}s`}
@@ -6749,7 +6751,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                       rotate="auto"
                                     />
                                   </circle>
-                                  <circle r="1.8" fill={edge.color}>
+                                  <circle r="1.6" fill={edge.color}>
                                     <animateMotion
                                       path={pathD}
                                       dur={`${pulseDuration}s`}
@@ -6758,7 +6760,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                     />
                                   </circle>
                                   {/* Micro-Fóton Sináptico Elétrico 2 (Seguidor com delay) */}
-                                  <circle r="2.2" fill="#ffffff" opacity="0.8">
+                                  <circle r="2" fill="#ffffff" opacity="0.8">
                                     <animateMotion
                                       path={pathD}
                                       dur={`${pulseDuration}s`}
@@ -6795,7 +6797,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                   <circle 
                                     r={n.radius + 14} 
                                     fill={n.color} 
-                                    fillOpacity={isSelected ? 0.35 : 0.18}
+                                    fillOpacity={isSelected ? 0.35 : 0.16}
                                     filter="url(#neon-beam-glow)"
                                   >
                                     <animate attributeName="r" values={`${n.radius + 10};${n.radius + 16};${n.radius + 10}`} dur="3s" repeatCount="indefinite" />
@@ -6803,7 +6805,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
 
                                   {isSelected && (
                                     <circle
-                                      r={n.radius + 8}
+                                      r={n.radius + 7}
                                       fill="none"
                                       stroke={n.color}
                                       strokeWidth="1.8"
@@ -6816,9 +6818,9 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                   {/* Membrana do Nó com Efeito Vidro */}
                                   <circle
                                     r={n.radius}
-                                    fill="#0c1024"
+                                    fill="#0b1120"
                                     stroke={n.color}
-                                    strokeWidth={isSelected || isDragging ? 3.8 : 2.5}
+                                    strokeWidth={isSelected || isDragging ? 3.5 : 2.4}
                                     filter={isSelected || isDragging ? 'url(#neural-glow)' : 'url(#soft-glow)'}
                                     className="transition-all duration-200 group-hover:scale-105"
                                   />
@@ -6827,33 +6829,33 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                   <text
                                     textAnchor="middle"
                                     dy="6"
-                                    className="font-['Material_Symbols_Outlined'] text-[22px] select-none pointer-events-none"
+                                    className="font-['Material_Symbols_Outlined'] text-[21px] select-none pointer-events-none"
                                     fill={n.color}
                                   >
                                     {n.icon}
                                   </text>
 
                                   {/* PÍLULA FLUTUANTE DE TEXTO COMPLETO MULTILINHA */}
-                                  <g transform={`translate(0, ${n.radius + 8})`} className="pointer-events-none">
+                                  <g transform={`translate(0, ${n.radius + 10})`} className="pointer-events-none">
                                     {/* Card de Fundo Glassmorphism */}
                                     <rect
-                                      x="-80"
+                                      x="-85"
                                       y="0"
-                                      width="160"
-                                      height={lines.length > 1 ? 38 : 26}
-                                      rx="10"
-                                      fill="rgba(6, 10, 26, 0.85)"
+                                      width="170"
+                                      height={lines.length > 1 ? 40 : 28}
+                                      rx="12"
+                                      fill="rgba(15, 23, 42, 0.88)"
                                       stroke={n.color}
-                                      strokeWidth={isSelected ? '1.5' : '0.8'}
-                                      strokeOpacity={isSelected ? 0.9 : 0.4}
+                                      strokeWidth={isSelected ? '1.6' : '0.9'}
+                                      strokeOpacity={isSelected ? 0.95 : 0.45}
                                       className="backdrop-blur-md"
                                     />
                                     {/* Linha 1 do Texto */}
                                     <text
                                       x="0"
-                                      y="14"
+                                      y="15"
                                       textAnchor="middle"
-                                      className={`text-[11px] font-mono font-bold select-none ${
+                                      className={`text-[11.5px] font-['Plus_Jakarta_Sans',sans-serif] font-bold select-none ${
                                         isSelected ? 'fill-white font-extrabold' : 'fill-slate-100'
                                       }`}
                                     >
@@ -6863,7 +6865,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                     {lines[1] && (
                                       <text
                                         x="0"
-                                        y="28"
+                                        y="29"
                                         textAnchor="middle"
                                         className="text-[9.5px] font-sans font-medium select-none fill-slate-300"
                                       >
@@ -6932,7 +6934,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                 <text
                                   textAnchor="middle"
                                   dy="11"
-                                  className="text-[11px] font-['Plus_Jakarta_Sans',sans-serif] font-extrabold select-none pointer-events-none fill-white tracking-tight"
+                                  className="text-[11.5px] font-['Plus_Jakarta_Sans',sans-serif] font-extrabold select-none pointer-events-none fill-white tracking-tight"
                                 >
                                   {nodes[0].gradeText}
                                 </text>
@@ -6941,7 +6943,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                 <text
                                   textAnchor="middle"
                                   dy="24"
-                                  className="text-[9px] font-bold select-none pointer-events-none fill-sky-300 uppercase tracking-wider"
+                                  className="text-[9.5px] font-bold select-none pointer-events-none fill-sky-300 uppercase tracking-wider"
                                 >
                                   {nodes[0].subtitle.split(' • ')[0]}
                                 </text>
@@ -6949,28 +6951,28 @@ Gere o JSON completo e estruturado conforme o schema.`;
                                 {/* Pílula Inferior com Nome Completo da Turma e Matrículas */}
                                 <g transform={`translate(0, ${nodes[0].radius + 10})`} className="pointer-events-none">
                                   <rect
-                                    x="-90"
+                                    x="-95"
                                     y="0"
-                                    width="180"
-                                    height="36"
-                                    rx="12"
-                                    fill="rgba(12, 16, 40, 0.9)"
+                                    width="190"
+                                    height="38"
+                                    rx="14"
+                                    fill="rgba(15, 23, 42, 0.92)"
                                     stroke="#8b5cf6"
-                                    strokeWidth="1.2"
-                                    strokeOpacity="0.6"
+                                    strokeWidth="1.4"
+                                    strokeOpacity="0.75"
                                     className="backdrop-blur-md"
                                   />
                                   <text
                                     x="0"
-                                    y="14"
+                                    y="15"
                                     textAnchor="middle"
-                                    className="text-[11px] font-['Plus_Jakarta_Sans',sans-serif] font-bold fill-white"
+                                    className="text-[11.5px] font-['Plus_Jakarta_Sans',sans-serif] font-bold fill-white"
                                   >
                                     {nodes[0].title}
                                   </text>
                                   <text
                                     x="0"
-                                    y="28"
+                                    y="29"
                                     textAnchor="middle"
                                     className="text-[9.5px] font-mono font-medium fill-purple-300"
                                   >
@@ -6982,14 +6984,14 @@ Gere o JSON completo e estruturado conforme o schema.`;
                           })()}
                         </svg>
 
-                        {/* Controles de Zoom & Reset no Canto Inferior Esquerdo */}
-                        <div className="absolute bottom-4 left-4 bg-slate-900/85 backdrop-blur-md p-1 rounded-2xl border border-slate-700/70 flex items-center gap-1 shadow-xl z-20">
+                        {/* CONTROLES DE ZOOM & VISUALIZAÇÃO (DOCK FLUTUANTE MODERNO) */}
+                        <div className="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/70 flex items-center gap-1 shadow-2xl z-20">
                           <button
                             onClick={() => setGraphZoom(prev => Math.min(prev + 0.15, 2.2))}
-                            className="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer transition"
+                            className="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer transition shadow-xs"
                             title="Aumentar Zoom"
                           >
-                            +
+                            <span className="material-symbols-outlined text-[16px]">add</span>
                           </button>
                           <button
                             onClick={() => {
@@ -6997,24 +6999,25 @@ Gere o JSON completo e estruturado conforme o schema.`;
                               setGraphPanOffset({ x: 0, y: 0 });
                               setGraphNodePositions({});
                             }}
-                            className="px-2 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer transition"
-                            title="Resetar Posições & Zoom"
+                            className="px-2.5 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-[11px] font-mono font-bold cursor-pointer transition flex items-center gap-1"
+                            title="Resetar Posições & Zoom (100%)"
                           >
-                            100%
+                            <span className="material-symbols-outlined text-[14px]">center_focus_strong</span>
+                            <span>100%</span>
                           </button>
                           <button
                             onClick={() => setGraphZoom(prev => Math.max(prev - 0.15, 0.4))}
-                            className="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer transition"
+                            className="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer transition shadow-xs"
                             title="Diminuir Zoom"
                           >
-                            -
+                            <span className="material-symbols-outlined text-[16px]">remove</span>
                           </button>
                         </div>
 
-                        {/* Dica de Interatividade */}
-                        <div className="absolute top-3 left-4 bg-slate-950/70 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 text-[10px] font-mono text-slate-400 pointer-events-none z-10 flex items-center gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                          <span>ARRASTE OS NÓS • MOVER A TELA • PARALLAX ATIVO</span>
+                        {/* BADGE DE INTERATIVIDADE ULTRA-MODERNA */}
+                        <div className="absolute top-4 left-4 bg-slate-900/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-slate-700/60 shadow-lg text-[11px] text-slate-300 font-medium pointer-events-none z-10 flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                          <span>Rede Sináptica Ativa • Arraste os nós livremente</span>
                         </div>
 
                         {/* BOTÃO FLUTUANTE MINIMALISTA (+) ADICIONAR NOTA / SUBNOTA */}
@@ -7028,7 +7031,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                             });
                             setIsAddNoteModalOpen(true);
                           }}
-                          className="absolute top-3 right-4 w-9 h-9 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-950/60 border border-white/20 flex items-center justify-center cursor-pointer active:scale-95 transition-all duration-200 backdrop-blur-md z-20 group hover:shadow-indigo-500/40"
+                          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-slate-200 hover:text-white shadow-xl border border-slate-700/70 hover:border-indigo-500/60 flex items-center justify-center cursor-pointer active:scale-90 transition-all duration-200 backdrop-blur-md z-20 group hover:shadow-indigo-500/20"
                           title="Adicionar Nota ou Subnota (+)"
                         >
                           <span className="material-symbols-outlined text-[20px] font-bold group-hover:rotate-90 transition-transform duration-300">add</span>
@@ -7048,7 +7051,7 @@ Gere o JSON completo e estruturado conforme o schema.`;
                               <span>{cls.students_count || 25} ALUNOS</span>
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                               <span>Potencial Ativo</span>
                             </span>
                           </div>
@@ -9358,477 +9361,431 @@ Gere o JSON completo e estruturado conforme o schema.`;
               </div>
             </div>
 
-            {/* ABAS DE CATEGORIA DE CONHECIMENTO */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
-              {[
-                { id: 'all', label: 'Todos os Recursos', icon: 'apps' },
-                { id: 'cerebro', label: '🧠 Segundo Cérebro & Turmas', icon: 'psychology' },
-                { id: 'curriculo', label: '🎯 BNCC & Mapa de Foco', icon: 'school' },
-                { id: 'ia', label: '✨ IA, RAG & Refinamentos', icon: 'auto_fix_high' },
-                { id: 'materiais', label: '📚 Materiais Didáticos A4', icon: 'menu_book' },
-                { id: 'planos', label: '📁 Planos, A4 & Backup', icon: 'description' },
-                { id: 'suporte', label: '🏛️ NATE da 2ª DIREC', icon: 'support_agent' }
-              ].map(tab => (
-                <button
-                  key={tab.id}
-                  onClick={() => setHelpActiveTab(tab.id)}
-                  className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                    helpActiveTab === tab.id
-                      ? 'bg-primary text-white shadow-md shadow-primary/20 scale-[1.02]'
-                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[17px]">{tab.icon}</span>
-                  <span>{tab.label}</span>
-                </button>
-              ))}
-            </div>
-
             {/* GRID DE CARDS TUTORIAIS & GUIAS (STITCH CARDS) */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               
               {/* GUIA 1: CADERNO PEDAGÓGICO & SEGUNDO CÉREBRO DOCENTE */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'cerebro') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/80 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">psychology</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                        Segundo Cérebro Pedagógico
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        1. Caderno Pedagógico &amp; Memória de Turmas
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Gerencie a memória longitudinal das suas turmas com perfis personalizados, diretrizes de acessibilidade e Inclusão (DUA/AEE), mapa de cobertura curricular e histórico contínuo de aulas.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Cadastro e personalização de turmas com série, turno e perfil pedagógico</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Adaptações DUA &amp; AEE salvas para orientar a IA na criação de planos sob medida</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Sincronização 100% oficial com o Seletor de Turmas no Gerador e Meus Planos</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/80 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">psychology</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('second_brain')}
-                    className="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Abrir Caderno Pedagógico</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                      Segundo Cérebro Pedagógico
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      1. Caderno Pedagógico &amp; Memória de Turmas
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Gerencie a memória longitudinal das suas turmas com perfis personalizados, diretrizes de acessibilidade e Inclusão (DUA/AEE), mapa de cobertura curricular e histórico contínuo de aulas.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Cadastro e personalização de turmas com série, turno e perfil pedagógico</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Adaptações DUA &amp; AEE salvas para orientar a IA na criação de planos sob medida</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Sincronização 100% oficial com o Seletor de Turmas no Gerador e Meus Planos</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('second_brain')}
+                  className="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Abrir Caderno Pedagógico</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 2: REDE NEURAL SINÁPTICA DA TURMA */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'cerebro') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">hub</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                        Constelação de Conhecimento
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        2. Rede Neural Sináptica &amp; Notas de Campo
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Visualize a evolução pedagógica da turma em um grafo espacial fluido com feixes luminosos, impulsos elétricos, arrasto livre e botão minimalista <strong>`+`</strong> para adicionar notas de campo, insights e conceitos.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Botão <strong>`+`</strong> minimalista para adicionar Notas de Campo, Subnotas/Insights e Tags</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Navegação completa: Mover a tela (Pan), Parallax, Zoom e física de nós arrastáveis</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Botão "Planejar Aula com este Foco" para transferir o contexto direto para a IA</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">hub</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('second_brain')}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-purple-50 dark:bg-slate-800 dark:hover:bg-purple-950/60 text-slate-700 hover:text-purple-600 dark:text-slate-300 dark:hover:text-purple-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Explorar Rede Neural</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                      Constelação de Conhecimento
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      2. Rede Neural Sináptica &amp; Notas de Campo
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Visualize a evolução pedagógica da turma em um grafo espacial fluido com feixes luminosos, impulsos elétricos, arrasto livre e botão minimalista <strong>+</strong> para adicionar notas de campo, insights e conceitos.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Botão <strong>+</strong> minimalista para adicionar Notas de Campo, Subnotas/Insights e Tags</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Navegação completa: Mover a tela (Pan), Parallax, Zoom e física de nós arrastáveis</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Botão "Planejar Aula com este Foco" para transferir o contexto direto para a IA</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('second_brain')}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-purple-50 dark:bg-slate-800 dark:hover:bg-purple-950/60 text-slate-700 hover:text-purple-600 dark:text-slate-300 dark:hover:text-purple-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Explorar Rede Neural</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 3: DIÁRIO DE BORDO & COBERTURA CURRICULAR */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'cerebro') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">edit_note</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                        Prática Reflexiva
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        3. Diário de Bordo Pós-Aula &amp; Cobertura BNCC
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Registre reflexões imediatas após cada aula ministrada: autoavaliação (estrelas), o que funcionou muito bem, o que ajustar e atualização automática do percentual de cobertura curricular da turma.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Registro de evidências de aprendizagem e pontos de atenção da aula</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Cálculo em tempo real do avanço das habilidades curriculares da BNCC</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Acervo histórico filtrável por turma para reuniões de planejamento e conselho</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">edit_note</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('second_brain')}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Ver Diário de Bordo</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                      Prática Reflexiva
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      3. Diário de Bordo Pós-Aula &amp; Cobertura BNCC
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Registre reflexões imediatas após cada aula ministrada: autoavaliação (estrelas), o que funcionou muito bem, o que ajustar e atualização automática do percentual de cobertura curricular da turma.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Registro de evidências de aprendizagem e pontos de atenção da aula</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Cálculo em tempo real do avanço das habilidades curriculares da BNCC</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Acervo histórico filtrável por turma para reuniões de planejamento e conselho</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('second_brain')}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Ver Diário de Bordo</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 4: CRIADOR DE MATERIAIS DIDÁTICOS A4 */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'materiais') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">menu_book</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                        Materiais Prontos em A4
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        4. Criador de Materiais Didáticos A4
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Gere recursos pedagógicos complementares em formato A4 oficial com um clique: listas de exercícios com gabarito comentado, resumos esquematizados, roteiros de aula e estrutura de slides com notas para o orador.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>4 tipos: Lista de Exercícios, Resumo Conceitual, Slides e Roteiro de Aula</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Tom pedagógico configurável (Lúdico, Acadêmico, Prático Maker ou Desafiador)</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Folha A4 oficial pronta para impressão física ou download em PDF</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">menu_book</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('materials')}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-amber-50 dark:bg-slate-800 dark:hover:bg-amber-950/60 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Criar Material Didático</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                      Materiais Prontos em A4
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      4. Criador de Materiais Didáticos A4
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Gere recursos pedagógicos complementares em formato A4 oficial com um clique: listas de exercícios com gabarito comentado, resumos esquematizados, roteiros de aula e estrutura de slides com notas para o orador.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>4 tipos: Lista de Exercícios, Resumo Conceitual, Slides e Roteiro de Aula</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Tom pedagógico configurável (Lúdico, Acadêmico, Prático Maker ou Desafiador)</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Folha A4 oficial pronta para impressão física ou download em PDF</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('materials')}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-amber-50 dark:bg-slate-800 dark:hover:bg-amber-950/60 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Criar Material Didático</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 5: EXPLORADOR CURRICULAR BNCC, COMPUTAÇÃO & MAPA DE FOCO */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'curriculo') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">travel_explore</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                        Currículo Oficial
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        5. Explorador BNCC, Computação &amp; Mapa de Foco
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Navegue e pesquise entre 1.729 habilidades da Educação Infantil, Ensino Fundamental e Ensino Médio, incluindo a matriz completa de Computação (CNE 2022 / SEEC-RN) e as 396 habilidades do Mapa de Foco do Instituto Reúna.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>1.729 habilidades com busca semântica insensível a acentos</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>396 Habilidades essenciais com selo visual prioritário 🎯</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Eixos de Computação: Pensamento Computacional, Mundo Digital e Cultura Digital</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">travel_explore</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('explorer')}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Ir para o Explorador</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                      Currículo Oficial
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      5. Explorador BNCC, Computação &amp; Mapa de Foco
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Navegue e pesquise entre 1.729 habilidades da Educação Infantil, Ensino Fundamental e Ensino Médio, incluindo a matriz completa de Computação (CNE 2022 / SEEC-RN) e as 396 habilidades do Mapa de Foco do Instituto Reúna.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>1.729 habilidades com busca semântica insensível a acentos</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>396 Habilidades essenciais com selo visual prioritário 🎯</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Eixos de Computação: Pensamento Computacional, Mundo Digital e Cultura Digital</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('explorer')}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Ir para o Explorador</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 6: GERADOR DE PLANOS MULTI-PROVEDOR & CHROME GEMINI NANO */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">psychology</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-                        IA Multi-Provedor &amp; Gemini Nano
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        6. Planos de Aula com IA &amp; Seletor de Turma
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Gere planos em 2 etapas: primeiro aprove e refine os objetivos de aprendizagem com IA; depois selecione a turma do Caderno Pedagógico para injetar automaticamente DUA, série e metodologia.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Google Chrome Built-in AI (Gemini Nano on-device sem custo e privado)</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Gemma 3 local via Ollama, Google Gemini Cloud e Hugging Face</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Seletor Unificado de Turma que sincroniza nomes e requisitos DUA</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">psychology</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('novo_plano')}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-sky-50 dark:bg-slate-800 dark:hover:bg-sky-950/60 text-slate-700 hover:text-sky-600 dark:text-slate-300 dark:hover:text-sky-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Criar Plano com IA</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                      IA Multi-Provedor &amp; Gemini Nano
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      6. Planos de Aula com IA &amp; Seletor de Turma
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Gere planos em 2 etapas: primeiro aprove e refine os objetivos de aprendizagem com IA; depois selecione a turma do Caderno Pedagógico para injetar automaticamente DUA, série e metodologia.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Google Chrome Built-in AI (Gemini Nano on-device sem custo e privado)</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Gemma 3 local via Ollama, Google Gemini Cloud e Hugging Face</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Seletor Unificado de Turma que sincroniza nomes e requisitos DUA</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-sky-50 dark:bg-slate-800 dark:hover:bg-sky-950/60 text-slate-700 hover:text-sky-600 dark:text-slate-300 dark:hover:text-sky-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Criar Plano com IA</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 7: MATERIAL COMPLEMENTAR ANEXO (RAG STATELESS) */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">attach_file</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">
-                        Contexto &amp; RAG
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        7. Material Complementar Anexo (RAG)
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Enriqueça a geração do plano anexando arquivos PDF ou textos de apoio com até 8.000 caracteres para incorporação direta na dinâmica pedagógica.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Leitura e extração de PDF e TXT até 8.000 caracteres</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Arquitetura Stateless sem persistência de arquivos em servidor</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Injeção contextual automática nas atividades e materiais da aula</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">attach_file</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('novo_plano')}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-teal-950/60 text-slate-700 hover:text-teal-600 dark:text-slate-300 dark:hover:text-teal-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Criar com Material Anexo</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                      Contexto &amp; RAG
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      7. Material Complementar Anexo (RAG)
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Enriqueça a geração do plano anexando arquivos PDF ou textos de apoio com até 8.000 caracteres para incorporação direta na dinâmica pedagógica.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Leitura e extração de PDF e TXT até 8.000 caracteres</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Arquitetura Stateless sem persistência de arquivos em servidor</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Injeção contextual automática nas atividades e materiais da aula</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-teal-950/60 text-slate-700 hover:text-teal-600 dark:text-slate-300 dark:hover:text-teal-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Criar com Material Anexo</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 8: REFINAMENTO DIDÁTICO INTELIGENTE */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'ia') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">auto_fix_high</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                        Adaptação Pedagógica
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        8. Refinamento Didático Inteligente
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Adapte e aperfeiçoe seu plano gerado com botões inteligentes: foco prático, inclusão/AEE (Desenho Universal), ajuste de tempo e avaliação formativa.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Adaptação para Inclusão e AEE (Desenho Universal / DUA)</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Transformação em atividade Mão na Massa / Mais Prática</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Ajuste de tempo de aula e instrumentos de avaliação formativa</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">auto_fix_high</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('novo_plano')}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-purple-50 dark:bg-slate-800 dark:hover:bg-purple-950/60 text-slate-700 hover:text-purple-600 dark:text-slate-300 dark:hover:text-purple-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Configurar no Gerador</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                      Adaptação Pedagógica
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      8. Refinamento Didático Inteligente
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Adapte e aperfeiçoe seu plano gerado com botões inteligentes: foco prático, inclusão/AEE (Desenho Universal), ajuste de tempo e avaliação formativa.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Adaptação para Inclusão e AEE (Desenho Universal / DUA)</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Transformação em atividade Mão na Massa / Mais Prática</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Ajuste de tempo de aula e instrumentos de avaliação formativa</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-purple-50 dark:bg-slate-800 dark:hover:bg-purple-950/60 text-slate-700 hover:text-purple-600 dark:text-slate-300 dark:hover:text-purple-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Configurar no Gerador</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 9: MEUS PLANOS, IMPRESSÃO A4 & BACKUP */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'planos') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">print</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                        Gestão &amp; Portabilidade
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        9. Meus Planos, Impressão A4 &amp; Backup
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Armazene seus planos no navegador, filtre por disciplina e turma sincronizada, exporte em folha A4 oficial e proteja seus dados com backup JSON.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Impressão A4 oficial diagramada e download direto em PDF</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Badges oficiais de turma e filtro rápido por classe cadastrada</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Exportação e Importação JSON com modo de Mesclagem (Merge)</span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">print</span>
                   </div>
-
-                  <button 
-                    onClick={() => setCurrentView('saved_plans')}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Ver Meus Planos</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                      Gestão &amp; Portabilidade
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      9. Meus Planos, Impressão A4 &amp; Backup
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Armazene seus planos no navegador, filtre por disciplina e turma sincronizada, exporte em folha A4 oficial e proteja seus dados com backup JSON.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Impressão A4 oficial diagramada e download direto em PDF</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Badges oficiais de turma e filtro rápido por classe cadastrada</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Exportação e Importação JSON com modo de Mesclagem (Merge)</span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => setCurrentView('saved_plans')}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Ver Meus Planos</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
 
               {/* GUIA 10: NATE DA 2ª DIREC */}
-              {(helpActiveTab === 'all' || helpActiveTab === 'suporte') && (
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
-                  <div className="space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">
-                      <span className="material-symbols-outlined text-[26px]">support_agent</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                        Suporte Pedagógico
-                      </span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
-                        10. NATE da 2ª DIREC (SEEC/RN)
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Apoio institucional da SEEC/RN para formação docente, esclarecimento de dúvidas sobre a BNCC Computação e atendimento especializado aos professores.
-                    </p>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Suporte pedagógico da 2ª Diretoria Regional de Educação (RN)</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Orientação sobre os eixos e competências de Computação</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
-                        <span>Formulário direto de contato e e-mail: <strong>nate2direc@educar.rn.gov.br</strong></span>
-                      </li>
-                    </ul>
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-4 group">
+                <div className="space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[26px]">support_agent</span>
                   </div>
-
-                  <button 
-                    onClick={() => {
-                      const el = document.getElementById('nate-contact-section');
-                      if (el) el.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-700 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Contatar Equipe NATE</span>
-                    <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
-                  </button>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                      Suporte Pedagógico
+                    </span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-base text-slate-900 dark:text-white">
+                      10. NATE da 2ª DIREC (SEEC/RN)
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Apoio institucional da SEEC/RN para formação docente, esclarecimento de dúvidas sobre a BNCC Computação e atendimento especializado aos professores.
+                  </p>
+                  <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Suporte pedagógico da 2ª Diretoria Regional de Educação (RN)</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Orientação sobre os eixos e competências de Computação</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>Formulário direto de contato e e-mail: <strong>nate2direc@educar.rn.gov.br</strong></span>
+                    </li>
+                  </ul>
                 </div>
-              )}
+
+                <button 
+                  onClick={() => {
+                    const el = document.getElementById('nate-contact-section');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-700 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-300 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Contatar Equipe NATE</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+                </button>
+              </div>
 
             </div>
 
@@ -10639,11 +10596,13 @@ Gere o JSON completo e estruturado conforme o schema.`;
                     {['Mais prático e mão na massa', 'Mais inclusivo (DUA)', 'Simplificar linguagem'].map(sug => (
                       <button
                         key={sug}
-                        onClick={() => { setAiRefineInstruction(sug); }}
+                        type="button"
+                        onClick={() => { setAiRefineInstruction(sug); handleAiRefineField(sug); }}
                         disabled={isAiRefining}
-                        className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-violet-200 dark:border-violet-700 text-xs font-medium text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/30 transition cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-violet-200 dark:border-violet-700 text-xs font-medium text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/30 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
                       >
-                        {sug}
+                        <span className="material-symbols-outlined text-[13px]">auto_awesome</span>
+                        <span>{sug}</span>
                       </button>
                     ))}
                   </div>
@@ -10685,6 +10644,138 @@ Gere o JSON completo e estruturado conforme o schema.`;
                   Salvar
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================ */}
+      {/* MODAL: CONFIGURAÇÕES DE INTELIGÊNCIA ARTIFICIAL */}
+      {/* ================================================================ */}
+      {isAiSettingsModalOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsAiSettingsModalOpen(false)}></div>
+          <div className="relative bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 animate-slide-up max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/30">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-950/60 text-violet-600 dark:text-violet-300 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[22px]">psychology</span>
+                </div>
+                <div>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white leading-tight">
+                    Configurações do Motor de IA
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Google Gemini • Groq Cloud • Ollama Local</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setIsAiSettingsModalOpen(false)} 
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+              {/* Status de Conexão Ativo */}
+              <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-xl flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <div>
+                    <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">Motor de IA Pronto para Geração</p>
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400">Google Gemini 2.5 Flash integrado como provedor padrão</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300">
+                  ONLINE
+                </span>
+              </div>
+
+              {/* Seleção do Provedor */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Provedor de Inteligência Artificial:
+                </label>
+                <select
+                  value={aiSettings.provider || 'auto'}
+                  onChange={(e) => setAiSettings({ ...aiSettings, provider: e.target.value })}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+                >
+                  <option value="auto">Automático (Google Gemini Flash - Recomendado)</option>
+                  <option value="gemini">Google Gemini Cloud (gemini-2.5-flash)</option>
+                  <option value="groq">Groq Cloud (Llama-3.3-70B Versatile)</option>
+                  <option value="ollama">Ollama Local (Servidor Localhost)</option>
+                </select>
+              </div>
+
+              {/* Chave Personalizada Google Gemini */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Chave de API Google Gemini (Opcional):
+                </label>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">
+                  Deixe em branco para utilizar a chave padrão integrada do sistema.
+                </p>
+                <input
+                  type="password"
+                  value={aiSettings.geminiKey || ''}
+                  onChange={(e) => setAiSettings({ ...aiSettings, geminiKey: e.target.value })}
+                  placeholder="AIzaSy... (Opcional - chave própria)"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 font-mono"
+                />
+              </div>
+
+              {/* Chave Personalizada Groq */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Chave de API Groq (Opcional):
+                </label>
+                <input
+                  type="password"
+                  value={aiSettings.groqKey || ''}
+                  onChange={(e) => setAiSettings({ ...aiSettings, groqKey: e.target.value })}
+                  placeholder="gsk_... (Opcional)"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 font-mono"
+                />
+              </div>
+
+              {/* URL do Ollama */}
+              {aiSettings.provider === 'ollama' && (
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    URL do Servidor Ollama:
+                  </label>
+                  <input
+                    type="text"
+                    value={aiSettings.ollamaUrl || 'http://localhost:11434'}
+                    onChange={(e) => setAiSettings({ ...aiSettings, ollamaUrl: e.target.value })}
+                    placeholder="http://localhost:11434"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 font-mono"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3 bg-slate-50/50 dark:bg-slate-800/30">
+              <button
+                type="button"
+                onClick={() => setIsAiSettingsModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('eduplan_ai_settings', JSON.stringify(aiSettings));
+                  setIsAiSettingsModalOpen(false);
+                  showNotification('Configurações de IA salvas com sucesso! 🤖');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">save</span>
+                Salvar Configurações
+              </button>
             </div>
           </div>
         </div>
