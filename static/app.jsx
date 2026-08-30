@@ -5287,68 +5287,112 @@ function App() {
         )}
 
         {/* ------------------------------------------------------------ */}
-        {/* TELA 4: PLANO DE AULA (Visualização A4 Oficial) */}
+        {/* TELA 4: PLANO DE AULA (Visualização A4 Oficial com Hub Moderno de Ações) */}
         {/* ------------------------------------------------------------ */}
         {currentView === 'lesson_plan' && activePlanView && (
           <div key="lesson-plan-view" className="w-full flex flex-col min-h-screen bg-slate-100 dark:bg-slate-950">
-            {/* Sticky Action Header */}
-            <header className="sticky top-0 z-30 px-4 sm:px-8 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-xs">
-              <div>
-                <h1 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400">description</span>
-                  <span>{activePlanView.tema}</span>
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Alinhado à BNCC • {activePlanView.disciplina} • {activePlanView.serie}
-                </p>
+            {/* Top Navigation & Action Hub */}
+            <header className="sticky top-0 z-30 px-4 sm:px-8 py-3.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 shadow-sm transition-all">
+              
+              {/* Lado Esquerdo: Identificação & Navegação */}
+              <div className="flex items-center gap-3">
+                <button 
+                  onClick={() => setCurrentView('saved_plans')}
+                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950 dark:hover:text-indigo-400 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                  title="Voltar para Meus Planos"
+                >
+                  <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                </button>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-base sm:text-lg text-slate-900 dark:text-white leading-tight">
+                      {activePlanView.tema || 'Plano de Aula'}
+                    </h1>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                      <span className="material-symbols-outlined text-[12px] text-indigo-500">verified</span>
+                      <span>BNCC & DUA</span>
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
+                    <span>{activePlanView.disciplina || 'Componente'}</span>
+                    <span>•</span>
+                    <span>{activePlanView.serie || 'Série'}</span>
+                    <span>•</span>
+                    <span className="font-mono text-[11px] text-slate-400">{activePlanView.duracao || '100 min'}</span>
+                  </p>
+                </div>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
+
+              {/* Lado Direito: Toolbar Segmentada e Organizada */}
+              <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto justify-start lg:justify-end">
+                
+                {/* GRUPO 1: Materiais Práticos de Sala de Aula */}
+                <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/80 gap-1.5 shadow-2xs">
+                  {/* Botão Ficha do Aluno */}
+                  <button 
+                    onClick={() => exportStudentWorksheetDocx(activePlanView)}
+                    className="group relative px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold transition-all shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 cursor-pointer"
+                    title="Baixar Caderno de Atividades para os Estudantes (sem gabarito)"
+                  >
+                    <span className="material-symbols-outlined text-[17px] transition-transform group-hover:-rotate-6">assignment</span>
+                    <div className="flex flex-col text-left leading-none">
+                      <span className="text-[11px] font-extrabold">Ficha do Aluno</span>
+                      <span className="text-[8px] font-medium text-emerald-100 opacity-90">Pronta p/ Imprimir (.docx)</span>
+                    </div>
+                  </button>
+
+                  {/* Botão Roteiro do Professor */}
+                  <button 
+                    onClick={() => exportTeacherGuideDocx(activePlanView)}
+                    className="group relative px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-600 hover:to-purple-600 text-white text-xs font-bold transition-all shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 cursor-pointer"
+                    title="Baixar Roteiro Docente com Cronograma, Gabarito Comentado e DUA"
+                  >
+                    <span className="material-symbols-outlined text-[17px] transition-transform group-hover:rotate-6">menu_book</span>
+                    <div className="flex flex-col text-left leading-none">
+                      <span className="text-[11px] font-extrabold">Roteiro Docente</span>
+                      <span className="text-[8px] font-medium text-indigo-200 opacity-90">Cronograma + Gabarito (.docx)</span>
+                    </div>
+                  </button>
+                </div>
+
+                {/* GRUPO 2: Plano Formal (PDF e DOCX) */}
+                <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/80 gap-1 shadow-2xs">
+                  <button 
+                    onClick={exportPlanToA4PDF}
+                    className="px-2.5 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
+                    title="Baixar Plano Completo em PDF A4 de Alta Resolução"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-rose-600">picture_as_pdf</span>
+                    <span>PDF</span>
+                  </button>
+                  <button 
+                    onClick={() => exportPlanToDocx(activePlanView, allLocalSkills)}
+                    className="px-2.5 py-1.5 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
+                    title="Baixar Plano Completo em Microsoft Word (.docx)"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-blue-600">description</span>
+                    <span>Word</span>
+                  </button>
+                </div>
+
+                {/* GRUPO 3: Ações de Edição e Gestão */}
                 <button 
                   onClick={() => handleOpenEditPlan(activePlanView)}
-                  className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  title="Editar campos do plano"
                 >
                   <span className="material-symbols-outlined text-[16px]">edit</span>
-                  <span>Editar</span>
+                  <span className="hidden sm:inline">Editar</span>
                 </button>
                 <button 
-                  onClick={exportPlanToA4PDF}
-                  className="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-                  title="Baixar Plano Completo em PDF A4"
+                  onClick={() => showNotification('Plano salvo com sucesso!')}
+                  className="px-3 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  title="Salvar alterações"
                 >
-                  <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
-                  <span>PDF (.pdf)</span>
+                  <span className="material-symbols-outlined text-[16px]">bookmark</span>
+                  <span className="hidden sm:inline">Salvar</span>
                 </button>
-                <button 
-                  onClick={() => exportPlanToDocx(activePlanView, allLocalSkills)}
-                  className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-                  title="Baixar Plano Completo em Microsoft Word (.docx)"
-                >
-                  <span className="material-symbols-outlined text-[16px]">description</span>
-                  <span>Plano DOCX</span>
-                </button>
-                <button 
-                  onClick={() => exportStudentWorksheetDocx(activePlanView)}
-                  className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer border border-emerald-500"
-                  title="Baixar Caderno de Atividades para os Estudantes (sem gabarito)"
-                >
-                  <span className="material-symbols-outlined text-[16px]">assignment</span>
-                  <span>Ficha do Aluno (.docx)</span>
-                </button>
-                <button 
-                  onClick={() => exportTeacherGuideDocx(activePlanView)}
-                  className="px-3 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer border border-indigo-600"
-                  title="Baixar Roteiro com Cronograma, Gabarito Comentado e Intervenções"
-                >
-                  <span className="material-symbols-outlined text-[16px]">menu_book</span>
-                  <span>Roteiro do Professor (.docx)</span>
-                </button>
-                <button 
-                  onClick={() => showNotification('Plano salvo no acervo com sucesso!')}
-                  className="px-3 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-bold hover:opacity-90 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">save</span>
-                  <span>Salvar</span>
-                </button>
+
               </div>
             </header>
 
