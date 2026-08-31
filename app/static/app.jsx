@@ -3480,6 +3480,34 @@ function App() {
                     </span>
                   </button>
 
+                  {/* X. Rubricas Analíticas */}
+                  <button 
+                    onClick={() => setCurrentView('rubrica')}
+                    className={`group relative flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl font-label-md transition-all duration-200 ease-out cursor-pointer ${
+                      currentView === 'rubrica' 
+                        ? 'text-sky-700 dark:text-sky-300 font-bold bg-sky-50/90 dark:bg-sky-950/60 shadow-xs border border-sky-100 dark:border-sky-800/50' 
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    {currentView === 'rubrica' && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 bg-sky-500 rounded-r-full shadow-xs" />
+                    )}
+
+                    <div className="flex items-center gap-3">
+                      <span 
+                        className={`material-symbols-outlined text-[20px] transition-transform duration-200 ease-out group-hover:scale-110 ${
+                          currentView === 'rubrica' ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                        }`}
+                        style={{ fontVariationSettings: currentView === 'rubrica' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                      >
+                        table_chart
+                      </span>
+                      <span className="text-left text-xs font-semibold leading-tight">
+                        Rubricas Analíticas
+                      </span>
+                    </div>
+                  </button>
+
                   {/* 3. Central de Ajuda & Suporte (NATE 2ª DIREC) */}
                   <button 
                     onClick={() => setCurrentView('help')}
@@ -8834,6 +8862,17 @@ function App() {
                                   >
                                     <span className="material-symbols-outlined text-[15px] text-indigo-500">visibility</span>
                                     <span>Visualizar Plano</span>
+                                  </button>
+
+                                  <button
+                                    onClick={() => {
+                                      setCurrentView('rubrica');
+                                      setActiveDropdownPlanId(null);
+                                    }}
+                                    className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-600 flex items-center gap-2 transition cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[15px] text-emerald-500">table_chart</span>
+                                    <span>Ver Rubrica Analítica</span>
                                   </button>
 
                                   <button
