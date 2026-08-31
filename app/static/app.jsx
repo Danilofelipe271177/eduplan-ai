@@ -7935,78 +7935,68 @@ function App() {
         {/* ------------------------------------------------------------ */}
         {/* TELA 5: EXPLORADOR BNCC, COMPUTAÇÃO & DIRETRIZES RN */}
         {/* ------------------------------------------------------------ */}
+        {/* ------------------------------------------------------------ */}
+        {/* TELA 2: EXPLORADOR CURRICULAR BNCC & DIRETRIZES RN (100% RESPONSIVO MOBILE) */}
+        {/* ------------------------------------------------------------ */}
         {currentView === 'explorer' && (
-          <div key="explorer-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
+          <div key="explorer-view" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-8 w-full space-y-5 sm:space-y-6 overflow-x-hidden">
             
-            {/* Header e Filtros */}
-            <div className="-mt-6 md:-mt-8 pt-6 md:pt-8 pb-4 bg-slate-50/95 dark:bg-slate-950/95 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 space-y-5">
-              
-              {/* Header Banner Stitch Azul Gradiente Luminous (Padrão Unificado) */}
-              <div className="relative rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-2xl border border-white/10">
-                {/* Decoração de fundo luminosa */}
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/5 rounded-full blur-2xl"></div>
-                  <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-sky-400/10 rounded-full blur-2xl"></div>
-                </div>
-
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div className="max-w-2xl">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
-                      <span className="material-symbols-outlined text-[14px]">travel_explore</span>
-                      <span>Base Nacional Comum Curricular &amp; Diretrizes RN</span>
-                    </div>
-                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
-                      Explorador Curricular
-                    </h2>
-                    <p className="text-white/80 text-sm md:text-base leading-relaxed">
-                      Consulte as {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.731'} habilidades da BNCC, Computação e Diretrizes do RN com busca semântica e filtros pedagógicos.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-row items-center gap-2.5 sm:gap-3 flex-nowrap shrink-0">
-                    <div className="inline-flex items-center gap-2 bg-white/15 text-white border border-white/20 backdrop-blur-md font-semibold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl shadow-xs whitespace-nowrap shrink-0">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                      <span className="material-symbols-outlined text-[18px]">verified</span>
-                      <span>1.731 Habilidades Curadas</span>
-                    </div>
-                    <button
-                      onClick={() => setCurrentView('novo_plano')}
-                      className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <span className="material-symbols-outlined text-[18px] text-indigo-700">add</span>
-                      <span>Criar Novo Plano</span>
-                    </button>
-                  </div>
-                </div>
+            {/* Header Banner Stitch Gradiente (100% Responsivo) */}
+            <div className="relative rounded-2xl sm:rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-4 sm:p-6 md:p-8 text-white shadow-xl border border-white/10">
+              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/5 rounded-full blur-2xl"></div>
+                <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-sky-400/10 rounded-full blur-2xl"></div>
               </div>
 
-              {/* Painel de Filtros e Busca Semântica */}
-              <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 md:p-6 shadow-xs space-y-4 md:space-y-5">
-                
-                {/* Header da Busca Semântica com Indicador IA e Latência */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-medium border border-indigo-200/60 dark:border-indigo-800/40">
-                    <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
-                    <span className="material-symbols-outlined text-[15px]">psychology</span>
-                    <span>Busca Semântica Curricular</span>
+              <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+                <div className="max-w-2xl space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-white/15 backdrop-blur-md rounded-full text-[11px] font-semibold text-sky-200 border border-white/20">
+                    <span className="material-symbols-outlined text-[13px]">travel_explore</span>
+                    <span>BNCC &amp; Diretrizes RN</span>
                   </div>
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl sm:text-2xl md:text-3xl tracking-tight text-white">
+                    Explorador Curricular
+                  </h2>
+                  <p className="text-white/80 text-xs sm:text-sm leading-relaxed">
+                    Consulte {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.731'} habilidades da BNCC e Computação com busca inteligente e filtros integrados.
+                  </p>
+                </div>
 
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 shrink-0">
+                  <div className="inline-flex items-center justify-center gap-1.5 bg-white/15 text-white border border-white/20 backdrop-blur-md font-semibold text-xs px-3 py-2 rounded-xl shadow-xs">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>1.731 Habilidades Ativas</span>
+                  </div>
+                  <button
+                    onClick={() => setCurrentView('novo_plano')}
+                    className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-indigo-700">auto_fix_high</span>
+                    <span>Criar Novo Plano</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Painel de Filtros e Busca Inteligente */}
+            <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-xs space-y-4">
+              
+              {/* Barra de Busca Principal */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">search</span>
+                    <span>Pesquisa Curricular &amp; Semântica</span>
+                  </span>
                   {filters.q && (
-                    <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                      {semanticLatencyMs !== null && (
-                        <span className="font-mono text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-600 dark:text-slate-300">
-                          {semanticLatencyMs}ms
-                        </span>
-                      )}
-                      <span className="text-slate-300 dark:text-slate-700">•</span>
-                      <span className="text-slate-700 dark:text-slate-300 font-semibold">{totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''}</span>
-                    </div>
+                    <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                      {totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''}
+                    </span>
                   )}
                 </div>
 
-                {/* Barra de Busca Principal com Botão Limpar */}
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-[20px] pointer-events-none">search</span>
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
                   <input 
                     type="text"
                     value={filters.q}
@@ -8016,8 +8006,8 @@ function App() {
                       setActiveQuickChip('');
                       setCurrentPage(1);
                     }}
-                    placeholder="Buscar por código (ex: EF06MA01) ou conceitos pedagógicos (ex: fake news, sustentabilidade, frações)..."
-                    className="w-full bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/80 rounded-xl pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                    placeholder="Buscar por código (ex: EF06MA01) ou conceitos (frações, robótica, fake news)..."
+                    className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-8 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
                   />
                   {filters.q && (
                     <button
@@ -8026,212 +8016,204 @@ function App() {
                         setActiveQuickChip('');
                         setCurrentPage(1);
                       }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-md hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
-                      title="Limpar pesquisa"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                     >
                       <span className="material-symbols-outlined text-[16px]">close</span>
                     </button>
                   )}
                 </div>
+              </div>
 
-                {/* Chips de Sugestões Pedagógicas Rápidas */}
-                <div className="space-y-2 pt-1">
-                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Temas Pedagógicos Sugeridos
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
-                      const isSelected = activeQuickChip === chip.id || (filters.q && filters.q.toLowerCase() === chip.query.toLowerCase());
-                      return (
-                        <button
-                          key={chip.id}
-                          type="button"
-                          onClick={() => {
-                            if (isSelected) {
-                              setFilters(prev => ({ ...prev, q: '' }));
-                              setActiveQuickChip('');
-                            } else {
-                              setFilters(prev => ({ ...prev, q: chip.query }));
-                              setActiveQuickChip(chip.id);
-                            }
-                            setCurrentPage(1);
-                          }}
-                          className={`px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-all duration-150 border cursor-pointer select-none active:scale-95 touch-manipulation font-medium ${
-                            isSelected
-                              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
-                              : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
-                          }`}
-                        >
-                          <span className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-white dark:text-slate-900' : 'text-slate-400 dark:text-slate-500'}`}>{chip.icon}</span>
-                          <span>{chip.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+              {/* Chips Rápidos com Rolagem Horizontal Suave */}
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                  Sugestões Rápidas:
+                </span>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
+                  {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
+                    const isSelected = activeQuickChip === chip.id || (filters.q && filters.q.toLowerCase() === chip.query.toLowerCase());
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => {
+                          if (isSelected) {
+                            setFilters(prev => ({ ...prev, q: '' }));
+                            setActiveQuickChip('');
+                          } else {
+                            setFilters(prev => ({ ...prev, q: chip.query }));
+                            setActiveQuickChip(chip.id);
+                          }
+                          setCurrentPage(1);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1 border transition-all ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[13px]">{chip.icon}</span>
+                        <span>{chip.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3 Selects Responsivos em Grade */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-1">Ano / Faixa</label>
+                  <select 
+                    value={filters.ano}
+                    onChange={e => { setFilters(prev => ({ ...prev, ano: e.target.value })); setCurrentPage(1); }}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                  >
+                    <option value="">Todos os Anos / Faixas</option>
+                    {(filterOptions.anos_grupos || []).map(group => (
+                      <optgroup key={group.grupo || group.label} label={group.grupo || group.label}>
+                        {(group.opcoes || group.options || []).map(opt => (
+                          <option key={opt.valor || opt.value} value={opt.valor || opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
                 </div>
 
-                {/* 3 Selects de Filtragem */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                  <div>
-                    <label className="text-[10px] md:text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">Ano Escolar / Faixa</label>
-                    <select 
-                      value={filters.ano}
-                      onChange={e => { setFilters(prev => ({ ...prev, ano: e.target.value })); setCurrentPage(1); }}
-                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 md:py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none"
-                    >
-                      <option value="">Todos os Anos / Faixas</option>
-                      {(filterOptions.anos_grupos || []).map(group => (
-                        <optgroup key={group.grupo || group.label} label={group.grupo || group.label}>
-                          {(group.opcoes || group.options || []).map(opt => (
-                            <option key={opt.valor || opt.value} value={opt.valor || opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-[10px] md:text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">Componente Curricular</label>
-                    <select 
-                      value={filters.componente}
-                      onChange={e => { setFilters(prev => ({ ...prev, componente: e.target.value })); setCurrentPage(1); }}
-                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 md:py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none"
-                    >
-                      <option value="">Todos os Componentes</option>
-                      {(filterOptions.componentes || []).map(comp => (
-                        <option key={comp} value={comp}>{comp}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-[10px] md:text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">Etapa de Ensino</label>
-                    <select 
-                      value={filters.etapa}
-                      onChange={e => { setFilters(prev => ({ ...prev, etapa: e.target.value })); setCurrentPage(1); }}
-                      className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 md:py-2.5 text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 outline-none"
-                    >
-                      <option value="">Todas as Etapas</option>
-                      {(filterOptions.etapas || []).map(et => (
-                        <option key={et} value={et}>{et}</option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-1">Componente</label>
+                  <select 
+                    value={filters.componente}
+                    onChange={e => { setFilters(prev => ({ ...prev, componente: e.target.value })); setCurrentPage(1); }}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                  >
+                    <option value="">Todos os Componentes</option>
+                    {(filterOptions.componentes || []).map(comp => (
+                      <option key={comp} value={comp}>{comp}</option>
+                    ))}
+                  </select>
                 </div>
 
-                {/* Botões de Filtros Rápidos */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800 mt-4">
-                  <div className="flex flex-wrap items-center gap-2 md:gap-3 mt-3">
-                    <button 
-                      onClick={() => { setFilters(prev => ({ ...prev, apenas_bncc: !prev.apenas_bncc, apenas_computacao: false, apenas_rn_comp: false })); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                        filters.apenas_bncc 
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' 
-                          : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">menu_book</span>
-                      <span>BNCC</span>
-                    </button>
-
-                    <button 
-                      onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao, apenas_bncc: false, apenas_rn_comp: false })); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                        filters.apenas_computacao 
-                          ? 'bg-sky-600 text-white border-sky-600 shadow-sm' 
-                          : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">memory</span>
-                      <span>BNCC Computação</span>
-                    </button>
-
-                    <button 
-                      onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp, apenas_bncc: false, apenas_computacao: false })); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                        filters.apenas_rn_comp 
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
-                          : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">label</span>
-                      <span>Diretrizes RN</span>
-                    </button>
-
-                    <button 
-                      onClick={() => { setFilters(prev => ({ ...prev, apenas_foco: !prev.apenas_foco })); setCurrentPage(1); }}
-                      className={`px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all flex items-center gap-1.5 border ${
-                        filters.apenas_foco 
-                          ? 'bg-amber-600 text-white border-amber-600 shadow-sm' 
-                          : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[14px] md:text-[16px]">target</span>
-                      <span>Mapa de Foco (Reúna)</span>
-                    </button>
-                  </div>
-
-                  {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && (
-                    <button 
-                      onClick={() => {
-                        setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
-                        setActiveQuickChip('');
-                        setCurrentPage(1);
-                      }}
-                      className="mt-3 px-3 py-1.5 md:px-3.5 md:py-1.5 rounded-xl text-[11px] md:text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition-all flex items-center gap-1"
-                    >
-                      <span className="material-symbols-outlined text-[14px] md:text-[15px]">filter_alt_off</span>
-                      <span>Limpar Filtros</span>
-                    </button>
-                  )}
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-1">Etapa de Ensino</label>
+                  <select 
+                    value={filters.etapa}
+                    onChange={e => { setFilters(prev => ({ ...prev, etapa: e.target.value })); setCurrentPage(1); }}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                  >
+                    <option value="">Todas as Etapas</option>
+                    {(filterOptions.etapas || []).map(et => (
+                      <option key={et} value={et}>{et}</option>
+                    ))}
+                  </select>
                 </div>
+              </div>
+
+              {/* Botões de Filtros Rápidos (Grade 2x2 no Mobile) */}
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                  <button 
+                    onClick={() => { setFilters(prev => ({ ...prev, apenas_bncc: !prev.apenas_bncc, apenas_computacao: false, apenas_rn_comp: false })); setCurrentPage(1); }}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+                      filters.apenas_bncc 
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' 
+                        : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]">menu_book</span>
+                    <span>BNCC</span>
+                  </button>
+
+                  <button 
+                    onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao, apenas_bncc: false, apenas_rn_comp: false })); setCurrentPage(1); }}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+                      filters.apenas_computacao 
+                        ? 'bg-sky-600 text-white border-sky-600 shadow-xs' 
+                        : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]">memory</span>
+                    <span>Computação</span>
+                  </button>
+
+                  <button 
+                    onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp, apenas_bncc: false, apenas_computacao: false })); setCurrentPage(1); }}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+                      filters.apenas_rn_comp 
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' 
+                        : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]">label</span>
+                    <span>Diretrizes RN</span>
+                  </button>
+
+                  <button 
+                    onClick={() => { setFilters(prev => ({ ...prev, apenas_foco: !prev.apenas_foco })); setCurrentPage(1); }}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+                      filters.apenas_foco 
+                        ? 'bg-amber-600 text-white border-amber-600 shadow-xs' 
+                        : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]">target</span>
+                    <span>Mapa de Foco</span>
+                  </button>
+                </div>
+
+                {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && (
+                  <button 
+                    onClick={() => {
+                      setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
+                      setActiveQuickChip('');
+                      setCurrentPage(1);
+                    }}
+                    className="w-full sm:w-auto mt-2.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-center justify-center gap-1"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">filter_alt_off</span>
+                    <span>Limpar Filtros</span>
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Contador de Habilidades e Paginação */}
+            {/* Contador de Habilidades e Status */}
             <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
               <div>
-                Total de <strong className="text-slate-900 dark:text-white font-bold">{totalSkills.toLocaleString('pt-BR')}</strong> habilidades catalogadas
+                <strong className="text-slate-900 dark:text-white font-bold">{totalSkills.toLocaleString('pt-BR')}</strong> habilidades encontradas
               </div>
               <div>
-                Página <strong className="text-slate-900 dark:text-white font-bold">{currentPage}</strong> de <strong className="text-slate-900 dark:text-white font-bold">{totalPages}</strong>
+                Pág. <strong className="text-slate-900 dark:text-white font-bold">{currentPage}</strong> de <strong className="text-slate-900 dark:text-white font-bold">{totalPages}</strong>
               </div>
             </div>
 
-            {/* Grid de Cards de Habilidades */}
+            {/* Grid de Cards de Habilidades (100% Responsivo) */}
             {loadingSkills ? (
-              <div className="text-center py-20">
-                <span className="material-symbols-outlined text-indigo-600 text-[40px] animate-spin">progress_activity</span>
-                <p className="text-sm font-semibold text-slate-500 mt-2">Processando busca semântica curricular...</p>
+              <div className="text-center py-16">
+                <span className="material-symbols-outlined text-indigo-600 text-[36px] animate-spin">progress_activity</span>
+                <p className="text-xs font-semibold text-slate-500 mt-2">Carregando catálogo pedagógico...</p>
               </div>
             ) : skills.length === 0 ? (
-              <div className="p-12 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-3">
-                <span className="material-symbols-outlined text-slate-400 text-[48px]">search_off</span>
-                <h3 className="font-bold text-slate-800 dark:text-slate-200 text-base">Nenhuma habilidade encontrada</h3>
-                <p className="text-slate-500 text-sm max-w-md">Os filtros selecionados não retornaram resultados combinados. Tente ajustar os filtros ou redefinir a busca.</p>
+              <div className="p-8 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+                <span className="material-symbols-outlined text-slate-400 text-[40px]">search_off</span>
+                <h3 className="font-bold text-slate-800 dark:text-slate-200 text-sm">Nenhuma habilidade encontrada</h3>
+                <p className="text-slate-500 text-xs">Tente ajustar os filtros selecionados ou limpar a busca.</p>
                 <button 
                   onClick={() => {
-                    setFilters({
-                      q: '',
-                      etapa: '',
-                      componente: '',
-                      ano: '',
-                      apenas_bncc: false,
-                      apenas_foco: false,
-                      apenas_computacao: false,
-                      apenas_rn_comp: false
-                    });
+                    setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
                     setActiveQuickChip('');
                     setCurrentPage(1);
                   }}
-                  className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold transition shadow-sm inline-flex items-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-[16px]">refresh</span>
-                  <span>Ver Todas as {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.760'} Habilidades</span>
+                  <span className="material-symbols-outlined text-[15px]">refresh</span>
+                  <span>Ver Todas as Habilidades</span>
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 w-full">
                 {skills.map(skill => {
                   const codigo = skill.codigo || '';
                   const inBasket = basket.includes(codigo);
@@ -8244,54 +8226,31 @@ function App() {
                   return (
                     <div 
                       key={codigo || Math.random()}
-                      className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between group"
+                      className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between w-full min-w-0"
                     >
-                      <div>
-                        {/* Header do Card com Código, Match Semântico e Badges */}
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2.5 py-1 rounded-lg">
-                              {codigo}
-                            </span>
+                      <div className="space-y-2.5">
+                        {/* Header do Card com Código e Badges */}
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2 py-0.5 rounded-lg">
+                            {codigo}
+                          </span>
 
-                            {/* Badge de Correspondência Semântica com IA */}
-                            {filters.q && semanticMatch > 0 && (
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md border shadow-2xs ${
-                                semanticMatch >= 90
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
-                                  : semanticMatch >= 75
-                                  ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
-                              }`}>
-                                <span className="material-symbols-outlined text-[12px] text-amber-500">auto_awesome</span>
-                                <span>✦ {semanticMatch}% Match Semântico</span>
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                          <div className="flex items-center gap-1 flex-wrap">
                             {skill.em_foco && (
-                              <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800">
+                              <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-amber-200">
                                 🎯 Foco
                               </span>
                             )}
                             {isRnExclusive ? (
-                              <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
-                                Diretrizes RN
+                              <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-purple-200">
+                                Diretriz RN
                               </span>
                             ) : isComp ? (
-                              <>
-                                <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-800">
-                                  BNCC Computação
-                                </span>
-                                {skill.diretriz_rn && (
-                                  <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
-                                    Diretrizes RN
-                                  </span>
-                                )}
-                              </>
+                              <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-sky-200">
+                                Computação
+                              </span>
                             ) : (
-                              <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                              <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-emerald-200">
                                 BNCC
                               </span>
                             )}
@@ -8299,43 +8258,45 @@ function App() {
                         </div>
 
                         {/* Disciplina & Série */}
-                        <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-2 flex items-center gap-1.5">
+                        <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5 flex-wrap">
                           <span>{skill.componente || skill.area || (isRnDirect ? 'Computação' : 'Geral')}</span>
-                          <span className="text-slate-300 font-normal">•</span>
-                          <span className="text-slate-500 font-medium">{gradeLabel || (isRnDirect ? 'Diretrizes (RN)' : 'Geral')}</span>
+                          <span className="text-slate-300">•</span>
+                          <span className="text-slate-500">{gradeLabel || (isRnDirect ? 'Diretrizes (RN)' : 'Geral')}</span>
                         </div>
 
                         {/* Enunciado Formatado */}
-                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-normal whitespace-pre-line line-clamp-5 text-justify mb-3">
+                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-4 text-justify break-words">
                           {cleanAndFormatSkillText(skill.habilidade).join('\n\n')}
                         </p>
 
                         {/* Unidade Temática */}
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-2 rounded-lg border border-slate-200/60 dark:border-slate-700/60 truncate">
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">Unidade:</span> {skill.unidade_tematica || (isRnDirect ? 'Mundo Digital & Cultura Digital' : 'Geral')}
-                        </div>
+                        {skill.unidade_tematica && (
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-1.5 rounded-lg border border-slate-200/60 dark:border-slate-700/60 truncate">
+                            <span className="font-semibold text-slate-700 dark:text-slate-300">Unidade:</span> {skill.unidade_tematica}
+                          </div>
+                        )}
                       </div>
 
-                      {/* Card Actions */}
-                      <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 mt-4">
+                      {/* Card Actions com Áreas de Toque Amplo */}
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 mt-3">
                         <button 
                           onClick={() => openSkillDetail(codigo)}
-                          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 py-1"
                         >
-                          <span>Ver Detalhes</span>
-                          <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                          <span>Detalhes</span>
+                          <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
                         </button>
 
                         <button 
                           onClick={() => toggleBasket(codigo)}
-                          className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1 ${
+                          className={`text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1 active:scale-95 ${
                             inBasket 
                               ? 'bg-emerald-600 text-white shadow-xs' 
                               : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white'
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[14px]">{inBasket ? 'check' : 'add'}</span>
-                          <span>{inBasket ? 'Incluído' : 'Incluir'}</span>
+                          <span className="material-symbols-outlined text-[15px]">{inBasket ? 'check' : 'add'}</span>
+                          <span>{inBasket ? 'Na Cesta' : 'Incluir'}</span>
                         </button>
                       </div>
                     </div>
@@ -8344,28 +8305,50 @@ function App() {
               </div>
             )}
 
-            {/* Pagination Controls */}
+            {/* Controles de Paginação */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-3 pt-4">
+              <div className="flex items-center justify-between sm:justify-center gap-2 pt-3 pb-8">
                 <button 
                   disabled={currentPage === 1}
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                  className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition-colors"
+                  onClick={() => { setCurrentPage(prev => Math.max(prev - 1, 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  className="px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition"
                 >
-                  Anterior
+                  ← Anterior
                 </button>
                 <span className="text-xs text-slate-500 font-semibold">
-                  Página {currentPage} de {totalPages}
+                  {currentPage} / {totalPages}
                 </span>
                 <button 
                   disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                  className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition-colors"
+                  onClick={() => { setCurrentPage(prev => Math.min(prev + 1, totalPages)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  className="px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition"
                 >
-                  Próxima
+                  Próxima →
                 </button>
               </div>
             )}
+
+            {/* Barra Flutuante da Cesta de Habilidades (Mobile Quick Action) */}
+            {basket.length > 0 && (
+              <div className="md:hidden fixed bottom-18 left-3 right-3 z-40 bg-indigo-950 text-white p-3 rounded-2xl shadow-2xl border border-indigo-800/80 flex items-center justify-between gap-2 animate-slide-up">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold">
+                    {basket.length}
+                  </span>
+                  <span className="text-xs font-bold">
+                    {basket.length === 1 ? '1 Habilidade na Cesta' : `${basket.length} Habilidades na Cesta`}
+                  </span>
+                </div>
+                <button
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl text-xs font-extrabold flex items-center gap-1 shadow-sm active:scale-95"
+                >
+                  <span>Planejar</span>
+                  <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                </button>
+              </div>
+            )}
+
           </div>
         )}
 
