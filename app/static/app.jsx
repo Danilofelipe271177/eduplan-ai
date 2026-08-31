@@ -7882,7 +7882,181 @@ function App() {
           </div>
         )}
 
+                {/* ------------------------------------------------------------ */}
+        {/* TELA DE RUBRICA ANALÍTICA                                    */}
         {/* ------------------------------------------------------------ */}
+        {currentView === 'rubrica' && (
+          <div key="rubrica-view" className="flex-1 flex flex-col w-full bg-slate-50 text-slate-900 pb-20 pt-16 md:pt-0">
+            {/* Page Header Area */}
+            <header className="bg-indigo-800 text-white pt-8 pb-16 px-4 sm:px-6 lg:px-12 relative overflow-hidden shadow-inner md:ml-64">
+              <div className="absolute inset-0 opacity-10" style={{backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '24px 24px'}}></div>
+              <div className="max-w-7xl mx-auto relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div className="max-w-3xl">
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="bg-indigo-100 text-indigo-800 font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
+                        BNCC Explorer
+                    </span>
+                  </div>
+                  <h1 className="text-3xl md:text-4xl font-['Plus_Jakarta_Sans',sans-serif] font-extrabold mb-4 leading-tight">
+                    RUBRICA ANALÍTICA — Avaliação Formativa
+                  </h1>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-indigo-900/50 p-4 rounded-xl border border-indigo-700/50 backdrop-blur-sm">
+                    <span className="inline-flex items-center justify-center bg-indigo-600 text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm whitespace-nowrap">
+                      <span className="material-symbols-outlined text-[18px] mr-2">sell</span>
+                        EF06MA01
+                    </span>
+                    <p className="text-indigo-100 text-sm md:text-base leading-relaxed">
+                        Demonstrar a compreensão do sistema de numeração decimal, incluindo a leitura, escrita e ordenação de números naturais de até seis ordens.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            {/* Main Content Layout */}
+            <main className="flex-grow flex flex-col lg:flex-row gap-8 px-4 sm:px-6 lg:px-12 max-w-[1600px] mx-auto w-full -mt-8 relative z-20 md:ml-64">
+              {/* Central Rubric Canvas */}
+              <section className="flex-grow bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col">
+                <div className="p-4 sm:p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 text-lg sm:text-xl flex items-center gap-2">
+                    <span className="material-symbols-outlined text-indigo-600">table_chart</span>
+                    Matriz de Avaliação
+                  </h2>
+                </div>
+                <div className="overflow-x-auto pb-4">
+                  <table className="w-full text-sm text-left min-w-[900px]">
+                    <thead className="text-xs text-slate-700 uppercase bg-slate-50 border-b border-slate-200">
+                      <tr>
+                        <th className="px-6 py-4 font-bold text-slate-800 w-1/5 sticky left-0 bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]" scope="col">Dimensão</th>
+                        <th className="px-6 py-4 w-1/5 border-l border-slate-200 border-t-[3px] border-t-red-500" scope="col">
+                          <div className="flex flex-col items-center text-center">
+                            <span className="text-red-700 font-bold mb-1">Nível 1</span>
+                            <span className="text-slate-600">Em Desenvolvimento</span>
+                          </div>
+                        </th>
+                        <th className="px-6 py-4 w-1/5 border-l border-slate-200 border-t-[3px] border-t-amber-500" scope="col">
+                          <div className="flex flex-col items-center text-center">
+                            <span className="text-amber-700 font-bold mb-1">Nível 2</span>
+                            <span className="text-slate-600">Básico</span>
+                          </div>
+                        </th>
+                        <th className="px-6 py-4 w-1/5 border-l border-slate-200 border-t-[3px] border-t-green-500" scope="col">
+                          <div className="flex flex-col items-center text-center">
+                            <span className="text-green-700 font-bold mb-1">Nível 3</span>
+                            <span className="text-slate-600">Proficiente</span>
+                          </div>
+                        </th>
+                        <th className="px-6 py-4 w-1/5 border-l border-slate-200 border-t-[3px] border-t-blue-500" scope="col">
+                          <div className="flex flex-col items-center text-center">
+                            <span className="text-blue-700 font-bold mb-1">Nível 4</span>
+                            <span className="text-slate-600">Avançado</span>
+                          </div>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {/* Row 1 */}
+                      <tr className="bg-white border-b border-slate-100 hover:bg-slate-50/50 transition-colors">
+                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal sticky left-0 bg-inherit shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top" scope="row">
+                          <div className="font-bold text-slate-800 mb-1 text-base">Compreensão Conceitual</div>
+                          <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 30%</div>
+                        </th>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-red-50/30 align-top text-slate-700">Apresenta lacunas significativas na compreensão de conceitos básicos do sistema decimal. Não identifica ordens e classes corretamente.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-amber-50/30 align-top text-slate-700">Reconhece conceitos principais mas tem dificuldade em situações complexas. Identifica algumas ordens, mas confunde classes maiores.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-green-50/30 align-top text-slate-700 font-medium">Demonstra compreensão sólida e aplica conceitos de forma autônoma. Lê e escreve números até a sexta ordem corretamente.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-blue-50/30 align-top text-slate-700">Extrapola o conhecimento base e propõe soluções inovadoras. Explica as regras do sistema posicional e suas propriedades estruturais.</td>
+                      </tr>
+                      {/* Row 2 */}
+                      <tr className="bg-slate-50/30 border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
+                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal sticky left-0 bg-inherit shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top" scope="row">
+                          <div className="font-bold text-slate-800 mb-1 text-base">Aplicação Prática</div>
+                          <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 40%</div>
+                        </th>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-red-50/30 align-top text-slate-700">Incapaz de decompor números ou ordená-los na reta numérica sem auxílio constante.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-amber-50/30 align-top text-slate-700">Decompõe números simples, mas comete erros na ordenação de números com muitos algarismos ou zeros intercalados.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-green-50/30 align-top text-slate-700 font-medium">Decompõe e compõe números adequadamente. Ordena valores numéricos em diferentes contextos de forma precisa.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-blue-50/30 align-top text-slate-700">Aplica a decomposição em problemas complexos e avalia criticamente a magnitude de grandes números em contextos reais.</td>
+                      </tr>
+                      {/* Row 3 */}
+                      <tr className="bg-white hover:bg-slate-50/50 transition-colors">
+                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal sticky left-0 bg-inherit shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top" scope="row">
+                          <div className="font-bold text-slate-800 mb-1 text-base">Comunicação e Registro</div>
+                          <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 30%</div>
+                        </th>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-red-50/30 align-top text-slate-700">Registra números de forma desorganizada, impossibilitando a leitura correta das ordens.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-amber-50/30 align-top text-slate-700">O registro numérico é legível, mas a nomenclatura oral/escrita apresenta falhas estruturais.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-green-50/30 align-top text-slate-700 font-medium">Registra e comunica quantidades matemáticas com clareza, utilizando a nomenclatura padrão adequadamente.</td>
+                        <td className="px-6 py-6 border-l border-slate-100 bg-blue-50/30 align-top text-slate-700">Justifica seus registros com vocabulário matemático preciso e argumenta sobre a representação escolhida.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              {/* Right Sidebar Area */}
+              <aside className="w-full lg:w-80 flex-shrink-0 flex flex-col gap-6">
+                <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+                  <div className="bg-indigo-50 px-5 py-4 border-b border-indigo-100 flex items-center gap-3">
+                    <span className="material-symbols-outlined text-indigo-700">fact_check</span>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-indigo-900 text-lg">Critérios de Sucesso</h3>
+                  </div>
+                  <div className="p-5">
+                    <p className="text-sm text-slate-500 mb-4">Ao final da sequência didática, espera-se que:</p>
+                    <ul className="space-y-4">
+                      <li className="flex items-start gap-3">
+                        <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 text-green-700 flex items-center justify-center flex-shrink-0">
+                          <span className="material-symbols-outlined text-[14px]">check</span>
+                        </div>
+                        <span className="text-slate-700 text-sm font-medium leading-tight">Identificar ordens e classes</span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 text-green-700 flex items-center justify-center flex-shrink-0">
+                          <span className="material-symbols-outlined text-[14px]">check</span>
+                        </div>
+                        <span className="text-slate-700 text-sm font-medium leading-tight">Decompor números complexos</span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 text-green-700 flex items-center justify-center flex-shrink-0">
+                          <span className="material-symbols-outlined text-[14px]">check</span>
+                        </div>
+                        <span className="text-slate-700 text-sm font-medium leading-tight">Aplicar sistema decimal em problemas</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl shadow-md border border-slate-200 p-5 relative overflow-hidden">
+                  <div className="absolute -right-4 -bottom-4 opacity-5 text-indigo-900">
+                    <span className="material-symbols-outlined text-9xl">info</span>
+                  </div>
+                  <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 text-sm uppercase tracking-wider mb-3">Dica Pedagógica</h4>
+                  <p className="text-sm text-slate-600 leading-relaxed relative z-10">
+                    Utilize a coluna <strong>'Proficiente'</strong> como o padrão esperado para a maioria da turma.
+                  </p>
+                </div>
+              </aside>
+            </main>
+
+            {/* Fixed Bottom Bar */}
+            <div className="fixed bottom-[72px] md:bottom-0 left-0 w-full md:pl-64 bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] py-4 px-4 sm:px-6 z-40 flex justify-between items-center">
+              <div className="text-sm text-slate-500 hidden sm:block">
+                Última atualização: Hoje, 14:30
+              </div>
+              <div className="flex gap-2 sm:gap-4 w-full sm:w-auto justify-end">
+                <button onClick={() => setCurrentView('explorer')} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm border-2 border-indigo-600 text-indigo-700 hover:bg-indigo-50 transition-colors">
+                  <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+                  Voltar
+                </button>
+                <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-indigo-700 text-white hover:bg-indigo-800 transition-colors shadow-md hover:shadow-lg whitespace-nowrap">
+                  <span className="material-symbols-outlined text-[18px]">file_download</span>
+                  Exportar DOCX
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+
+{/* ------------------------------------------------------------ */}
         {/* TELA 5: EXPLORADOR BNCC, COMPUTAÇÃO & DIRETRIZES RN */}
         {/* ------------------------------------------------------------ */}
         {/* ------------------------------------------------------------ */}
