@@ -1184,23 +1184,13 @@ function EduPlanLogo({
       onClick={onClick}
       className={`inline-flex items-center ${cfg.gap} select-none group ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
-      {/* Brand Mark: Squircle com Gradiente + Livro Pedagógico + Sparkle IA */}
+      {/* Brand Mark: Ícone Oficial da Aplicação */}
       <div className="relative flex-shrink-0">
-        <div className={`${cfg.box} bg-gradient-to-br from-[#4338ca] via-[#3525cd] to-[#7c3aed] flex items-center justify-center text-white shadow-md shadow-indigo-500/20 ring-1 ring-white/30 transition-all duration-300 group-hover:scale-105 group-hover:shadow-indigo-500/35`}>
-          <span 
-            className={`material-symbols-outlined ${cfg.mainIcon} text-white transition-transform duration-300 group-hover:rotate-[-4deg]`}
-            style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}
-          >
-            auto_stories
-          </span>
-        </div>
-
-        {/* Sparkle IA Dourada */}
-        <div className={`absolute ${cfg.sparkle} bg-gradient-to-tr from-amber-400 to-amber-200 text-amber-950 rounded-full flex items-center justify-center shadow-sm ring-1 ring-white/80 animate-pulse`}>
-          <span className="material-symbols-outlined text-[10px] font-bold" style={{ fontVariationSettings: "'FILL' 1" }}>
-            auto_fix_high
-          </span>
-        </div>
+        <img 
+          src="/icons/icon-192.png" 
+          alt="EduPlan AI" 
+          className={`${cfg.box} object-cover rounded-xl shadow-md transition-all duration-300 group-hover:scale-105`} 
+        />
       </div>
 
       {/* Typography */}
@@ -3595,10 +3585,12 @@ function App() {
         {/* ── TOP BAR MOBILE PWA NATIVA (Aparece apenas em dispositivos móveis) ── */}
         {currentView !== 'landing' && (
           <header className="md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-2" onClick={() => setCurrentView('landing')}>
-              <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                <span className="material-symbols-outlined text-[18px]">auto_stories</span>
-              </div>
+            <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentView('landing')}>
+              <img 
+                src="/icons/icon-192.png" 
+                alt="EduPlan AI" 
+                className="w-8 h-8 rounded-lg shadow-xs object-cover" 
+              />
               <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-sm text-slate-900 dark:text-white">
                 EduPlan <span className="text-primary dark:text-indigo-400 font-mono text-[10px] px-1 py-0.2 bg-indigo-50 dark:bg-indigo-950/60 rounded">PWA</span>
               </span>
@@ -3654,9 +3646,11 @@ function App() {
                 <header className="relative z-20 flex items-center justify-between border-b border-white/15 pb-6 mb-10">
                   {/* Logo no Banner */}
                   <div className="flex items-center gap-3 cursor-pointer group" onClick={() => setCurrentView('landing')}>
-                    <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:bg-white/25">
-                      <span className="material-symbols-outlined text-[22px] group-hover:rotate-6 transition-transform">auto_stories</span>
-                    </div>
+                    <img 
+                      src="/icons/icon-192.png" 
+                      alt="EduPlan AI" 
+                      className="w-10 h-10 rounded-xl shadow-md border border-white/30 object-cover transition-transform duration-300 group-hover:scale-105" 
+                    />
                     <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl tracking-tight text-white">
                       EduPlan <span className="text-sky-300 font-mono text-sm px-1.5 py-0.5 bg-white/20 rounded ml-1 group-hover:bg-sky-400/30 transition-colors">AI</span>
                     </span>

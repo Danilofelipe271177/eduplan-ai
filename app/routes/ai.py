@@ -65,10 +65,23 @@ def get_ai_status():
 def generate_objectives(req: Dict[str, Any]):
     skill_codes = req.get("skill_codes", [])
     skills_data = [REGISTROS[c] for c in skill_codes if c in REGISTROS]
+    if not skills_data:
+        skills_data = list(REGISTROS.values())[:1]
     theme = req.get("theme", "")
     target_grade = req.get("target_grade", "Ensino Fundamental")
     subject = req.get("subject", "")
-    objs = _generate_learning_objectives(skills_data, theme, target_grade, subject)
+    provider = req.get("provider") or req.get("ai_provider") or "auto"
+    gemini_key = req.get("gemini_key")
+    groq_key = req.get("groq_key")
+    objs = _generate_learning_objectives(
+        skills_data=skills_data,
+        theme=theme,
+        target_grade=target_grade,
+        subject=subject,
+        provider=provider,
+        gemini_key=gemini_key,
+        groq_key=groq_key
+    )
     return {"status": "success", "objectives": objs}
 
 
@@ -128,6 +141,8 @@ class RefineFieldRequest(BaseModel):
     instruction: str
     plan_context: Optional[Dict[str, Any]] = None
     provider: Optional[str] = "auto"
+    gemini_key: Optional[str] = None
+    groq_key: Optional[str] = None
 
 
 @router.post("/refine-field", dependencies=[Depends(rate_limit(20, 60))])
@@ -137,6 +152,8 @@ def refine_field(req: RefineFieldRequest):
         current_value=req.current_value,
         instruction=req.instruction,
         plan_context=req.plan_context or {},
-        provider=req.provider or "auto"
+        provider=req.provider or "auto",
+        gemini_key=req.gemini_key,
+        groq_key=req.groq_key
     )
     return result
