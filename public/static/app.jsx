@@ -3339,7 +3339,7 @@ function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-background text-on-surface w-full">
+    <div className="flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-primary text-on-primary px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 animate-fade-in">
@@ -3590,7 +3590,7 @@ function App() {
       {/* ============================================================ */}
       {/* CORPO PRINCIPAL (MAIN CANVAS) */}
       {/* ============================================================ */}
-      <div className={`flex-1 flex flex-col min-h-screen ${currentView !== 'landing' ? 'md:ml-64 pb-20 md:pb-0' : ''}`}>
+      <div className={`flex-1 flex flex-col min-h-screen w-full min-w-0 max-w-full overflow-x-hidden ${currentView !== 'landing' ? 'md:ml-64 pb-36 md:pb-8' : ''}`}>
 
         {/* ── TOP BAR MOBILE PWA NATIVA (Aparece apenas em dispositivos móveis) ── */}
         {currentView !== 'landing' && (
@@ -7939,37 +7939,37 @@ function App() {
         {/* TELA 2: EXPLORADOR CURRICULAR BNCC & DIRETRIZES RN (100% RESPONSIVO MOBILE) */}
         {/* ------------------------------------------------------------ */}
         {currentView === 'explorer' && (
-          <div key="explorer-view" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-8 w-full space-y-5 sm:space-y-6 overflow-x-hidden">
+          <div key="explorer-view" className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-4 sm:space-y-6 pb-40 md:pb-12">
             
             {/* Header Banner Stitch Gradiente (100% Responsivo) */}
-            <div className="relative rounded-2xl sm:rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-4 sm:p-6 md:p-8 text-white shadow-xl border border-white/10">
+            <div className="relative rounded-2xl sm:rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-3.5 sm:p-6 md:p-8 text-white shadow-xl border border-white/10 w-full min-w-0">
               <div className="absolute inset-0 pointer-events-none overflow-hidden">
                 <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/5 rounded-full blur-2xl"></div>
                 <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-sky-400/10 rounded-full blur-2xl"></div>
               </div>
 
-              <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
-                <div className="max-w-2xl space-y-2">
+              <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-6 w-full min-w-0">
+                <div className="max-w-2xl space-y-1.5 min-w-0">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-white/15 backdrop-blur-md rounded-full text-[11px] font-semibold text-sky-200 border border-white/20">
                     <span className="material-symbols-outlined text-[13px]">travel_explore</span>
                     <span>BNCC &amp; Diretrizes RN</span>
                   </div>
-                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl sm:text-2xl md:text-3xl tracking-tight text-white">
+                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-lg sm:text-2xl md:text-3xl tracking-tight text-white truncate">
                     Explorador Curricular
                   </h2>
                   <p className="text-white/80 text-xs sm:text-sm leading-relaxed">
-                    Consulte {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.731'} habilidades da BNCC e Computação com busca inteligente e filtros integrados.
+                    Consulte {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.731'} habilidades com busca semântica e filtros pedagógicos.
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 shrink-0">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
                   <div className="inline-flex items-center justify-center gap-1.5 bg-white/15 text-white border border-white/20 backdrop-blur-md font-semibold text-xs px-3 py-2 rounded-xl shadow-xs">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span>1.731 Habilidades Ativas</span>
                   </div>
                   <button
                     onClick={() => setCurrentView('novo_plano')}
-                    className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+                    className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px] text-indigo-700">auto_fix_high</span>
                     <span>Criar Novo Plano</span>
@@ -7979,23 +7979,23 @@ function App() {
             </div>
 
             {/* Painel de Filtros e Busca Inteligente */}
-            <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-xs space-y-4">
+            <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:p-5 md:p-6 shadow-xs space-y-3.5 w-full min-w-0">
               
               {/* Barra de Busca Principal */}
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">search</span>
-                    <span>Pesquisa Curricular &amp; Semântica</span>
+                  <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[15px] text-indigo-600 dark:text-indigo-400">search</span>
+                    <span>Pesquisa Curricular</span>
                   </span>
                   {filters.q && (
-                    <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                    <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
                       {totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''}
                     </span>
                   )}
                 </div>
 
-                <div className="relative">
+                <div className="relative w-full min-w-0">
                   <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
                   <input 
                     type="text"
@@ -8006,8 +8006,8 @@ function App() {
                       setActiveQuickChip('');
                       setCurrentPage(1);
                     }}
-                    placeholder="Buscar por código (ex: EF06MA01) ou conceitos (frações, robótica, fake news)..."
-                    className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-8 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
+                    placeholder="Buscar por código (ex: EF01CI02) ou conceito..."
+                    className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
                   />
                   {filters.q && (
                     <button
@@ -8025,11 +8025,11 @@ function App() {
               </div>
 
               {/* Chips Rápidos com Rolagem Horizontal Suave */}
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                   Sugestões Rápidas:
                 </span>
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1 w-full min-w-0">
                   {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
                     const isSelected = activeQuickChip === chip.id || (filters.q && filters.q.toLowerCase() === chip.query.toLowerCase());
                     return (
@@ -8046,7 +8046,7 @@ function App() {
                           }
                           setCurrentPage(1);
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1 border transition-all ${
+                        className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1 border transition-all ${
                           isSelected
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                             : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -8061,13 +8061,13 @@ function App() {
               </div>
 
               {/* 3 Selects Responsivos em Grade */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 w-full min-w-0">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-1">Ano / Faixa</label>
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-0.5">Ano / Faixa</label>
                   <select 
                     value={filters.ano}
                     onChange={e => { setFilters(prev => ({ ...prev, ano: e.target.value })); setCurrentPage(1); }}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
                   >
                     <option value="">Todos os Anos / Faixas</option>
                     {(filterOptions.anos_grupos || []).map(group => (
@@ -8083,11 +8083,11 @@ function App() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-1">Componente</label>
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-0.5">Componente</label>
                   <select 
                     value={filters.componente}
                     onChange={e => { setFilters(prev => ({ ...prev, componente: e.target.value })); setCurrentPage(1); }}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
                   >
                     <option value="">Todos os Componentes</option>
                     {(filterOptions.componentes || []).map(comp => (
@@ -8097,11 +8097,11 @@ function App() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-1">Etapa de Ensino</label>
+                  <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase block mb-0.5">Etapa de Ensino</label>
                   <select 
                     value={filters.etapa}
                     onChange={e => { setFilters(prev => ({ ...prev, etapa: e.target.value })); setCurrentPage(1); }}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-600"
                   >
                     <option value="">Todas as Etapas</option>
                     {(filterOptions.etapas || []).map(et => (
@@ -8113,52 +8113,52 @@ function App() {
 
               {/* Botões de Filtros Rápidos (Grade 2x2 no Mobile) */}
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
                   <button 
                     onClick={() => { setFilters(prev => ({ ...prev, apenas_bncc: !prev.apenas_bncc, apenas_computacao: false, apenas_rn_comp: false })); setCurrentPage(1); }}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 border ${
                       filters.apenas_bncc 
                         ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' 
                         : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[15px]">menu_book</span>
+                    <span className="material-symbols-outlined text-[14px]">menu_book</span>
                     <span>BNCC</span>
                   </button>
 
                   <button 
                     onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao, apenas_bncc: false, apenas_rn_comp: false })); setCurrentPage(1); }}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 border ${
                       filters.apenas_computacao 
                         ? 'bg-sky-600 text-white border-sky-600 shadow-xs' 
                         : 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[15px]">memory</span>
+                    <span className="material-symbols-outlined text-[14px]">memory</span>
                     <span>Computação</span>
                   </button>
 
                   <button 
                     onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp, apenas_bncc: false, apenas_computacao: false })); setCurrentPage(1); }}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 border ${
                       filters.apenas_rn_comp 
                         ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' 
                         : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[15px]">label</span>
+                    <span className="material-symbols-outlined text-[14px]">label</span>
                     <span>Diretrizes RN</span>
                   </button>
 
                   <button 
                     onClick={() => { setFilters(prev => ({ ...prev, apenas_foco: !prev.apenas_foco })); setCurrentPage(1); }}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 border ${
                       filters.apenas_foco 
                         ? 'bg-amber-600 text-white border-amber-600 shadow-xs' 
                         : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[15px]">target</span>
+                    <span className="material-symbols-outlined text-[14px]">target</span>
                     <span>Mapa de Foco</span>
                   </button>
                 </div>
@@ -8170,7 +8170,7 @@ function App() {
                       setActiveQuickChip('');
                       setCurrentPage(1);
                     }}
-                    className="w-full sm:w-auto mt-2.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-center justify-center gap-1"
+                    className="w-full sm:w-auto mt-2 px-3 py-1 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-center justify-center gap-1"
                   >
                     <span className="material-symbols-outlined text-[14px]">filter_alt_off</span>
                     <span>Limpar Filtros</span>
@@ -8182,21 +8182,21 @@ function App() {
             {/* Contador de Habilidades e Status */}
             <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
               <div>
-                <strong className="text-slate-900 dark:text-white font-bold">{totalSkills.toLocaleString('pt-BR')}</strong> habilidades encontradas
+                <strong className="text-slate-900 dark:text-white font-bold">{totalSkills.toLocaleString('pt-BR')}</strong> habilidades
               </div>
               <div>
-                Pág. <strong className="text-slate-900 dark:text-white font-bold">{currentPage}</strong> de <strong className="text-slate-900 dark:text-white font-bold">{totalPages}</strong>
+                Pág. <strong className="text-slate-900 dark:text-white font-bold">{currentPage}</strong> / <strong className="text-slate-900 dark:text-white font-bold">{totalPages}</strong>
               </div>
             </div>
 
-            {/* Grid de Cards de Habilidades (100% Responsivo) */}
+            {/* Grid de Cards de Habilidades (100% Fluido e Responsivo) */}
             {loadingSkills ? (
               <div className="text-center py-16">
                 <span className="material-symbols-outlined text-indigo-600 text-[36px] animate-spin">progress_activity</span>
                 <p className="text-xs font-semibold text-slate-500 mt-2">Carregando catálogo pedagógico...</p>
               </div>
             ) : skills.length === 0 ? (
-              <div className="p-8 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-8 text-center bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 w-full">
                 <span className="material-symbols-outlined text-slate-400 text-[40px]">search_off</span>
                 <h3 className="font-bold text-slate-800 dark:text-slate-200 text-sm">Nenhuma habilidade encontrada</h3>
                 <p className="text-slate-500 text-xs">Tente ajustar os filtros selecionados ou limpar a busca.</p>
@@ -8213,7 +8213,7 @@ function App() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 w-full">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 w-full min-w-0">
                 {skills.map(skill => {
                   const codigo = skill.codigo || '';
                   const inBasket = basket.includes(codigo);
@@ -8226,31 +8226,31 @@ function App() {
                   return (
                     <div 
                       key={codigo || Math.random()}
-                      className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between w-full min-w-0"
+                      className="bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 sm:p-4 md:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between w-full min-w-0 max-w-full overflow-hidden"
                     >
-                      <div className="space-y-2.5">
+                      <div className="space-y-2 min-w-0">
                         {/* Header do Card com Código e Badges */}
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2 py-0.5 rounded-lg">
+                        <div className="flex items-center justify-between gap-1.5 flex-nowrap w-full min-w-0">
+                          <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold px-2 py-0.5 rounded-lg shrink-0">
                             {codigo}
                           </span>
 
-                          <div className="flex items-center gap-1 flex-wrap">
+                          <div className="flex items-center gap-1 flex-wrap justify-end shrink-0">
                             {skill.em_foco && (
-                              <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-amber-200">
+                              <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-amber-200 shrink-0">
                                 🎯 Foco
                               </span>
                             )}
                             {isRnExclusive ? (
-                              <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-purple-200">
+                              <span className="bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-purple-200 shrink-0">
                                 Diretriz RN
                               </span>
                             ) : isComp ? (
-                              <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-sky-200">
+                              <span className="bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-sky-200 shrink-0">
                                 Computação
                               </span>
                             ) : (
-                              <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-md border border-emerald-200">
+                              <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-emerald-200 shrink-0">
                                 BNCC
                               </span>
                             )}
@@ -8258,10 +8258,10 @@ function App() {
                         </div>
 
                         {/* Disciplina & Série */}
-                        <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5 flex-wrap">
-                          <span>{skill.componente || skill.area || (isRnDirect ? 'Computação' : 'Geral')}</span>
+                        <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1 min-w-0">
+                          <span className="truncate">{skill.componente || skill.area || (isRnDirect ? 'Computação' : 'Geral')}</span>
                           <span className="text-slate-300">•</span>
-                          <span className="text-slate-500">{gradeLabel || (isRnDirect ? 'Diretrizes (RN)' : 'Geral')}</span>
+                          <span className="text-slate-500 shrink-0">{gradeLabel || (isRnDirect ? 'Diretrizes (RN)' : 'Geral')}</span>
                         </div>
 
                         {/* Enunciado Formatado */}
@@ -8278,25 +8278,25 @@ function App() {
                       </div>
 
                       {/* Card Actions com Áreas de Toque Amplo */}
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 mt-3">
+                      <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5 mt-3 w-full min-w-0">
                         <button 
                           onClick={() => openSkillDetail(codigo)}
-                          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 py-1"
+                          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 py-1 px-1 shrink-0 cursor-pointer"
                         >
-                          <span>Detalhes</span>
+                          <span>Ver Detalhes</span>
                           <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
                         </button>
 
                         <button 
                           onClick={() => toggleBasket(codigo)}
-                          className={`text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1 active:scale-95 ${
+                          className={`text-xs font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer ${
                             inBasket 
                               ? 'bg-emerald-600 text-white shadow-xs' 
                               : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white'
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[15px]">{inBasket ? 'check' : 'add'}</span>
-                          <span>{inBasket ? 'Na Cesta' : 'Incluir'}</span>
+                          <span className="material-symbols-outlined text-[14px]">{inBasket ? 'check' : 'add'}</span>
+                          <span>{inBasket ? 'Incluído' : '+ Incluir'}</span>
                         </button>
                       </div>
                     </div>
@@ -8307,11 +8307,11 @@ function App() {
 
             {/* Controles de Paginação */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between sm:justify-center gap-2 pt-3 pb-8">
+              <div className="flex items-center justify-between sm:justify-center gap-2 pt-3 pb-8 w-full min-w-0">
                 <button 
                   disabled={currentPage === 1}
                   onClick={() => { setCurrentPage(prev => Math.max(prev - 1, 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className="px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition"
+                  className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition"
                 >
                   ← Anterior
                 </button>
@@ -8321,7 +8321,7 @@ function App() {
                 <button 
                   disabled={currentPage === totalPages}
                   onClick={() => { setCurrentPage(prev => Math.min(prev + 1, totalPages)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className="px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition"
+                  className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:bg-slate-50 transition"
                 >
                   Próxima →
                 </button>
@@ -8330,7 +8330,7 @@ function App() {
 
             {/* Barra Flutuante da Cesta de Habilidades (Mobile Quick Action) */}
             {basket.length > 0 && (
-              <div className="md:hidden fixed bottom-18 left-3 right-3 z-40 bg-indigo-950 text-white p-3 rounded-2xl shadow-2xl border border-indigo-800/80 flex items-center justify-between gap-2 animate-slide-up">
+              <div className="md:hidden fixed bottom-20 left-3 right-3 z-40 bg-indigo-950 text-white p-3 rounded-2xl shadow-2xl border border-indigo-800/80 flex items-center justify-between gap-2 animate-slide-up">
                 <div className="flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold">
                     {basket.length}
@@ -8381,46 +8381,46 @@ function App() {
           const isFiltering = savedPlansSearch.trim() !== '' || savedPlansFilterDisc !== 'todas' || savedPlansFilterClass !== 'todas';
 
           return (
-            <div key="saved-plans-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-6">
+            <div key="saved-plans-view" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-5 pb-40 md:pb-12">
 
-              {/* ── HEADER STICKY ── */}
-              <div className="sticky top-0 z-40 -mt-6 md:-mt-8 pt-6 md:pt-8 pb-3 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-xl -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
-                <header className="relative rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-2xl border border-white/10">
+              {/* ── HEADER RESPONSIVO ── */}
+              <div className="w-full min-w-0">
+                <header className="relative rounded-2xl sm:rounded-[28px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-4 sm:p-6 md:p-8 text-white shadow-xl border border-white/10 w-full min-w-0">
                   {/* Decoração de fundo */}
                   <div className="absolute inset-0 pointer-events-none overflow-hidden">
                     <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/5 rounded-full blur-2xl"></div>
                     <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-sky-400/10 rounded-full blur-2xl"></div>
                   </div>
-                  <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div>
-                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
-                        <span className="material-symbols-outlined text-[14px]">collections_bookmark</span>
+                  <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 w-full min-w-0">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-white/15 backdrop-blur-md rounded-full text-[11px] font-semibold text-sky-200 border border-white/20">
+                        <span className="material-symbols-outlined text-[13px]">collections_bookmark</span>
                         <span>Acervo Pessoal</span>
                       </div>
-                      <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-1">
+                      <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-xl sm:text-2xl md:text-3xl tracking-tight text-white truncate">
                         Meus Planos de Aula
                       </h2>
-                      <p className="text-white/70 text-sm">
+                      <p className="text-white/70 text-xs sm:text-sm">
                         {savedPlans.length === 0 ? 'Nenhum plano criado ainda' : `${savedPlans.length} plano${savedPlans.length > 1 ? 's' : ''} catalogado${savedPlans.length > 1 ? 's' : ''}`}
                       </p>
                     </div>
 
                     {/* Botões de Ação no Header */}
-                    <div className="flex flex-row items-center gap-2.5 sm:gap-3 flex-nowrap shrink-0">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
                       <button
                         onClick={() => setIsBackupModalOpen(true)}
-                        className="bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl transition-all border border-white/20 backdrop-blur-md flex items-center gap-2 cursor-pointer hover:shadow-md whitespace-nowrap shrink-0"
+                        className="bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition border border-white/20 backdrop-blur-md flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95"
                         title="Exportar ou Importar Backup de Planos (.json)"
                       >
-                        <span className="material-symbols-outlined text-[18px]">backup_table</span>
+                        <span className="material-symbols-outlined text-[16px]">backup_table</span>
                         <span>Backup &amp; Restaurar</span>
                       </button>
 
                       <button
                         onClick={() => setCurrentView('novo_plano')}
-                        className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl transition-all shadow-lg flex items-center gap-2 hover:-translate-y-0.5 hover:shadow-xl cursor-pointer whitespace-nowrap shrink-0"
+                        className="bg-white hover:bg-slate-50 text-indigo-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-md flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[18px] text-indigo-700">add</span>
+                        <span className="material-symbols-outlined text-[16px] text-indigo-700">add</span>
                         <span>Criar Novo Plano</span>
                       </button>
                     </div>
