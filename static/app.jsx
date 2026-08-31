@@ -7955,26 +7955,26 @@ function App() {
                   <table className="w-full text-sm text-left min-w-max">
                     <thead className="text-xs text-slate-700 uppercase bg-slate-50 border-b border-slate-200">
                       <tr>
-                        <th className="px-6 py-4 font-bold text-slate-800 min-w-[220px] sticky left-0 bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] z-10" scope="col">Dimensão</th>
-                        <th className="px-6 py-4 min-w-[220px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-red-500" scope="col">
+                        <th className="px-6 py-4 font-bold text-slate-800 min-w-[200px] sticky left-0 bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] z-10" scope="col">Dimensão</th>
+                        <th className="px-6 py-4 min-w-[200px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-red-500" scope="col">
                           <div className="flex flex-col items-center text-center">
                             <span className="text-red-700 font-bold mb-1">Nível 1</span>
                             <span className="text-slate-600">Em Desenvolvimento</span>
                           </div>
                         </th>
-                        <th className="px-6 py-4 min-w-[220px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-amber-500" scope="col">
+                        <th className="px-6 py-4 min-w-[200px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-amber-500" scope="col">
                           <div className="flex flex-col items-center text-center">
                             <span className="text-amber-700 font-bold mb-1">Nível 2</span>
                             <span className="text-slate-600">Básico</span>
                           </div>
                         </th>
-                        <th className="px-6 py-4 min-w-[220px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-green-500" scope="col">
+                        <th className="px-6 py-4 min-w-[200px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-green-500" scope="col">
                           <div className="flex flex-col items-center text-center">
                             <span className="text-green-700 font-bold mb-1">Nível 3</span>
                             <span className="text-slate-600">Proficiente</span>
                           </div>
                         </th>
-                        <th className="px-6 py-4 min-w-[220px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-blue-500" scope="col">
+                        <th className="px-6 py-4 min-w-[200px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-blue-500" scope="col">
                           <div className="flex flex-col items-center text-center">
                             <span className="text-blue-700 font-bold mb-1">Nível 4</span>
                             <span className="text-slate-600">Avançado</span>
@@ -7985,7 +7985,7 @@ function App() {
                     <tbody>
                       {/* Row 1 */}
                       <tr className="bg-white border-b border-slate-100 hover:bg-slate-50/50 transition-colors group">
-                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[220px] sticky left-0 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
+                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[200px] sticky left-0 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
                           <div className="font-bold text-slate-800 mb-1 text-base">Compreensão Conceitual</div>
                           <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 30%</div>
                         </th>
@@ -7996,7 +7996,7 @@ function App() {
                       </tr>
                       {/* Row 2 */}
                       <tr className="bg-slate-50/30 border-b border-slate-100 hover:bg-slate-50/80 transition-colors group">
-                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[220px] sticky left-0 bg-slate-50 group-hover:bg-slate-100 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
+                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[200px] sticky left-0 bg-slate-50 group-hover:bg-slate-100 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
                           <div className="font-bold text-slate-800 mb-1 text-base">Aplicação Prática</div>
                           <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 40%</div>
                         </th>
@@ -8007,7 +8007,7 @@ function App() {
                       </tr>
                       {/* Row 3 */}
                       <tr className="bg-white hover:bg-slate-50/50 transition-colors group">
-                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[220px] sticky left-0 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
+                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[200px] sticky left-0 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
                           <div className="font-bold text-slate-800 mb-1 text-base">Comunicação e Registro</div>
                           <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 30%</div>
                         </th>
@@ -8065,7 +8065,7 @@ function App() {
             </main>
 
             {/* Fixed Bottom Bar */}
-            <div className="fixed bottom-[72px] md:bottom-0 left-0 w-full md:pl-64 bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] py-4 px-4 sm:px-6 z-40 flex justify-between items-center">
+            <div className="fixed bottom-[72px] md:bottom-0 left-0 w-full md:ml-64 md:w-[calc(100%-16rem)] bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] py-4 px-4 sm:px-6 z-40 flex justify-between items-center">
               <div className="text-sm text-slate-500 hidden sm:block">
                 Última atualização: Hoje, 14:30
               </div>
