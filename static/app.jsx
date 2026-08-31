@@ -1490,6 +1490,56 @@ function App() {
   // Views: 'dashboard' | 'landing' | 'explorer' | 'novo_plano' | 'lesson_plan' | 'saved_plans'
   const [currentView, setCurrentView] = useState('landing');
   
+  // PWA & Conectividade Offline/Online
+  const [isOnline, setIsOnline] = useState(() => typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [canInstallPWA, setCanInstallPWA] = useState(false);
+  const [isPWAInstalled, setIsPWAInstalled] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  });
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      showNotification('Conexão restabelecida! Você está online. 🌐');
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      showNotification('Você está offline. Modo PWA ativo com banco local BNCC! ⚡');
+    };
+    const handlePwaInstallable = () => {
+      setCanInstallPWA(true);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('pwa-installable', handlePwaInstallable);
+
+    if (window.deferredPWAInstallPrompt) {
+      setCanInstallPWA(true);
+    }
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('pwa-installable', handlePwaInstallable);
+    };
+  }, []);
+
+  const handleTriggerPWAInstall = async () => {
+    if (window.deferredPWAInstallPrompt) {
+      window.deferredPWAInstallPrompt.prompt();
+      const choice = await window.deferredPWAInstallPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        showNotification('Obrigado por instalar o EduPlan AI! 📲✨');
+        setCanInstallPWA(false);
+      }
+      window.deferredPWAInstallPrompt = null;
+    } else {
+      showNotification('Para instalar no iOS/Safari: toque em Compartilhar e selecione "Adicionar à Tela de Início" 📲');
+    }
+  };
+  
   // Theme State
   const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('eduplan_theme') === 'dark');
 
@@ -3540,7 +3590,51 @@ function App() {
       {/* ============================================================ */}
       {/* CORPO PRINCIPAL (MAIN CANVAS) */}
       {/* ============================================================ */}
-      <div className={`flex-1 flex flex-col min-h-screen ${currentView !== 'landing' ? 'md:ml-64' : ''}`}>
+      <div className={`flex-1 flex flex-col min-h-screen ${currentView !== 'landing' ? 'md:ml-64 pb-20 md:pb-0' : ''}`}>
+
+        {/* ── TOP BAR MOBILE PWA NATIVA (Aparece apenas em dispositivos móveis) ── */}
+        {currentView !== 'landing' && (
+          <header className="md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between shadow-xs">
+            <div className="flex items-center gap-2" onClick={() => setCurrentView('landing')}>
+              <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <span className="material-symbols-outlined text-[18px]">auto_stories</span>
+              </div>
+              <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-sm text-slate-900 dark:text-white">
+                EduPlan <span className="text-primary dark:text-indigo-400 font-mono text-[10px] px-1 py-0.2 bg-indigo-50 dark:bg-indigo-950/60 rounded">PWA</span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Status de Conectividade */}
+              <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                isOnline 
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' 
+                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
+                <span>{isOnline ? 'Online' : 'Offline'}</span>
+              </div>
+
+              {/* Botão de Instalação PWA (se disponível) */}
+              {canInstallPWA && (
+                <button
+                  onClick={handleTriggerPWAInstall}
+                  className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-primary to-indigo-600 text-white text-[11px] font-bold flex items-center gap-1 shadow-xs active:scale-95 transition"
+                >
+                  <span className="material-symbols-outlined text-[13px]">install_mobile</span>
+                  <span>Instalar</span>
+                </button>
+              )}
+
+              {/* Theme Toggle Compacto */}
+              <ThemeToggle 
+                isDarkMode={isDarkMode} 
+                onToggle={() => setIsDarkMode(prev => !prev)} 
+                showLabel={false}
+              />
+            </div>
+          </header>
+        )}
 
         {/* ------------------------------------------------------------ */}
         {/* TELA 1: LANDING PAGE (Design Moderno Stitch com Microanimações) */}
@@ -11436,6 +11530,92 @@ function App() {
           </div>
         </div>
       )}
+
+      {/* ── BOTTOM NAVIGATION BAR MOBILE PWA NATIVA (Safe-Area Aware & Glassmorphic) ── */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 mobile-bottom-nav safe-bottom flex items-center justify-around px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] select-none">
+        
+        {/* 1. Início */}
+        <button
+          onClick={() => setCurrentView('landing')}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
+            currentView === 'landing' || currentView === 'dashboard'
+              ? 'text-primary dark:text-indigo-400 font-bold scale-105'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: (currentView === 'landing' || currentView === 'dashboard') ? "'FILL' 1" : "'FILL' 0" }}>
+            home
+          </span>
+          <span className="text-[10px] font-medium leading-tight mt-0.5">Início</span>
+        </button>
+
+        {/* 2. Explorador BNCC */}
+        <button
+          onClick={() => setCurrentView('explorer')}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
+            currentView === 'explorer'
+              ? 'text-primary dark:text-indigo-400 font-bold scale-105'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: currentView === 'explorer' ? "'FILL' 1" : "'FILL' 0" }}>
+            travel_explore
+          </span>
+          <span className="text-[10px] font-medium leading-tight mt-0.5">BNCC</span>
+        </button>
+
+        {/* 3. BOTÃO CENTRAL ELEVADO FAB: + NOVO PLANO */}
+        <button
+          onClick={() => setCurrentView('novo_plano')}
+          className="group relative -top-3.5 flex flex-col items-center justify-center cursor-pointer transition-transform active:scale-95"
+          title="Criar Novo Plano com IA"
+        >
+          <div className="w-13 h-13 rounded-full bg-gradient-to-tr from-primary via-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-[0_6px_20px_rgba(53,37,205,0.45)] border-4 border-white dark:border-slate-900 transition-all group-hover:scale-105">
+            <span className="material-symbols-outlined text-[28px] group-hover:rotate-90 transition-transform duration-300">
+              add
+            </span>
+          </div>
+          <span className="text-[9px] font-extrabold text-primary dark:text-indigo-400 tracking-wider uppercase -mt-0.5">
+            NOVO
+          </span>
+        </button>
+
+        {/* 4. Meus Planos */}
+        <button
+          onClick={() => setCurrentView('saved_plans')}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer relative ${
+            currentView === 'saved_plans' || currentView === 'lesson_plan'
+              ? 'text-primary dark:text-indigo-400 font-bold scale-105'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: (currentView === 'saved_plans' || currentView === 'lesson_plan') ? "'FILL' 1" : "'FILL' 0" }}>
+            description
+          </span>
+          <span className="text-[10px] font-medium leading-tight mt-0.5">Planos</span>
+          {savedPlans.length > 0 && (
+            <span className="absolute top-0.5 right-1.5 w-4 h-4 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center">
+              {savedPlans.length}
+            </span>
+          )}
+        </button>
+
+        {/* 5. Caderno / Segundo Cérebro */}
+        <button
+          onClick={() => setCurrentView('second_brain')}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
+            currentView === 'second_brain'
+              ? 'text-primary dark:text-indigo-400 font-bold scale-105'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: currentView === 'second_brain' ? "'FILL' 1" : "'FILL' 0" }}>
+            psychology_alt
+          </span>
+          <span className="text-[10px] font-medium leading-tight mt-0.5">Caderno</span>
+        </button>
+
+      </nav>
 
     </div>
   );

@@ -2,11 +2,20 @@
 <html lang="pt-BR" class="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>EduPlan AI - Planos de Aula Inteligentes & BNCC</title>
   
-  <!-- Favicon / Meta -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233525cd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z'/><path d='M6 6h10'/><path d='M6 10h10'/></svg>">
+  <!-- PWA & Mobile Web App Meta Tags -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#3525cd">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EduPlan AI">
+  <meta name="application-name" content="EduPlan AI">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg">
   
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -191,6 +200,35 @@
   <div id="root" class="flex-1 flex flex-col w-full min-h-screen"></div>
 
   <!-- React Application Source -->
-  <script type="text/babel" src="./static/app.jsx?v=4.70-neural-brain"></script>
+  <script type="text/babel" src="./static/app.jsx?v=4.80-pwa-mobile"></script>
+
+  <!-- PWA Service Worker Registration & Installation Prompt -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((reg) => {
+            console.log('[EduPlan PWA] Service Worker registrado com sucesso:', reg.scope);
+          })
+          .catch((err) => {
+            console.warn('[EduPlan PWA] Falha ao registrar Service Worker:', err);
+          });
+      });
+    }
+
+    // Interceptação global do prompt nativo de instalação PWA
+    window.deferredPWAInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      window.deferredPWAInstallPrompt = e;
+      window.dispatchEvent(new Event('pwa-installable'));
+      console.log('[EduPlan PWA] Aplicativo pronto para instalação!');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      window.deferredPWAInstallPrompt = null;
+      console.log('[EduPlan PWA] Aplicativo instalado com sucesso!');
+    });
+  </script>
 </body>
 </html>

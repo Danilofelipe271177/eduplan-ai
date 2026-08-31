@@ -1,0 +1,62 @@
+﻿{
+  name: EduPlan AI - Planos de Aula & BNCC,
+  short_name: EduPlan AI,
+  description: Plataforma Inteligente de Planejamento Curricular Integrada à BNCC e Diretrizes Oficiais,
+  start_url: /?source=pwa,
+  scope: /,
+  display: standalone,
+  orientation: portrait-primary,
+  background_color: #f8faff,
+  theme_color: #3525cd,
+  lang: pt-BR,
+  categories: [education, productivity, utilities],
+  icons: [
+    {
+      src: /icons/icon-192.svg,
+      sizes: 192x192,
+      type: image/svg+xml,
+      purpose: any
+    },
+    {
+      src: /icons/icon-192.svg,
+      sizes: 192x192,
+      type: image/svg+xml,
+      purpose: maskable
+    },
+    {
+      src: /icons/icon-512.svg,
+      sizes: 512x512,
+      type: image/svg+xml,
+      purpose: any
+    },
+    {
+      src: /icons/icon-512.svg,
+      sizes: 512x512,
+      type: image/svg+xml,
+      purpose: maskable
+    }
+  ],
+  shortcuts: [
+    {
+      name: Gerar Novo Plano,
+      short_name: Novo Plano,
+      description: Criar plano de aula com IA pedagógica,
+      url: /?view=novo_plano,
+      icons: [{ src: /icons/icon-192.svg, sizes: 192x192 }]
+    },
+    {
+      name: Explorador BNCC,
+      short_name: Explorar,
+      description: Pesquisar habilidades da BNCC e Computação,
+      url: /?view=explorer,
+      icons: [{ src: /icons/icon-192.svg, sizes: 192x192 }]
+    },
+    {
+      name: Meus Planos Salvos,
+      short_name: Planos,
+      description: Acessar planos de aula salvos,
+      url: /?view=saved_plans,
+      icons: [{ src: /icons/icon-192.svg, sizes: 192x192 }]
+    }
+  ]
+}
