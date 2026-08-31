@@ -5384,136 +5384,118 @@ function App() {
         {/* TELA 4: PLANO DE AULA (Visualização A4 Oficial com Hub Moderno de Ações) */}
         {/* ------------------------------------------------------------ */}
         {currentView === 'lesson_plan' && activePlanView && (
-          <div key="lesson-plan-view" className="w-full flex flex-col min-h-screen bg-slate-100 dark:bg-slate-950">
+          <div key="lesson-plan-view" className="w-full min-w-0 max-w-full overflow-x-hidden flex flex-col min-h-screen bg-slate-100 dark:bg-slate-950 pb-40 md:pb-12">
             {/* Top Navigation & Action Hub */}
-            <header className="sticky top-0 z-30 px-4 sm:px-8 py-3.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 shadow-sm transition-all">
+            <header className="sticky top-0 z-30 px-3 sm:px-6 lg:px-8 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 shadow-xs w-full min-w-0">
               
               {/* Lado Esquerdo: Identificação & Navegação */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <button 
                   onClick={() => setCurrentView('saved_plans')}
-                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950 dark:hover:text-indigo-400 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950 dark:hover:text-indigo-400 flex items-center justify-center transition cursor-pointer shrink-0"
                   title="Voltar para Meus Planos"
                 >
-                  <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                  <span className="material-symbols-outlined text-[18px]">arrow_back</span>
                 </button>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-base sm:text-lg text-slate-900 dark:text-white leading-tight">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h1 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate">
                       {activePlanView.tema || 'Plano de Aula'}
                     </h1>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                      <span className="material-symbols-outlined text-[12px] text-indigo-500">verified</span>
-                      <span>BNCC & DUA</span>
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 shrink-0">
+                      <span>BNCC</span>
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
+                  <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
                     <span>{activePlanView.disciplina || 'Componente'}</span>
                     <span>•</span>
                     <span>{activePlanView.serie || 'Série'}</span>
                     <span>•</span>
-                    <span className="font-mono text-[11px] text-slate-400">{activePlanView.duracao || '100 min'}</span>
+                    <span>{activePlanView.duracao || '100 min'}</span>
                   </p>
                 </div>
               </div>
 
-              {/* Lado Direito: Toolbar Segmentada e Organizada */}
-              <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto justify-start lg:justify-end">
+              {/* Lado Direito: Toolbar Responsiva */}
+              <div className="flex items-center gap-1.5 flex-wrap justify-between md:justify-end w-full md:w-auto shrink-0">
                 
                 {/* GRUPO 1: Materiais Práticos de Sala de Aula */}
-                <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/80 gap-1.5 shadow-2xs">
+                <div className="flex items-center gap-1">
                   {/* Botão Ficha do Aluno */}
                   <button 
                     onClick={() => exportStudentWorksheetDocx(activePlanView)}
-                    className="group relative px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold transition-all shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 cursor-pointer"
-                    title="Baixar Caderno de Atividades para os Estudantes (sem gabarito)"
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs"
+                    title="Baixar Caderno de Atividades para os Estudantes (.docx)"
                   >
-                    <span className="material-symbols-outlined text-[17px] transition-transform group-hover:-rotate-6">assignment</span>
-                    <div className="flex flex-col text-left leading-none">
-                      <span className="text-[11px] font-extrabold">Ficha do Aluno</span>
-                      <span className="text-[8px] font-medium text-emerald-100 opacity-90">Pronta p/ Imprimir (.docx)</span>
-                    </div>
+                    <span className="material-symbols-outlined text-[15px]">assignment</span>
+                    <span>Ficha Aluno</span>
                   </button>
 
                   {/* Botão Roteiro do Professor */}
                   <button 
                     onClick={() => exportTeacherGuideDocx(activePlanView)}
-                    className="group relative px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-600 hover:to-purple-600 text-white text-xs font-bold transition-all shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 cursor-pointer"
-                    title="Baixar Roteiro Docente com Cronograma, Gabarito Comentado e DUA"
+                    className="px-2.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-[10px] sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs"
+                    title="Baixar Roteiro Docente com Cronograma e Gabarito (.docx)"
                   >
-                    <span className="material-symbols-outlined text-[17px] transition-transform group-hover:rotate-6">menu_book</span>
-                    <div className="flex flex-col text-left leading-none">
-                      <span className="text-[11px] font-extrabold">Roteiro Docente</span>
-                      <span className="text-[8px] font-medium text-indigo-200 opacity-90">Cronograma + Gabarito (.docx)</span>
-                    </div>
+                    <span className="material-symbols-outlined text-[15px]">menu_book</span>
+                    <span>Roteiro Prof.</span>
                   </button>
                 </div>
 
-                {/* GRUPO 2: Plano Formal (PDF e DOCX) */}
-                <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/80 gap-1 shadow-2xs">
+                {/* GRUPO 2: Exportação PDF & Word */}
+                <div className="flex items-center gap-1">
                   <button 
                     onClick={exportPlanToA4PDF}
-                    className="px-2.5 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
-                    title="Baixar Plano Completo em PDF A4 de Alta Resolução"
+                    className="px-2 py-1.5 bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-rose-600 rounded-lg text-[10px] sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                    title="Baixar PDF A4"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-rose-600">picture_as_pdf</span>
+                    <span className="material-symbols-outlined text-[15px] text-rose-600">picture_as_pdf</span>
                     <span>PDF</span>
                   </button>
                   <button 
                     onClick={() => exportPlanToDocx(activePlanView, allLocalSkills)}
-                    className="px-2.5 py-1.5 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
-                    title="Baixar Plano Completo em Microsoft Word (.docx)"
+                    className="px-2 py-1.5 bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-blue-600 rounded-lg text-[10px] sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                    title="Baixar DOCX"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-blue-600">description</span>
+                    <span className="material-symbols-outlined text-[15px] text-blue-600">description</span>
                     <span>Word</span>
                   </button>
+                  <button 
+                    onClick={() => handleOpenEditPlan(activePlanView)}
+                    className="px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center gap-1 cursor-pointer"
+                    title="Editar Plano"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">edit</span>
+                  </button>
                 </div>
-
-                {/* GRUPO 3: Ações de Edição e Gestão */}
-                <button 
-                  onClick={() => handleOpenEditPlan(activePlanView)}
-                  className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                  title="Editar campos do plano"
-                >
-                  <span className="material-symbols-outlined text-[16px]">edit</span>
-                  <span className="hidden sm:inline">Editar</span>
-                </button>
-                <button 
-                  onClick={() => showNotification('Plano salvo com sucesso!')}
-                  className="px-3 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-                  title="Salvar alterações"
-                >
-                  <span className="material-symbols-outlined text-[16px]">bookmark</span>
-                  <span className="hidden sm:inline">Salvar</span>
-                </button>
 
               </div>
             </header>
 
             {/* A4 Document Container */}
-            <div className="p-4 sm:p-8 flex-1 flex justify-center bg-slate-200/60 dark:bg-slate-950/80">
-              <div className="max-w-[820px] w-full shadow-2xl rounded-2xl overflow-hidden border border-slate-200/80 bg-white">
+            <div className="p-2 sm:p-6 lg:p-8 flex-1 flex justify-center bg-slate-200/60 dark:bg-slate-950/80 w-full min-w-0 max-w-full overflow-x-hidden">
+              <div className="max-w-[820px] w-full shadow-lg sm:shadow-2xl rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200/80 bg-white min-w-0">
                 {(() => {
                   const plan = normalizePlanData(activePlanView, allLocalSkills);
                   return (
                     <article 
                       id="a4-plan-sheet"
-                      className="a4-page bg-white text-slate-900 w-full p-8 sm:p-12 relative border-0 rounded-none shadow-none text-left"
+                      className="a4-page bg-white text-slate-900 w-full p-4 sm:p-8 md:p-12 relative border-0 rounded-none shadow-none text-left min-w-0 max-w-full overflow-hidden"
                       style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", border: 'none', borderRadius: '0', boxShadow: 'none' }}
                     >
                       {/* ── CABEÇALHO OFICIAL DO PLANO ── */}
-                      <div className="border-b-2 border-indigo-950 pb-5 mb-6">
-                        <div className="flex items-center justify-between gap-4 mb-3">
-                          <span className="text-xs sm:text-sm font-black text-indigo-900 dark:text-indigo-900 uppercase tracking-wide">
+                      <div className="border-b-2 border-indigo-950 pb-4 mb-5">
+                        <div className="flex items-center justify-between gap-3 mb-2">
+                          <span className="text-xs sm:text-sm font-black text-indigo-900 uppercase tracking-wide truncate">
                             {plan.serie_componente || `${plan.serie}: ${plan.disciplina}`}
                           </span>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-800 text-[10px] font-bold">
-                            <span className="material-symbols-outlined text-[13px] text-indigo-600">verified</span>
-                            <span>BNCC & Diretrizes</span>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-800 text-[10px] font-bold shrink-0">
+                            <span className="material-symbols-outlined text-[12px] text-indigo-600">verified</span>
+                            <span>BNCC &amp; Diretrizes</span>
                           </span>
                         </div>
 
-                        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                        <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
                           {plan.tema}
                         </h1>
 
@@ -8430,49 +8412,47 @@ function App() {
 
               {/* ── BARRA DE PESQUISA & FILTROS ── */}
               {savedPlans.length > 0 && (
-                <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+                <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-5 shadow-sm space-y-3.5 w-full min-w-0">
                   {/* Linha da Barra de Pesquisa */}
-                  <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-4 text-slate-400 text-[20px] pointer-events-none">
+                  <div className="relative flex items-center w-full min-w-0">
+                    <span className="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px] pointer-events-none">
                       search
                     </span>
                     <input
                       type="text"
                       value={savedPlansSearch}
                       onChange={(e) => setSavedPlansSearch(e.target.value)}
-                      placeholder="Pesquisar por tema, disciplina, ano/série ou código de habilidade..."
-                      className="w-full pl-11 pr-10 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                      placeholder="Pesquisar por tema, disciplina ou turma..."
+                      className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
                     />
                     {savedPlansSearch && (
                       <button
                         onClick={() => setSavedPlansSearch('')}
-                        className="absolute right-3.5 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700 transition"
+                        className="absolute right-2.5 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
                         title="Limpar busca"
                       >
-                        <span className="material-symbols-outlined text-[18px]">close</span>
+                        <span className="material-symbols-outlined text-[16px]">close</span>
                       </button>
                     )}
                   </div>
 
-                  {/* Linha dos Filtros por Disciplina */}
-                  <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[16px]">filter_list</span>
-                        <span>Filtrar por:</span>
-                      </span>
-
+                  {/* Linha dos Filtros por Disciplina com Rolagem Horizontal Suave */}
+                  <div className="space-y-1 w-full min-w-0">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                      Filtrar por Disciplina:
+                    </span>
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1 w-full min-w-0">
                       {/* Chip Todos */}
                       <button
                         onClick={() => setSavedPlansFilterDisc('todas')}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition flex items-center gap-1 shrink-0 border cursor-pointer ${
                           savedPlansFilterDisc === 'todas'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70'
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                         }`}
                       >
                         <span>Todos</span>
-                        <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${
+                        <span className={`text-[10px] px-1 py-0.2 rounded-full ${
                           savedPlansFilterDisc === 'todas' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                         }`}>
                           {savedPlans.length}
@@ -8489,15 +8469,15 @@ function App() {
                           <button
                             key={disc}
                             onClick={() => setSavedPlansFilterDisc(isSelected ? 'todas' : disc)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
+                            className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition flex items-center gap-1 shrink-0 border cursor-pointer ${
                               isSelected
-                                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
-                                : `${colors.bg} ${colors.text} border-slate-200/80 dark:border-slate-700 hover:opacity-90`
+                                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
+                                : `${colors.bg} ${colors.text} border-slate-200/80 dark:border-slate-700`
                             }`}
                           >
-                            <div className={`w-2 h-2 rounded-full ${isSelected ? 'bg-emerald-400' : colors.dot || 'bg-indigo-500'}`}></div>
+                            <div className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-400' : colors.dot || 'bg-indigo-500'}`}></div>
                             <span>{disc}</span>
-                            <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                            <span className={`text-[9px] px-1 py-0.2 rounded-full ${
                               isSelected ? 'bg-white/20 dark:bg-slate-900/20 text-white dark:text-slate-900' : 'bg-white/80 dark:bg-slate-900/40 text-slate-600 dark:text-slate-300'
                             }`}>
                               {count}
@@ -8506,129 +8486,108 @@ function App() {
                         );
                       })}
                     </div>
-
-                    {/* Linha dos Filtros por Turma Sincronizada */}
-                    <div className="w-full flex items-center gap-2 flex-wrap pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
-                      <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mr-1 flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[16px]">psychology</span>
-                        <span>Turma:</span>
-                      </span>
-
-                      <button
-                        onClick={() => setSavedPlansFilterClass('todas')}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
-                          savedPlansFilterClass === 'todas'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70'
-                        }`}
-                      >
-                        <span>Todas as Turmas</span>
-                      </button>
-
-                      {classesList.map(cls => {
-                        const isSelected = savedPlansFilterClass === cls.id || savedPlansFilterClass === cls.name;
-                        const countForClass = savedPlans.filter(p => 
-                          p.class_id === cls.id || 
-                          p.class_name === cls.name || 
-                          (p.turmaDescricao && p.turmaDescricao.includes(cls.name))
-                        ).length;
-
-                        return (
-                          <button
-                            key={cls.id}
-                            onClick={() => setSavedPlansFilterClass(isSelected ? 'todas' : cls.id)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-900 text-indigo-100 border-indigo-400 shadow-sm'
-                                : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                            }`}
-                          >
-                            <span className="w-2 h-2 rounded-full bg-indigo-400"></span>
-                            <span>{cls.name}</span>
-                            {countForClass > 0 && (
-                              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                                isSelected ? 'bg-indigo-700 text-white' : 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 font-bold'
-                              }`}>
-                                {countForClass}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Botão Limpar Filtros quando ativo */}
-                    {isFiltering && (
-                      <div className="w-full flex justify-end pt-1">
-                        <button
-                          onClick={() => {
-                            setSavedPlansSearch('');
-                            setSavedPlansFilterDisc('todas');
-                            setSavedPlansFilterClass('todas');
-                          }}
-                          className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">filter_alt_off</span>
-                          <span>Limpar Filtros</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
 
-                  {/* Feedback de Resultados */}
+                  {/* Linha dos Filtros por Turma */}
+                  {classesList.length > 0 && (
+                    <div className="space-y-1 w-full min-w-0 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                      <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">
+                        Filtrar por Turma:
+                      </span>
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1 w-full min-w-0">
+                        <button
+                          onClick={() => setSavedPlansFilterClass('todas')}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition flex items-center gap-1 shrink-0 border cursor-pointer ${
+                            savedPlansFilterClass === 'todas'
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                          }`}
+                        >
+                          <span>Todas</span>
+                        </button>
+
+                        {classesList.map(cls => {
+                          const isSelected = savedPlansFilterClass === cls.id || savedPlansFilterClass === cls.name;
+                          return (
+                            <button
+                              key={cls.id}
+                              onClick={() => setSavedPlansFilterClass(isSelected ? 'todas' : cls.id)}
+                              className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition flex items-center gap-1 shrink-0 border cursor-pointer ${
+                                isSelected
+                                  ? 'bg-indigo-900 text-indigo-100 border-indigo-400 shadow-xs'
+                                  : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                              }`}
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                              <span>{cls.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Feedback de Resultados e Limpar */}
                   {isFiltering && (
-                    <div className="text-[12px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                       <span>
                         Exibindo <strong>{filteredSavedPlans.length}</strong> de <strong>{savedPlans.length}</strong> plano{savedPlans.length > 1 ? 's' : ''}
                       </span>
+                      <button
+                        onClick={() => {
+                          setSavedPlansSearch('');
+                          setSavedPlansFilterDisc('todas');
+                          setSavedPlansFilterClass('todas');
+                        }}
+                        className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[13px]">filter_alt_off</span>
+                        <span>Limpar</span>
+                      </button>
                     </div>
                   )}
                 </div>
               )}
 
               {/* ── CONTEÚDO DA LISTA ── */}
-              <div>
+              <div className="w-full min-w-0">
                 {savedPlans.length === 0 ? (
                   /* Empty State Geral */
-                  <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
-                    <div className="w-24 h-24 rounded-[28px] bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-950/60 dark:to-purple-950/60 flex items-center justify-center mb-6 shadow-lg">
-                      <span className="material-symbols-outlined text-[44px] text-indigo-400">description</span>
+                  <div className="flex flex-col items-center justify-center py-20 px-4 text-center w-full min-w-0">
+                    <div className="w-20 h-20 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center mb-4 shadow-sm">
+                      <span className="material-symbols-outlined text-[36px] text-indigo-500">description</span>
                     </div>
-                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xl text-slate-800 dark:text-white mb-2">Nenhum plano ainda</h3>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm mb-8">Crie seu primeiro plano de aula com a ajuda da IA. Selecione habilidades da BNCC e gere em segundos!</p>
+                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-800 dark:text-white mb-1">Nenhum plano ainda</h3>
+                    <p className="text-slate-500 dark:text-slate-400 text-xs max-w-xs mb-6">Crie seu primeiro plano com a IA pedagógica integrada à BNCC.</p>
                     <button
                       onClick={() => setCurrentView('novo_plano')}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-all hover:-translate-y-0.5 flex items-center gap-2 cursor-pointer"
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer active:scale-95"
                     >
-                      <span className="material-symbols-outlined text-[18px]">auto_fix_high</span>
-                      Criar Primeiro Plano com IA
+                      <span className="material-symbols-outlined text-[16px]">auto_fix_high</span>
+                      <span>Criar Primeiro Plano</span>
                     </button>
                   </div>
                 ) : filteredSavedPlans.length === 0 ? (
                   /* Empty State de Busca/Filtro */
-                  <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-12 text-center shadow-sm">
-                    <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400">
-                      <span className="material-symbols-outlined text-[32px]">search_off</span>
-                    </div>
-                    <h3 className="font-bold text-lg text-slate-800 dark:text-white mb-1">Nenhum plano encontrado</h3>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm mb-5">
-                      Não encontramos planos para os termos ou filtros selecionados.
-                    </p>
+                  <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-8 text-center shadow-xs w-full min-w-0 space-y-3">
+                    <span className="material-symbols-outlined text-[32px] text-slate-400">search_off</span>
+                    <h3 className="font-bold text-sm text-slate-800 dark:text-white">Nenhum plano encontrado</h3>
+                    <p className="text-slate-500 text-xs">Ajuste os filtros ou o termo de busca.</p>
                     <button
                       onClick={() => {
                         setSavedPlansSearch('');
                         setSavedPlansFilterDisc('todas');
                         setSavedPlansFilterClass('todas');
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 rounded-xl text-xs font-bold hover:bg-indigo-100 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 rounded-xl text-xs font-bold transition cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[16px]">restart_alt</span>
-                      <span>Restaurar todos os planos</span>
+                      <span className="material-symbols-outlined text-[14px]">restart_alt</span>
+                      <span>Restaurar todos</span>
                     </button>
                   </div>
                 ) : (
-                  /* Lista Minimalista & Moderna */
-                  <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800/80">
+                  /* Lista Minimalista & Moderna 100% Responsiva */
+                  <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800/80 w-full min-w-0 max-w-full">
                     {filteredSavedPlans.map((plan) => {
                       const colors = getSubjectColors(plan.disciplina);
                       const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
@@ -8637,80 +8596,70 @@ function App() {
                         <div
                           key={plan.id}
                           onClick={() => viewPlanDetail(plan)}
-                          className={`group relative flex items-center justify-between gap-4 px-5 py-4 border-l-4 ${colors.border} hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-all duration-150 cursor-pointer`}
+                          className={`group relative flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-l-4 ${colors.border} hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-all cursor-pointer w-full min-w-0 max-w-full overflow-hidden`}
                         >
                           {/* Lado Esquerdo: Ícone + Textos */}
-                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
                             {/* Ícone da disciplina */}
-                            <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
-                              <span className="material-symbols-outlined text-[19px]">{colors.icon || 'school'}</span>
+                            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
+                              <span className="material-symbols-outlined text-[18px] sm:text-[19px]">{colors.icon || 'school'}</span>
                             </div>
 
                             {/* Detalhes do Plano */}
-                            <div className="min-w-0 flex-1">
-                              {/* Linha superior: Tag Disciplina + Badge Turma + Contagem + Data */}
-                              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                <span className={`text-[11px] font-bold uppercase tracking-wider ${colors.text}`}>
+                            <div className="min-w-0 flex-1 overflow-hidden">
+                              {/* Linha superior: Tag Disciplina + Badge Turma + Data */}
+                              <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
+                                <span className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider ${colors.text} truncate`}>
                                   {plan.disciplina || 'Geral'}
                                 </span>
 
-                                {/* Badge da Turma Sincronizada */}
                                 {matchedClassName && (
                                   <>
                                     <span className="text-slate-300 dark:text-slate-700">•</span>
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-[10px] border border-indigo-200/80 dark:border-indigo-800/80 shadow-2xs">
-                                      <span className="material-symbols-outlined text-[13px] text-indigo-600 dark:text-indigo-400">psychology</span>
+                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold text-[9px] border border-indigo-200/80 shrink-0">
                                       <span>{matchedClassName}</span>
                                     </span>
                                   </>
                                 )}
 
-                                {plan.habilidades?.length > 0 && (
-                                  <>
-                                    <span className="text-slate-300 dark:text-slate-700">•</span>
-                                    <span className="text-[11px] text-slate-400 font-medium">
-                                      {plan.habilidades.length} habilidade{plan.habilidades.length > 1 ? 's' : ''}
-                                    </span>
-                                  </>
-                                )}
                                 <span className="text-slate-300 dark:text-slate-700">•</span>
-                                <span className="text-[11px] text-slate-400 font-medium">
+                                <span className="text-[10px] text-slate-400 font-medium shrink-0">
                                   {plan.data || 'Hoje'}
                                 </span>
                               </div>
 
                               {/* Título com destaque no hover */}
-                              <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-sm sm:text-[15px] text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                              <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xs sm:text-sm text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate max-w-full">
                                 {plan.tema}
                               </h3>
 
                               {/* Linha de Metadados: Série e Duração */}
-                              <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                <span className="flex items-center gap-1">
-                                  <span className="material-symbols-outlined text-[13px] text-slate-400">school</span>
-                                  <span>{plan.serie}</span>
-                                </span>
-                                <span className="text-slate-300 dark:text-slate-700">•</span>
-                                <span className="flex items-center gap-1">
-                                  <span className="material-symbols-outlined text-[13px] text-slate-400">schedule</span>
-                                  <span>{plan.duracao}</span>
-                                </span>
+                              <div className="flex items-center gap-2 mt-0.5 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 min-w-0 truncate">
+                                <span>{plan.serie}</span>
+                                <span className="text-slate-300">•</span>
+                                <span>{plan.duracao}</span>
+                                {plan.habilidades?.length > 0 && (
+                                  <>
+                                    <span className="text-slate-300">•</span>
+                                    <span>{plan.habilidades.length} hab.</span>
+                                  </>
+                                )}
                               </div>
                             </div>
                           </div>
 
-                          {/* Lado Direito: Ações Rápidas + 3 Pontinhos + Chevron */}
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {/* Lado Direito: Ações Rápidas */}
+                          <div className="flex items-center gap-1 shrink-0">
                             {/* Botão Exportar PDF Rápido */}
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 exportPlanToA4PDF(plan);
                               }}
-                              className="p-2 rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer"
+                              className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer"
                               title="Baixar PDF (.pdf)"
                             >
-                              <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+                              <span className="material-symbols-outlined text-[17px]">picture_as_pdf</span>
                             </button>
 
                             {/* Menu 3 Pontinhos */}
@@ -8720,38 +8669,36 @@ function App() {
                                   e.stopPropagation();
                                   setActiveDropdownPlanId(activeDropdownPlanId === plan.id ? null : plan.id);
                                 }}
-                                className={`p-2 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer flex items-center justify-center ${
+                                className={`p-1.5 sm:p-2 rounded-lg sm:rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer flex items-center justify-center ${
                                   activeDropdownPlanId === plan.id ? 'bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400' : ''
                                 }`}
                                 title="Mais opções"
                               >
-                                <span className="material-symbols-outlined text-[19px]">more_vert</span>
+                                <span className="material-symbols-outlined text-[17px]">more_vert</span>
                               </button>
 
                               {/* Menu Dropdown */}
                               {activeDropdownPlanId === plan.id && (
                                 <div 
                                   onClick={(e) => e.stopPropagation()}
-                                  className="absolute right-0 top-full mt-1.5 w-52 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 animate-slide-up"
+                                  className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 py-1 z-50 animate-slide-up"
                                 >
-                                  {/* Opção Ver Detalhes A4 */}
                                   <button
                                     onClick={() => {
                                       viewPlanDetail(plan);
                                       setActiveDropdownPlanId(null);
                                     }}
-                                    className="w-full px-4 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-2.5 transition cursor-pointer"
+                                    className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 flex items-center gap-2 transition cursor-pointer"
                                   >
-                                    <span className="material-symbols-outlined text-[17px] text-indigo-500">visibility</span>
-                                    <span>Visualizar Detalhes</span>
+                                    <span className="material-symbols-outlined text-[15px] text-indigo-500">visibility</span>
+                                    <span>Visualizar Plano</span>
                                   </button>
 
-                                  {/* Opção Editar */}
                                   <button
                                     onClick={() => handleOpenEditPlan(plan)}
-                                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-2.5 transition cursor-pointer"
+                                    className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 flex items-center gap-2 transition cursor-pointer"
                                   >
-                                    <span className="material-symbols-outlined text-[17px] text-indigo-500">edit</span>
+                                    <span className="material-symbols-outlined text-[15px] text-indigo-500">edit</span>
                                     <span>Editar Plano</span>
                                   </button>
 
