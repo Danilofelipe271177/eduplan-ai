@@ -5448,7 +5448,7 @@ function App() {
                   return (
                     <article 
                       id="a4-plan-sheet"
-                      className="a4-page bg-white text-slate-900 w-full p-4 sm:p-8 md:p-12 relative border-0 rounded-none shadow-none text-left min-w-0 max-w-full overflow-hidden"
+                      className="a4-page bg-white text-slate-900 w-full p-4 sm:p-8 md:p-12 relative border-0 rounded-none shadow-none text-left min-w-0 max-w-full overflow-visible "
                       style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", border: 'none', borderRadius: '0', boxShadow: 'none' }}
                     >
                       {/* ── CABEÇALHO OFICIAL DO PLANO ── */}
@@ -8176,7 +8176,7 @@ function App() {
                   return (
                     <div 
                       key={codigo || Math.random()}
-                      className="bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 sm:p-4 md:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between w-full min-w-0 max-w-full overflow-hidden"
+                      className="bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 sm:p-4 md:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between w-full min-w-0 max-w-full overflow-visible "
                     >
                       <div className="space-y-2 min-w-0">
                         {/* Header do Card com Código e Badges */}
@@ -8555,7 +8555,7 @@ function App() {
                   </div>
                 ) : (
                   /* Lista Minimalista & Moderna 100% Responsiva */
-                  <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800/80 w-full min-w-0 max-w-full">
+                  <div className={`bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs divide-y divide-slate-100 dark:divide-slate-800/80 w-full min-w-0 max-w-full ${activeDropdownPlanId ? 'overflow-visible' : 'overflow-hidden'}`}>
                     {filteredSavedPlans.map((plan) => {
                       const colors = getSubjectColors(plan.disciplina);
                       const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
@@ -8564,7 +8564,7 @@ function App() {
                         <div
                           key={plan.id}
                           onClick={() => viewPlanDetail(plan)}
-                          className={`group relative flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-l-4 ${colors.border} hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-all cursor-pointer w-full min-w-0 max-w-full overflow-hidden`}
+                          className={`group relative flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-l-4 ${colors.border} hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-all cursor-pointer w-full min-w-0 max-w-full ${activeDropdownPlanId === plan.id ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
                         >
                           {/* Lado Esquerdo: Ícone + Textos */}
                           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
