@@ -4075,168 +4075,142 @@ function App() {
           </div>
         )}
 
-        {/* ------------------------------------------------------------ */}
-        {/* TELA 2: DASHBOARD (Área do Professor - Estilo Stitch) */}
+                {/* ------------------------------------------------------------ */}
+        {/* TELA 2: DASHBOARD (Área do Professor - Mobile PWA Style)   */}
         {/* ------------------------------------------------------------ */}
         {currentView === 'dashboard' && (
-          <div key="dashboard-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
+          <div key="dashboard-view" className="flex-1 flex flex-col w-full bg-slate-50 text-slate-900 pb-20">
             
-            {/* Header Banner com Saudação e Gradiente Stitch (Fixo) */}
-            <div className="sticky top-0 z-40 -mt-6 md:-mt-8 pt-6 md:pt-8 pb-4 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-xl -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
-              <header className="relative rounded-[24px] overflow-hidden bg-gradient-to-r from-[#1e085a] via-[#3b1291] to-[#0284c7] p-6 md:p-8 text-white shadow-xl border border-white/20 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="relative z-10 max-w-2xl">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-semibold text-sky-200 mb-3 border border-white/20">
-                    <span className="material-symbols-outlined text-[16px]">school</span>
-                    <span>Painel do Docente • BNCC 2026</span>
-                  </div>
-                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-2xl md:text-3xl tracking-tight text-white mb-2">
-                    Olá, Prof. Ricardo 👋
-                  </h2>
-                  <p className="text-white/80 text-sm md:text-base leading-relaxed">
-                    Pronto para transformar sua semana pedagógica? Suas diretrizes curriculares e planos inteligentes estão centralizados aqui.
-                  </p>
+            {/* Top Navigation (Mobile PWA Style) - Only visible on small screens since sidebar covers desktop */}
+            <header className="glass-header sticky top-0 z-50 px-4 py-3 flex justify-between items-center w-full md:hidden" style={{background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(228, 228, 231, 0.5)'}}>
+              <div className="flex items-center gap-2">
+                <div className="bg-[#3525cd] text-white p-1.5 rounded-xl">
+                  <span className="material-symbols-outlined" style={{fontVariationSettings: "'FILL' 1"}}>menu_book</span>
                 </div>
-
-                <div className="relative z-10 flex flex-wrap items-center gap-3">
-                  <div 
-                    className="bg-white/15 text-white border border-white/30 backdrop-blur-md font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm cursor-default"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span className="material-symbols-outlined text-[18px]">psychology</span>
-                    <span>Motor IA: Gemini &amp; Groq</span>
-                  </div>
-                  <button 
-                    onClick={() => setCurrentView('saved_plans')}
-                    className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-semibold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:-translate-y-0.5"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">folder_open</span>
-                    <span>Meus Planos ({savedPlans.length})</span>
-                  </button>
-                  <button 
-                    onClick={() => setCurrentView('novo_plano')}
-                    className="bg-white hover:bg-slate-100 text-indigo-950 font-bold text-sm px-5 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-2 hover:-translate-y-0.5"
-                  >
-                    <span className="material-symbols-outlined text-[18px] text-indigo-700">auto_fix_high</span>
-                    <span>Novo Plano de Aula</span>
-                  </button>
-                </div>
-              </header>
-            </div>
-
-            {/* Stats Overview (Bento Grid Style Stitch) */}
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Stat Card 1 */}
-              <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 relative overflow-hidden group shadow-xs hover:shadow-md transition-all">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="font-label-md text-sm font-semibold text-slate-500 dark:text-slate-400">Total de Planos</span>
-                  <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[20px]">description</span>
-                  </div>
-                </div>
-                <div className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl text-slate-900 dark:text-white mb-2">
-                  42
-                </div>
-                <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px]">trending_up</span> 
-                  <span>+5 planejamentos nesta semana</span>
-                </p>
-              </div>
-
-              {/* Stat Card 2 */}
-              <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 relative overflow-hidden group shadow-xs hover:shadow-md transition-all">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="font-label-md text-sm font-semibold text-slate-500 dark:text-slate-400">Horas Economizadas</span>
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[20px]">schedule</span>
-                  </div>
-                </div>
-                <div className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-3xl text-slate-900 dark:text-white mb-2">
-                  18h
-                </div>
-                <p className="text-xs font-semibold text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px]">bolt</span> 
-                  <span>Estimativa gerada via IA Pedagógica</span>
-                </p>
-              </div>
-
-              {/* Quick Actions Panel */}
-              <div className="bg-gradient-to-br from-[#3525cd] to-indigo-700 text-white rounded-2xl p-6 flex flex-col justify-between shadow-lg relative overflow-hidden">
-                <div className="relative z-10">
-                  <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg mb-1">Ações Rápidas</h3>
-                  <p className="text-indigo-200 text-xs mb-4">O que você gostaria de estruturar hoje?</p>
-                </div>
-                <div className="flex flex-col gap-2.5 relative z-10">
-                  <button 
-                    onClick={() => setCurrentView('saved_plans')}
-                    className="w-full bg-white text-indigo-950 hover:bg-slate-100 text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs"
-                  >
-                    <span className="material-symbols-outlined text-[18px] text-indigo-700">folder_open</span>
-                    <span>Ver Meus Planos de Aula</span>
-                  </button>
-                  <button 
-                    onClick={() => setCurrentView('explorer')}
-                    className="w-full bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs sm:text-sm font-semibold py-2 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">travel_explore</span>
-                    <span>Explorar Habilidades BNCC</span>
-                  </button>
+                <div className="flex flex-col leading-tight">
+                  <span className="font-['Plus_Jakarta_Sans',sans-serif] font-black text-[#3525cd] text-lg tracking-tight">EduPlan AI</span>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider bg-slate-200 px-1.5 py-0.5 rounded w-max">PWA</span>
                 </div>
               </div>
-            </section>
-
-            {/* Recent Plans Section */}
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-xl text-slate-900 dark:text-white">
-                  Meus Planos Recentes
-                </h3>
-                <button 
-                  onClick={() => setCurrentView('saved_plans')}
-                  className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
-                >
-                  <span>Ver todos</span>
-                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              <div className="flex items-center gap-3">
+                <button className="p-2 rounded-full hover:bg-slate-200 transition-colors text-slate-600">
+                  <span className="material-symbols-outlined">light_mode</span>
+                </button>
+                <button className="bg-gradient-to-r from-[#3525cd] to-indigo-700 text-white text-sm font-bold py-1.5 px-3.5 rounded-full shadow-sm transition-all active:scale-95 flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[18px]">download</span>
+                  <span className="hidden sm:inline">Instalar</span>
                 </button>
               </div>
+            </header>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {savedPlans.slice(0, 3).map(plan => {
-                  const colors = getSubjectColors(plan.disciplina);
-                  return (
-                    <div 
-                      key={plan.id}
-                      onClick={() => viewPlanDetail(plan)}
-                      className={`bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 border-l-4 ${colors.border} rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between`}
-                    >
-                      <div>
-                        <div className="flex justify-between items-start mb-3">
-                          <span className={`${colors.bg} ${colors.text} font-semibold text-xs px-2.5 py-1 rounded-lg`}>
-                            {plan.disciplina}
-                          </span>
-                        <span className="material-symbols-outlined text-slate-400 hover:text-indigo-600 transition-colors">
-                          more_vert
-                        </span>
-                      </div>
-                      <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base mb-2 line-clamp-2">
-                        {plan.tema}
-                      </h4>
-                    </div>
-
-                    <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-                      <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px]">calendar_today</span> 
-                        {plan.data || 'Recente'}
-                      </div>
-                      <div className="flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400">
-                        <span className="material-symbols-outlined text-[15px]">school</span> 
-                        {plan.serie}
-                      </div>
-                    </div>
+            {/* Main Canvas */}
+            <main className="px-4 py-6 max-w-5xl mx-auto space-y-6 w-full">
+              {/* Install PWA Banner */}
+              <section className="bg-gradient-to-br from-indigo-50 to-indigo-100 border border-indigo-200 rounded-3xl p-5 flex flex-col sm:flex-row gap-4 items-center sm:items-start justify-between shadow-sm relative overflow-hidden">
+                <div className="absolute -right-10 -top-10 w-32 h-32 bg-indigo-200 rounded-full mix-blend-multiply blur-2xl opacity-50"></div>
+                <div className="flex items-start gap-4 z-10">
+                  <div className="bg-white p-2.5 rounded-2xl shadow-sm text-[#3525cd] flex-shrink-0">
+                    <span className="material-symbols-outlined text-3xl">add_to_home_screen</span>
                   </div>
-                  );
-                })}
-              </div>
-            </section>
+                  <div>
+                    <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-indigo-900 text-base mb-1">Instale o EduPlan AI</h2>
+                    <p className="text-sm text-indigo-800 leading-relaxed">Adicione à sua tela inicial para acesso instantâneo e <strong>offline</strong> a 1.717 habilidades BNCC!</p>
+                  </div>
+                </div>
+                <button className="w-full sm:w-auto flex-shrink-0 bg-[#3525cd] hover:bg-indigo-700 text-white font-bold text-sm py-2.5 px-5 rounded-full shadow-md transition-transform active:scale-95 z-10 whitespace-nowrap">
+                  Instalar Agora
+                </button>
+              </section>
+
+              {/* Quick Action Grid (Bento Style) */}
+              <section>
+                <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 text-lg mb-3 px-1">Ações Rápidas</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {/* Action 1 */}
+                  <button onClick={() => setCurrentView('explorer')} className="bg-white rounded-3xl p-4 flex flex-col items-center justify-center gap-3 shadow-sm border border-slate-100 hover:shadow-md transition-all active:scale-95 aspect-square relative overflow-hidden group">
+                    <div className="w-12 h-12 rounded-2xl bg-cyan-100 text-cyan-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <span className="material-symbols-outlined text-2xl" style={{fontVariationSettings: "'FILL' 1"}}>explore</span>
+                    </div>
+                    <span className="font-bold text-slate-800 text-sm text-center">Explorar BNCC</span>
+                  </button>
+                  {/* Action 2 (Featured) */}
+                  <button onClick={() => setCurrentView('novo_plano')} className="bg-[#3525cd] text-white rounded-3xl p-4 flex flex-col items-center justify-center gap-3 shadow-md shadow-indigo-200 hover:shadow-lg transition-all active:scale-95 aspect-square relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
+                    <div className="absolute top-2 right-2 bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide">BACKWARD DESIGN</div>
+                    <div className="w-12 h-12 rounded-2xl bg-white/20 text-white flex items-center justify-center group-hover:scale-110 transition-transform z-10 mt-2">
+                      <span className="material-symbols-outlined text-2xl">auto_awesome</span>
+                    </div>
+                    <span className="font-bold text-white text-sm text-center z-10">Novo Plano IA</span>
+                  </button>
+                  {/* Action 3 */}
+                  <button onClick={() => setCurrentView('saved_plans')} className="bg-white rounded-3xl p-4 flex flex-col items-center justify-center gap-3 shadow-sm border border-slate-100 hover:shadow-md transition-all active:scale-95 aspect-[4/3] sm:aspect-square">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                      <span className="material-symbols-outlined text-2xl" style={{fontVariationSettings: "'FILL' 1"}}>folder</span>
+                    </div>
+                    <span className="font-bold text-slate-800 text-sm text-center">Meus Planos</span>
+                  </button>
+                  {/* Action 4 */}
+                  <button className="bg-white rounded-3xl p-4 flex flex-col items-center justify-center gap-3 shadow-sm border border-slate-100 hover:shadow-md transition-all active:scale-95 aspect-[4/3] sm:aspect-square">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                      <span className="material-symbols-outlined text-2xl" style={{fontVariationSettings: "'FILL' 1"}}>group</span>
+                    </div>
+                    <span className="font-bold text-slate-800 text-sm text-center">Caderno &amp; Turmas</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* Recent Plans (Swipeable) */}
+              <section>
+                <div className="flex justify-between items-center mb-3 px-1">
+                  <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 text-lg">Planos Recentes</h3>
+                  <button onClick={() => setCurrentView('saved_plans')} className="text-[#3525cd] text-sm font-semibold hover:underline">Ver todos</button>
+                </div>
+                {/* Horizontal scroll container */}
+                <div className="flex overflow-x-auto gap-4 pb-4 no-scrollbar -mx-4 px-4 snap-x snap-mandatory" style={{scrollbarWidth: 'none', msOverflowStyle: 'none'}}>
+                  
+                  {savedPlans && savedPlans.length > 0 ? savedPlans.slice(0, 3).map((plan, idx) => (
+                    <div key={idx} className="snap-center shrink-0 w-[85vw] sm:w-[400px] bg-white rounded-3xl shadow-sm border border-slate-100 p-5 flex flex-col">
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="bg-slate-100 text-slate-600 text-xs font-semibold px-2 py-0.5 rounded-lg">{plan.target_grade || 'Anos Finais'}</span>
+                            <span className="text-slate-300">•</span>
+                            <span className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-2 py-0.5 rounded-lg">{plan.discipline_area || 'Componente'}</span>
+                          </div>
+                          <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 text-base leading-tight mt-2">{plan.theme || 'Plano de Aula'}</h4>
+                        </div>
+                        <button className="text-slate-400 hover:text-[#3525cd] p-1">
+                          <span className="material-symbols-outlined">more_vert</span>
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-4 text-xs font-medium text-slate-500 mb-5">
+                        <div className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[16px]">schedule</span>
+                          {plan.duration || '100 min'}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                          {plan.skills && plan.skills.length > 0 ? plan.skills[0].split(':')[0] : 'BNCC'}
+                        </div>
+                      </div>
+                      <div className="mt-auto grid grid-cols-2 gap-2">
+                        <button onClick={() => openPlanView(plan)} className="col-span-2 flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200 py-2.5 px-3 rounded-xl font-bold text-xs hover:bg-indigo-100 transition-colors active:scale-95">
+                          <span className="material-symbols-outlined text-[18px]">visibility</span>
+                          Ver Plano Completo
+                        </button>
+                      </div>
+                    </div>
+                  )) : (
+                    <div className="snap-center shrink-0 w-[85vw] sm:w-[400px] bg-white rounded-3xl shadow-sm border border-slate-100 p-5 flex flex-col justify-center items-center opacity-75">
+                      <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">folder_off</span>
+                      <p className="text-slate-500 text-sm font-semibold">Nenhum plano salvo ainda.</p>
+                      <button onClick={() => setCurrentView('novo_plano')} className="mt-2 text-[#3525cd] text-sm font-bold">Criar um plano agora</button>
+                    </div>
+                  )}
+
+                </div>
+              </section>
+            </main>
           </div>
         )}
 
@@ -11455,90 +11429,70 @@ function App() {
         </div>
       )}
 
-      {/* ── BOTTOM NAVIGATION BAR MOBILE PWA NATIVA (Safe-Area Aware & Glassmorphic) ── */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 mobile-bottom-nav safe-bottom flex items-center justify-around px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] select-none">
-        
-        {/* 1. Início */}
-        <button
-          onClick={() => setCurrentView('landing')}
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
-            currentView === 'landing' || currentView === 'dashboard'
-              ? 'text-primary dark:text-indigo-400 font-bold scale-105'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: (currentView === 'landing' || currentView === 'dashboard') ? "'FILL' 1" : "'FILL' 0" }}>
-            home
-          </span>
-          <span className="text-[10px] font-medium leading-tight mt-0.5">Início</span>
-        </button>
-
-        {/* 2. Explorador BNCC */}
-        <button
-          onClick={() => setCurrentView('explorer')}
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
-            currentView === 'explorer'
-              ? 'text-primary dark:text-indigo-400 font-bold scale-105'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: currentView === 'explorer' ? "'FILL' 1" : "'FILL' 0" }}>
-            travel_explore
-          </span>
-          <span className="text-[10px] font-medium leading-tight mt-0.5">BNCC</span>
-        </button>
-
-        {/* 3. BOTÃO CENTRAL ELEVADO FAB: + NOVO PLANO */}
-        <button
-          onClick={() => setCurrentView('novo_plano')}
-          className="group relative -top-3.5 flex flex-col items-center justify-center cursor-pointer transition-transform active:scale-95"
-          title="Criar Novo Plano com IA"
-        >
-          <div className="w-13 h-13 rounded-full bg-gradient-to-tr from-primary via-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-[0_6px_20px_rgba(53,37,205,0.45)] border-4 border-white dark:border-slate-900 transition-all group-hover:scale-105">
-            <span className="material-symbols-outlined text-[28px] group-hover:rotate-90 transition-transform duration-300">
-              add
-            </span>
+            {/* ── BOTTOM NAVIGATION BAR MOBILE PWA NATIVA (Safe-Area Aware & Glassmorphic) ── */}
+      <nav className="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-xl border-t border-slate-200/60 pb-[env(safe-area-inset-bottom)] z-50 md:hidden print:hidden shadow-[0_-4px_24px_-8px_rgba(0,0,0,0.05)]">
+        <div className="flex justify-around items-center h-[72px] px-2 relative">
+          
+          {/* Tab 1: Início */}
+          <button 
+            onClick={() => setCurrentView('dashboard')}
+            className={`flex flex-col items-center justify-center w-16 h-full min-w-[48px] transition-colors ${currentView === 'dashboard' || currentView === 'landing' ? 'text-[#3525cd]' : 'text-slate-400 hover:text-slate-700'}`}
+          >
+            <div className={`px-4 py-1 rounded-full mb-1 transition-all ${currentView === 'dashboard' || currentView === 'landing' ? 'bg-indigo-50/80 scale-110' : ''}`}>
+              <span className="material-symbols-outlined text-[24px]" style={{fontVariationSettings: (currentView === 'dashboard' || currentView === 'landing') ? "'FILL' 1" : "'FILL' 0"}}>home</span>
+            </div>
+            <span className="text-[10px] font-semibold tracking-wide">Início</span>
+          </button>
+          
+          {/* Tab 2: BNCC */}
+          <button 
+            onClick={() => setCurrentView('explorer')}
+            className={`flex flex-col items-center justify-center w-16 h-full min-w-[48px] transition-colors ${currentView === 'explorer' ? 'text-[#3525cd]' : 'text-slate-400 hover:text-slate-700'}`}
+          >
+            <div className={`px-4 py-1 rounded-full mb-1 transition-all ${currentView === 'explorer' ? 'bg-indigo-50/80 scale-110' : ''}`}>
+              <span className="material-symbols-outlined text-[24px]" style={{fontVariationSettings: currentView === 'explorer' ? "'FILL' 1" : "'FILL' 0"}}>travel_explore</span>
+            </div>
+            <span className="text-[10px] font-semibold tracking-wide">BNCC</span>
+          </button>
+          
+          {/* Center FAB (NOVO) */}
+          <div className="relative -top-6 mx-2 group">
+            <div className="absolute inset-0 bg-[#3525cd] rounded-full blur opacity-30 group-hover:opacity-50 transition-opacity"></div>
+            <button 
+              onClick={() => setCurrentView('novo_plano')}
+              className="relative flex items-center justify-center w-[60px] h-[60px] bg-gradient-to-tr from-[#3525cd] to-indigo-500 text-white rounded-[20px] shadow-lg transform transition-all hover:scale-105 active:scale-95 border-4 border-white/80 backdrop-blur-md"
+            >
+              <span className="material-symbols-outlined text-[32px]">add</span>
+            </button>
           </div>
-          <span className="text-[9px] font-extrabold text-primary dark:text-indigo-400 tracking-wider uppercase -mt-0.5">
-            NOVO
-          </span>
-        </button>
-
-        {/* 4. Meus Planos */}
-        <button
-          onClick={() => setCurrentView('saved_plans')}
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer relative ${
-            currentView === 'saved_plans' || currentView === 'lesson_plan'
-              ? 'text-primary dark:text-indigo-400 font-bold scale-105'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: (currentView === 'saved_plans' || currentView === 'lesson_plan') ? "'FILL' 1" : "'FILL' 0" }}>
-            description
-          </span>
-          <span className="text-[10px] font-medium leading-tight mt-0.5">Planos</span>
-          {savedPlans.length > 0 && (
-            <span className="absolute top-0.5 right-1.5 w-4 h-4 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center">
-              {savedPlans.length}
-            </span>
-          )}
-        </button>
-
-        {/* 5. Caderno / Segundo Cérebro */}
-        <button
-          onClick={() => setCurrentView('second_brain')}
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
-            currentView === 'second_brain'
-              ? 'text-primary dark:text-indigo-400 font-bold scale-105'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: currentView === 'second_brain' ? "'FILL' 1" : "'FILL' 0" }}>
-            psychology_alt
-          </span>
-          <span className="text-[10px] font-medium leading-tight mt-0.5">Caderno</span>
-        </button>
-
+          
+          {/* Tab 4: Planos */}
+          <button 
+            onClick={() => setCurrentView('saved_plans')}
+            className={`flex flex-col items-center justify-center w-16 h-full relative min-w-[48px] transition-colors ${currentView === 'saved_plans' ? 'text-[#3525cd]' : 'text-slate-400 hover:text-slate-700'}`}
+          >
+            <div className={`px-4 py-1 rounded-full mb-1 transition-all ${currentView === 'saved_plans' ? 'bg-indigo-50/80 scale-110' : ''}`}>
+              <span className="material-symbols-outlined text-[24px]" style={{fontVariationSettings: currentView === 'saved_plans' ? "'FILL' 1" : "'FILL' 0"}}>folder_open</span>
+            </div>
+            <span className="text-[10px] font-semibold tracking-wide">Planos</span>
+            {savedPlans && savedPlans.length > 0 && (
+              <span className="absolute top-2 right-2 bg-rose-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white shadow-sm flex items-center justify-center min-w-[18px] min-h-[18px]">
+                {savedPlans.length}
+              </span>
+            )}
+          </button>
+          
+          {/* Tab 5: Agente */}
+          <button 
+            onClick={() => setCurrentView('second_brain')}
+            className={`flex flex-col items-center justify-center w-16 h-full min-w-[48px] transition-colors ${currentView === 'second_brain' ? 'text-[#3525cd]' : 'text-slate-400 hover:text-slate-700'}`}
+          >
+            <div className={`px-4 py-1 rounded-full mb-1 transition-all ${currentView === 'second_brain' ? 'bg-indigo-50/80 scale-110' : ''}`}>
+              <span className="material-symbols-outlined text-[24px]" style={{fontVariationSettings: currentView === 'second_brain' ? "'FILL' 1" : "'FILL' 0"}}>smart_toy</span>
+            </div>
+            <span className="text-[10px] font-semibold tracking-wide">Agente</span>
+          </button>
+        </div>
       </nav>
 
     </div>
