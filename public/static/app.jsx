@@ -8028,7 +8028,7 @@ function App() {
                     <table className="text-sm text-left" style={{minWidth: '860px', width: '100%'}}>
                       <thead>
                         <tr className="bg-slate-50 dark:bg-slate-800/60">
-                          <th className="px-5 py-4 font-bold text-slate-700 dark:text-slate-300 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 sticky left-0 bg-slate-50 dark:bg-slate-800 z-10 min-w-[180px] max-w-[200px]">
+                          <th className="px-5 py-4 font-bold text-slate-700 dark:text-slate-300 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 sticky left-0 bg-slate-50 dark:bg-slate-800 z-10 min-w-[200px] max-w-[250px]">
                             Dimensão
                           </th>
                           {[
@@ -8037,7 +8037,7 @@ function App() {
                             {nivel: 'Nível 3', label: 'Proficiente', color: 'text-green-600 dark:text-green-400', border: 'border-t-4 border-t-green-500'},
                             {nivel: 'Nível 4', label: 'Avançado', color: 'text-blue-600 dark:text-blue-400', border: 'border-t-4 border-t-blue-500'},
                           ].map(({nivel, label, color, border}) => (
-                            <th key={nivel} className={`px-5 py-4 border-b border-l border-slate-200 dark:border-slate-700 ${border} text-center min-w-[180px]`}>
+                            <th key={nivel} className={`px-5 py-4 border-b border-l border-slate-200 dark:border-slate-700 ${border} text-center min-w-[200px]`}>
                               <div className="flex flex-col items-center">
                                 <span className={`font-bold text-xs uppercase tracking-wide ${color}`}>{nivel}</span>
                                 <span className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-0.5">{label}</span>
@@ -8136,7 +8136,7 @@ function App() {
               </main>
 
               {/* ── BARRA DE AÇÕES FIXA ──────────────────────────── */}
-              <div className="fixed bottom-[72px] md:bottom-0 left-0 md:left-64 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.08)] py-3 px-4 sm:px-6 z-40 flex flex-col sm:flex-row justify-between items-center gap-3">
+              <div className="fixed bottom-[72px] md:bottom-0 left-0 md:left-64 md:w-[calc(100%-16rem)] right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.08)] py-3 px-4 sm:px-6 z-40 flex flex-col sm:flex-row justify-between items-center gap-3">
                 <div className="text-xs text-slate-400 dark:text-slate-500 hidden sm:block font-medium">
                   {rubricaPlan ? (
                     <span>Rubrica vinculada ao plano: <strong className="text-slate-600 dark:text-slate-300">{planTitle}</strong></span>
