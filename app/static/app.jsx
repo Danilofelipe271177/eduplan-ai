@@ -8692,12 +8692,12 @@ function App() {
                 </div>
               </div>
 
-              {/* Chips Rápidos com Rolagem Horizontal Suave */}
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              {/* Sugestões Rápidas em Duas Linhas (Sem Barra de Rolagem Horizontal) */}
+              <div className="space-y-1.5 w-full">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   Sugestões Rápidas:
                 </span>
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1 w-full min-w-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 w-full">
                   {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
                     const isSelected = activeQuickChip === chip.id || (filters.q && filters.q.toLowerCase() === chip.query.toLowerCase());
                     return (
@@ -8714,14 +8714,15 @@ function App() {
                           }
                           setCurrentPage(1);
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1 border transition-all ${
+                        className={`w-full px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold flex items-center justify-center gap-1 border transition-all cursor-pointer text-center truncate ${
                           isSelected
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-300 hover:border-indigo-200'
                         }`}
+                        title={chip.label}
                       >
-                        <span className="material-symbols-outlined text-[13px]">{chip.icon}</span>
-                        <span>{chip.label}</span>
+                        <span className="material-symbols-outlined text-[13px] shrink-0">{chip.icon}</span>
+                        <span className="truncate">{chip.label}</span>
                       </button>
                     );
                   })}
