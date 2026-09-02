@@ -1654,6 +1654,28 @@ function App() {
     }
   });
 
+  // Estado de Customização de Rubricas Analíticas (Dimensões, Níveis e Edição)
+  const [customRubrics, setCustomRubrics] = useState(() => {
+    try {
+      const stored = localStorage.getItem('eduplan_custom_rubrics_v1');
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const saveCustomRubricForPlan = (planId, rubricData) => {
+    setCustomRubrics(prev => {
+      const updated = { ...prev, [planId]: rubricData };
+      try {
+        localStorage.setItem('eduplan_custom_rubrics_v1', JSON.stringify(updated));
+      } catch (e) {
+        console.warn('Erro ao salvar rubrica customizada:', e);
+      }
+      return updated;
+    });
+  };
+
   // Cesta de Habilidades (Basket)
   const [basket, setBasket] = useState(() => {
     try {
@@ -2995,7 +3017,110 @@ function App() {
     }
   };
 
-  // ── EXPORTAR BACKUP COMPLETO (.JSON) ──
+  // ── EXPORTAR RUBRICA ANALÍTICA (.XLSX) PROFISSIONAL ──
+  const exportRubricToXLSX = (plan, rubricState) => {
+    try {
+      showNotification('Gerando planilha Excel (.xlsx) da Rubrica Analítica...');
+      const themeTitle = plan?.tema || plan?.title || 'Rubrica Analitica';
+      const skillCode = plan?.habilidades?.[0]?.codigo || plan?.habilidades_bncc?.[0] || plan?.habilidade || 'BNCC';
+      const skillDesc = plan?.habilidades?.[0]?.descricao || plan?.descricao_habilidade || '';
+      const disciplina = plan?.disciplina || 'Componente Curricular';
+      const serie = plan?.serie || 'Etapa de Ensino';
+      const cleanName = (themeTitle || 'rubrica').replace(/[/\\?%*:|"<>]/g, '_').substring(0, 40);
+
+      const levels = rubricState?.levels || [
+        { id: 'em_desenvolvimento', nivel: 'Nível 1', label: 'Em Desenvolvimento' },
+        { id: 'basico', nivel: 'Nível 2', label: 'Básico' },
+        { id: 'proficiente', nivel: 'Nível 3', label: 'Proficiente' },
+        { id: 'avancado', nivel: 'Nível 4', label: 'Avançado' }
+      ];
+
+      const dimensions = rubricState?.dimensions || [];
+
+      // Monta matriz de dados tabular para a planilha
+      const wsData = [
+        ['EDUPLAN AI — PLATAFORMA DE GESTÃO PEDAGÓGICA'],
+        ['RUBRICA ANALÍTICA DE AVALIAÇÃO FORMATIVA'],
+        [''],
+        ['Plano de Aula:', themeTitle],
+        ['Componente Curricular:', disciplina],
+        ['Ano / Etapa:', serie],
+        ['Código BNCC:', skillCode],
+        ['Descrição da Habilidade:', skillDesc],
+        ['Data de Exportação:', new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR')],
+        [''],
+        // Cabeçalho da Matriz
+        ['Dimensão Avaliada', 'Peso (%)', ...levels.map(l => `${l.nivel}: ${l.label}`)]
+      ];
+
+      // Linhas da Matriz
+      dimensions.forEach(dim => {
+        const row = [
+          dim.dimensao || 'Nova Dimensão',
+          dim.peso !== undefined && dim.peso !== null && dim.peso !== '' ? Number(dim.peso) : 0,
+          ...levels.map(l => dim[l.id] || '')
+        ];
+        wsData.push(row);
+      });
+
+      // Seção de Critérios de Sucesso
+      if (rubricState?.criterios && rubricState.criterios.length > 0) {
+        wsData.push(['']);
+        wsData.push(['CRITÉRIOS DE SUCESSO ESPERADOS:']);
+        rubricState.criterios.forEach((c, idx) => {
+          wsData.push([`Critério ${idx + 1}`, c]);
+        });
+      }
+
+      // Seção de Dica / Instrumento
+      if (rubricState?.instrumento) {
+        wsData.push(['']);
+        wsData.push(['INSTRUMENTO AVALIATIVO / OBSERVAÇÕES:']);
+        wsData.push(['Tipo:', rubricState.instrumento.tipo || 'Geral']);
+        wsData.push(['Tarefa:', rubricState.instrumento.tarefa || '']);
+      }
+
+      // Verificação de suporte do SheetJS (XLSX)
+      if (window.XLSX && window.XLSX.utils) {
+        const wb = window.XLSX.utils.book_new();
+        const ws = window.XLSX.utils.aoa_to_sheet(wsData);
+
+        // Ajuste de largura das colunas
+        const colWidths = [
+          { wch: 32 }, // Dimensao
+          { wch: 12 }, // Peso
+          ...levels.map(() => ({ wch: 45 })) // Cada nível
+        ];
+        ws['!cols'] = colWidths;
+
+        window.XLSX.utils.book_append_sheet(wb, ws, 'Rubrica Analítica');
+        window.XLSX.writeFile(wb, `rubrica_analitica_${cleanName}.xlsx`);
+        showNotification('Planilha Excel (.xlsx) baixada com sucesso! 📊✨');
+        return;
+      }
+
+      // Fallback CSV / Excel nativo caso CDN demore a carregar
+      const csvContent = wsData.map(row => 
+        row.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(';')
+      ).join('\r\n');
+
+      const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rubrica_analitica_${cleanName}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showNotification('Planilha exportada com sucesso (formato tabular compatível com Excel)! 📊');
+    } catch (err) {
+      console.error('Erro na exportação XLSX:', err);
+      showNotification('⚠️ Erro ao exportar planilha Excel.');
+    }
+  };
+
+    // ── EXPORTAR BACKUP COMPLETO (.JSON) ──
   const handleExportBackupJSON = () => {
     try {
       let plansToExport = savedPlans;
@@ -5435,6 +5560,16 @@ function App() {
                   >
                     <span className="material-symbols-outlined text-[15px]">menu_book</span>
                     <span>Roteiro Prof.</span>
+                  </button>
+
+                  {/* Botão Rubrica Analítica */}
+                  <button 
+                    onClick={() => setCurrentView('rubrica')}
+                    className="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs"
+                    title="Acessar e Personalizar a Rubrica Analítica deste plano"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">table_chart</span>
+                    <span>Rubrica</span>
                   </button>
                 </div>
 
@@ -7911,158 +8046,418 @@ function App() {
         )}
 
                 {/* ------------------------------------------------------------ */}
-        {/* TELA DE RUBRICA ANALÍTICA (conectada ao plano ativo)       */}
+        {/* TELA DE RUBRICA ANALÍTICA (CUSTOMIZÁVEL COM EXPORTAÇÃO XLSX)  */}
         {/* ------------------------------------------------------------ */}
         {currentView === 'rubrica' && (() => {
-          // Dados do plano ativo (se existir) ou fallback estático
           const rubricaPlan = activePlanView;
+          const planId = rubricaPlan?.id || 'default-rubric-plan';
           const skillCode = rubricaPlan?.habilidades?.[0]?.codigo || rubricaPlan?.habilidades_bncc?.[0] || rubricaPlan?.habilidade || 'EF06MA01';
           const skillDesc = rubricaPlan?.habilidades?.[0]?.descricao || rubricaPlan?.descricao_habilidade || 'Demonstrar a compreensão do sistema de numeração decimal, incluindo a leitura, escrita e ordenação de números naturais de até seis ordens.';
           const planTitle = rubricaPlan?.tema || rubricaPlan?.title || 'Rubrica Analítica';
           const planDisciplina = rubricaPlan?.disciplina || 'Matemática';
           const planSerie = rubricaPlan?.serie || '6º Ano';
 
-          // Rubricas (dinâmicas do plano ou fallback estático)
-          const rubricaData = rubricaPlan?.estagio_2_evidencias?.rubrica_analitica?.dimensoes || rubricaPlan?.estagio_2_evidencias?.rubrica_analitica?.dimensao || [
+          // Níveis padrão
+          const defaultLevels = [
+            { id: 'em_desenvolvimento', nivel: 'Nível 1', label: 'Em Desenvolvimento', color: 'text-red-600 dark:text-red-400', border: 'border-t-4 border-t-red-500', bg: 'bg-red-50/40 dark:bg-red-950/10' },
+            { id: 'basico', nivel: 'Nível 2', label: 'Básico', color: 'text-amber-600 dark:text-amber-400', border: 'border-t-4 border-t-amber-500', bg: 'bg-amber-50/40 dark:bg-amber-950/10' },
+            { id: 'proficiente', nivel: 'Nível 3', label: 'Proficiente', color: 'text-green-600 dark:text-green-400', border: 'border-t-4 border-t-green-500', bg: 'bg-green-50/40 dark:bg-green-950/10 font-medium' },
+            { id: 'avancado', nivel: 'Nível 4', label: 'Avançado', color: 'text-blue-600 dark:text-blue-400', border: 'border-t-4 border-t-blue-500', bg: 'bg-blue-50/40 dark:bg-blue-950/10' }
+          ];
+
+          // Dimensões padrão
+          const defaultDimensions = [
             {
+              id: 'dim-1',
               dimensao: 'Compreensão Conceitual',
               peso: 30,
               em_desenvolvimento: 'Apresenta lacunas significativas na compreensão dos conceitos básicos. Não identifica os elementos centrais da habilidade.',
               basico: 'Reconhece conceitos principais mas tem dificuldade em situações complexas.',
               proficiente: 'Demonstra compreensão sólida e aplica conceitos de forma autônoma com precisão.',
-              avancado: 'Extrapola o conhecimento base e propõe análises inovadoras com argumentação formal.',
+              avancado: 'Extrapola o conhecimento base e propõe análises inovadoras com argumentação formal.'
             },
             {
+              id: 'dim-2',
               dimensao: 'Aplicação Prática',
               peso: 40,
               em_desenvolvimento: 'Incapaz de aplicar os conceitos em situações práticas sem auxílio constante.',
               basico: 'Aplica parcialmente, mas comete erros em contextos mais complexos.',
               proficiente: 'Aplica os conceitos adequadamente em diferentes contextos de forma precisa.',
-              avancado: 'Aplica em problemas complexos e avalia criticamente os resultados em situações reais.',
+              avancado: 'Aplica em problemas complexos e avalia criticamente os resultados em situações reais.'
             },
             {
+              id: 'dim-3',
               dimensao: 'Comunicação e Registro',
               peso: 30,
               em_desenvolvimento: 'Registra de forma desorganizada, impossibilitando a leitura correta.',
               basico: 'O registro é legível, mas a nomenclatura apresenta falhas estruturais.',
               proficiente: 'Registra e comunica com clareza, utilizando a nomenclatura padrão adequadamente.',
-              avancado: 'Justifica seus registros com vocabulário preciso e argumenta sobre as escolhas feitas.',
-            },
+              avancado: 'Justifica seus registros com vocabulário preciso e argumenta sobre as escolhas feitas.'
+            }
           ];
 
-          const criterios = rubricaPlan?.estagio_2_evidencias?.criterios_sucesso || rubricaPlan?.avaliacao?.criterios || rubricaPlan?.objetivos || [
+          // Inicialização / Recuperação da Rubrica Customizada
+          const planCustom = customRubrics[planId];
+          const activeLevels = planCustom?.levels || defaultLevels;
+          const activeDimensions = planCustom?.dimensions || (
+            rubricaPlan?.estagio_2_evidencias?.rubrica_analitica?.dimensoes?.map((d, i) => ({
+              id: `dim-${i+1}`,
+              dimensao: d.dimensao || `Dimensão ${i+1}`,
+              peso: d.peso || 25,
+              em_desenvolvimento: d.em_desenvolvimento || '',
+              basico: d.basico || '',
+              proficiente: d.proficiente || '',
+              avancado: d.avancado || ''
+            })) || defaultDimensions
+          );
+
+          const activeCriterios = planCustom?.criterios || rubricaPlan?.estagio_2_evidencias?.criterios_sucesso || rubricaPlan?.avaliacao?.criterios || rubricaPlan?.objetivos || [
             'O estudante será capaz de identificar os elementos centrais da habilidade',
             'O estudante será capaz de aplicar os conceitos em diferentes contextos',
-            'O estudante será capaz de comunicar seus raciocínios com clareza',
+            'O estudante será capaz de comunicar seus raciocínios com clareza'
           ];
 
-          return (
-            <div key="rubrica-view" className="flex-1 flex flex-col w-full min-h-screen bg-slate-50 dark:bg-slate-950 pb-32 md:pb-24">
+          // Handlers de Customização
+          const updateRubric = (newDims, newLvls, newCrit) => {
+            const dataToSave = {
+              levels: newLvls || activeLevels,
+              dimensions: newDims || activeDimensions,
+              criterios: newCrit || activeCriterios,
+              updatedAt: new Date().toISOString()
+            };
+            saveCustomRubricForPlan(planId, dataToSave);
+          };
 
-              {/* ── CABEÇALHO INDIGO ─────────────────────────────── */}
-              <header className="bg-gradient-to-br from-indigo-900 to-indigo-700 text-white px-4 sm:px-6 lg:px-10 pt-6 pb-14 relative overflow-hidden shadow-xl">
-                <div className="absolute inset-0 opacity-[0.07]" style={{backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '22px 22px'}} />
-                <div className="relative z-10 max-w-5xl">
-                  {/* Breadcrumb */}
-                  <div className="flex items-center gap-2 mb-3 flex-wrap">
-                    <button
-                      onClick={() => setCurrentView('saved_plans')}
-                      className="text-indigo-200 hover:text-white text-xs font-medium transition flex items-center gap-1"
-                    >
-                      <span className="material-symbols-outlined text-[14px]">arrow_back_ios</span>
-                      Meus Planos
-                    </button>
-                    <span className="text-indigo-400 text-xs">›</span>
-                    <span className="text-indigo-200 text-xs font-medium truncate max-w-[180px]">{planTitle}</span>
-                    <span className="text-indigo-400 text-xs">›</span>
-                    <span className="bg-indigo-100 text-indigo-800 font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wide">Rubrica</span>
+          // Adicionar Dimensão
+          const handleAddDimension = () => {
+            const newIndex = activeDimensions.length + 1;
+            const newDim = {
+              id: `dim-${Date.now()}`,
+              dimensao: `Nova Dimensão ${newIndex}`,
+              peso: 20
+            };
+            activeLevels.forEach(lvl => {
+              newDim[lvl.id] = 'Critério avaliativo a preencher...';
+            });
+            const nextDims = [...activeDimensions, newDim];
+            updateRubric(nextDims);
+            showNotification('Nova dimensão adicionada! Você pode editar os textos diretamente.');
+          };
+
+          // Remover Dimensão
+          const handleRemoveDimension = (dimId) => {
+            if (activeDimensions.length <= 1) {
+              showNotification('⚠️ A rubrica deve possuir pelo menos 1 dimensão.');
+              return;
+            }
+            const nextDims = activeDimensions.filter(d => d.id !== dimId);
+            updateRubric(nextDims);
+            showNotification('Dimensão removida com sucesso!');
+          };
+
+          // Adicionar Nível
+          const handleAddLevel = () => {
+            if (activeLevels.length >= 6) {
+              showNotification('⚠️ Limite máximo de 6 níveis atingido.');
+              return;
+            }
+            const nextNum = activeLevels.length + 1;
+            const levelId = `nivel_${nextNum}_${Date.now()}`;
+            const colors = [
+              { color: 'text-purple-600 dark:text-purple-400', border: 'border-t-4 border-t-purple-500', bg: 'bg-purple-50/40 dark:bg-purple-950/10' },
+              { color: 'text-cyan-600 dark:text-cyan-400', border: 'border-t-4 border-t-cyan-500', bg: 'bg-cyan-50/40 dark:bg-cyan-950/10' }
+            ];
+            const chosenColor = colors[(nextNum - 5) % colors.length] || colors[0];
+
+            const newLvl = {
+              id: levelId,
+              nivel: `Nível ${nextNum}`,
+              label: `Destaque ${nextNum}`,
+              color: chosenColor.color,
+              border: chosenColor.border,
+              bg: chosenColor.bg
+            };
+
+            const nextLvls = [...activeLevels, newLvl];
+            const nextDims = activeDimensions.map(d => ({
+              ...d,
+              [levelId]: 'Critério correspondente ao novo nível...'
+            }));
+
+            updateRubric(nextDims, nextLvls);
+            showNotification(`Nível ${nextNum} adicionado com sucesso!`);
+          };
+
+          // Remover Nível
+          const handleRemoveLevel = (lvlId) => {
+            if (activeLevels.length <= 2) {
+              showNotification('⚠️ A rubrica deve manter pelo menos 2 níveis de avaliação.');
+              return;
+            }
+            const nextLvls = activeLevels.filter(l => l.id !== lvlId);
+            const nextDims = activeDimensions.map(d => {
+              const copy = { ...d };
+              delete copy[lvlId];
+              return copy;
+            });
+            updateRubric(nextDims, nextLvls);
+            showNotification('Nível removido com sucesso!');
+          };
+
+          // Atualizar texto de dimensão/peso/célula
+          const handleUpdateDimensionField = (dimId, field, val) => {
+            const nextDims = activeDimensions.map(d => {
+              if (d.id === dimId) {
+                return { ...d, [field]: val };
+              }
+              return d;
+            });
+            updateRubric(nextDims);
+          };
+
+          // Atualizar título do Nível
+          const handleUpdateLevelTitle = (lvlId, newLabel) => {
+            const nextLvls = activeLevels.map(l => {
+              if (l.id === lvlId) {
+                return { ...l, label: newLabel };
+              }
+              return l;
+            });
+            updateRubric(null, nextLvls);
+          };
+
+          // Resetar para o padrão
+          const handleResetRubric = () => {
+            if (confirm('Deseja restaurar as dimensões e níveis originais desta rubrica?')) {
+              const updated = { ...customRubrics };
+              delete updated[planId];
+              setCustomRubrics(updated);
+              localStorage.setItem('eduplan_custom_rubrics_v1', JSON.stringify(updated));
+              showNotification('Rubrica restaurada para o padrão oficial!');
+            }
+          };
+
+          return (
+            <div key="rubrica-view" className="flex-1 flex flex-col w-full min-h-screen bg-slate-50 dark:bg-slate-950 pb-36 md:pb-28">
+
+              {/* ── CABEÇALHO HERO MODERNO ───────────────────────── */}
+              <header className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-indigo-800 text-white px-4 sm:px-6 lg:px-10 pt-6 pb-16 relative overflow-hidden shadow-xl">
+                <div className="absolute inset-0 opacity-10 pointer-events-none" style={{backgroundImage: 'radial-gradient(#ffffff 1.5px, transparent 1.5px)', backgroundSize: '24px 24px'}} />
+                <div className="relative z-10 max-w-6xl mx-auto flex flex-col gap-4">
+                  
+                  {/* Breadcrumb e Ações Rápidas */}
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2 text-xs flex-wrap">
+                      <button
+                        onClick={() => setCurrentView('saved_plans')}
+                        className="text-indigo-200 hover:text-white font-medium transition flex items-center gap-1 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[14px]">arrow_back_ios</span>
+                        Meus Planos
+                      </button>
+                      <span className="text-indigo-400">›</span>
+                      <span className="text-indigo-200 font-medium truncate max-w-[200px]">{planTitle}</span>
+                      <span className="text-indigo-400">›</span>
+                      <span className="bg-indigo-500/30 text-indigo-100 border border-indigo-400/30 font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wide">
+                        Rubrica Analítica Personalizável
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {planCustom && (
+                        <button
+                          onClick={handleResetRubric}
+                          className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-sm border border-white/20 transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                          title="Restaurar dimensões e níveis originais"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+                          <span>Restaurar Padrão</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-['Plus_Jakarta_Sans',sans-serif] font-extrabold mb-2 leading-tight">
-                    Rubrica Analítica
-                  </h1>
-                  <p className="text-indigo-200 text-sm mb-4 font-medium">{planDisciplina} · {planSerie}</p>
+                  {/* Título Principal */}
+                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl sm:text-3xl lg:text-4xl font-['Plus_Jakarta_Sans',sans-serif] font-extrabold mb-1.5 tracking-tight text-white">
+                        Rubrica Analítica de Aprendizagem
+                      </h1>
+                      <p className="text-indigo-200 text-sm font-medium flex items-center gap-2 flex-wrap">
+                        <span>{planDisciplina}</span>
+                        <span>•</span>
+                        <span>{planSerie}</span>
+                        <span>•</span>
+                        <span className="text-emerald-300 font-semibold flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">tune</span>
+                          Personalizável ({activeDimensions.length} Dimensões, {activeLevels.length} Níveis)
+                        </span>
+                      </p>
+                    </div>
+                  </div>
 
-                  {/* Badge + descrição da habilidade */}
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-4 max-w-3xl">
-                    <span className="inline-flex items-center gap-1.5 bg-indigo-600 text-white font-bold text-sm px-4 py-2 rounded-lg whitespace-nowrap shadow">
+                  {/* Card BNCC */}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-3.5 sm:p-4 max-w-4xl shadow-sm">
+                    <span className="inline-flex items-center gap-1.5 bg-indigo-600 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg whitespace-nowrap shadow-xs">
                       <span className="material-symbols-outlined text-[16px]">sell</span>
                       {skillCode}
                     </span>
-                    <p className="text-indigo-100 text-sm leading-relaxed">{skillDesc}</p>
+                    <p className="text-indigo-100 text-xs sm:text-sm leading-relaxed">{skillDesc}</p>
                   </div>
+
                 </div>
               </header>
 
-              {/* ── CONTEÚDO PRINCIPAL ───────────────────────────── */}
-              <main className="flex-1 px-4 sm:px-6 lg:px-10 max-w-6xl mx-auto w-full -mt-8 relative z-10 space-y-6 pb-4">
+              {/* ── CONTEÚDO PRINCIPAL (TABELA E CONTROLES) ──────── */}
+              <main className="flex-1 px-3 sm:px-6 lg:px-10 max-w-6xl mx-auto w-full -mt-8 relative z-10 space-y-6 pb-6">
 
-                {/* Card da Tabela - FULL WIDTH sem aside ao lado */}
+                {/* Card Principal da Matriz */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                  {/* Cabeçalho do card */}
-                  <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/70">
-                    <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[22px]">table_chart</span>
-                      <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 dark:text-white text-lg">
-                        Matriz de Avaliação
-                      </h2>
+                  
+                  {/* Toolbar de Customização Superior */}
+                  <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/80">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shadow-2xs">
+                        <span className="material-symbols-outlined text-[20px]">table_chart</span>
+                      </div>
+                      <div>
+                        <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base sm:text-lg">
+                          Matriz de Avaliação Formativa
+                        </h2>
+                        <p className="text-slate-500 dark:text-slate-400 text-xs">
+                          Clique em qualquer texto para editar. Adicione ou remova linhas e colunas livremente.
+                        </p>
+                      </div>
                     </div>
-                    {/* Legenda de cores */}
-                    <div className="flex items-center gap-3 flex-wrap">
-                      {[
-                        {color: 'bg-red-400', label: 'Em Desenvolvimento'},
-                        {color: 'bg-amber-400', label: 'Básico'},
-                        {color: 'bg-green-500', label: 'Proficiente'},
-                        {color: 'bg-blue-500', label: 'Avançado'},
-                      ].map(({color, label}) => (
-                        <div key={label} className="flex items-center gap-1.5">
-                          <span className={`w-2.5 h-2.5 rounded-full ${color} flex-shrink-0`} />
-                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium hidden sm:inline">{label}</span>
-                        </div>
-                      ))}
+
+                    {/* Botões de Ação de Customização */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        onClick={handleAddDimension}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                        title="Adicionar nova dimensão avaliativa à tabela"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">add_circle</span>
+                        <span>+ Nova Dimensão</span>
+                      </button>
+
+                      <button
+                        onClick={handleAddLevel}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                        title="Adicionar novo nível/coluna de desempenho à rubrica"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">view_column</span>
+                        <span>+ Novo Nível</span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Tabela com scroll horizontal */}
+                  {/* Tabela Interativa e Responsiva */}
                   <div className="overflow-x-auto w-full">
-                    <table className="text-sm text-left" style={{minWidth: '860px', width: '100%'}}>
+                    <table className="text-sm text-left border-collapse" style={{minWidth: `${240 + (activeLevels.length * 220)}px`, width: '100%'}}>
                       <thead>
-                        <tr className="bg-slate-50 dark:bg-slate-800/60">
-                          <th className="px-5 py-4 font-bold text-slate-700 dark:text-slate-300 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 sticky left-0 bg-slate-50 dark:bg-slate-800 z-10 min-w-[200px] max-w-[250px]">
-                            Dimensão
+                        <tr className="bg-slate-50/90 dark:bg-slate-800/80">
+                          {/* Coluna Fixa: Dimensão */}
+                          <th className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 sticky left-0 bg-slate-50 dark:bg-slate-800 z-20 w-[240px] min-w-[240px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span>Dimensão Avaliada</span>
+                              <span className="text-[10px] text-slate-400 font-normal">({activeDimensions.length})</span>
+                            </div>
                           </th>
-                          {[
-                            {nivel: 'Nível 1', label: 'Em Desenvolvimento', color: 'text-red-600 dark:text-red-400', border: 'border-t-4 border-t-red-500'},
-                            {nivel: 'Nível 2', label: 'Básico', color: 'text-amber-600 dark:text-amber-400', border: 'border-t-4 border-t-amber-500'},
-                            {nivel: 'Nível 3', label: 'Proficiente', color: 'text-green-600 dark:text-green-400', border: 'border-t-4 border-t-green-500'},
-                            {nivel: 'Nível 4', label: 'Avançado', color: 'text-blue-600 dark:text-blue-400', border: 'border-t-4 border-t-blue-500'},
-                          ].map(({nivel, label, color, border}) => (
-                            <th key={nivel} className={`px-5 py-4 border-b border-l border-slate-200 dark:border-slate-700 ${border} text-center min-w-[200px]`}>
-                              <div className="flex flex-col items-center">
-                                <span className={`font-bold text-xs uppercase tracking-wide ${color}`}>{nivel}</span>
-                                <span className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-0.5">{label}</span>
+
+                          {/* Cabeçalho dos Níveis com Ação de Excluir Nível */}
+                          {activeLevels.map((lvl, lIdx) => (
+                            <th
+                              key={lvl.id}
+                              className={`px-4 py-3.5 border-b border-l border-slate-200 dark:border-slate-700 ${lvl.border || 'border-t-4 border-t-indigo-500'} text-center min-w-[220px]`}
+                            >
+                              <div className="flex flex-col items-center relative group">
+                                <div className="flex items-center justify-between w-full mb-1">
+                                  <span className={`font-bold text-[11px] uppercase tracking-wider ${lvl.color || 'text-indigo-600'}`}>
+                                    {lvl.nivel}
+                                  </span>
+                                  {activeLevels.length > 2 && (
+                                    <button
+                                      onClick={() => handleRemoveLevel(lvl.id)}
+                                      className="text-slate-400 hover:text-red-500 transition p-0.5 rounded cursor-pointer opacity-70 hover:opacity-100"
+                                      title={`Remover ${lvl.nivel}`}
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">close</span>
+                                    </button>
+                                  )}
+                                </div>
+                                <input
+                                  type="text"
+                                  value={lvl.label}
+                                  onChange={(e) => handleUpdateLevelTitle(lvl.id, e.target.value)}
+                                  className="w-full text-center text-xs font-semibold text-slate-700 dark:text-slate-200 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-700/50 focus:bg-white dark:focus:bg-slate-800 border border-transparent focus:border-indigo-400 rounded px-1.5 py-0.5 transition"
+                                  title="Clique para editar o título deste nível"
+                                />
                               </div>
                             </th>
                           ))}
                         </tr>
                       </thead>
+
                       <tbody>
-                        {rubricaData.map((row, idx) => (
-                          <tr key={idx} className={`${idx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/40 dark:bg-slate-800/30'} hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition-colors group`}>
-                            <th className="px-5 py-5 align-top sticky left-0 bg-inherit group-hover:bg-indigo-50/30 dark:group-hover:bg-indigo-950/20 z-10 border-b border-slate-100 dark:border-slate-800 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]" scope="row">
-                              <div className="font-bold text-slate-800 dark:text-white text-sm mb-1.5">{row.dimensao}</div>
-                              <div className="inline-flex items-center bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800 px-2 py-0.5 rounded-lg">
-                                <span className="text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">{row.peso ? `Peso: ${row.peso}%` : 'Avaliativa'}</span>
+                        {activeDimensions.map((row, rIdx) => (
+                          <tr
+                            key={row.id || rIdx}
+                            className={`${rIdx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/40 dark:bg-slate-800/30'} hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition-colors group`}
+                          >
+                            {/* Coluna Dimensão Editável + Ação de Excluir Dimensão */}
+                            <th
+                              className="px-5 py-5 align-top sticky left-0 bg-inherit group-hover:bg-indigo-50/30 dark:group-hover:bg-indigo-950/20 z-10 border-b border-slate-100 dark:border-slate-800 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)] w-[240px] min-w-[240px]"
+                              scope="row"
+                            >
+                              <div className="flex flex-col gap-2">
+                                <div className="flex items-start justify-between gap-1">
+                                  <textarea
+                                    value={row.dimensao}
+                                    onChange={(e) => handleUpdateDimensionField(row.id, 'dimensao', e.target.value)}
+                                    rows="2"
+                                    className="w-full font-bold text-slate-800 dark:text-white text-sm bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-transparent focus:border-indigo-400 rounded-lg p-1 transition resize-none leading-snug"
+                                    placeholder="Nome da Dimensão..."
+                                  />
+                                  {activeDimensions.length > 1 && (
+                                    <button
+                                      onClick={() => handleRemoveDimension(row.id)}
+                                      className="text-slate-300 hover:text-red-500 dark:hover:text-red-400 transition p-1 rounded cursor-pointer mt-0.5"
+                                      title="Remover esta dimensão"
+                                    >
+                                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold">Peso:</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    value={row.peso !== undefined ? row.peso : 25}
+                                    onChange={(e) => handleUpdateDimensionField(row.id, 'peso', Number(e.target.value))}
+                                    className="w-14 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-lg px-2 py-0.5 text-center focus:ring-1 focus:ring-indigo-500"
+                                  />
+                                  <span className="text-[11px] text-indigo-700 dark:text-indigo-400 font-bold">%</span>
+                                </div>
                               </div>
                             </th>
-                            {[
-                              {text: row.em_desenvolvimento, bg: 'bg-red-50/40 dark:bg-red-950/10'},
-                              {text: row.basico, bg: 'bg-amber-50/40 dark:bg-amber-950/10'},
-                              {text: row.proficiente, bg: 'bg-green-50/40 dark:bg-green-950/10 font-medium'},
-                              {text: row.avancado, bg: 'bg-blue-50/40 dark:bg-blue-950/10'},
-                            ].map(({text, bg}, ci) => (
-                              <td key={ci} className={`px-5 py-5 border-l border-b border-slate-100 dark:border-slate-800 ${bg} align-top text-slate-700 dark:text-slate-300 text-sm leading-relaxed min-w-[180px]`}>
-                                {text || '—'}
+
+                            {/* Células de Níveis Editáveis */}
+                            {activeLevels.map((lvl) => (
+                              <td
+                                key={lvl.id}
+                                className={`px-4 py-4 border-l border-b border-slate-100 dark:border-slate-800 ${lvl.bg || 'bg-slate-50/20'} align-top text-slate-700 dark:text-slate-300 text-sm leading-relaxed min-w-[220px]`}
+                              >
+                                <textarea
+                                  value={row[lvl.id] || ''}
+                                  onChange={(e) => handleUpdateDimensionField(row.id, lvl.id, e.target.value)}
+                                  rows="4"
+                                  className="w-full text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-transparent hover:bg-white/80 dark:hover:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 border border-transparent focus:border-indigo-400 rounded-lg p-2 transition resize-y leading-relaxed"
+                                  placeholder="Descreva a evidência esperada para este nível..."
+                                />
                               </td>
                             ))}
                           </tr>
@@ -8070,109 +8465,142 @@ function App() {
                       </tbody>
                     </table>
                   </div>
+
+                  {/* Rodapé do Card com Dica de Interatividade */}
+                  <div className="px-5 py-3 bg-slate-50/90 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[16px] text-indigo-500">edit_note</span>
+                      <span>Todas as alterações são salvas automaticamente para este plano de aula.</span>
+                    </div>
+                    <div className="text-[11px] font-medium hidden sm:block">
+                      {activeDimensions.length} dimensões × {activeLevels.length} níveis
+                    </div>
+                  </div>
+
                 </div>
 
-                {/* ── CARDS ABAIXO DA TABELA (2 colunas no desktop) ── */}
+                {/* ── CARDS COMPLEMENTARES INFERIORES ───────────────── */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                   {/* Critérios de Sucesso */}
                   <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
-                    <div className="bg-indigo-50 dark:bg-indigo-950/60 px-5 py-4 border-b border-indigo-100 dark:border-indigo-900 flex items-center gap-2">
-                      <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">fact_check</span>
-                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-indigo-900 dark:text-indigo-200 text-base">
-                        Critérios de Sucesso
-                      </h3>
+                    <div className="bg-indigo-50 dark:bg-indigo-950/60 px-5 py-3.5 border-b border-indigo-100 dark:border-indigo-900 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">fact_check</span>
+                        <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-indigo-900 dark:text-indigo-200 text-sm sm:text-base">
+                          Critérios de Sucesso
+                        </h3>
+                      </div>
+                      <span className="text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-md">
+                        Evidências
+                      </span>
                     </div>
                     <div className="p-5">
-                      <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Ao final da sequência didática, espera-se que o estudante:</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-3.5">
+                        Ao final da sequência didática, espera-se que o estudante:
+                      </p>
                       <ul className="space-y-3">
-                        {criterios.map((criterio, i) => (
+                        {activeCriterios.map((criterio, i) => (
                           <li key={i} className="flex items-start gap-3">
-                            <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-400 flex items-center justify-center flex-shrink-0 shadow-xs">
+                            <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-400 flex items-center justify-center flex-shrink-0 shadow-2xs">
                               <span className="material-symbols-outlined text-[13px]">check</span>
                             </div>
-                            <span className="text-slate-700 dark:text-slate-300 text-sm leading-snug">{criterio}</span>
+                            <span className="text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-snug">{criterio}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
                   </div>
 
-                  {/* Instrumento Avaliativo */}
+                  {/* Instrumento Avaliativo / Dica */}
                   <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-5 relative overflow-hidden">
-                    <div className="absolute -right-4 -bottom-4 opacity-5 dark:opacity-10">
+                    <div className="absolute -right-4 -bottom-4 opacity-5 dark:opacity-10 pointer-events-none">
                       <span className="material-symbols-outlined text-[100px] text-indigo-900 dark:text-indigo-400">quiz</span>
                     </div>
                     <div className="flex items-center gap-2 mb-3">
                       <span className="material-symbols-outlined text-amber-500 text-[20px]">lightbulb</span>
-                      <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 dark:text-white text-sm uppercase tracking-wide">
-                        Instrumento Avaliativo
+                      <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 dark:text-white text-xs sm:text-sm uppercase tracking-wide">
+                        Instrumento Avaliativo &amp; Dica Docente
                       </h4>
                     </div>
                     <div className="space-y-2 relative z-10">
-                      {(rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo || rubricaPlan?.avaliacao?.tarefa) ? (
+                      {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo || rubricaPlan?.avaliacao?.tarefa ? (
                         <>
-                          <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-2">
-                            {(rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tipo) || 'Avaliação'}
+                          <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-1">
+                            {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tipo || 'Avaliação / Ticket de Saída'}
                           </div>
-                          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                            {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tarefa || rubricaPlan?.avaliacao?.tarefa || 'Nenhuma tarefa definida.'}
+                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                            {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tarefa || rubricaPlan?.avaliacao?.tarefa}
                           </p>
                         </>
                       ) : (
                         <>
-                          <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-2">
-                            Dica Pedagógica
+                          <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-1">
+                            Orientação de Uso
                           </div>
-                          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                            Utilize a coluna <strong className="text-slate-800 dark:text-white">'Proficiente'</strong> como padrão esperado.
-                            As colunas laterais identificam alunos que precisam de intervenção ou enriquecimento.
+                          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Utilize o nível <strong className="text-slate-800 dark:text-white">'Proficiente'</strong> como referência padrão esperada para a turma.
+                            As colunas adjacentes facilitam intervenções pedagógicas direcionadas e desafios de aprofundamento.
                           </p>
                         </>
                       )}
                     </div>
                   </div>
+
                 </div>
+
               </main>
 
-              {/* ── BARRA DE AÇÕES FIXA ──────────────────────────── */}
+              {/* ── BARRA DE AÇÕES FIXA INFERIOR COM EXPORTAÇÃO XLSX E DOCX ─ */}
               <div className="fixed bottom-[72px] md:bottom-0 left-0 md:left-64 md:w-[calc(100%-16rem)] right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.08)] py-3 px-4 sm:px-6 z-40 flex flex-col sm:flex-row justify-between items-center gap-3">
-                <div className="text-xs text-slate-400 dark:text-slate-500 hidden sm:block font-medium">
-                  {rubricaPlan ? (
-                    <span>Rubrica vinculada ao plano: <strong className="text-slate-600 dark:text-slate-300">{planTitle}</strong></span>
-                  ) : (
-                    <span>Nenhum plano selecionado — exibindo rubrica padrão</span>
-                  )}
+                <div className="text-xs text-slate-500 dark:text-slate-400 hidden sm:flex items-center gap-1.5 font-medium truncate max-w-[350px]">
+                  <span className="material-symbols-outlined text-[15px] text-emerald-500">verified</span>
+                  <span className="truncate">Plano: <strong>{planTitle}</strong></span>
                 </div>
-                <div className="flex gap-3 w-full sm:w-auto justify-end">
+
+                <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
+                  {/* Botão Voltar */}
                   <button
                     onClick={() => rubricaPlan ? setCurrentView('lesson_plan') : setCurrentView('saved_plans')}
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm border-2 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
-                    {rubricaPlan ? 'Ver Plano' : 'Meus Planos'}
+                    <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+                    <span>{rubricaPlan ? 'Ver Plano' : 'Meus Planos'}</span>
                   </button>
+
+                  {/* Botão Exportar Excel (.XLSX) */}
+                  <button
+                    onClick={() => exportRubricToXLSX(rubricaPlan, { levels: activeLevels, dimensions: activeDimensions, criterios: activeCriterios, instrumento: rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo })}
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-md hover:shadow-emerald-200 dark:hover:shadow-emerald-950 transition cursor-pointer active:scale-95 whitespace-nowrap"
+                    title="Exportar Rubrica Analítica formatada em planilha Excel (.xlsx)"
+                  >
+                    <span className="material-symbols-outlined text-[17px]">table_view</span>
+                    <span>Exportar Excel (.xlsx)</span>
+                  </button>
+
+                  {/* Botão Exportar DOCX */}
                   <button
                     onClick={() => rubricaPlan && exportPlanToDocx && exportPlanToDocx(rubricaPlan, allLocalSkills)}
-                    className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-md whitespace-nowrap ${
+                    className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition shadow-md whitespace-nowrap ${
                       rubricaPlan
-                        ? 'bg-indigo-700 hover:bg-indigo-800 text-white hover:shadow-indigo-200 dark:hover:shadow-indigo-900'
+                        ? 'bg-indigo-700 hover:bg-indigo-800 text-white hover:shadow-indigo-200 dark:hover:shadow-indigo-950 cursor-pointer active:scale-95'
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed'
                     }`}
                     disabled={!rubricaPlan}
-                    title={rubricaPlan ? 'Exportar rubrica em Word' : 'Selecione um plano primeiro'}
+                    title={rubricaPlan ? 'Exportar plano completo com rubrica em Word (.docx)' : 'Selecione um plano primeiro'}
                   >
                     <span className="material-symbols-outlined text-[17px]">file_download</span>
-                    Exportar DOCX
+                    <span>Exportar DOCX</span>
                   </button>
                 </div>
               </div>
+
             </div>
           );
         })()}
 
 
-{/* ------------------------------------------------------------ */}
+        {/* ------------------------------------------------------------ */}
         {/* TELA 5: EXPLORADOR BNCC, COMPUTAÇÃO & DIRETRIZES RN */}
         {/* ------------------------------------------------------------ */}
         {/* ------------------------------------------------------------ */}
@@ -8954,6 +9382,7 @@ function App() {
 
                                   <button
                                     onClick={() => {
+                                      setActivePlanView(plan);
                                       setCurrentView('rubrica');
                                       setActiveDropdownPlanId(null);
                                     }}
