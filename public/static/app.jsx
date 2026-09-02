@@ -7916,14 +7916,14 @@ function App() {
         {currentView === 'rubrica' && (() => {
           // Dados do plano ativo (se existir) ou fallback estático
           const rubricaPlan = activePlanView;
-          const skillCode = rubricaPlan?.habilidades_bncc?.[0] || rubricaPlan?.habilidade || 'EF06MA01';
-          const skillDesc = rubricaPlan?.descricao_habilidade || 'Demonstrar a compreensão do sistema de numeração decimal, incluindo a leitura, escrita e ordenação de números naturais de até seis ordens.';
+          const skillCode = rubricaPlan?.habilidades?.[0]?.codigo || rubricaPlan?.habilidades_bncc?.[0] || rubricaPlan?.habilidade || 'EF06MA01';
+          const skillDesc = rubricaPlan?.habilidades?.[0]?.descricao || rubricaPlan?.descricao_habilidade || 'Demonstrar a compreensão do sistema de numeração decimal, incluindo a leitura, escrita e ordenação de números naturais de até seis ordens.';
           const planTitle = rubricaPlan?.tema || rubricaPlan?.title || 'Rubrica Analítica';
           const planDisciplina = rubricaPlan?.disciplina || 'Matemática';
           const planSerie = rubricaPlan?.serie || '6º Ano';
 
           // Rubricas (dinâmicas do plano ou fallback estático)
-          const rubricaData = rubricaPlan?.estagio_2_evidencias?.rubrica_analitica?.dimensoes || [
+          const rubricaData = rubricaPlan?.estagio_2_evidencias?.rubrica_analitica?.dimensoes || rubricaPlan?.estagio_2_evidencias?.rubrica_analitica?.dimensao || [
             {
               dimensao: 'Compreensão Conceitual',
               peso: 30,
@@ -7950,7 +7950,7 @@ function App() {
             },
           ];
 
-          const criterios = rubricaPlan?.estagio_2_evidencias?.criterios_sucesso || [
+          const criterios = rubricaPlan?.estagio_2_evidencias?.criterios_sucesso || rubricaPlan?.avaliacao?.criterios || rubricaPlan?.objetivos || [
             'O estudante será capaz de identificar os elementos centrais da habilidade',
             'O estudante será capaz de aplicar os conceitos em diferentes contextos',
             'O estudante será capaz de comunicar seus raciocínios com clareza',
@@ -8052,7 +8052,7 @@ function App() {
                             <th className="px-5 py-5 align-top sticky left-0 bg-inherit group-hover:bg-indigo-50/30 dark:group-hover:bg-indigo-950/20 z-10 border-b border-slate-100 dark:border-slate-800 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]" scope="row">
                               <div className="font-bold text-slate-800 dark:text-white text-sm mb-1.5">{row.dimensao}</div>
                               <div className="inline-flex items-center bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800 px-2 py-0.5 rounded-lg">
-                                <span className="text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">Peso: {row.peso}%</span>
+                                <span className="text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">{row.peso ? `Peso: ${row.peso}%` : 'Avaliativa'}</span>
                               </div>
                             </th>
                             {[
@@ -8110,13 +8110,13 @@ function App() {
                       </h4>
                     </div>
                     <div className="space-y-2 relative z-10">
-                      {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo ? (
+                      {(rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo || rubricaPlan?.avaliacao?.tarefa) ? (
                         <>
                           <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-2">
-                            {rubricaPlan.estagio_2_evidencias.instrumento_avaliativo.tipo || 'Avaliação'}
+                            {(rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tipo) || 'Avaliação'}
                           </div>
                           <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                            {rubricaPlan.estagio_2_evidencias.instrumento_avaliativo.tarefa || 'Nenhuma tarefa definida.'}
+                            {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tarefa || rubricaPlan?.avaliacao?.tarefa || 'Nenhuma tarefa definida.'}
                           </p>
                         </>
                       ) : (
