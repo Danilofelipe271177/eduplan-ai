@@ -7910,178 +7910,266 @@ function App() {
           </div>
         )}
 
+                {/* ------------------------------------------------------------ */}
+        {/* TELA DE RUBRICA ANALÍTICA (conectada ao plano ativo)       */}
         {/* ------------------------------------------------------------ */}
-        {/* TELA DE RUBRICA ANALÍTICA                                    */}
-        {/* ------------------------------------------------------------ */}
-        {currentView === 'rubrica' && (
-          <div key="rubrica-view" className="flex-1 flex flex-col w-full md:w-auto md:ml-64 bg-slate-50 text-slate-900 pb-20 pt-16 md:pt-0 min-h-screen">
-            {/* Page Header Area */}
-            <header className="bg-indigo-800 text-white pt-8 pb-16 px-4 sm:px-6 lg:px-12 relative overflow-hidden shadow-inner w-full">
-              <div className="absolute inset-0 opacity-10" style={{backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '24px 24px'}}></div>
-              <div className="max-w-7xl mx-auto relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-                <div className="max-w-3xl">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="bg-indigo-100 text-indigo-800 font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
-                        BNCC Explorer
-                    </span>
+        {currentView === 'rubrica' && (() => {
+          // Dados do plano ativo (se existir) ou fallback estático
+          const rubricaPlan = activePlanView;
+          const skillCode = rubricaPlan?.habilidades_bncc?.[0] || rubricaPlan?.habilidade || 'EF06MA01';
+          const skillDesc = rubricaPlan?.descricao_habilidade || 'Demonstrar a compreensão do sistema de numeração decimal, incluindo a leitura, escrita e ordenação de números naturais de até seis ordens.';
+          const planTitle = rubricaPlan?.tema || rubricaPlan?.title || 'Rubrica Analítica';
+          const planDisciplina = rubricaPlan?.disciplina || 'Matemática';
+          const planSerie = rubricaPlan?.serie || '6º Ano';
+
+          // Rubricas (dinâmicas do plano ou fallback estático)
+          const rubricaData = rubricaPlan?.estagio_2_evidencias?.rubrica_analitica?.dimensoes || [
+            {
+              dimensao: 'Compreensão Conceitual',
+              peso: 30,
+              em_desenvolvimento: 'Apresenta lacunas significativas na compreensão dos conceitos básicos. Não identifica os elementos centrais da habilidade.',
+              basico: 'Reconhece conceitos principais mas tem dificuldade em situações complexas.',
+              proficiente: 'Demonstra compreensão sólida e aplica conceitos de forma autônoma com precisão.',
+              avancado: 'Extrapola o conhecimento base e propõe análises inovadoras com argumentação formal.',
+            },
+            {
+              dimensao: 'Aplicação Prática',
+              peso: 40,
+              em_desenvolvimento: 'Incapaz de aplicar os conceitos em situações práticas sem auxílio constante.',
+              basico: 'Aplica parcialmente, mas comete erros em contextos mais complexos.',
+              proficiente: 'Aplica os conceitos adequadamente em diferentes contextos de forma precisa.',
+              avancado: 'Aplica em problemas complexos e avalia criticamente os resultados em situações reais.',
+            },
+            {
+              dimensao: 'Comunicação e Registro',
+              peso: 30,
+              em_desenvolvimento: 'Registra de forma desorganizada, impossibilitando a leitura correta.',
+              basico: 'O registro é legível, mas a nomenclatura apresenta falhas estruturais.',
+              proficiente: 'Registra e comunica com clareza, utilizando a nomenclatura padrão adequadamente.',
+              avancado: 'Justifica seus registros com vocabulário preciso e argumenta sobre as escolhas feitas.',
+            },
+          ];
+
+          const criterios = rubricaPlan?.estagio_2_evidencias?.criterios_sucesso || [
+            'O estudante será capaz de identificar os elementos centrais da habilidade',
+            'O estudante será capaz de aplicar os conceitos em diferentes contextos',
+            'O estudante será capaz de comunicar seus raciocínios com clareza',
+          ];
+
+          return (
+            <div key="rubrica-view" className="flex-1 flex flex-col w-full min-h-screen bg-slate-50 dark:bg-slate-950 pb-32 md:pb-24">
+
+              {/* ── CABEÇALHO INDIGO ─────────────────────────────── */}
+              <header className="bg-gradient-to-br from-indigo-900 to-indigo-700 text-white px-4 sm:px-6 lg:px-10 pt-6 pb-14 relative overflow-hidden shadow-xl">
+                <div className="absolute inset-0 opacity-[0.07]" style={{backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '22px 22px'}} />
+                <div className="relative z-10 max-w-5xl">
+                  {/* Breadcrumb */}
+                  <div className="flex items-center gap-2 mb-3 flex-wrap">
+                    <button
+                      onClick={() => setCurrentView('saved_plans')}
+                      className="text-indigo-200 hover:text-white text-xs font-medium transition flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">arrow_back_ios</span>
+                      Meus Planos
+                    </button>
+                    <span className="text-indigo-400 text-xs">›</span>
+                    <span className="text-indigo-200 text-xs font-medium truncate max-w-[180px]">{planTitle}</span>
+                    <span className="text-indigo-400 text-xs">›</span>
+                    <span className="bg-indigo-100 text-indigo-800 font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wide">Rubrica</span>
                   </div>
-                  <h1 className="text-3xl md:text-4xl font-['Plus_Jakarta_Sans',sans-serif] font-extrabold mb-4 leading-tight">
-                    RUBRICA ANALÍTICA — Avaliação Formativa
+
+                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-['Plus_Jakarta_Sans',sans-serif] font-extrabold mb-2 leading-tight">
+                    Rubrica Analítica
                   </h1>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-indigo-900/50 p-4 rounded-xl border border-indigo-700/50 backdrop-blur-sm">
-                    <span className="inline-flex items-center justify-center bg-indigo-600 text-white font-bold text-sm px-4 py-2 rounded-lg shadow-sm whitespace-nowrap">
-                      <span className="material-symbols-outlined text-[18px] mr-2">sell</span>
-                        EF06MA01
+                  <p className="text-indigo-200 text-sm mb-4 font-medium">{planDisciplina} · {planSerie}</p>
+
+                  {/* Badge + descrição da habilidade */}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-4 max-w-3xl">
+                    <span className="inline-flex items-center gap-1.5 bg-indigo-600 text-white font-bold text-sm px-4 py-2 rounded-lg whitespace-nowrap shadow">
+                      <span className="material-symbols-outlined text-[16px]">sell</span>
+                      {skillCode}
                     </span>
-                    <p className="text-indigo-100 text-sm md:text-base leading-relaxed">
-                        Demonstrar a compreensão do sistema de numeração decimal, incluindo a leitura, escrita e ordenação de números naturais de até seis ordens.
-                    </p>
+                    <p className="text-indigo-100 text-sm leading-relaxed">{skillDesc}</p>
                   </div>
                 </div>
-              </div>
-            </header>
+              </header>
 
-            {/* Main Content Layout */}
-            <main className="flex-grow flex flex-col xl:flex-row gap-8 px-4 sm:px-6 lg:px-12 max-w-[1600px] mx-auto w-full -mt-8 relative z-20">
-              {/* Central Rubric Canvas */}
-              <section className="flex-grow bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col min-w-0">
-                <div className="p-4 sm:p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                  <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 text-lg sm:text-xl flex items-center gap-2">
-                    <span className="material-symbols-outlined text-indigo-600">table_chart</span>
-                    Matriz de Avaliação
-                  </h2>
-                </div>
-                <div className="overflow-x-auto pb-4 w-full">
-                  <table className="w-full text-sm text-left min-w-max">
-                    <thead className="text-xs text-slate-700 uppercase bg-slate-50 border-b border-slate-200">
-                      <tr>
-                        <th className="px-6 py-4 font-bold text-slate-800 min-w-[200px] sticky left-0 bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] z-10" scope="col">Dimensão</th>
-                        <th className="px-6 py-4 min-w-[200px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-red-500" scope="col">
-                          <div className="flex flex-col items-center text-center">
-                            <span className="text-red-700 font-bold mb-1">Nível 1</span>
-                            <span className="text-slate-600">Em Desenvolvimento</span>
-                          </div>
-                        </th>
-                        <th className="px-6 py-4 min-w-[200px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-amber-500" scope="col">
-                          <div className="flex flex-col items-center text-center">
-                            <span className="text-amber-700 font-bold mb-1">Nível 2</span>
-                            <span className="text-slate-600">Básico</span>
-                          </div>
-                        </th>
-                        <th className="px-6 py-4 min-w-[200px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-green-500" scope="col">
-                          <div className="flex flex-col items-center text-center">
-                            <span className="text-green-700 font-bold mb-1">Nível 3</span>
-                            <span className="text-slate-600">Proficiente</span>
-                          </div>
-                        </th>
-                        <th className="px-6 py-4 min-w-[200px] max-w-[300px] border-l border-slate-200 border-t-[3px] border-t-blue-500" scope="col">
-                          <div className="flex flex-col items-center text-center">
-                            <span className="text-blue-700 font-bold mb-1">Nível 4</span>
-                            <span className="text-slate-600">Avançado</span>
-                          </div>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {/* Row 1 */}
-                      <tr className="bg-white border-b border-slate-100 hover:bg-slate-50/50 transition-colors group">
-                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[200px] sticky left-0 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
-                          <div className="font-bold text-slate-800 mb-1 text-base">Compreensão Conceitual</div>
-                          <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 30%</div>
-                        </th>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-red-50/30 align-top text-slate-700 whitespace-normal">Apresenta lacunas significativas na compreensão de conceitos básicos do sistema decimal. Não identifica ordens e classes corretamente.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-amber-50/30 align-top text-slate-700 whitespace-normal">Reconhece conceitos principais mas tem dificuldade em situações complexas. Identifica algumas ordens, mas confunde classes maiores.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-green-50/30 align-top text-slate-700 font-medium whitespace-normal">Demonstra compreensão sólida e aplica conceitos de forma autônoma. Lê e escreve números até a sexta ordem corretamente.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-blue-50/30 align-top text-slate-700 whitespace-normal">Extrapola o conhecimento base e propõe soluções inovadoras. Explica as regras do sistema posicional e suas propriedades estruturais.</td>
-                      </tr>
-                      {/* Row 2 */}
-                      <tr className="bg-slate-50/30 border-b border-slate-100 hover:bg-slate-50/80 transition-colors group">
-                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[200px] sticky left-0 bg-slate-50 group-hover:bg-slate-100 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
-                          <div className="font-bold text-slate-800 mb-1 text-base">Aplicação Prática</div>
-                          <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 40%</div>
-                        </th>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-red-50/30 align-top text-slate-700 whitespace-normal">Incapaz de decompor números ou ordená-los na reta numérica sem auxílio constante.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-amber-50/30 align-top text-slate-700 whitespace-normal">Decompõe números simples, mas comete erros na ordenação de números com muitos algarismos ou zeros intercalados.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-green-50/30 align-top text-slate-700 font-medium whitespace-normal">Decompõe e compõe números adequadamente. Ordena valores numéricos em diferentes contextos de forma precisa.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-blue-50/30 align-top text-slate-700 whitespace-normal">Aplica a decomposição em problemas complexos e avalia criticamente a magnitude de grandes números em contextos reais.</td>
-                      </tr>
-                      {/* Row 3 */}
-                      <tr className="bg-white hover:bg-slate-50/50 transition-colors group">
-                        <th className="px-6 py-6 font-medium text-slate-900 whitespace-normal min-w-[200px] sticky left-0 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] align-top z-10 transition-colors" scope="row">
-                          <div className="font-bold text-slate-800 mb-1 text-base">Comunicação e Registro</div>
-                          <div className="text-slate-500 text-xs bg-slate-100 inline-block px-2 py-1 rounded">Peso: 30%</div>
-                        </th>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-red-50/30 align-top text-slate-700 whitespace-normal">Registra números de forma desorganizada, impossibilitando a leitura correta das ordens.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-amber-50/30 align-top text-slate-700 whitespace-normal">O registro numérico é legível, mas a nomenclatura oral/escrita apresenta falhas estruturais.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-green-50/30 align-top text-slate-700 font-medium whitespace-normal">Registra e comunica quantidades matemáticas com clareza, utilizando a nomenclatura padrão adequadamente.</td>
-                        <td className="px-6 py-6 border-l border-slate-100 bg-blue-50/30 align-top text-slate-700 whitespace-normal">Justifica seus registros com vocabulário matemático preciso e argumenta sobre a representação escolhida.</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+              {/* ── CONTEÚDO PRINCIPAL ───────────────────────────── */}
+              <main className="flex-1 px-4 sm:px-6 lg:px-10 max-w-6xl mx-auto w-full -mt-8 relative z-10 space-y-6 pb-4">
 
-              {/* Right Sidebar Area */}
-              <aside className="w-full xl:w-80 flex-shrink-0 flex flex-col gap-6">
-                <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
-                  <div className="bg-indigo-50 px-5 py-4 border-b border-indigo-100 flex items-center gap-3">
-                    <span className="material-symbols-outlined text-indigo-700">fact_check</span>
-                    <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-indigo-900 text-lg">Critérios de Sucesso</h3>
-                  </div>
-                  <div className="p-5">
-                    <p className="text-sm text-slate-500 mb-4">Ao final da sequência didática, espera-se que:</p>
-                    <ul className="space-y-4">
-                      <li className="flex items-start gap-3">
-                        <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 text-green-700 flex items-center justify-center flex-shrink-0">
-                          <span className="material-symbols-outlined text-[14px]">check</span>
+                {/* Card da Tabela - FULL WIDTH sem aside ao lado */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                  {/* Cabeçalho do card */}
+                  <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/70">
+                    <div className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[22px]">table_chart</span>
+                      <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 dark:text-white text-lg">
+                        Matriz de Avaliação
+                      </h2>
+                    </div>
+                    {/* Legenda de cores */}
+                    <div className="flex items-center gap-3 flex-wrap">
+                      {[
+                        {color: 'bg-red-400', label: 'Em Desenvolvimento'},
+                        {color: 'bg-amber-400', label: 'Básico'},
+                        {color: 'bg-green-500', label: 'Proficiente'},
+                        {color: 'bg-blue-500', label: 'Avançado'},
+                      ].map(({color, label}) => (
+                        <div key={label} className="flex items-center gap-1.5">
+                          <span className={`w-2.5 h-2.5 rounded-full ${color} flex-shrink-0`} />
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium hidden sm:inline">{label}</span>
                         </div>
-                        <span className="text-slate-700 text-sm font-medium leading-tight">Identificar ordens e classes</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 text-green-700 flex items-center justify-center flex-shrink-0">
-                          <span className="material-symbols-outlined text-[14px]">check</span>
-                        </div>
-                        <span className="text-slate-700 text-sm font-medium leading-tight">Decompor números complexos</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 text-green-700 flex items-center justify-center flex-shrink-0">
-                          <span className="material-symbols-outlined text-[14px]">check</span>
-                        </div>
-                        <span className="text-slate-700 text-sm font-medium leading-tight">Aplicar sistema decimal em problemas</span>
-                      </li>
-                    </ul>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl shadow-md border border-slate-200 p-5 relative overflow-hidden">
-                  <div className="absolute -right-4 -bottom-4 opacity-5 text-indigo-900">
-                    <span className="material-symbols-outlined text-9xl">info</span>
-                  </div>
-                  <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 text-sm uppercase tracking-wider mb-3">Dica Pedagógica</h4>
-                  <p className="text-sm text-slate-600 leading-relaxed relative z-10">
-                    Utilize a coluna <strong>'Proficiente'</strong> como o padrão esperado para a maioria da turma.
-                  </p>
-                </div>
-              </aside>
-            </main>
 
-            {/* Fixed Bottom Bar */}
-            <div className="fixed bottom-[72px] md:bottom-0 left-0 w-full md:ml-64 md:w-[calc(100%-16rem)] bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] py-4 px-4 sm:px-6 z-40 flex justify-between items-center">
-              <div className="text-sm text-slate-500 hidden sm:block">
-                Última atualização: Hoje, 14:30
-              </div>
-              <div className="flex gap-2 sm:gap-4 w-full sm:w-auto justify-end">
-                <button onClick={() => setCurrentView('explorer')} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm border-2 border-indigo-600 text-indigo-700 hover:bg-indigo-50 transition-colors">
-                  <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-                  Voltar
-                </button>
-                <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-indigo-700 text-white hover:bg-indigo-800 transition-colors shadow-md hover:shadow-lg whitespace-nowrap">
-                  <span className="material-symbols-outlined text-[18px]">file_download</span>
-                  Exportar DOCX
-                </button>
+                  {/* Tabela com scroll horizontal */}
+                  <div className="overflow-x-auto w-full">
+                    <table className="text-sm text-left" style={{minWidth: '860px', width: '100%'}}>
+                      <thead>
+                        <tr className="bg-slate-50 dark:bg-slate-800/60">
+                          <th className="px-5 py-4 font-bold text-slate-700 dark:text-slate-300 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 sticky left-0 bg-slate-50 dark:bg-slate-800 z-10 min-w-[180px] max-w-[200px]">
+                            Dimensão
+                          </th>
+                          {[
+                            {nivel: 'Nível 1', label: 'Em Desenvolvimento', color: 'text-red-600 dark:text-red-400', border: 'border-t-4 border-t-red-500'},
+                            {nivel: 'Nível 2', label: 'Básico', color: 'text-amber-600 dark:text-amber-400', border: 'border-t-4 border-t-amber-500'},
+                            {nivel: 'Nível 3', label: 'Proficiente', color: 'text-green-600 dark:text-green-400', border: 'border-t-4 border-t-green-500'},
+                            {nivel: 'Nível 4', label: 'Avançado', color: 'text-blue-600 dark:text-blue-400', border: 'border-t-4 border-t-blue-500'},
+                          ].map(({nivel, label, color, border}) => (
+                            <th key={nivel} className={`px-5 py-4 border-b border-l border-slate-200 dark:border-slate-700 ${border} text-center min-w-[180px]`}>
+                              <div className="flex flex-col items-center">
+                                <span className={`font-bold text-xs uppercase tracking-wide ${color}`}>{nivel}</span>
+                                <span className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-0.5">{label}</span>
+                              </div>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rubricaData.map((row, idx) => (
+                          <tr key={idx} className={`${idx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/40 dark:bg-slate-800/30'} hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition-colors group`}>
+                            <th className="px-5 py-5 align-top sticky left-0 bg-inherit group-hover:bg-indigo-50/30 dark:group-hover:bg-indigo-950/20 z-10 border-b border-slate-100 dark:border-slate-800 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]" scope="row">
+                              <div className="font-bold text-slate-800 dark:text-white text-sm mb-1.5">{row.dimensao}</div>
+                              <div className="inline-flex items-center bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800 px-2 py-0.5 rounded-lg">
+                                <span className="text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">Peso: {row.peso}%</span>
+                              </div>
+                            </th>
+                            {[
+                              {text: row.em_desenvolvimento, bg: 'bg-red-50/40 dark:bg-red-950/10'},
+                              {text: row.basico, bg: 'bg-amber-50/40 dark:bg-amber-950/10'},
+                              {text: row.proficiente, bg: 'bg-green-50/40 dark:bg-green-950/10 font-medium'},
+                              {text: row.avancado, bg: 'bg-blue-50/40 dark:bg-blue-950/10'},
+                            ].map(({text, bg}, ci) => (
+                              <td key={ci} className={`px-5 py-5 border-l border-b border-slate-100 dark:border-slate-800 ${bg} align-top text-slate-700 dark:text-slate-300 text-sm leading-relaxed min-w-[180px]`}>
+                                {text || '—'}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* ── CARDS ABAIXO DA TABELA (2 colunas no desktop) ── */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                  {/* Critérios de Sucesso */}
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div className="bg-indigo-50 dark:bg-indigo-950/60 px-5 py-4 border-b border-indigo-100 dark:border-indigo-900 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">fact_check</span>
+                      <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-indigo-900 dark:text-indigo-200 text-base">
+                        Critérios de Sucesso
+                      </h3>
+                    </div>
+                    <div className="p-5">
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Ao final da sequência didática, espera-se que o estudante:</p>
+                      <ul className="space-y-3">
+                        {criterios.map((criterio, i) => (
+                          <li key={i} className="flex items-start gap-3">
+                            <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-400 flex items-center justify-center flex-shrink-0 shadow-xs">
+                              <span className="material-symbols-outlined text-[13px]">check</span>
+                            </div>
+                            <span className="text-slate-700 dark:text-slate-300 text-sm leading-snug">{criterio}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Instrumento Avaliativo */}
+                  <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-5 relative overflow-hidden">
+                    <div className="absolute -right-4 -bottom-4 opacity-5 dark:opacity-10">
+                      <span className="material-symbols-outlined text-[100px] text-indigo-900 dark:text-indigo-400">quiz</span>
+                    </div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="material-symbols-outlined text-amber-500 text-[20px]">lightbulb</span>
+                      <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 dark:text-white text-sm uppercase tracking-wide">
+                        Instrumento Avaliativo
+                      </h4>
+                    </div>
+                    <div className="space-y-2 relative z-10">
+                      {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo ? (
+                        <>
+                          <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-2">
+                            {rubricaPlan.estagio_2_evidencias.instrumento_avaliativo.tipo || 'Avaliação'}
+                          </div>
+                          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                            {rubricaPlan.estagio_2_evidencias.instrumento_avaliativo.tarefa || 'Nenhuma tarefa definida.'}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-2">
+                            Dica Pedagógica
+                          </div>
+                          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Utilize a coluna <strong className="text-slate-800 dark:text-white">'Proficiente'</strong> como padrão esperado.
+                            As colunas laterais identificam alunos que precisam de intervenção ou enriquecimento.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </main>
+
+              {/* ── BARRA DE AÇÕES FIXA ──────────────────────────── */}
+              <div className="fixed bottom-[72px] md:bottom-0 left-0 md:left-64 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.08)] py-3 px-4 sm:px-6 z-40 flex flex-col sm:flex-row justify-between items-center gap-3">
+                <div className="text-xs text-slate-400 dark:text-slate-500 hidden sm:block font-medium">
+                  {rubricaPlan ? (
+                    <span>Rubrica vinculada ao plano: <strong className="text-slate-600 dark:text-slate-300">{planTitle}</strong></span>
+                  ) : (
+                    <span>Nenhum plano selecionado — exibindo rubrica padrão</span>
+                  )}
+                </div>
+                <div className="flex gap-3 w-full sm:w-auto justify-end">
+                  <button
+                    onClick={() => rubricaPlan ? setCurrentView('lesson_plan') : setCurrentView('saved_plans')}
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm border-2 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+                    {rubricaPlan ? 'Ver Plano' : 'Meus Planos'}
+                  </button>
+                  <button
+                    onClick={() => rubricaPlan && exportPlanToDocx && exportPlanToDocx(rubricaPlan, allLocalSkills)}
+                    className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-md whitespace-nowrap ${
+                      rubricaPlan
+                        ? 'bg-indigo-700 hover:bg-indigo-800 text-white hover:shadow-indigo-200 dark:hover:shadow-indigo-900'
+                        : 'bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                    }`}
+                    disabled={!rubricaPlan}
+                    title={rubricaPlan ? 'Exportar rubrica em Word' : 'Selecione um plano primeiro'}
+                  >
+                    <span className="material-symbols-outlined text-[17px]">file_download</span>
+                    Exportar DOCX
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
 
 {/* ------------------------------------------------------------ */}
