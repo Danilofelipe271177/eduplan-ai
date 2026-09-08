@@ -1380,6 +1380,79 @@ function normalizeSemanticText(text) {
 }
 
 /**
+ * Correspondência Fuzzy de Códigos BNCC
+ * Trata códigos abreviados/errados do usuário (ex: "EM13C010" -> "EM13CO10")
+ */
+function fuzzyMatchCodigo(query, code) {
+  if (!query || !code) return false;
+  const q = normalizeSemanticText(query);
+  const c = normalizeSemanticText(code);
+  if (!q || !c) return false;
+
+  // 1. Match exato
+  if (q === c) return true;
+
+  // 2. Substring (código completo na query ou vice-versa)
+  if (c.includes(q) || q.includes(c)) return true;
+
+  // 3. Match por prefixo longo (4+ chars) — ex: "em13c" em "em13co10"
+  if (q.length >= 4 && c.startsWith(q)) return true;
+
+  // 4. Variações comuns de caracteres (o/0, i/1/l)
+  function charVariations(s) {
+    const vars = new Set([s]);
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === 'o') {
+        vars.add(s.slice(0, i) + '0' + s.slice(i + 1));
+      } else if (ch === '0') {
+        vars.add(s.slice(0, i) + 'o' + s.slice(i + 1));
+      }
+    }
+    return Array.from(vars);
+  }
+
+  for (const qv of charVariations(q)) {
+    if (c.includes(qv) || qv.includes(c)) return true;
+  }
+
+  // 5. Match por números extraídos — ex: "010" de "em13c010" vs "10" de "em13co10"
+  const qNums = q.replace(/[a-z]/g, '');
+  const cNums = c.replace(/[a-z]/g, '');
+  if (qNums && cNums && qNums === cNums) {
+    const qPrefix = q.replace(/[0-9]/g, '');
+    const cPrefix = c.replace(/[0-9]/g, '');
+    if (cPrefix.startsWith(qPrefix) || qPrefix.startsWith(cPrefix)) return true;
+  }
+
+  // 6. Match por comparação character-a-character (tolerância a差差)
+  const lenDiff = Math.abs(q.length - c.length);
+  if (lenDiff <= 3 && q.length >= 4) {
+    const minLen = Math.min(q.length, c.length);
+    if (minLen >= 4) {
+      const prefixLen = Math.min(3, minLen);
+      let prefixOk = true;
+      for (let i = 0; i < prefixLen; i++) {
+        if (q[i] !== c[i]) { prefixOk = false; break; }
+      }
+      if (prefixOk) {
+        let mismatches = lenDiff;
+        const maxCheck = Math.max(q.length, c.length);
+        for (let i = prefixLen; i < maxCheck; i++) {
+          if (q[i % q.length] !== c[i % c.length]) {
+            mismatches++;
+            if (mismatches > 2) break;
+          }
+        }
+        if (mismatches <= 2) return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
  * Motor de Similaridade Semântica e Pontuação (0% a 99%)
  */
 function calculateSemanticSimilarity(rawQuery, skill) {
@@ -1388,8 +1461,8 @@ function calculateSemanticSimilarity(rawQuery, skill) {
   if (!query) return { score: 0, percent: 0, isMatch: false };
 
   const codigo = normalizeSemanticText(skill.codigo || '');
-  // Match direto de código (ex: EF06MA01)
-  if (codigo && (codigo === query || codigo.includes(query) || query.includes(codigo))) {
+  // Match direto de código com fuzzy matching (ex: EF06MA01, EM13C010->EM13CO10)
+  if (codigo && fuzzyMatchCodigo(query, skill.codigo || '')) {
     return { score: 0.99, percent: 99, isMatch: true };
   }
 
@@ -1669,6 +1742,33 @@ function App() {
       return {};
     }
   });
+
+  // Estado da tela Rubrica (expand/collapse dims, FAB)
+  const [rubricaExpandedDims, setRubricaExpandedDims] = useState({});
+  const [rubricaFabOpen, setRubricaFabOpen] = useState(false);
+
+  // Debounce para persistência no localStorage (evita escritas excessivas)
+  const rubricaDebounceRef = React.useRef(null);
+  const saveCustomRubricForPlanDebounced = (planId, rubricData) => {
+    if (rubricaDebounceRef.current) clearTimeout(rubricaDebounceRef.current);
+    rubricaDebounceRef.current = setTimeout(() => {
+      setCustomRubrics(prev => {
+        const updated = { ...prev, [planId]: rubricData };
+        try {
+          localStorage.setItem('eduplan_custom_rubrics_v1', JSON.stringify(updated));
+        } catch (e) {
+          console.warn('Erro ao salvar rubrica customizada:', e);
+        }
+        return updated;
+      });
+    }, 400);
+  };
+
+  // Resetar dimensões expandidas ao trocar de plano
+  React.useEffect(() => {
+    setRubricaExpandedDims({});
+    setRubricaFabOpen(false);
+  }, [activePlanView?.id]);
 
   const saveCustomRubricForPlan = (planId, rubricData) => {
     setCustomRubrics(prev => {
@@ -2274,18 +2374,18 @@ function App() {
           });
           res = scoredItems;
         } else {
-          // Fallback para busca textual simples
-          const queryNorm = norm(queryTrim);
-          res = res
-            .filter(item => {
-              return norm(item.codigo).includes(queryNorm) ||
-                     norm(item.habilidade).includes(queryNorm) ||
-                     norm(item.componente).includes(queryNorm) ||
-                     norm(item.unidade_tematica).includes(queryNorm) ||
-                     norm(item.objeto_conhecimento).includes(queryNorm) ||
-                     norm(item.eixo).includes(queryNorm) ||
-                     norm(item.campo_experiencia).includes(queryNorm);
-            })
+           // Fallback para busca textual simples
+           const queryNorm = norm(queryTrim);
+           res = res
+             .filter(item => {
+               return fuzzyMatchCodigo(queryTrim, item.codigo || '') ||
+                      norm(item.habilidade).includes(queryNorm) ||
+                      norm(item.componente).includes(queryNorm) ||
+                      norm(item.unidade_tematica).includes(queryNorm) ||
+                      norm(item.objeto_conhecimento).includes(queryNorm) ||
+                      norm(item.eixo).includes(queryNorm) ||
+                      norm(item.campo_experiencia).includes(queryNorm);
+             })
             .map(item => ({
               ...item,
               semantic_score: 0.65,
@@ -3137,6 +3237,193 @@ function App() {
     } catch (err) {
       console.error('Erro na exportação XLSX:', err);
       showNotification('⚠️ Erro ao exportar planilha Excel.');
+    }
+  };
+
+  // ── EXPORTAR RUBRICA PARA PDF PROFSSIONAL ──
+  const exportRubricToPDF = (plan, rubricState) => {
+    try {
+      showNotification('Gerando PDF profissional da Rubrica Analítica...');
+
+      const { levels, dimensions, criterios } = rubricState;
+      const themeTitle = plan?.tema || plan?.title || 'Rubrica Analítica';
+      const skillCode = plan?.habilidades?.[0]?.codigo || plan?.habilidades_bncc?.[0] || plan?.habilidade || '—';
+      const skillDesc = plan?.habilidades?.[0]?.descricao || plan?.descricao_habilidade || '';
+      const disciplina = plan?.disciplina || 'Componente Curricular';
+      const serie = plan?.serie || 'Etapa de Ensino';
+      const totalPeso = dimensions.reduce((s, d) => s + (d.peso || 0), 0);
+
+      // Cores para cada nível (hex para PDF)
+      const levelColors = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#06b6d4'];
+      const levelBgColors = ['#fef2f2', '#fffbeb', '#f0fdf4', '#eff6ff', '#faf5ff', '#ecfeff'];
+
+      // Mapeamento de cores por colorKey (hex)
+      const dimColorHex = {
+        indigo: '#4f46e5', emerald: '#059669', amber: '#d97706',
+        purple: '#9333ea', cyan: '#0891b2', rose: '#e11d48'
+      };
+      const dimColorHexLight = {
+        indigo: '#eef2ff', emerald: '#ecfdf5', amber: '#fffbeb',
+        purple: '#faf5ff', cyan: '#ecfeff', rose: '#fff1f2'
+      };
+
+      const cleanName = (themeTitle || 'rubrica').replace(/[/\\?%*:|"<>]/g, '_').substring(0, 40);
+
+      // Margens ABNT: Esquerda 30mm, Direita 20mm, Superior 30mm, Inferior 20mm
+      const MARGIN_TOP = 30;
+      const MARGIN_LEFT = 30;
+      const MARGIN_BOTTOM = 20;
+      const MARGIN_RIGHT = 20;
+
+      // Construir HTML do PDF (A4 Paisagem - Normas ABNT)
+      let html = `
+        <div id="rubrica-pdf-content" style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #1e293b; width: 1123px; padding: 0; background: white;">
+          <!-- CABEÇALHO -->
+          <div style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%); color: white; padding: 24px ${MARGIN_LEFT + 10}px 20px; margin-bottom: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+              <div>
+                <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; margin-bottom: 6px;">EduPlan AI — Avaliação Formativa</div>
+                <div style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px;">Rubrica Analítica de Aprendizagem</div>
+                <div style="font-size: 12px; opacity: 0.85;">${disciplina} • ${serie}</div>
+              </div>
+              <div style="text-align: right; font-size: 10px; opacity: 0.7;">
+                <div>Data: ${new Date().toLocaleDateString('pt-BR')}</div>
+                <div>${dimensions.length} Dimensões • ${levels.length} Níveis</div>
+              </div>
+            </div>
+            <div style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 10px 14px; display: flex; gap: 12px; align-items: center;">
+              <span style="background: #f59e0b; color: #1e1b4b; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px;">${skillCode}</span>
+              <span style="font-size: 11px; opacity: 0.9; line-height: 1.4;">${skillDesc}</span>
+            </div>
+          </div>
+
+          <!-- LEGENDA -->
+          <div style="background: #f8fafc; padding: 12px ${MARGIN_LEFT + 10}px; border-bottom: 1px solid #e2e8f0;">
+            <div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #64748b; margin-bottom: 6px;">Legenda de Proficiência</div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              ${levels.map((lvl, i) => `
+                <div style="display: flex; align-items: center; gap: 6px; background: ${levelBgColors[i] || '#f8fafc'}; border: 1px solid ${levelColors[i]}30; border-radius: 6px; padding: 4px 10px;">
+                  <div style="width: 8px; height: 8px; border-radius: 50%; background: ${levelColors[i]};"></div>
+                  <span style="font-size: 10px; font-weight: 700; color: ${levelColors[i]};">${lvl.nivel || 'Nível ' + (i+1)}</span>
+                  <span style="font-size: 10px; color: #64748b;">${lvl.label}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- MATRIZ -->
+          <div style="padding: 16px ${MARGIN_LEFT + 10}px;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 11px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+              <thead>
+                <tr>
+                  <th style="background: #1e293b; color: white; padding: 10px 14px; text-align: left; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; width: 160px;">Dimensão</th>
+                  <th style="background: #1e293b; color: white; padding: 10px 10px; text-align: center; font-weight: 700; font-size: 10px; width: 55px;">Peso</th>
+                  ${levels.map((lvl, i) => `
+                    <th style="background: ${levelColors[i]}; color: white; padding: 10px 12px; text-align: center; font-weight: 700; font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px;">
+                      ${lvl.nivel || 'Nível ' + (i+1)}<br><span style="font-weight: 400; font-size: 8px; opacity: 0.9;">${lvl.label}</span>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${dimensions.map((dim, dIdx) => {
+                  const dk = dim.colorKey || 'indigo';
+                  const bgColor = dIdx % 2 === 0 ? '#ffffff' : '#f8fafc';
+                  const accentColor = dimColorHex[dk] || '#4f46e5';
+                  const accentLight = dimColorHexLight[dk] || '#eef2ff';
+                  return `
+                    <tr>
+                      <td style="padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: ${accentLight}; border-left: 3px solid ${accentColor};">
+                        <div style="font-weight: 700; font-size: 12px; color: #1e293b; margin-bottom: 2px;">${dim.dimensao}</div>
+                      </td>
+                      <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; background: ${bgColor};">
+                        <span style="background: ${accentColor}; color: white; font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 10px;">${dim.peso || 0}%</span>
+                      </td>
+                      ${levels.map((lvl, i) => `
+                        <td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; border-left: 1px solid #f1f5f9; background: ${levelBgColors[i]}40; vertical-align: top;">
+                          <div style="font-size: 10px; line-height: 1.5; color: #334155;">${dim[lvl.id] || '—'}</div>
+                        </td>
+                      `).join('')}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- CRITÉRIOS DE SUCESSO -->
+          ${criterios && criterios.length > 0 ? `
+          <div style="padding: 0 ${MARGIN_LEFT + 10}px 16px;">
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px 18px;">
+              <div style="font-size: 11px; font-weight: 700; color: #166534; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                <span style="color: #22c55e;">✓</span> Critérios de Sucesso
+              </div>
+              <div style="font-size: 9px; color: #64748b; margin-bottom: 6px;">Ao final da sequência didática, espera-se que o estudante:</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px;">
+                ${criterios.map(c => `
+                  <div style="display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px;">
+                    <span style="color: #22c55e; font-size: 10px; margin-top: 1px;">●</span>
+                    <span style="font-size: 9px; color: #334155; line-height: 1.4;">${c}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+          ` : ''}
+
+          <!-- RODAPÉ -->
+          <div style="background: #f8fafc; padding: 12px ${MARGIN_LEFT + 10}px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 9px; color: #94a3b8;">
+              Gerado por <strong style="color: #4f46e5;">EduPlan AI</strong> — Plataforma Pedagógica BNCC
+            </div>
+            <div style="font-size: 9px; color: #94a3b8;">
+              Total de pesos: <strong style="color: ${totalPeso === 100 ? '#22c55e' : '#f59e0b'};">${totalPeso}%</strong> • ${new Date().toLocaleDateString('pt-BR')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Criar elemento temporário
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      container.style.position = 'fixed';
+      container.style.left = '-9999px';
+      container.style.top = '0';
+      document.body.appendChild(container);
+
+      const element = container.querySelector('#rubrica-pdf-content');
+
+      setTimeout(() => {
+        if (window.html2pdf) {
+          const opt = {
+            margin: [MARGIN_TOP, MARGIN_LEFT, MARGIN_BOTTOM, MARGIN_RIGHT],
+            filename: `rubrica_analitica_${cleanName}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: {
+              scale: 2.5,
+              useCORS: true,
+              letterRendering: true,
+              scrollY: 0
+            },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+          };
+          window.html2pdf().set(opt).from(element).save().then(() => {
+            document.body.removeChild(container);
+            showNotification('PDF profissional da rubrica baixado com sucesso!');
+          }).catch((err) => {
+            console.error('Erro no html2pdf:', err);
+            document.body.removeChild(container);
+            window.print();
+          });
+        } else {
+          document.body.removeChild(container);
+          window.print();
+        }
+      }, 300);
+    } catch (err) {
+      console.error('Erro na exportação PDF:', err);
+      showNotification('⚠️ Erro ao gerar PDF da rubrica.');
     }
   };
 
@@ -8084,10 +8371,12 @@ function App() {
           const planDisciplina = rubricaPlan?.disciplina || 'Matemática';
           const planSerie = rubricaPlan?.serie || '6º Ano';
 
-          // Estado para dimensões expandidas
-          const [expandedDims, setExpandedDims] = React.useState({});
-          const toggleDim = (id) => setExpandedDims(prev => ({...prev, [id]: !prev[id]}));
-          const [fabOpen, setFabOpen] = React.useState(false);
+          // Usar estado global (não hooks dentro de IIFE)
+          const expandedDims = rubricaExpandedDims;
+          const setExpandedDims = setRubricaExpandedDims;
+          const toggleDim = (id) => setRubricaExpandedDims(prev => ({...prev, [id]: !prev[id]}));
+          const fabOpen = rubricaFabOpen;
+          const setFabOpen = setRubricaFabOpen;
 
           // Níveis padrão (alinhados à Taxonomia de Bloom)
           const defaultLevels = [
@@ -8097,11 +8386,12 @@ function App() {
             { id: 'avancado', nivel: 'Nível 4', label: 'Excelência', color: 'text-blue-600 dark:text-blue-400', border: 'border-t-4 border-t-blue-500', bg: 'bg-blue-50/40 dark:bg-blue-950/10', bloom: 'Avaliar e Criar', bloomIcon: '🎯' }
           ];
 
-          // Dimensões padrão (com verbos de Bloom)
+          // Dimensões padrão (com verbos de Bloom e cores específicas)
           const defaultDimensions = [
             {
               id: 'dim-1', dimensao: 'Compreensão Conceitual', peso: 30,
               icon: 'psychology',
+              colorKey: 'indigo',
               em_desenvolvimento: 'Identifica e nomeia elementos básicos dos conceitos, mas não demonstra compreensão das relações entre eles.',
               basico: 'Explica os conceitos principais com suas próprias palavras e estabelece relações básicas entre elementos.',
               proficiente: 'Demonstra compreensão sólida, aplica conceitos com precisão em diferentes contextos e identifica relações de forma autônoma.',
@@ -8110,6 +8400,7 @@ function App() {
             {
               id: 'dim-2', dimensao: 'Aplicação Prática', peso: 40,
               icon: 'build',
+              colorKey: 'emerald',
               em_desenvolvimento: 'Reconhece situações onde os conceitos se aplicam, mas necessita de orientação constante para executar tarefas práticas.',
               basico: 'Compreende o processo de aplicação, mas comete erros em contextos que exigem adaptação ou complexidade aumentada.',
               proficiente: 'Aplica os conceitos adequadamente em diferentes contextos de forma precisa, analisa resultados e identifica padrões.',
@@ -8118,6 +8409,7 @@ function App() {
             {
               id: 'dim-3', dimensao: 'Comunicação e Registro', peso: 30,
               icon: 'edit_note',
+              colorKey: 'amber',
               em_desenvolvimento: 'Registra informações de forma desorganizada, com dificuldade de usar nomenclatura padrão, impossibilitando a leitura correta.',
               basico: 'O registro é legível e segue estrutura básica, mas apresenta falhas na nomenclatura técnica e na conexão entre ideias.',
               proficiente: 'Registra e comunica com clareza, utilizando a nomenclatura padrão adequadamente e organizando informações de forma lógica.',
@@ -8125,15 +8417,81 @@ function App() {
             }
           ];
 
+          // Mapa de cores para dimensões (light + dark mode)
+          const dimColorMap = {
+            indigo: {
+              border: 'border-indigo-500',
+              iconBg: 'bg-indigo-100 dark:bg-indigo-950/80',
+              iconText: 'text-indigo-600 dark:text-indigo-400',
+              hover: 'hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'
+            },
+            emerald: {
+              border: 'border-emerald-500',
+              iconBg: 'bg-emerald-100 dark:bg-emerald-950/80',
+              iconText: 'text-emerald-600 dark:text-emerald-400',
+              hover: 'hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20'
+            },
+            amber: {
+              border: 'border-amber-500',
+              iconBg: 'bg-amber-100 dark:bg-amber-950/80',
+              iconText: 'text-amber-600 dark:text-amber-400',
+              hover: 'hover:bg-amber-50/50 dark:hover:bg-amber-950/20'
+            },
+            purple: {
+              border: 'border-purple-500',
+              iconBg: 'bg-purple-100 dark:bg-purple-950/80',
+              iconText: 'text-purple-600 dark:text-purple-400',
+              hover: 'hover:bg-purple-50/50 dark:hover:bg-purple-950/20'
+            },
+            cyan: {
+              border: 'border-cyan-500',
+              iconBg: 'bg-cyan-100 dark:bg-cyan-950/80',
+              iconText: 'text-cyan-600 dark:text-cyan-400',
+              hover: 'hover:bg-cyan-50/50 dark:hover:bg-cyan-950/20'
+            },
+            rose: {
+              border: 'border-rose-500',
+              iconBg: 'bg-rose-100 dark:bg-rose-950/80',
+              iconText: 'text-rose-600 dark:text-rose-400',
+              hover: 'hover:bg-rose-50/50 dark:hover:bg-rose-950/20'
+            }
+          };
+
+          // Cores cíclicas para dimensões novas (sem colorKey definido)
+          const cyclicColorKeys = ['purple', 'cyan', 'rose', 'indigo', 'emerald', 'amber'];
+
           // Inicialização / Recuperação da Rubrica Customizada
           const planCustom = customRubrics[planId];
           const activeLevels = planCustom?.levels || defaultLevels;
+
+          // Mapeamento inteligente de ícones por nome da dimensão
+          const getIconForDimension = (name, idx) => {
+            const lower = (name || '').toLowerCase();
+            if (lower.includes('compreens') || lower.includes('conceit') || lower.includes('cognit') || lower.includes('entendimento')) return 'psychology';
+            if (lower.includes('aplica') || lower.includes('prátic') || lower.includes('pratica') || lower.includes('resolução') || lower.includes('problema')) return 'build';
+            if (lower.includes('comunica') || lower.includes('registro') || lower.includes('expressão') || lower.includes('comunicação')) return 'edit_note';
+            if (lower.includes('criativ') || lower.includes('criação') || lower.includes('inovação')) return 'lightbulb';
+            if (lower.includes('colabor') || lower.includes('trabalho') || lower.includes('equipe') || lower.includes('cooperação')) return 'handshake';
+            if (lower.includes('observ') || lower.includes('análise') || lower.includes('reflexão')) return 'visibility';
+            if (lower.includes('pesquis') || lower.includes('investiga') || lower.includes('científ')) return 'science';
+            if (lower.includes('tecno') || lower.includes('digital') || lower.includes('informática')) return 'api';
+            if (lower.includes('matemát') || lower.includes('cálculo') || lower.includes('numérico')) return 'calculate';
+            if (lower.includes('leitura') || lower.includes('texto') || lower.includes('liter')) return 'menu_book';
+            if (lower.includes('síntese') || lower.includes('resumo') || lower.includes('organiz')) return 'summarize';
+            if (lower.includes('sustent') || lower.includes('ambiental') || lower.includes('natureza')) return 'eco';
+            if (lower.includes('ética') || lower.includes('cidadania') || lower.includes('social')) return 'gavel';
+            // Fallback: ícone por posição
+            const fallbackIcons = ['hub', 'architecture', 'draw', 'record_voice_over', 'school', 'emoji_objects', 'biotech', 'insights'];
+            return fallbackIcons[idx % fallbackIcons.length] || 'category';
+          };
+
           const activeDimensions = planCustom?.dimensions || (
             rubricaPlan?.estagio_2_evidencias?.rubrica_analitica?.dimensoes?.map((d, i) => ({
               id: `dim-${i+1}`,
               dimensao: d.dimensao || `Dimensão ${i+1}`,
               peso: d.peso || 25,
-              icon: ['psychology', 'build', 'edit_note', 'science', 'calculate', 'menu_book'][i] || 'category',
+              icon: d.icon || getIconForDimension(d.dimensao, i),
+              colorKey: d.colorKey || ['indigo', 'emerald', 'amber', 'purple', 'cyan', 'rose'][i] || 'indigo',
               em_desenvolvimento: d.em_desenvolvimento || '',
               basico: d.basico || '',
               proficiente: d.proficiente || '',
@@ -8151,6 +8509,7 @@ function App() {
           const totalPeso = activeDimensions.reduce((sum, d) => sum + (d.peso || 0), 0);
 
           // Handlers de Customização
+          // Salvamento imediato (para add/remove de dimensões/níveis)
           const updateRubric = (newDims, newLvls, newCrit) => {
             const dataToSave = {
               levels: newLvls || activeLevels,
@@ -8161,14 +8520,37 @@ function App() {
             saveCustomRubricForPlan(planId, dataToSave);
           };
 
+          // Salvamento com debounce (para edição de texto em textareas)
+          const updateRubricDebounced = (newDims, newLvls, newCrit) => {
+            const dataToSave = {
+              levels: newLvls || activeLevels,
+              dimensions: newDims || activeDimensions,
+              criterios: newCrit || activeCriterios,
+              updatedAt: new Date().toISOString()
+            };
+            saveCustomRubricForPlanDebounced(planId, dataToSave);
+          };
+
           const handleAddDimension = () => {
             const newIndex = activeDimensions.length + 1;
-            const icons = ['psychology', 'build', 'edit_note', 'science', 'calculate', 'menu_book'];
+            // Pool ampliado de ícones contextualmente distintos
+            const allIcons = [
+              'psychology', 'build', 'edit_note', 'science', 'calculate', 'menu_book',
+              'lightbulb', 'handshake', 'visibility', 'summarize', 'api', 'hub',
+              'biotech', 'architecture', 'draw', 'record_voice_over', 'school', 'emoji_objects'
+            ];
+            // Filtrar ícones já usados para garantir unicidade
+            const usedIcons = activeDimensions.map(d => d.icon).filter(Boolean);
+            const availableIcons = allIcons.filter(ic => !usedIcons.includes(ic));
+            // Se todos foram usados, usar o pool completo com ciclo
+            const iconPool = availableIcons.length > 0 ? availableIcons : allIcons;
+            const colorKeys = ['purple', 'cyan', 'rose', 'indigo', 'emerald', 'amber'];
             const newDim = {
               id: `dim-${Date.now()}`,
               dimensao: `Nova Dimensão ${newIndex}`,
               peso: 20,
-              icon: icons[(newIndex - 1) % icons.length] || 'category'
+              icon: iconPool[(newIndex - 1) % iconPool.length] || 'category',
+              colorKey: colorKeys[(newIndex - 1) % colorKeys.length] || 'indigo'
             };
             activeLevels.forEach(lvl => { newDim[lvl.id] = 'Critério avaliativo a preencher...'; });
             updateRubric([...activeDimensions, newDim]);
@@ -8206,11 +8588,11 @@ function App() {
           };
 
           const handleUpdateDimensionField = (dimId, field, val) => {
-            updateRubric(activeDimensions.map(d => d.id === dimId ? { ...d, [field]: val } : d));
+            updateRubricDebounced(activeDimensions.map(d => d.id === dimId ? { ...d, [field]: val } : d));
           };
 
           const handleUpdateLevelTitle = (lvlId, newLabel) => {
-            updateRubric(null, activeLevels.map(l => l.id === lvlId ? { ...l, label: newLabel } : l));
+            updateRubricDebounced(null, activeLevels.map(l => l.id === lvlId ? { ...l, label: newLabel } : l));
           };
 
           const handleResetRubric = () => {
@@ -8223,13 +8605,18 @@ function App() {
             }
           };
 
-          // Cores dos níveis para a legenda
+          // Cores dos níveis para a legenda (suporta até 6 níveis)
           const nivelColors = [
             { bg: 'bg-red-500/10', border: 'border-red-500/20', text: 'text-red-400', iconBg: 'bg-red-500/20' },
             { bg: 'bg-amber-500/10', border: 'border-amber-500/20', text: 'text-amber-400', iconBg: 'bg-amber-500/20' },
             { bg: 'bg-green-500/10', border: 'border-green-500/20', text: 'text-green-400', iconBg: 'bg-green-500/20' },
-            { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-400', iconBg: 'bg-blue-500/20' }
+            { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-400', iconBg: 'bg-blue-500/20' },
+            { bg: 'bg-purple-500/10', border: 'border-purple-500/20', text: 'text-purple-400', iconBg: 'bg-purple-500/20' },
+            { bg: 'bg-cyan-500/10', border: 'border-cyan-500/20', text: 'text-cyan-400', iconBg: 'bg-cyan-500/20' }
           ];
+
+          // Ícones Material Symbols para níveis (looks_one, looks_two, etc.)
+          const looksIcons = ['looks_one', 'looks_two', 'looks_3', 'looks_4', 'looks_5', 'looks_6'];
 
           return (
             <div key="rubrica-view" className="flex-1 flex flex-col w-full min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 md:pb-20">
@@ -8319,7 +8706,7 @@ function App() {
                       return (
                         <div key={lvl.id} className={`relative group flex items-center gap-2.5 ${nc.bg} border ${nc.border} rounded-xl px-3.5 py-2 cursor-default transition hover:scale-[1.02]`}>
                           <div className={`w-7 h-7 rounded-lg ${nc.iconBg} flex items-center justify-center`}>
-                            <span className={`material-symbols-outlined filled ${nc.text} text-sm`}>looks_{i + 1}</span>
+                            <span className={`material-symbols-outlined ${nc.text} text-sm`}>{looksIcons[i] || 'looks_one'}</span>
                           </div>
                           <div>
                             <span className={`text-xs font-bold ${nc.text}`}>{lvl.nivel}</span>
@@ -8329,7 +8716,7 @@ function App() {
                             {i === 0 ? 'arrow_upward' : i === 3 ? 'star' : 'expand_less'}
                           </span>
                           {/* Tooltip */}
-                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-slate-800 dark:bg-slate-700 text-slate-200 text-[11px] rounded-lg px-3 py-2 whitespace-nowrap shadow-xl border border-slate-700 dark:border-slate-600 opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-200 z-50">
+                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-slate-800 dark:bg-slate-700 text-slate-200 text-[11px] rounded-lg px-3 py-2 whitespace-nowrap shadow-xl border border-slate-700 dark:border-slate-600 opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-200 z-[9999]">
                             {lvl.bloomIcon} Nível cognitivo: {lvl.bloom}
                           </div>
                         </div>
@@ -8358,10 +8745,17 @@ function App() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    {/* Indicador de soma de pesos */}
-                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border ${totalPeso === 100 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`}>
-                      Total: {totalPeso}%
-                    </span>
+                    {/* Indicador de soma de pesos com tooltip */}
+                    <div className="relative group/peso">
+                      <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border cursor-help ${totalPeso === 100 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`}>
+                        Total: {totalPeso}%
+                      </span>
+                      {totalPeso !== 100 && (
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-slate-800 text-slate-200 text-[11px] rounded-lg px-3 py-2 whitespace-nowrap shadow-xl border border-slate-700 opacity-0 group-hover/peso:opacity-100 pointer-events-none transition z-[9999]">
+                          Ajuste os pesos das dimensões para totalizar 100%
+                        </div>
+                      )}
+                    </div>
                     <button onClick={handleAddDimension} className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95">
                       <span className="material-symbols-outlined text-[15px]">add_circle</span>
                       <span className="hidden sm:inline">+ Nova Dimensão</span>
@@ -8372,6 +8766,28 @@ function App() {
                       <span className="hidden sm:inline">+ Novo Nível</span>
                       <span className="sm:hidden">+ Nível</span>
                     </button>
+                    {/* Separador */}
+                    <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 hidden sm:block" />
+                    {/* Botões de Exportar */}
+                    <button onClick={() => exportRubricToXLSX(rubricaPlan, { levels: activeLevels, dimensions: activeDimensions, criterios: activeCriterios, instrumento: rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo })} className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95">
+                      <span className="material-symbols-outlined text-[15px]">table_chart</span>
+                      <span className="hidden sm:inline">XLSX</span>
+                    </button>
+                    <button onClick={() => exportRubricToPDF(rubricaPlan, { levels: activeLevels, dimensions: activeDimensions, criterios: activeCriterios })} className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95">
+                      <span className="material-symbols-outlined text-[15px]">picture_as_pdf</span>
+                      <span className="hidden sm:inline">PDF</span>
+                    </button>
+                    <button onClick={() => rubricaPlan && exportPlanToDocx && exportPlanToDocx(rubricaPlan)} className={`px-3 py-1.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 ${rubricaPlan ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'}`} disabled={!rubricaPlan}>
+                      <span className="material-symbols-outlined text-[15px]">description</span>
+                      <span className="hidden sm:inline">DOCX</span>
+                    </button>
+                    {/* Botão Resetar (só aparece se houver customizações) */}
+                    {planCustom && (
+                      <button onClick={handleResetRubric} className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-500 hover:text-red-500 text-xs font-semibold transition flex items-center gap-1 cursor-pointer border border-transparent hover:border-red-200 dark:hover:border-red-900/40" title="Restaurar padrão">
+                        <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+                        <span className="hidden md:inline">Resetar</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -8380,14 +8796,17 @@ function App() {
                   {activeDimensions.map((row, rIdx) => {
                     const isExpanded = expandedDims[row.id] !== false; // default open
                     const dimIcon = row.icon || 'category';
+                    // Determinar cores da dimensão
+                    const colorKey = row.colorKey || cyclicColorKeys[rIdx % cyclicColorKeys.length];
+                    const dc = dimColorMap[colorKey] || dimColorMap.indigo;
                     return (
-                      <div key={row.id || rIdx} className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden transition-all duration-300 hover:shadow-xl dark:hover:shadow-indigo-950/20">
+                      <div key={row.id || rIdx} className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-visible transition-all duration-300 hover:shadow-xl dark:hover:shadow-indigo-950/20">
                         {/* Card Header - Clickable */}
                         <div
-                          className="flex items-center gap-4 p-5 cursor-pointer select-none border-l-4 border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                          className={`flex items-center gap-4 p-5 cursor-pointer select-none border-l-4 ${dc.border} ${dc.hover} transition-colors`}
                           onClick={() => toggleDim(row.id)}
                         >
-                          <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                          <div className={`w-10 h-10 rounded-xl ${dc.iconBg} ${dc.iconText} flex items-center justify-center shrink-0`}>
                             <span className="material-symbols-outlined text-xl">{dimIcon}</span>
                           </div>
                           <div className="flex-1 min-w-0">
@@ -8403,9 +8822,9 @@ function App() {
                               )}
                             </div>
                           </div>
-                          <div className="relative shrink-0 hidden sm:block">
+                          <div className="relative shrink-0 hidden sm:block group/help">
                             <span className="material-symbols-outlined text-slate-400 text-lg cursor-help">help</span>
-                            <div className="absolute bottom-full right-0 mb-2 bg-slate-800 text-slate-200 text-[11px] rounded-lg px-3 py-2 w-52 shadow-xl border border-slate-700 opacity-0 group-hover:opacity-100 pointer-events-none transition z-50">
+                            <div className="absolute bottom-full right-0 mb-2 bg-slate-800 text-slate-200 text-[11px] rounded-lg px-3 py-2 w-52 shadow-xl border border-slate-700 opacity-0 group-hover/help:opacity-100 pointer-events-none transition z-[9999]">
                               Avalia a dimensão: {row.dimensao} (peso {row.peso}%)
                             </div>
                           </div>
@@ -8430,7 +8849,7 @@ function App() {
                                   <div className="flex items-center justify-between mb-3">
                                     <div className="flex items-center gap-2">
                                       <div className={`w-6 h-6 rounded-md ${nivelColors[lIdx % nivelColors.length]?.iconBg || 'bg-slate-200'} flex items-center justify-center`}>
-                                        <span className={`material-symbols-outlined filled ${nivelColors[lIdx % nivelColors.length]?.text || 'text-slate-600'} text-sm`}>looks_{lIdx + 1}</span>
+                                        <span className={`material-symbols-outlined ${nivelColors[lIdx % nivelColors.length]?.text || 'text-slate-600'} text-sm`}>{looksIcons[lIdx] || 'looks_one'}</span>
                                       </div>
                                       <input
                                         type="text"
@@ -8474,7 +8893,7 @@ function App() {
                 {/* ── CARDS INFERIORES ────────────────── */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-6">
 
-                  {/* Critérios de Sucesso */}
+                  {/* Critérios de Sucesso (Accordion) */}
                   <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
                     <div className="flex items-center gap-3 p-5 border-b border-slate-100 dark:border-slate-800">
                       <div className="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-950/60 text-green-600 dark:text-green-400 flex items-center justify-center">
@@ -8484,14 +8903,28 @@ function App() {
                         <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-sm sm:text-base">
                           Critérios de Sucesso
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">Indicadores para atingir o nível esperado</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">Clique para expandir cada critério</p>
                       </div>
                     </div>
-                    <div className="p-4 space-y-2">
+                    <div className="p-3 space-y-1.5">
                       {activeCriterios.map((criterio, i) => (
-                        <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-green-50/50 dark:bg-green-950/20 border border-green-100 dark:border-green-900/40">
-                          <span className="material-symbols-outlined filled text-green-500 dark:text-green-400 text-lg mt-0.5">check_circle</span>
-                          <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-snug">{criterio}</span>
+                        <div key={i} className="rounded-xl border border-green-100 dark:border-green-900/40 overflow-hidden">
+                          <button
+                            onClick={() => {
+                              const el = document.getElementById(`criterio-${i}`);
+                              if (el) el.classList.toggle('hidden');
+                              const chev = document.getElementById(`chev-criterio-${i}`);
+                              if (chev) chev.classList.toggle('rotate-180');
+                            }}
+                            className="w-full flex items-center gap-3 p-3 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-100/50 dark:hover:bg-green-950/30 transition-colors text-left cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-green-500 dark:text-green-400 text-lg">check_circle</span>
+                            <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-snug flex-1 font-medium">{criterio}</span>
+                            <span className="material-symbols-outlined text-slate-400 text-sm transition-transform" id={`chev-criterio-${i}`}>expand_more</span>
+                          </button>
+                          <div className="hidden px-4 pb-3 pt-1 text-[11px] text-slate-500 dark:text-slate-400 bg-green-50/30 dark:bg-green-950/10" id={`criterio-${i}`}>
+                            <span className="font-semibold text-green-700 dark:text-green-300">Indicador observável:</span> Este critério deve ser avaliado durante a sequência didática, utilizando instrumentos de avaliação formativa.
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -8551,41 +8984,6 @@ function App() {
                 </div>
 
               </main>
-
-              {/* ── FAB TOOLBAR ──────────────────────── */}
-              <div className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-50" onMouseEnter={() => setFabOpen(true)} onMouseLeave={() => setFabOpen(false)}>
-                {/* Menu FAB */}
-                <div className={`fab-menu mb-3 flex flex-col items-end gap-2 ${fabOpen ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto' : 'opacity-0 translate-y-4 scale-95 pointer-events-none'}`} style={{transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)'}}>
-                  <button onClick={handleAddDimension} className="flex items-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-200 dark:border-slate-700 transition-all hover:scale-[1.03] active:scale-95">
-                    <span className="material-symbols-outlined text-base">add_circle</span>
-                    Nova Dimensão
-                  </button>
-                  <button onClick={handleAddLevel} className="flex items-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-200 dark:border-slate-700 transition-all hover:scale-[1.03] active:scale-95">
-                    <span className="material-symbols-outlined text-base">view_column</span>
-                    Novo Nível
-                  </button>
-                  <button onClick={() => exportRubricToXLSX(rubricaPlan, { levels: activeLevels, dimensions: activeDimensions, criterios: activeCriterios, instrumento: rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo })} className="flex items-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-200 dark:border-slate-700 transition-all hover:scale-[1.03] active:scale-95">
-                    <span className="material-symbols-outlined text-base">table_chart</span>
-                    Exportar XLSX
-                  </button>
-                  <button onClick={() => rubricaPlan && exportPlanToDocx && exportPlanToDocx(rubricaPlan, allLocalSkills)} className={`flex items-center gap-2 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border transition-all hover:scale-[1.03] active:scale-95 ${rubricaPlan ? 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 cursor-not-allowed'}`} disabled={!rubricaPlan}>
-                    <span className="material-symbols-outlined text-base">description</span>
-                    Exportar DOCX
-                  </button>
-                  {planCustom && (
-                    <button onClick={handleResetRubric} className="flex items-center gap-2 bg-white/60 dark:bg-slate-800/60 hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-500 hover:text-red-500 text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-slate-200/60 dark:border-slate-700/60 hover:border-red-200 dark:hover:border-red-900/40 transition-all hover:scale-[1.03] active:scale-95">
-                      <span className="material-symbols-outlined text-base">restart_alt</span>
-                      Resetar
-                    </button>
-                  )}
-                </div>
-                {/* Botão Principal FAB */}
-                <div className="flex justify-end">
-                  <button onClick={() => setFabOpen(!fabOpen)} className="w-14 h-14 bg-indigo-600 hover:bg-indigo-500 rounded-full flex items-center justify-center shadow-2xl shadow-indigo-500/30 border border-indigo-400/30 transition-all hover:scale-105 active:scale-95 cursor-pointer">
-                    <span className={`material-symbols-outlined text-white text-2xl transition-transform duration-300 ${fabOpen ? 'rotate-45' : ''}`}>add</span>
-                  </button>
-                </div>
-              </div>
 
               {/* ── BARRA INFERIOR (navegação) ───────── */}
               <div className="fixed bottom-0 left-0 md:left-64 md:w-[calc(100%-16rem)] right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-2px_10px_-2px_rgba(0,0,0,0.06)] py-2.5 px-4 sm:px-6 z-40">
