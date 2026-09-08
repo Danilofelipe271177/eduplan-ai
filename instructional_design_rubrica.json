@@ -1,0 +1,423 @@
+{
+  "metadata": {
+    "app_name": "EduPlan AI",
+    "document_type": "Design Instrucional - Rubrica Analítica",
+    "version": "2.0",
+    "bloom_framework": "Taxonomia de Bloom (Revisão de Anderson & Krathwohl, 2001)",
+    "language": "pt-BR",
+    "created": "2026-09-08"
+  },
+  "level_mapping": {
+    "Em Desenvolvimento": {
+      "new_label": "Lembrar",
+      "bloom_level": 1,
+      "bloom_name": "Lembrar (Remember)",
+      "icon": "📌",
+      "color": "#E74C3C",
+      "cognitive_process": "Reconhecimento e recuperação de conhecimento da memória",
+      "bloom_verbs": ["identificar", "listar", "descrever", "nomear", "reconhecer", "enumerar"]
+    },
+    "Básico": {
+      "new_label": "Compreender",
+      "bloom_level": 2,
+      "bloom_name": "Compreender (Understand)",
+      "icon": "📖",
+      "color": "#F39C12",
+      "cognitive_process": "Construção de significado a partir de instruções",
+      "bloom_verbs": ["explicar", "interpretar", "exemplificar", "classificar", "resumir", "inferir"]
+    },
+    "Proficiente": {
+      "new_label": "Aplicar e Analisar",
+      "bloom_levels": [3, 4],
+      "bloom_name": "Aplicar / Analisar (Apply / Analyze)",
+      "icon": "🔧",
+      "color": "#27AE60",
+      "cognitive_process": "Execução e uso de procedimentos; decomposição e organização de informações",
+      "bloom_verbs_aplicar": ["executar", "implementar", "demonstrar", "resolver", "utilizar", "operacionalizar"],
+      "bloom_verbs_analisar": ["diferenciar", "organizar", "atribuir", "desagregar", "comparar", "relacionar"]
+    },
+    "Avançado": {
+      "new_label": "Avaliar e Criar",
+      "bloom_levels": [5, 6],
+      "bloom_name": "Avaliar / Criar (Evaluate / Create)",
+      "icon": "🎯",
+      "color": "#2980B9",
+      "cognitive_process": "Emissão de julgamentos baseados em critérios; síntese de elementos para formar um todo novo",
+      "bloom_verbs_avaliar": ["avaliar", "justificar", "criticar", "defender", "argumentar", "verificar"],
+      "bloom_verbs_criar": ["projetar", "construir", "desenvolver", "formular", "elaborar", "produzir"]
+    }
+  },
+  "dimensions": {
+    "dimensao_1_compreensao_conceitual": {
+      "name": "Compreensão Conceitual",
+      "weight": 30,
+      "description": "Capacidade de reconhecer, compreender e articular conceitos fundamentais da habilidade avaliada.",
+      "levels": {
+        "lembrar": {
+          "label": "Lembrar",
+          "icon": "📌",
+          "description": "Identifica e nomeia elementos básicos dos conceitos, mas não demonstra compreensão das relações entre eles.",
+          "bloom_action_verbs": ["identificar", "listar", "nomear", "reconhecer"],
+          "observable_indicators": [
+            "Lista os componentes principais do conceito",
+            "Nomeia os elementos quando solicitado",
+            "Reconhece o conceito em exemplos diretos"
+          ],
+          "assessment_evidence": "Questões de múltipla escolha sobre identificação de conceitos; atividades de correspondência (matching)"
+        },
+        "compreender": {
+          "label": "Compreender",
+          "icon": "📖",
+          "description": "Explica os conceitos principais com suas próprias palavras e estabelece relações básicas entre elementos, mas apresenta dificuldade em situações não familiarizadas.",
+          "bloom_action_verbs": ["explicar", "interpretar", "exemplificar", "resumir", "classificar"],
+          "observable_indicators": [
+            "Explica o conceito com suas próprias palavras",
+            "Fornece exemplos para ilustrar o conceito",
+            "Resume as ideias principais de forma coerente",
+            "Classifica situações conforme o conceito"
+          ],
+          "assessment_evidence": "Atividades de explicação oral ou escrita; exercícios de exemplificação; resumos estruturados"
+        },
+        "aplicar_analisar": {
+          "label": "Aplicar e Analisar",
+          "icon": "🔧",
+          "description": "Demonstra compreensão sólida dos conceitos, aplica-os com precisão em diferentes contextos e identifica relações entre componentes de forma autônoma.",
+          "bloom_action_verbs": ["aplicar", "demonstrar", "diferenciar", "organizar", "comparar", "relacionar"],
+          "observable_indicators": [
+            "Aplica conceitos em situações diversas com precisão",
+            "Diferencia situações conforme os princípios conceituais",
+            "Organiza informações segundo categorias conceituais",
+            "Compara aplicações do conceito em contextos distintos"
+          ],
+          "assessment_evidence": "Problemas contextualizados; análise de casos; atividades de transferência para novos contextos"
+        },
+        "avaliar_criar": {
+          "label": "Avaliar e Criar",
+          "icon": "🎯",
+          "description": "Extrapola o conhecimento base, formula análises inovadoras com argumentação fundamentada e propõe soluções criativas baseadas nos conceitos.",
+          "bloom_action_verbs": ["avaliar", "justificar", "criticar", "projetar", "formular", "elaborar"],
+          "observable_indicators": [
+            "Justifica escolhas conceituais com argumentação formal",
+            "Avalia criticamente a adequação dos conceitos em situações novas",
+            "Propõe abordagens inovadoras fundamentadas nos princípios",
+            "Formula soluções criativas integrando múltiplos conceitos"
+          ],
+          "assessment_evidence": "Projetos de criação; debates fundamentados; análise crítica de problemas abertos; propostas inovadoras"
+        }
+      }
+    },
+    "dimensao_2_aplicacao_pratica": {
+      "name": "Aplicação Prática",
+      "weight": 40,
+      "description": "Capacidade de utilizar os conceitos aprendidos em situações reais e resolver problemas com precisão e autonomia.",
+      "levels": {
+        "lembrar": {
+          "label": "Lembrar",
+          "icon": "📌",
+          "description": "Reconhece situações onde os conceitos se aplicam, mas necessita de orientação constante para executar tarefas práticas.",
+          "bloom_action_verbs": ["reconhecer", "identificar", "localizar", "selecionar"],
+          "observable_indicators": [
+            "Reconhece quando o conceito pode ser utilizado",
+            "Identifica os passos de uma tarefa quando orientado",
+            "Seleciona ferramentas corretas com auxílio direto"
+          ],
+          "assessment_evidence": "Listas de verificação (checklists) assistidas; demonstrações guiadas; identificação de etapas"
+        },
+        "compreender": {
+          "label": "Compreender",
+          "icon": "📖",
+          "description": "Compreende o processo de aplicação, mas ainda comete erros significativos em contextos que exigem adaptação ou complexidade aumentada.",
+          "bloom_action_verbs": ["interpretar", "traduzir", "exemplificar", "prever"],
+          "observable_indicators": [
+            "Explica o processo de aplicação passo a passo",
+            "Prevê resultados em situações simples",
+            "Traduz instruções teóricas em ações práticas com apoio"
+          ],
+          "assessment_evidence": "Exercícios de interpretação de procedimentos; simulações assistidas; previsões de resultados"
+        },
+        "aplicar_analisar": {
+          "label": "Aplicar e Analisar",
+          "icon": "🔧",
+          "description": "Aplica os conceitos adequadamente em diferentes contextos de forma precisa, analisa resultados e identifica padrões de eficácia.",
+          "bloom_action_verbs": ["executar", "implementar", "demonstrar", "resolver", "diferenciar", "organizar"],
+          "observable_indicators": [
+            "Executa tarefas práticas com precisão e autonomia",
+            "Implementa soluções em contextos variados",
+            "Diferencia abordagens conforme as exigências da situação",
+            "Organiza procedimentos de forma lógica e eficiente"
+          ],
+          "assessment_evidence": "Resolução de problemas contextualizados; portfólios de aplicação; demonstrações práticas autônomas"
+        },
+        "avaliar_criar": {
+          "label": "Avaliar e Criar",
+          "icon": "🎯",
+          "description": "Aplica conceitos em problemas complexos, avalia criticamente os resultados obtidos e propõe melhorias fundamentadas em situações reais.",
+          "bloom_action_verbs": ["avaliar", "verificar", "otimizar", "projetar", "desenvolver", "inovar"],
+          "observable_indicators": [
+            "Avalia criticamente a eficácia das soluções aplicadas",
+            "Verifica resultados contra critérios de qualidade",
+            "Otimiza processos com base em análise de dados",
+            "Projeta soluções inovadoras para problemas reais",
+            "Desenvolve abordagens personalizadas para contextos específicos"
+          ],
+          "assessment_evidence": "Projetos de resolução de problemas reais; relatórios de avaliação crítica; propostas de melhoria documentadas"
+        }
+      }
+    },
+    "dimensao_3_comunicacao_registro": {
+      "name": "Comunicação e Registro",
+      "weight": 30,
+      "description": "Capacidade de registrar, comunicar e argumentar sobre o processo de aprendizagem usando linguagem técnica adequada.",
+      "levels": {
+        "lembrar": {
+          "label": "Lembrar",
+          "icon": "📌",
+          "description": "Registra informações de forma desorganizada, com dificuldade de usar nomenclatura padrão, impossibilitando a leitura correta.",
+          "bloom_action_verbs": ["listar", "copiar", "transcrever", "nomear"],
+          "observable_indicators": [
+            "Copia informações sem organização lógica",
+            "Lista elementos sem estrutura hierárquica",
+            "Usa nomenclatura inconsistente ou incorreta"
+          ],
+          "assessment_evidence": "Registros brutos sem formatação; transcrições com erros; listas desordenadas"
+        },
+        "compreender": {
+          "label": "Compreender",
+          "icon": "📖",
+          "description": "O registro é legível e segue estrutura básica, mas apresenta falhas na nomenclatura técnica e na conexão entre ideias.",
+          "bloom_action_verbs": ["resumir", "paráfrasar", "descrever", "explicar"],
+          "observable_indicators": [
+            "Produz registros legíveis com estrutura identificável",
+            "Resume informações principais em parágrafos curtos",
+            "Utiliza nomenclatura técnica com erros ocasionais"
+          ],
+          "assessment_evidence": "Resumos escritos; descrições de processos; explicações com vocabulário parcialmente adequado"
+        },
+        "aplicar_analisar": {
+          "label": "Aplicar e Analisar",
+          "icon": "🔧",
+          "description": "Registra e comunica com clareza, utilizando a nomenclatura padrão adequadamente e organizando informações de forma lógica.",
+          "bloom_action_verbs": ["demonstrar", "descrever", "comparar", "diferenciar", "organizar"],
+          "observable_indicators": [
+            "Produz registros claros e bem estruturados",
+            "Utiliza nomenclatura técnica padrão corretamente",
+            "Organiza informações em sequência lógica",
+            "Compara diferentes abordagens de registro"
+          ],
+          "assessment_evidence": "Relatórios estruturados; comparações de procedimentos; registros com vocabulário técnico adequado"
+        },
+        "avaliar_criar": {
+          "label": "Avaliar e Criar",
+          "icon": "🎯",
+          "description": "Justifica seus registros com vocabulário preciso e argumenta sobre as escolhas feitas, comunicando de forma convincente e fundamentada.",
+          "bloom_action_verbs": ["justificar", "argumentar", "defender", "avaliar", "elaborar", "produzir"],
+          "observable_indicators": [
+            "Justifica cada etapa do registro com fundamentação técnica",
+            "Argumenta sobre escolhas de nomenclatura e método",
+            "Defende posições com evidências e referências",
+            "Elabora comunicações persuasivas e precisas",
+            "Produz registros que servem como modelo para outros"
+          ],
+          "assessment_evidence": "Argumentações escritas; defesas de escolhas metodológicas; registros modelo com justificativa técnica"
+        }
+      }
+    }
+  },
+  "success_criteria": {
+    "dimensao_1_compreensao_conceitual": {
+      "lembrar": [
+        "O aluno consegue identificar e nomear os elementos centrais do conceito avaliado",
+        "O aluno reconhece o conceito quando apresentado em formatos familiares"
+      ],
+      "compreender": [
+        "O aluno explica o conceito com suas próprias palavras de forma coerente",
+        "O aluno fornece pelo menos dois exemplos que ilustrem o conceito",
+        "O aluno resume as relações entre os elementos do conceito"
+      ],
+      "aplicar_analisar": [
+        "O aluno aplica o conceito em pelo menos dois contextos diferentes com precisão",
+        "O aluno diferencia situações conforme os princípios do conceito",
+        "O aluno compara aplicações do conceito em cenários variados"
+      ],
+      "avaliar_criar": [
+        "O aluno justifica a aplicação do conceito com argumentação fundamentada",
+        "O aluno propõe pelo menos uma abordagem inovadora baseada nos princípios",
+        "O aluno critica e avalia a adequação do conceito em situações não convencionais"
+      ]
+    },
+    "dimensao_2_aplicacao_pratica": {
+      "lembrar": [
+        "O aluno reconhece situações onde os conceitos devem ser aplicados",
+        "O aluno identifica os passos de uma tarefa quando receives orientação"
+      ],
+      "compreender": [
+        "O aluno explica o processo de aplicação passo a passo",
+        "O aluno prevê resultados em situações práticas simples"
+      ],
+      "aplicar_analisar": [
+        "O aluno executa tarefas práticas com precisão e sem auxílio",
+        "O aluno implementa soluções em contextos variados de forma autônoma",
+        "O aluno diferencia abordagens conforme as exigências de cada situação"
+      ],
+      "avaliar_criar": [
+        "O aluno avalia criticamente a eficácia das soluções implementadas",
+        "O aluno otimiza processos com base em análise de resultados",
+        "O aluno projeta soluções inovadoras para problemas reais complexos"
+      ]
+    },
+    "dimensao_3_comunicacao_registro": {
+      "lembrar": [
+        "O aluno produz registros legíveis com informações identificáveis",
+        "O aluno nomeia elementos usando nomenclatura, mesmo que com inconsistências"
+      ],
+      "compreender": [
+        "O aluno produz registros com estrutura lógica básica",
+        "O aluno resume informações usando vocabulário parcialmente técnico"
+      ],
+      "aplicar_analisar": [
+        "O aluno comunica processos e resultados com clareza e nomenclatura padrão",
+        "O aluno organiza registros em sequência lógica e coerente",
+        "O aluno utiliza vocabulário técnico de forma consistente"
+      ],
+      "avaliar_criar": [
+        "O aluno justifica cada escolha de registro com fundamentação técnica",
+        "O aluno argumenta e defende suas abordagens de comunicação",
+        "O aluno produz registros que servem como referência para outros"
+      ]
+    }
+  },
+  "bloom_alignment": {
+    "summary": "A rubrica reestruturada alinha-se diretamente à Taxonomia de Bloom revisada (Anderson & Krathwohl, 2001), mapeando os níveis cognitivos de forma progressiva e cumulativa.",
+    "mapping": {
+      "nivel_1_lembrar": {
+        "bloom_process": "Reconhecimento e recuperação de conhecimento da memória",
+        "position": "Base da pirâmide cognitiva",
+        "description": "O aluno demonstra capacidade de recuperar informações armazenadas, identificando e reconhecendo conceitos quando apresentados.",
+        "key_characteristics": [
+          "Foco em memória de reconhecimento",
+          "Operações de busca e recuperação",
+          "Menor demanda cognitiva"
+        ],
+        "practical_implication": "Pré-requisito para níveis superiores; sem capacidade de lembrar, o aluno não pode compreender."
+      },
+      "nivel_2_compreender": {
+        "bloom_process": "Construção de significado a partir de instruções",
+        "position": "Segundo nível da pirâmide",
+        "description": "O aluno constrói significado a partir do material instrucional, sendo capaz de explicar ideias e conceitos.",
+        "key_characteristics": [
+          "Interpretação e tradução de informações",
+          "Exemplificação e ilustração",
+          "Conexão entre ideias"
+        ],
+        "practical_implication": "Permite que o aluno vá além da simples memorização, compreendendo o 'porquê' das coisas."
+      },
+      "nivel_3_aplicar": {
+        "bloom_process": "Execução e uso de procedimentos em situações novas",
+        "position": "Terceiro nível da pirâmide",
+        "description": "O aluno utiliza o conhecimento adquirido em situações práticas e concretas.",
+        "key_characteristics": [
+          "Implementação de procedimentos",
+          "Resolução de problemas conhecidos",
+          "Transferência para novos contextos"
+        ],
+        "practical_implication": "Conecta teoria à prática; é onde o conhecimento se torna funcional."
+      },
+      "nivel_4_analisar": {
+        "bloom_process": "Decomposição e organização de informações em partes",
+        "position": "Quarto nível da pirâmide",
+        "description": "O aluno desmembra informações, identificando relações e organizando componentes.",
+        "key_characteristics": [
+          "Diferenciação entre partes",
+          "Organização em estruturas",
+          "Atribuição de relevância"
+        ],
+        "practical_implication": "Permite pensamento crítico estruturado e análise profunda de situações."
+      },
+      "nivel_5_avaliar": {
+        "bloom_process": "Emissão de julgamentos baseados em critérios e padrões",
+        "position": "Quinto nível da pirâmide",
+        "description": "O aluno avalia, critica e justifica decisões com base em critérios estabelecidos.",
+        "key_characteristics": [
+          "Julgamento fundamentado",
+          "Crítica construtiva",
+          "Defesa de posições"
+        ],
+        "practical_implication": "Desenvolve pensamento crítico avançado e capacidade argumentativa."
+      },
+      "nivel_6_criar": {
+        "bloom_process": "Síntese de elementos para formar um todo novo e original",
+        "position": "Topo da pirâmide cognitiva",
+        "description": "O aluno cria, projeta e desenvolve soluções originais e inovadoras.",
+        "key_characteristics": [
+          "Geração de ideias novas",
+          "Produção de trabalhos originais",
+          "Inovação fundamentada"
+        ],
+        "practical_implication": "Meta final da aprendizagem; capacidade de criar e transformar."
+      }
+    },
+    "consolidation_note": "Os níveis 3 e 4 (Aplicar e Analisar) foram consolidados no nível 'Proficiente' para simplificação operacional da rubrica, assim como os níveis 5 e 6 (Avaliar e Criar) foram consolidados no nível 'Avançado'. Esta consolidação mantém a progressão cognitiva while torna a rubrica mais prática para avaliação formativa em sala de aula."
+  },
+  "weight_validation": {
+    "dimensions": {
+      "Compreensao_Conceitual": {
+        "weight": 30,
+        "justification": "A compreensão conceitual é fundamental para a aprendizagem significativa, mas não é o único indicador de proficiência."
+      },
+      "Aplicacao_Pratica": {
+        "weight": 40,
+        "justification": "A aplicação prática tem o maior peso pois reflete a capacidade do aluno de usar o conhecimento em situações reais, que é o objetivo final da educação."
+      },
+      "Comunicacao_Registro": {
+        "weight": 30,
+        "justification": "A comunicação e registro são essenciais para documentar e compartilhar o conhecimento, complementando as outras dimensões."
+      }
+    },
+    "sum": 100,
+    "validation": "VÁLIDO - A soma dos pesos (30% + 40% + 30%) = 100%. A distribuição prioriza a aplicação prática (40%) em detrimento da teoria, alinhando-se a uma abordagem competencial e problematizadora da educação.",
+    "recommendations": [
+      "Manter o peso maior na Aplicação Prática para alinhar com práticas pedagógicas contemporâneas",
+      "Considerar ajustar pesos conforme a natureza da habilidade avaliada (habilidades mais teóricas podem ter peso maior em Compreensão Conceitual)",
+      "Os pesos podem ser adaptados para diferentes etapas de ensino (fundamental vs médio)"
+    ]
+  },
+  "bloom_icons_reference": {
+    "📌": {
+      "level": "Lembrar",
+      "emoji_name": "Pin",
+      "visual_metaphor": "Fixar na memória - como um alfinete que prende uma ideia"
+    },
+    "📖": {
+      "level": "Compreender",
+      "emoji_name": "Livro Aberto",
+      "visual_metaphor": "Abrir o livro do conhecimento - compreender o que está escrito"
+    },
+    "🔧": {
+      "level": "Aplicar e Analisar",
+      "emoji_name": "Chave de Fenda",
+      "visual_metaphor": "Ferramenta para construir e ajustar - usar o conhecimento na prática"
+    },
+    "🎯": {
+      "level": "Avaliar e Criar",
+      "emoji_name": "Alvo",
+      "visual_metaphor": "Alcançar o objetivo mais alto - criar e avaliar com maestria"
+    }
+  },
+  "implementation_guidelines": {
+    "formative_assessment": [
+      "Utilizar a rubrica em avaliações formativas ao longo do processo de aprendizagem",
+      "Fornecer feedback qualificado usando os verbos de ação de Bloom",
+      "Registrar o nível atual do aluno para planejar intervenções diferenciadas"
+    ],
+    "student_feedback": [
+      "Comunicar ao aluno seu nível atual usando os novos rótulos",
+      "Indicar os verbos de ação esperados para o próximo nível",
+      "Estabelecer metas claras de progressão com indicadores observáveis"
+    ],
+    "teacher_notes": [
+      "Os indicadores observáveis servem como checklist durante a observação em sala",
+      "As evidências de avaliação sugeridas orientam a escolha de instrumentos",
+      "A consolidação de níveis (3+4 e 5+6) facilita a aplicação em turmas grandes"
+    ]
+  }
+}

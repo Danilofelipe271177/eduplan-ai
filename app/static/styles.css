@@ -419,3 +419,54 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* ── Rubrica Card Layout ───────────────────────────── */
+.expand-content {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+  opacity: 0;
+}
+.expand-content.open {
+  max-height: 1200px;
+  opacity: 1;
+}
+
+.rubrica-levels-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+@media (min-width: 640px) {
+  .rubrica-levels-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .rubrica-levels-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.level-block {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.level-block:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+.dark .level-block:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.fab-menu {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rubrica-anim-in {
+  animation: fadeInUp 0.4s ease both;
+}
+

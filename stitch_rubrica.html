@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rubrica Analitica de Aprendizagem - EduPlan AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['"Plus Jakarta Sans"', 'sans-serif'],
+            body: ['"Inter"', 'sans-serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #0f0d1a; color: #e2e8f0; }
+    .font-heading { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    .material-symbols-outlined.filled {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .gradient-hero {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #3730a3 100%);
+    }
+    .card-dimension {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card-dimension:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(99, 102, 241, 0.12);
+    }
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(1, 1fr);
+      gap: 1rem;
+    }
+    @media (min-width: 768px) {
+      .levels-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .levels-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .level-block {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .level-block:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+    .expand-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+      opacity: 0;
+    }
+    .expand-content.open {
+      max-height: 800px;
+      opacity: 1;
+    }
+    .chevron-icon {
+      transition: transform 0.3s ease;
+    }
+    .chevron-icon.rotated {
+      transform: rotate(180deg);
+    }
+    .fab-container {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 50;
+    }
+    .fab-menu {
+      opacity: 0;
+      transform: translateY(20px) scale(0.9);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+    }
+    .fab-container:hover .fab-menu,
+    .fab-container.active .fab-menu {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .fab-btn {
+      transition: transform 0.3s ease, background 0.2s ease;
+    }
+    .fab-btn:hover {
+      transform: scale(1.08);
+    }
+    .tooltip-trigger:hover .tooltip-box {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .tooltip-box {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(4px);
+      transition: all 0.2s ease;
+    }
+    .accordion-item .accordion-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease;
+    }
+    .accordion-item.open .accordion-body {
+      max-height: 200px;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeInUp 0.5s ease both; }
+    .animate-delay-1 { animation-delay: 0.1s; }
+    .animate-delay-2 { animation-delay: 0.2s; }
+    .animate-delay-3 { animation-delay: 0.3s; }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-950 text-gray-200 font-body">
+
+  <!-- HERO HEADER -->
+  <header class="gradient-hero relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10">
+      <div class="absolute top-10 left-10 w-72 h-72 bg-indigo-400 rounded-full blur-3xl"></div>
+      <div class="absolute bottom-10 right-20 w-96 h-96 bg-purple-500 rounded-full blur-3xl"></div>
+    </div>
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <nav class="flex items-center gap-2 text-sm text-indigo-300/70 mb-6">
+        <a href="#" class="hover:text-indigo-200 transition-colors flex items-center gap-1">
+          <span class="material-symbols-outlined text-base">folder</span>
+          Meus Planos
+        </a>
+        <span class="material-symbols-outlined text-xs">chevron_right</span>
+        <a href="#" class="hover:text-indigo-200 transition-colors">Plano de Aula - Matematica 7 Ano</a>
+        <span class="material-symbols-outlined text-xs">chevron_right</span>
+        <span class="inline-flex items-center gap-1.5 bg-indigo-500/25 text-indigo-200 text-xs font-medium px-3 py-1 rounded-full border border-indigo-400/30">
+          <span class="material-symbols-outlined text-sm">assessment</span>
+          Rubrica Analitica Personalizavel
+        </span>
+      </nav>
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-8">
+        <div>
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-12 h-12 bg-indigo-500/20 border border-indigo-400/30 rounded-xl flex items-center justify-center">
+              <span class="material-symbols-outlined text-indigo-300 text-2xl">rule</span>
+            </div>
+            <h1 class="font-heading text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Rubrica Analitica de Aprendizagem
+            </h1>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-sm text-indigo-200/80">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-base">menu_book</span>
+              Matematica
+            </span>
+            <span class="w-1 h-1 rounded-full bg-indigo-400/50"></span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-base">school</span>
+              7 Ano do Ensino Fundamental
+            </span>
+            <span class="w-1 h-1 rounded-full bg-indigo-400/50"></span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-base">dashboard</span>
+              3 Dimensoes
+            </span>
+            <span class="w-1 h-1 rounded-full bg-indigo-400/50"></span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-base">signal_cellular_alt</span>
+              4 Niveis de Proficiencia
+            </span>
+          </div>
+        </div>
+        <div class="bg-white/5 backdrop-blur-sm border border-indigo-400/20 rounded-2xl p-5 max-w-lg animate-fade-in animate-delay-1">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center bg-amber-500/15 text-amber-400 text-xs font-bold px-2.5 py-1 rounded-lg border border-amber-500/20 whitespace-nowrap">
+              EF07MA15
+            </span>
+            <div>
+              <p class="text-xs text-indigo-300/60 font-medium uppercase tracking-wider mb-1">Habilidade BNCC</p>
+              <p class="text-sm text-gray-200 leading-relaxed">
+                Resolver e elaborar problemas de calculo de areas de figuras planas, utilizando a decomposicao de figuras em figuras mais simples, em contextos quotidianos e sociais.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NIVEL LEGEND BAR -->
+  <div class="bg-gray-900 border-b border-gray-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="material-symbols-outlined text-indigo-400 text-lg">legend_toggle</span>
+        <span class="text-xs font-semibold text-gray-400 uppercase tracking-widest">Legenda de Proficiencia</span>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <div class="tooltip-trigger relative flex items-center gap-2.5 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5 cursor-default">
+          <div class="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center">
+            <span class="material-symbols-outlined filled text-red-400 text-lg">looks_one</span>
+          </div>
+          <div>
+            <span class="text-sm font-bold text-red-400">Nivel 1</span>
+            <span class="text-sm text-gray-400 ml-1">Iniciante</span>
+          </div>
+          <span class="material-symbols-outlined text-red-400/40 text-sm">arrow_upward</span>
+          <div class="tooltip-box absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-gray-800 text-gray-200 text-xs rounded-lg px-3 py-2 whitespace-nowrap shadow-xl border border-gray-700">
+            Demonstracao inicial dos conceitos
+          </div>
+        </div>
+        <div class="tooltip-trigger relative flex items-center gap-2.5 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-2.5 cursor-default">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
+            <span class="material-symbols-outlined filled text-amber-400 text-lg">looks_two</span>
+          </div>
+          <div>
+            <span class="text-sm font-bold text-amber-400">Nivel 2</span>
+            <span class="text-sm text-gray-400 ml-1">Intermedio</span>
+          </div>
+          <span class="material-symbols-outlined text-amber-400/40 text-sm">expand_less</span>
+          <div class="tooltip-box absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-gray-800 text-gray-200 text-xs rounded-lg px-3 py-2 whitespace-nowrap shadow-xl border border-gray-700">
+            Compreensao parcial com apoio
+          </div>
+        </div>
+        <div class="tooltip-trigger relative flex items-center gap-2.5 bg-green-500/10 border border-green-500/20 rounded-xl px-4 py-2.5 cursor-default">
+          <div class="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+            <span class="material-symbols-outlined filled text-green-400 text-lg">looks_3</span>
+          </div>
+          <div>
+            <span class="text-sm font-bold text-green-400">Nivel 3</span>
+            <span class="text-sm text-gray-400 ml-1">Avancado</span>
+          </div>
+          <span class="material-symbols-outlined text-green-400/40 text-sm">expand_less</span>
+          <div class="tooltip-box absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-gray-800 text-gray-200 text-xs rounded-lg px-3 py-2 whitespace-nowrap shadow-xl border border-gray-700">
+            Compreensao solida e independente
+          </div>
+        </div>
+        <div class="tooltip-trigger relative flex items-center gap-2.5 bg-blue-500/10 border border-blue-500/20 rounded-xl px-4 py-2.5 cursor-default">
+          <div class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+            <span class="material-symbols-outlined filled text-blue-400 text-lg">looks_4</span>
+          </div>
+          <div>
+            <span class="text-sm font-bold text-blue-400">Nivel 4</span>
+            <span class="text-sm text-gray-400 ml-1">Excelencia</span>
+          </div>
+          <span class="material-symbols-outlined text-blue-400/40 text-sm">star</span>
+          <div class="tooltip-box absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-gray-800 text-gray-200 text-xs rounded-lg px-3 py-2 whitespace-nowrap shadow-xl border border-gray-700">
+            Dominio completo e criatividade
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+    <!-- DIMENSION 1 -->
+    <div class="card-dimension bg-gray-900/80 backdrop-blur-sm border border-gray-800 rounded-2xl overflow-hidden shadow-lg shadow-black/20 animate-fade-in animate-delay-1" id="dim1">
+      <div class="flex items-center gap-4 p-5 cursor-pointer select-none border-l-4 border-indigo-500" onclick="toggleDimension('dim1')">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/15 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-indigo-400 text-xl">psychology</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h2 class="font-heading text-lg font-bold text-white">Compreensao Conceitual</h2>
+            <span class="inline-flex items-center gap-1 bg-indigo-500/20 text-indigo-300 text-xs font-semibold px-2.5 py-1 rounded-lg border border-indigo-500/25">Peso: 30%</span>
+          </div>
+          <p class="text-sm text-gray-400 mt-1">Capacidade de compreender e explicar conceitos matematicos fundamentais</p>
+        </div>
+        <div class="tooltip-trigger relative shrink-0">
+          <span class="material-symbols-outlined text-gray-500 text-xl cursor-help">help</span>
+          <div class="tooltip-box absolute bottom-full right-0 mb-2 bg-gray-800 text-gray-200 text-xs rounded-lg px-3 py-2 w-56 shadow-xl border border-gray-700">Avalia a compreensao dos conceitos teoricos apresentados na aula.</div>
+        </div>
+        <span class="material-symbols-outlined chevron-icon text-gray-500 text-xl" id="chevron-dim1">expand_more</span>
+      </div>
+      <div class="expand-content" id="body-dim1">
+        <div class="px-5 pb-5 pt-1">
+          <div class="levels-grid">
+            <div class="level-block bg-red-500/5 border-t-4 border-red-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-red-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-red-400 text-sm">looks_one</span></div>
+                <span class="text-xs font-bold text-red-400 uppercase tracking-wider">Iniciante</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Identifica figuras planas basicas com ajuda do professor. Reconhece diferencas entre quadrilateros com apoio visual. Necessita de material concreto para manipulacao.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Memorizacao</span></div>
+            </div>
+            <div class="level-block bg-amber-500/5 border-t-4 border-amber-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-amber-400 text-sm">looks_two</span></div>
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Intermedio</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Explica as propriedades dos quadrilateros com referencia. Calcula areas de figuras simples seguindo um modelo. Identifica semelhancas e diferencas entre figuras com orientacao.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Compreensao</span></div>
+            </div>
+            <div class="level-block bg-green-500/5 border-t-4 border-green-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-green-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-green-400 text-sm">looks_3</span></div>
+                <span class="text-xs font-bold text-green-400 uppercase tracking-wider">Avancado</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Compreende e articula conceitos de area e perimetro de forma autonoma. Decompora figuras complexas em figuras simples. Explica o processo de calculo com linguagem precisa.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Aplicacao</span></div>
+            </div>
+            <div class="level-block bg-blue-500/5 border-t-4 border-blue-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-blue-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-blue-400 text-sm">looks_4</span></div>
+                <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Excelencia</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Dominia completamente os conceitos e os aplica em contextos nao previstos. Cria proprias estrategias de decomposicao. Ensina os conceitos a colegas com clareza e precisao.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Criacao</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIMENSION 2 -->
+    <div class="card-dimension bg-gray-900/80 backdrop-blur-sm border border-gray-800 rounded-2xl overflow-hidden shadow-lg shadow-black/20 animate-fade-in animate-delay-2" id="dim2">
+      <div class="flex items-center gap-4 p-5 cursor-pointer select-none border-l-4 border-indigo-500" onclick="toggleDimension('dim2')">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/15 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-indigo-400 text-xl">build</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h2 class="font-heading text-lg font-bold text-white">Aplicacao Pratica</h2>
+            <span class="inline-flex items-center gap-1 bg-indigo-500/20 text-indigo-300 text-xs font-semibold px-2.5 py-1 rounded-lg border border-indigo-500/25">Peso: 40%</span>
+          </div>
+          <p class="text-sm text-gray-400 mt-1">Capacidade de aplicar os conceitos aprendidos em problemas reais e simulados</p>
+        </div>
+        <div class="tooltip-trigger relative shrink-0">
+          <span class="material-symbols-outlined text-gray-500 text-xl cursor-help">help</span>
+          <div class="tooltip-box absolute bottom-full right-0 mb-2 bg-gray-800 text-gray-200 text-xs rounded-lg px-3 py-2 w-56 shadow-xl border border-gray-700">Avalia a capacidade de usar os conhecimentos em situacoes praticas.</div>
+        </div>
+        <span class="material-symbols-outlined chevron-icon text-gray-500 text-xl" id="chevron-dim2">expand_more</span>
+      </div>
+      <div class="expand-content" id="body-dim2">
+        <div class="px-5 pb-5 pt-1">
+          <div class="levels-grid">
+            <div class="level-block bg-red-500/5 border-t-4 border-red-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-red-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-red-400 text-sm">looks_one</span></div>
+                <span class="text-xs font-bold text-red-400 uppercase tracking-wider">Iniciante</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Resolve problemas simples com assistencia direta. Aplica formulas copiadas de exemplos. Identifica quando usar area ou perimetro com orientacao constante do professor.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Memorizacao</span></div>
+            </div>
+            <div class="level-block bg-amber-500/5 border-t-4 border-amber-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-amber-400 text-sm">looks_two</span></div>
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Intermedio</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Resolve problemas com modelo disponivel. Escolhe a formula correta na maioria dos casos. Aplica conceitos em contextos semelhantes aos estudados em sala.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Compreensao</span></div>
+            </div>
+            <div class="level-block bg-green-500/5 border-t-4 border-green-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-green-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-green-400 text-sm">looks_3</span></div>
+                <span class="text-xs font-bold text-green-400 uppercase tracking-wider">Avancado</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Resolve problemas variados sem modelo. Decompora figuras complexas de forma eficiente. Justifica cada passo do processo de calculo com argumentos logicos.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Aplicacao</span></div>
+            </div>
+            <div class="level-block bg-blue-500/5 border-t-4 border-blue-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-blue-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-blue-400 text-sm">looks_4</span></div>
+                <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Excelencia</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Resolve problemas ineditos e cria proprias questoes. Propoe estrategias alternativas de resolucao. Conecta os conceitos a situacoes reais do cotidiano de forma criativa.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Criacao</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIMENSION 3 -->
+    <div class="card-dimension bg-gray-900/80 backdrop-blur-sm border border-gray-800 rounded-2xl overflow-hidden shadow-lg shadow-black/20 animate-fade-in animate-delay-3" id="dim3">
+      <div class="flex items-center gap-4 p-5 cursor-pointer select-none border-l-4 border-indigo-500" onclick="toggleDimension('dim3')">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/15 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-indigo-400 text-xl">edit_note</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h2 class="font-heading text-lg font-bold text-white">Comunicacao e Registro</h2>
+            <span class="inline-flex items-center gap-1 bg-indigo-500/20 text-indigo-300 text-xs font-semibold px-2.5 py-1 rounded-lg border border-indigo-500/25">Peso: 30%</span>
+          </div>
+          <p class="text-sm text-gray-400 mt-1">Capacidade de comunicar processos e resultados de forma clara e organizada</p>
+        </div>
+        <div class="tooltip-trigger relative shrink-0">
+          <span class="material-symbols-outlined text-gray-500 text-xl cursor-help">help</span>
+          <div class="tooltip-box absolute bottom-full right-0 mb-2 bg-gray-800 text-gray-200 text-xs rounded-lg px-3 py-2 w-56 shadow-xl border border-gray-700">Avalia a qualidade da comunicacao escrita e organizacao do trabalho.</div>
+        </div>
+        <span class="material-symbols-outlined chevron-icon text-gray-500 text-xl" id="chevron-dim3">expand_more</span>
+      </div>
+      <div class="expand-content" id="body-dim3">
+        <div class="px-5 pb-5 pt-1">
+          <div class="levels-grid">
+            <div class="level-block bg-red-500/5 border-t-4 border-red-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-red-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-red-400 text-sm">looks_one</span></div>
+                <span class="text-xs font-bold text-red-400 uppercase tracking-wider">Iniciante</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Registra resultados de forma incompleta. Comunica o processo com dificuldade. Apresenta trabalho sem organizacao clara dos passos seguidos.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Memorizacao</span></div>
+            </div>
+            <div class="level-block bg-amber-500/5 border-t-4 border-amber-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-amber-400 text-sm">looks_two</span></div>
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Intermedio</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Registra os resultados corretamente. Comunica o processo com vocabulario adequado. Organiza o trabalho seguindo uma estrutura basica proposta.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Compreensao</span></div>
+            </div>
+            <div class="level-block bg-green-500/5 border-t-4 border-green-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-green-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-green-400 text-sm">looks_3</span></div>
+                <span class="text-xs font-bold text-green-400 uppercase tracking-wider">Avancado</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Registra com precisao usando terminologia correta. Comunica o raciocinio de forma logica e clara. Apresenta trabalho com diagramas, tabelas e ilustracoes adequadas.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Aplicacao</span></div>
+            </div>
+            <div class="level-block bg-blue-500/5 border-t-4 border-blue-500 rounded-xl p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-md bg-blue-500/20 flex items-center justify-center"><span class="material-symbols-outlined filled text-blue-400 text-sm">looks_4</span></div>
+                <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Excelencia</span>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-3 min-h-[100px] border border-gray-700/50">
+                <p class="text-sm text-gray-300 leading-relaxed">Comunica de forma exemplar com linguagem matematica precisa. Cria representacoes visuais inovadoras. Organiza o trabalho de forma autonoma com layout profissional.</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-2.5 text-gray-500"><span class="material-symbols-outlined text-xs">auto_stories</span><span class="text-[10px] uppercase tracking-wider font-medium">Criacao</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- BOTTOM CARDS -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-28">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- Criterios de Sucesso -->
+      <div class="bg-gray-900/80 backdrop-blur-sm border border-gray-800 rounded-2xl overflow-hidden shadow-lg shadow-black/20">
+        <div class="flex items-center gap-3 p-5 border-b border-gray-800">
+          <div class="w-10 h-10 rounded-xl bg-green-500/15 flex items-center justify-center">
+            <span class="material-symbols-outlined text-green-400 text-xl">check_circle</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-lg font-bold text-white">Criterios de Sucesso</h3>
+            <p class="text-xs text-gray-500">Indicadores para atingir o nivel esperado</p>
+          </div>
+        </div>
+        <div class="p-4 space-y-2">
+          <div class="accordion-item open" onclick="toggleAccordion(this)">
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-green-500/5 border border-green-500/10 cursor-pointer">
+              <span class="material-symbols-outlined filled text-green-400 text-lg">check_circle</span>
+              <span class="text-sm text-gray-200 font-medium flex-1">Identificacao correta de todas as figuras planas apresentadas</span>
+              <span class="material-symbols-outlined text-gray-500 text-sm chevron-icon">expand_more</span>
+            </div>
+            <div class="accordion-body">
+              <div class="px-4 pb-3 pt-1 text-sm text-gray-400">O aluno deve ser capaz de nomear e classificar quadrilateros, triangulos e circulos de forma autonoma, sem consulta a material de apoio.</div>
+            </div>
+          </div>
+          <div class="accordion-item" onclick="toggleAccordion(this)">
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-green-500/5 border border-green-500/10 cursor-pointer">
+              <span class="material-symbols-outlined filled text-green-400 text-lg">check_circle</span>
+              <span class="text-sm text-gray-200 font-medium flex-1">Calculo correto de area com decomposicao adequada</span>
+              <span class="material-symbols-outlined text-gray-500 text-sm chevron-icon">expand_more</span>
+            </div>
+            <div class="accordion-body">
+              <div class="px-4 pb-3 pt-1 text-sm text-gray-400">Demonstra capacidade de dividir figuras complexas em partes simples e somar as areas corretamente, apresentando todos os passos.</div>
+            </div>
+          </div>
+          <div class="accordion-item" onclick="toggleAccordion(this)">
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-green-500/5 border border-green-500/10 cursor-pointer">
+              <span class="material-symbols-outlined filled text-green-400 text-lg">check_circle</span>
+              <span class="text-sm text-gray-200 font-medium flex-1">Justificacao logica do processo utilizado</span>
+              <span class="material-symbols-outlined text-gray-500 text-sm chevron-icon">expand_more</span>
+            </div>
+            <div class="accordion-body">
+              <div class="px-4 pb-3 pt-1 text-sm text-gray-400">Explica com clareza por que utilizou determinada estrategia, conectando a escolha as propriedades geometricas da figura.</div>
+            </div>
+          </div>
+          <div class="accordion-item" onclick="toggleAccordion(this)">
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-green-500/5 border border-green-500/10 cursor-pointer">
+              <span class="material-symbols-outlined filled text-green-400 text-lg">check_circle</span>
+              <span class="text-sm text-gray-200 font-medium flex-1">Comunicacao clara com terminologia matematica correta</span>
+              <span class="material-symbols-outlined text-gray-500 text-sm chevron-icon">expand_more</span>
+            </div>
+            <div class="accordion-body">
+              <div class="px-4 pb-3 pt-1 text-sm text-gray-400">Utiliza termos como area, perimetro, base, altura e formula de forma correta e contextualizada na explicacao.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instrumento Avaliativo -->
+      <div class="bg-gray-900/80 backdrop-blur-sm border border-gray-800 rounded-2xl overflow-hidden shadow-lg shadow-black/20">
+        <div class="flex items-center gap-3 p-5 border-b border-gray-800">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center">
+            <span class="material-symbols-outlined text-amber-400 text-xl">lightbulb</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-lg font-bold text-white">Instrumento Avaliativo</h3>
+            <p class="text-xs text-gray-500">Sugestoes de atividades para avaliacao</p>
+          </div>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="bg-amber-500/5 border border-amber-500/10 rounded-xl p-4">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="material-symbols-outlined text-amber-400 text-base">quiz</span>
+              <span class="text-sm font-semibold text-amber-400">Atividade Pratica</span>
+            </div>
+            <p class="text-sm text-gray-300 leading-relaxed">Propor um problema contextualizado em que o aluno deve calcular a area de um terreno irregular, decompondo-o em figuras planas conhecidas e registrando cada passo do calculo.</p>
+          </div>
+          <div class="bg-amber-500/5 border border-amber-500/10 rounded-xl p-4">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="material-symbols-outlined text-amber-400 text-base">description</span>
+              <span class="text-sm font-semibold text-amber-400">Rubrica de Autoavaliacao</span>
+            </div>
+            <p class="text-sm text-gray-300 leading-relaxed">Fornecer aos alunos esta mesma rubrica para que avaliem seu proprio nivel de aprendizagem, promovendo a metacognicao e a autonomia no processo de ensino-aprendizagem.</p>
+          </div>
+          <div class="bg-amber-500/5 border border-amber-500/10 rounded-xl p-4">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="material-symbols-outlined text-amber-400 text-base">group</span>
+              <span class="text-sm font-semibold text-amber-400">Trabalho em Equipa</span>
+            </div>
+            <p class="text-sm text-gray-300 leading-relaxed">Atividade colaborativa em que cada membro da equipe e responsavel por uma dimensao da avaliacao, permitindo a troca de saberes e a construcao coletiva do conhecimento.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FAB TOOLBAR -->
+  <div class="fab-container" id="fabContainer" onmouseenter="document.getElementById('fabContainer').classList.add('active')" onmouseleave="document.getElementById('fabContainer').classList.remove('active')">
+    <div class="fab-menu mb-3 flex flex-col items-end gap-2">
+      <button class="fab-btn flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-medium px-4 py-2.5 rounded-full shadow-xl border border-gray-700">
+        <span class="material-symbols-outlined text-base">add_circle</span>
+        Nova Dimensao
+      </button>
+      <button class="fab-btn flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-medium px-4 py-2.5 rounded-full shadow-xl border border-gray-700">
+        <span class="material-symbols-outlined text-base">add_card</span>
+        Novo Nivel
+      </button>
+      <div class="relative group">
+        <button class="fab-btn flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-medium px-4 py-2.5 rounded-full shadow-xl border border-gray-700">
+          <span class="material-symbols-outlined text-base">download</span>
+          Exportar
+          <span class="material-symbols-outlined text-xs">expand_less</span>
+        </button>
+        <div class="absolute bottom-full right-0 mb-2 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all duration-200">
+          <div class="bg-gray-800 border border-gray-700 rounded-xl shadow-xl overflow-hidden">
+            <button class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-300 hover:bg-gray-700 hover:text-white w-full transition-colors">
+              <span class="material-symbols-outlined text-base">table_chart</span>
+              Exportar XLSX
+            </button>
+            <button class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-300 hover:bg-gray-700 hover:text-white w-full transition-colors border-t border-gray-700">
+              <span class="material-symbols-outlined text-base">description</span>
+              Exportar DOCX
+            </button>
+          </div>
+        </div>
+      </div>
+      <button class="fab-btn flex items-center gap-2 bg-gray-800/60 hover:bg-red-900/30 text-gray-400 hover:text-red-400 text-sm font-medium px-4 py-2.5 rounded-full shadow-xl border border-gray-700/50 hover:border-red-800/30">
+        <span class="material-symbols-outlined text-base">restart_alt</span>
+        Resetar
+      </button>
+    </div>
+    <button class="fab-btn w-14 h-14 bg-indigo-600 hover:bg-indigo-500 rounded-full flex items-center justify-center shadow-2xl shadow-indigo-500/30 border border-indigo-400/30" onclick="this.closest('.fab-container').classList.toggle('active')">
+      <span class="material-symbols-outlined text-white text-2xl">add</span>
+    </button>
+  </div>
+
+  <script>
+    function toggleDimension(id) {
+      var body = document.getElementById('body-' + id);
+      var chevron = document.getElementById('chevron-' + id);
+      body.classList.toggle('open');
+      chevron.classList.toggle('rotated');
+    }
+
+    function toggleAccordion(el) {
+      el.classList.toggle('open');
+    }
+  </script>
+
+</body>
+</html>

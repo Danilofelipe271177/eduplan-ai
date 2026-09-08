@@ -906,6 +906,8 @@ const INITIAL_JOURNAL_ENTRIES = [
 const INITIAL_RECENT_PLANS = [
   {
     id: 'plan-geo-rn',
+    class_id: 'class-8a-geo',
+    class_name: '8º Ano A - Vespertino',
     tema: 'Geografia do Rio Grande do Norte: Da Caatinga aos Ventos e Salinas da Costa Branca',
     disciplina: 'Geografia',
     serie: '8º Ano - Ensino Fundamental (Diretrizes do RN)',
@@ -1012,6 +1014,8 @@ const INITIAL_RECENT_PLANS = [
   },
   {
     id: 'plan-1',
+    class_id: 'class-7c-cienc',
+    class_name: '7º Ano C - Integral',
     tema: 'Ecossistemas Brasileiros e Sustentabilidade',
     disciplina: 'Ciências',
     serie: '7º Ano - Ensino Fundamental',
@@ -1100,6 +1104,8 @@ const INITIAL_RECENT_PLANS = [
   },
   {
     id: 'plan-3',
+    class_id: 'class-9b-hist',
+    class_name: '9º Ano B - Matutino',
     tema: 'Revolução Industrial: Impactos Sociais e Tecnologia',
     disciplina: 'História',
     serie: '8º Ano - Ensino Fundamental',
@@ -1756,7 +1762,7 @@ function App() {
 
   const [journalEntries, setJournalEntries] = useState(() => {
     try {
-      const stored = localStorage.getItem('eduplan_journal_v1');
+      const stored = localStorage.getItem('eduplan_journal_entries');
       return stored ? JSON.parse(stored) : INITIAL_JOURNAL_ENTRIES;
     } catch {
       return INITIAL_JOURNAL_ENTRIES;
@@ -1894,7 +1900,7 @@ function App() {
   useEffect(() => {
     try {
       EduPlanDB.putBulk('journal_entries', journalEntries);
-      localStorage.setItem('eduplan_journal_v1', JSON.stringify(journalEntries));
+      localStorage.setItem('eduplan_journal_entries', JSON.stringify(journalEntries));
     } catch (e) {}
   }, [journalEntries]);
 
@@ -2018,7 +2024,7 @@ function App() {
   // Explorador Curricular State
   const [skills, setSkills] = useState([]);
   const [loadingSkills, setLoadingSkills] = useState(false);
-  const [totalSkills, setTotalSkills] = useState(1760);
+  const [totalSkills, setTotalSkills] = useState(1739);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(167);
   const [statsData, setStatsData] = useState(null);
@@ -2048,9 +2054,9 @@ function App() {
 
   const [allLocalSkills, setAllLocalSkills] = useState([]);
 
-  // Carregar Catálogo Completo de 3.005 Habilidades (BNCC, Computação e Diretrizes RN)
+  // Carregar Catálogo Completo de Habilidades (BNCC + Computação + 49 Diretrizes RN Inéditas)
   useEffect(() => {
-    fetch('./static/bncc_all_skills.json?v=3.28')
+    fetch('./static/bncc_all_skills.json?v=3.33')
       .then(res => {
         if (!res.ok) throw new Error('Not static');
         return res.json();
@@ -2174,9 +2180,13 @@ function App() {
         });
       }
 
-      // Filtro Ano
+      // Filtro Ano (preserva skills de Computação quando filtro CO está ativo)
       if (filters.ano) {
         res = res.filter(item => {
+          const cod = item.codigo || '';
+          const isComputacao = cod.includes('CO') || item.componente === 'Computação' || item.tag === 'BNCC Computação';
+          if (isComputacao && filters.apenas_computacao) return true;
+
           const a = item.ano_ou_faixa || '';
           const etapa = item.etapa || '';
           const sel = filters.ano;
@@ -2211,21 +2221,26 @@ function App() {
         });
       }
 
-      // Filtro Mapa de Foco (Reúna)
+      // Filtro Mapa de Foco (Reúna) — apenas BNCC, exclui Diretrizes RN
       if (filters.apenas_foco) {
-        res = res.filter(item => item.em_foco === true);
-      }
-
-      // Filtro BNCC Computação (apenas BNCC Computação oficial, sem Diretrizes RN)
-      if (filters.apenas_computacao) {
         res = res.filter(item => {
+          if (item.em_foco !== true) return false;
           const cod = item.codigo || '';
-          const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP') || cod.endsWith('RN');
-          return !isDiretrizRN && (item.componente === 'Computação' || cod.includes('CO') || item.tag === 'BNCC Computação');
+          const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.endsWith('RN') || cod.startsWith('RN-');
+          return !isDiretrizRN;
         });
       }
 
-      // Filtro Diretrizes do RN (Matriz Curricular Completa de 43 Habilidades do RN)
+      // Filtro BNCC Computação (110 habilidades do complemento, exclui apenas códigos exclusivos do RN)
+      if (filters.apenas_computacao) {
+        res = res.filter(item => {
+          const cod = item.codigo || '';
+          const isRNExclusivo = cod.endsWith('RN') || cod.startsWith('RN-');
+          return !isRNExclusivo && (cod.includes('CO') || item.componente === 'Computação' || item.tag === 'BNCC Computação');
+        });
+      }
+
+      // Filtro Diretrizes do RN (Matriz Curricular Completa de 49 Diretrizes RN)
       if (filters.apenas_rn_comp) {
         res = res.filter(item => {
           const cod = item.codigo || '';
@@ -2478,6 +2493,11 @@ function App() {
       return;
     }
 
+    if (!novoPlanoForm.serie || novoPlanoForm.serie.trim() === '') {
+      showNotification('Preencha todos os campos obrigatórios.');
+      return;
+    }
+
     setIsGenerating(true);
     setGeneratingStep('Sintetizando plano pedagógico com Inteligência Artificial...');
 
@@ -2587,7 +2607,7 @@ function App() {
       showNotification(`Plano gerado com sucesso via ${usedEngine}! 🎉`);
     } catch (err) {
       console.error(err);
-      showNotification('Plano gerado com sucesso via Motor Pedagógico BNCC! 🎉');
+      showNotification('Erro ao gerar plano. Tente novamente.', 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -3173,6 +3193,17 @@ function App() {
 
     try {
       let parsedData = typeof fileContent === 'string' ? JSON.parse(fileContent) : fileContent;
+
+      if (parsedData === null || parsedData === undefined || (typeof parsedData !== 'object')) {
+        throw new Error('O arquivo não contém um objeto JSON válido.');
+      }
+
+      if (Array.isArray(parsedData)) {
+        // Array direto de planos é aceito
+      } else if (!parsedData.plans && !parsedData.planos && !parsedData.savedPlans) {
+        throw new Error('O arquivo não contém uma lista de planos de aula reconhecível.');
+      }
+
       let incomingPlans = [];
       if (Array.isArray(parsedData)) {
         incomingPlans = parsedData;
@@ -3489,7 +3520,7 @@ function App() {
                   </span>
                 </div>
                 <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/50">
-                  1.729 HAB
+                  1.739 HAB
                 </span>
               </div>
 
@@ -4135,9 +4166,9 @@ function App() {
                       <div>
                         <div className="flex items-center gap-2 mb-2">
                           <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-lg text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">Base BNCC Completa</h3>
-                          <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold rounded-full uppercase">1.760</span>
+                          <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold rounded-full uppercase">1.739</span>
                         </div>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">1.760 habilidades catalogadas da Educação Infantil ao Ensino Médio, incluindo o Complemento de Computação (CNE/CP 2022) e Diretrizes exclusivas do RN (SEEC/RN).</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">1.739 habilidades catalogadas da Educação Infantil ao Ensino Médio, incluindo o Complemento de Computação (CNE/CP 2022) e Diretrizes exclusivas do RN (SEEC/RN).</p>
                       </div>
                     </div>
                   </div>
@@ -4303,7 +4334,7 @@ function App() {
                     <span className="font-bold text-slate-800 text-sm text-center">Meus Planos</span>
                   </button>
                   {/* Action 4 */}
-                  <button className="bg-white rounded-3xl p-4 flex flex-col items-center justify-center gap-3 shadow-sm border border-slate-100 hover:shadow-md transition-all active:scale-95 aspect-[4/3] sm:aspect-square">
+                  <button onClick={() => setCurrentView('second_brain')} className="bg-white rounded-3xl p-4 flex flex-col items-center justify-center gap-3 shadow-sm border border-slate-100 hover:shadow-md transition-all active:scale-95 aspect-[4/3] sm:aspect-square">
                     <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
                       <span className="material-symbols-outlined text-2xl" style={{fontVariationSettings: "'FILL' 1"}}>group</span>
                     </div>
@@ -4326,11 +4357,11 @@ function App() {
                       <div className="flex justify-between items-start mb-4">
                         <div>
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="bg-slate-100 text-slate-600 text-xs font-semibold px-2 py-0.5 rounded-lg">{plan.target_grade || 'Anos Finais'}</span>
+                            <span className="bg-slate-100 text-slate-600 text-xs font-semibold px-2 py-0.5 rounded-lg">{plan.serie || 'Anos Finais'}</span>
                             <span className="text-slate-300">•</span>
-                            <span className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-2 py-0.5 rounded-lg">{plan.discipline_area || 'Componente'}</span>
+                            <span className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-2 py-0.5 rounded-lg">{plan.disciplina || 'Componente'}</span>
                           </div>
-                          <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 text-base leading-tight mt-2">{plan.theme || 'Plano de Aula'}</h4>
+                          <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 text-base leading-tight mt-2">{plan.tema || 'Plano de Aula'}</h4>
                         </div>
                         <button className="text-slate-400 hover:text-[#3525cd] p-1">
                           <span className="material-symbols-outlined">more_vert</span>
@@ -4339,15 +4370,15 @@ function App() {
                       <div className="flex items-center gap-4 text-xs font-medium text-slate-500 mb-5">
                         <div className="flex items-center gap-1">
                           <span className="material-symbols-outlined text-[16px]">schedule</span>
-                          {plan.duration || '100 min'}
+                          {plan.duracao || '100 min'}
                         </div>
                         <div className="flex items-center gap-1">
                           <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                          {plan.skills && plan.skills.length > 0 ? plan.skills[0].split(':')[0] : 'BNCC'}
+                          {plan.habilidades && plan.habilidades.length > 0 ? plan.habilidades[0].split(':')[0] : 'BNCC'}
                         </div>
                       </div>
                       <div className="mt-auto grid grid-cols-2 gap-2">
-                        <button onClick={() => openPlanView(plan)} className="col-span-2 flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200 py-2.5 px-3 rounded-xl font-bold text-xs hover:bg-indigo-100 transition-colors active:scale-95">
+                        <button onClick={() => viewPlanDetail(plan)} className="col-span-2 flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200 py-2.5 px-3 rounded-xl font-bold text-xs hover:bg-indigo-100 transition-colors active:scale-95">
                           <span className="material-symbols-outlined text-[18px]">visibility</span>
                           Ver Plano Completo
                         </button>
@@ -5320,7 +5351,7 @@ function App() {
                   </h2>
                   <div className="space-y-4">
                     {(editPlanData.atividades || []).map((atv, idx) => (
-                      <div key={idx} className="border-l-4 border-indigo-500 bg-indigo-50/30 dark:bg-indigo-950/20 rounded-xl border border-l-4 border-indigo-200 dark:border-indigo-800 p-5 space-y-4">
+                      <div key={idx} className="border-l-4 border-indigo-500 bg-indigo-50/30 dark:bg-indigo-950/20 rounded-xl border border-indigo-200 dark:border-indigo-800 p-5 space-y-4">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Atividade {idx + 1}</span>
                         </div>
@@ -6099,15 +6130,15 @@ function App() {
                       </div>
                     </div>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">1.731</span>
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">1.739</span>
                       <span className="text-[11px] font-semibold text-slate-500">habilidades</span>
                     </div>
                     <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px] text-slate-500">
-                      <span>1.422 Fund.</span>
+                      <span>1.447 Fund.</span>
                       <span>•</span>
-                      <span>205 Médio</span>
+                      <span>192 Médio</span>
                       <span>•</span>
-                      <span>104 Inf.</span>
+                      <span>100 Inf.</span>
                     </div>
                   </div>
 
@@ -6122,7 +6153,7 @@ function App() {
                       </div>
                     </div>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">1.578</span>
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">1.580</span>
                       <span className="text-[11px] font-semibold text-slate-500">habilidades</span>
                     </div>
                     <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[10.5px] text-slate-500 flex items-center gap-1">
@@ -6142,15 +6173,15 @@ function App() {
                       </div>
                     </div>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">153</span>
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">110</span>
                       <span className="text-[11px] font-semibold text-slate-500">habilidades</span>
                     </div>
                     <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px] text-slate-500">
-                      <span>54 Pens.</span>
+                      <span>43 Pens.</span>
                       <span>•</span>
-                      <span>48 Cult.</span>
+                      <span>31 Cult.</span>
                       <span>•</span>
-                      <span>42 Mundo</span>
+                      <span>27 Mundo</span>
                     </div>
                   </div>
 
@@ -6166,15 +6197,11 @@ function App() {
                       </div>
                     </div>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">45</span>
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">49</span>
                       <span className="text-[11px] font-semibold text-slate-500">SEEC/RN</span>
                     </div>
                     <div className="pt-2 border-t border-amber-100 dark:border-amber-900/60 flex items-center justify-between text-[10px] text-amber-700 dark:text-amber-400 font-medium">
-                      <span>24 Fund.</span>
-                      <span>•</span>
-                      <span>17 Médio</span>
-                      <span>•</span>
-                      <span>4 Inf.</span>
+                      <span>49 Fund.</span>
                     </div>
                   </div>
 
@@ -6190,7 +6217,7 @@ function App() {
                       </div>
                     </div>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">410</span>
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">396</span>
                       <span className="text-[11px] font-semibold text-slate-500">prioritárias</span>
                     </div>
                     <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[10.5px] text-slate-500 flex items-center gap-1">
@@ -8057,42 +8084,44 @@ function App() {
           const planDisciplina = rubricaPlan?.disciplina || 'Matemática';
           const planSerie = rubricaPlan?.serie || '6º Ano';
 
-          // Níveis padrão
+          // Estado para dimensões expandidas
+          const [expandedDims, setExpandedDims] = React.useState({});
+          const toggleDim = (id) => setExpandedDims(prev => ({...prev, [id]: !prev[id]}));
+          const [fabOpen, setFabOpen] = React.useState(false);
+
+          // Níveis padrão (alinhados à Taxonomia de Bloom)
           const defaultLevels = [
-            { id: 'em_desenvolvimento', nivel: 'Nível 1', label: 'Em Desenvolvimento', color: 'text-red-600 dark:text-red-400', border: 'border-t-4 border-t-red-500', bg: 'bg-red-50/40 dark:bg-red-950/10' },
-            { id: 'basico', nivel: 'Nível 2', label: 'Básico', color: 'text-amber-600 dark:text-amber-400', border: 'border-t-4 border-t-amber-500', bg: 'bg-amber-50/40 dark:bg-amber-950/10' },
-            { id: 'proficiente', nivel: 'Nível 3', label: 'Proficiente', color: 'text-green-600 dark:text-green-400', border: 'border-t-4 border-t-green-500', bg: 'bg-green-50/40 dark:bg-green-950/10 font-medium' },
-            { id: 'avancado', nivel: 'Nível 4', label: 'Avançado', color: 'text-blue-600 dark:text-blue-400', border: 'border-t-4 border-t-blue-500', bg: 'bg-blue-50/40 dark:bg-blue-950/10' }
+            { id: 'em_desenvolvimento', nivel: 'Nível 1', label: 'Iniciante', color: 'text-red-600 dark:text-red-400', border: 'border-t-4 border-t-red-500', bg: 'bg-red-50/40 dark:bg-red-950/10', bloom: 'Lembrar', bloomIcon: '📌' },
+            { id: 'basico', nivel: 'Nível 2', label: 'Intermédio', color: 'text-amber-600 dark:text-amber-400', border: 'border-t-4 border-t-amber-500', bg: 'bg-amber-50/40 dark:bg-amber-950/10', bloom: 'Compreender', bloomIcon: '📖' },
+            { id: 'proficiente', nivel: 'Nível 3', label: 'Avançado', color: 'text-green-600 dark:text-green-400', border: 'border-t-4 border-t-green-500', bg: 'bg-green-50/40 dark:bg-green-950/10 font-medium', bloom: 'Aplicar e Analisar', bloomIcon: '🔧' },
+            { id: 'avancado', nivel: 'Nível 4', label: 'Excelência', color: 'text-blue-600 dark:text-blue-400', border: 'border-t-4 border-t-blue-500', bg: 'bg-blue-50/40 dark:bg-blue-950/10', bloom: 'Avaliar e Criar', bloomIcon: '🎯' }
           ];
 
-          // Dimensões padrão
+          // Dimensões padrão (com verbos de Bloom)
           const defaultDimensions = [
             {
-              id: 'dim-1',
-              dimensao: 'Compreensão Conceitual',
-              peso: 30,
-              em_desenvolvimento: 'Apresenta lacunas significativas na compreensão dos conceitos básicos. Não identifica os elementos centrais da habilidade.',
-              basico: 'Reconhece conceitos principais mas tem dificuldade em situações complexas.',
-              proficiente: 'Demonstra compreensão sólida e aplica conceitos de forma autônoma com precisão.',
-              avancado: 'Extrapola o conhecimento base e propõe análises inovadoras com argumentação formal.'
+              id: 'dim-1', dimensao: 'Compreensão Conceitual', peso: 30,
+              icon: 'psychology',
+              em_desenvolvimento: 'Identifica e nomeia elementos básicos dos conceitos, mas não demonstra compreensão das relações entre eles.',
+              basico: 'Explica os conceitos principais com suas próprias palavras e estabelece relações básicas entre elementos.',
+              proficiente: 'Demonstra compreensão sólida, aplica conceitos com precisão em diferentes contextos e identifica relações de forma autônoma.',
+              avancado: 'Extrapola o conhecimento base, formula análises inovadoras com argumentação fundamentada e propõe soluções criativas.'
             },
             {
-              id: 'dim-2',
-              dimensao: 'Aplicação Prática',
-              peso: 40,
-              em_desenvolvimento: 'Incapaz de aplicar os conceitos em situações práticas sem auxílio constante.',
-              basico: 'Aplica parcialmente, mas comete erros em contextos mais complexos.',
-              proficiente: 'Aplica os conceitos adequadamente em diferentes contextos de forma precisa.',
-              avancado: 'Aplica em problemas complexos e avalia criticamente os resultados em situações reais.'
+              id: 'dim-2', dimensao: 'Aplicação Prática', peso: 40,
+              icon: 'build',
+              em_desenvolvimento: 'Reconhece situações onde os conceitos se aplicam, mas necessita de orientação constante para executar tarefas práticas.',
+              basico: 'Compreende o processo de aplicação, mas comete erros em contextos que exigem adaptação ou complexidade aumentada.',
+              proficiente: 'Aplica os conceitos adequadamente em diferentes contextos de forma precisa, analisa resultados e identifica padrões.',
+              avancado: 'Aplica conceitos em problemas complexos, avalia criticamente os resultados e propõe melhorias fundamentadas em situações reais.'
             },
             {
-              id: 'dim-3',
-              dimensao: 'Comunicação e Registro',
-              peso: 30,
-              em_desenvolvimento: 'Registra de forma desorganizada, impossibilitando a leitura correta.',
-              basico: 'O registro é legível, mas a nomenclatura apresenta falhas estruturais.',
-              proficiente: 'Registra e comunica com clareza, utilizando a nomenclatura padrão adequadamente.',
-              avancado: 'Justifica seus registros com vocabulário preciso e argumenta sobre as escolhas feitas.'
+              id: 'dim-3', dimensao: 'Comunicação e Registro', peso: 30,
+              icon: 'edit_note',
+              em_desenvolvimento: 'Registra informações de forma desorganizada, com dificuldade de usar nomenclatura padrão, impossibilitando a leitura correta.',
+              basico: 'O registro é legível e segue estrutura básica, mas apresenta falhas na nomenclatura técnica e na conexão entre ideias.',
+              proficiente: 'Registra e comunica com clareza, utilizando a nomenclatura padrão adequadamente e organizando informações de forma lógica.',
+              avancado: 'Justifica seus registros com vocabulário preciso e argumenta sobre as escolhas feitas, comunicando de forma convincente.'
             }
           ];
 
@@ -8104,6 +8133,7 @@ function App() {
               id: `dim-${i+1}`,
               dimensao: d.dimensao || `Dimensão ${i+1}`,
               peso: d.peso || 25,
+              icon: ['psychology', 'build', 'edit_note', 'science', 'calculate', 'menu_book'][i] || 'category',
               em_desenvolvimento: d.em_desenvolvimento || '',
               basico: d.basico || '',
               proficiente: d.proficiente || '',
@@ -8112,10 +8142,13 @@ function App() {
           );
 
           const activeCriterios = planCustom?.criterios || rubricaPlan?.estagio_2_evidencias?.criterios_sucesso || rubricaPlan?.avaliacao?.criterios || rubricaPlan?.objetivos || [
-            'O estudante será capaz de identificar os elementos centrais da habilidade',
-            'O estudante será capaz de aplicar os conceitos em diferentes contextos',
-            'O estudante será capaz de comunicar seus raciocínios com clareza'
+            'O estudante será capaz de identificar e nomear os elementos centrais da habilidade avaliada',
+            'O estudante será capaz de aplicar os conceitos em diferentes contextos com precisão e autonomia',
+            'O estudante será capaz de comunicar seus raciocínios com clareza usando terminologia adequada'
           ];
+
+          // Peso total
+          const totalPeso = activeDimensions.reduce((sum, d) => sum + (d.peso || 0), 0);
 
           // Handlers de Customização
           const updateRubric = (newDims, newLvls, newCrit) => {
@@ -8128,105 +8161,58 @@ function App() {
             saveCustomRubricForPlan(planId, dataToSave);
           };
 
-          // Adicionar Dimensão
           const handleAddDimension = () => {
             const newIndex = activeDimensions.length + 1;
+            const icons = ['psychology', 'build', 'edit_note', 'science', 'calculate', 'menu_book'];
             const newDim = {
               id: `dim-${Date.now()}`,
               dimensao: `Nova Dimensão ${newIndex}`,
-              peso: 20
+              peso: 20,
+              icon: icons[(newIndex - 1) % icons.length] || 'category'
             };
-            activeLevels.forEach(lvl => {
-              newDim[lvl.id] = 'Critério avaliativo a preencher...';
-            });
-            const nextDims = [...activeDimensions, newDim];
-            updateRubric(nextDims);
+            activeLevels.forEach(lvl => { newDim[lvl.id] = 'Critério avaliativo a preencher...'; });
+            updateRubric([...activeDimensions, newDim]);
             showNotification('Nova dimensão adicionada! Você pode editar os textos diretamente.');
           };
 
-          // Remover Dimensão
           const handleRemoveDimension = (dimId) => {
-            if (activeDimensions.length <= 1) {
-              showNotification('⚠️ A rubrica deve possuir pelo menos 1 dimensão.');
-              return;
-            }
-            const nextDims = activeDimensions.filter(d => d.id !== dimId);
-            updateRubric(nextDims);
+            if (activeDimensions.length <= 1) { showNotification('⚠️ A rubrica deve possuir pelo menos 1 dimensão.'); return; }
+            updateRubric(activeDimensions.filter(d => d.id !== dimId));
             showNotification('Dimensão removida com sucesso!');
           };
 
-          // Adicionar Nível
           const handleAddLevel = () => {
-            if (activeLevels.length >= 6) {
-              showNotification('⚠️ Limite máximo de 6 níveis atingido.');
-              return;
-            }
+            if (activeLevels.length >= 6) { showNotification('⚠️ Limite máximo de 6 níveis atingido.'); return; }
             const nextNum = activeLevels.length + 1;
             const levelId = `nivel_${nextNum}_${Date.now()}`;
-            const colors = [
+            const colorSets = [
               { color: 'text-purple-600 dark:text-purple-400', border: 'border-t-4 border-t-purple-500', bg: 'bg-purple-50/40 dark:bg-purple-950/10' },
               { color: 'text-cyan-600 dark:text-cyan-400', border: 'border-t-4 border-t-cyan-500', bg: 'bg-cyan-50/40 dark:bg-cyan-950/10' }
             ];
-            const chosenColor = colors[(nextNum - 5) % colors.length] || colors[0];
-
-            const newLvl = {
-              id: levelId,
-              nivel: `Nível ${nextNum}`,
-              label: `Destaque ${nextNum}`,
-              color: chosenColor.color,
-              border: chosenColor.border,
-              bg: chosenColor.bg
-            };
-
+            const chosen = colorSets[(nextNum - 5) % colorSets.length] || colorSets[0];
+            const newLvl = { id: levelId, nivel: `Nível ${nextNum}`, label: `Destaque ${nextNum}`, ...chosen, bloom: 'Nível extra', bloomIcon: '⭐' };
             const nextLvls = [...activeLevels, newLvl];
-            const nextDims = activeDimensions.map(d => ({
-              ...d,
-              [levelId]: 'Critério correspondente ao novo nível...'
-            }));
-
+            const nextDims = activeDimensions.map(d => ({ ...d, [levelId]: 'Critério correspondente ao novo nível...' }));
             updateRubric(nextDims, nextLvls);
             showNotification(`Nível ${nextNum} adicionado com sucesso!`);
           };
 
-          // Remover Nível
           const handleRemoveLevel = (lvlId) => {
-            if (activeLevels.length <= 2) {
-              showNotification('⚠️ A rubrica deve manter pelo menos 2 níveis de avaliação.');
-              return;
-            }
+            if (activeLevels.length <= 2) { showNotification('⚠️ A rubrica deve manter pelo menos 2 níveis de avaliação.'); return; }
             const nextLvls = activeLevels.filter(l => l.id !== lvlId);
-            const nextDims = activeDimensions.map(d => {
-              const copy = { ...d };
-              delete copy[lvlId];
-              return copy;
-            });
+            const nextDims = activeDimensions.map(d => { const copy = { ...d }; delete copy[lvlId]; return copy; });
             updateRubric(nextDims, nextLvls);
             showNotification('Nível removido com sucesso!');
           };
 
-          // Atualizar texto de dimensão/peso/célula
           const handleUpdateDimensionField = (dimId, field, val) => {
-            const nextDims = activeDimensions.map(d => {
-              if (d.id === dimId) {
-                return { ...d, [field]: val };
-              }
-              return d;
-            });
-            updateRubric(nextDims);
+            updateRubric(activeDimensions.map(d => d.id === dimId ? { ...d, [field]: val } : d));
           };
 
-          // Atualizar título do Nível
           const handleUpdateLevelTitle = (lvlId, newLabel) => {
-            const nextLvls = activeLevels.map(l => {
-              if (l.id === lvlId) {
-                return { ...l, label: newLabel };
-              }
-              return l;
-            });
-            updateRubric(null, nextLvls);
+            updateRubric(null, activeLevels.map(l => l.id === lvlId ? { ...l, label: newLabel } : l));
           };
 
-          // Resetar para o padrão
           const handleResetRubric = () => {
             if (confirm('Deseja restaurar as dimensões e níveis originais desta rubrica?')) {
               const updated = { ...customRubrics };
@@ -8237,311 +8223,326 @@ function App() {
             }
           };
 
+          // Cores dos níveis para a legenda
+          const nivelColors = [
+            { bg: 'bg-red-500/10', border: 'border-red-500/20', text: 'text-red-400', iconBg: 'bg-red-500/20' },
+            { bg: 'bg-amber-500/10', border: 'border-amber-500/20', text: 'text-amber-400', iconBg: 'bg-amber-500/20' },
+            { bg: 'bg-green-500/10', border: 'border-green-500/20', text: 'text-green-400', iconBg: 'bg-green-500/20' },
+            { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-400', iconBg: 'bg-blue-500/20' }
+          ];
+
           return (
-            <div key="rubrica-view" className="flex-1 flex flex-col w-full min-h-screen bg-slate-50 dark:bg-slate-950 pb-36 md:pb-28">
+            <div key="rubrica-view" className="flex-1 flex flex-col w-full min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 md:pb-20">
 
-              {/* ── CABEÇALHO HERO MODERNO ───────────────────────── */}
-              <header className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-indigo-800 text-white px-4 sm:px-6 lg:px-10 pt-6 pb-16 relative overflow-hidden shadow-xl">
-                <div className="absolute inset-0 opacity-10 pointer-events-none" style={{backgroundImage: 'radial-gradient(#ffffff 1.5px, transparent 1.5px)', backgroundSize: '24px 24px'}} />
-                <div className="relative z-10 max-w-6xl mx-auto flex flex-col gap-4">
-                  
-                  {/* Breadcrumb e Ações Rápidas */}
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-2 text-xs flex-wrap">
-                      <button
-                        onClick={() => setCurrentView('saved_plans')}
-                        className="text-indigo-200 hover:text-white font-medium transition flex items-center gap-1 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">arrow_back_ios</span>
-                        Meus Planos
-                      </button>
-                      <span className="text-indigo-400">›</span>
-                      <span className="text-indigo-200 font-medium truncate max-w-[200px]">{planTitle}</span>
-                      <span className="text-indigo-400">›</span>
-                      <span className="bg-indigo-500/30 text-indigo-100 border border-indigo-400/30 font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wide">
-                        Rubrica Analítica Personalizável
-                      </span>
-                    </div>
+              {/* ── HERO HEADER ───────────────────────── */}
+              <header className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-indigo-800 text-white px-4 sm:px-6 lg:px-10 pt-6 pb-14 relative overflow-hidden shadow-xl">
+                <div className="absolute inset-0 opacity-[0.07] pointer-events-none" style={{backgroundImage: 'radial-gradient(#ffffff 1.2px, transparent 1.2px)', backgroundSize: '20px 20px'}} />
+                <div className="absolute top-8 left-8 w-64 h-64 bg-indigo-400 rounded-full blur-[100px] opacity-20 pointer-events-none" />
+                <div className="absolute bottom-4 right-16 w-80 h-80 bg-purple-500 rounded-full blur-[120px] opacity-15 pointer-events-none" />
+                <div className="relative z-10 max-w-7xl mx-auto flex flex-col gap-5">
 
-                    <div className="flex items-center gap-2">
-                      {planCustom && (
-                        <button
-                          onClick={handleResetRubric}
-                          className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-sm border border-white/20 transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-                          title="Restaurar dimensões e níveis originais"
-                        >
-                          <span className="material-symbols-outlined text-[15px]">restart_alt</span>
-                          <span>Restaurar Padrão</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Título Principal */}
-                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                    <div>
-                      <h1 className="text-2xl sm:text-3xl lg:text-4xl font-['Plus_Jakarta_Sans',sans-serif] font-extrabold mb-1.5 tracking-tight text-white">
-                        Rubrica Analítica de Aprendizagem
-                      </h1>
-                      <p className="text-indigo-200 text-sm font-medium flex items-center gap-2 flex-wrap">
-                        <span>{planDisciplina}</span>
-                        <span>•</span>
-                        <span>{planSerie}</span>
-                        <span>•</span>
-                        <span className="text-emerald-300 font-semibold flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[14px]">tune</span>
-                          Personalizável ({activeDimensions.length} Dimensões, {activeLevels.length} Níveis)
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Card BNCC */}
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-3.5 sm:p-4 max-w-4xl shadow-sm">
-                    <span className="inline-flex items-center gap-1.5 bg-indigo-600 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg whitespace-nowrap shadow-xs">
-                      <span className="material-symbols-outlined text-[16px]">sell</span>
-                      {skillCode}
+                  {/* Breadcrumb */}
+                  <nav className="flex items-center gap-2 text-xs flex-wrap">
+                    <button onClick={() => setCurrentView('saved_plans')} className="text-indigo-300/70 hover:text-white font-medium transition flex items-center gap-1 cursor-pointer">
+                      <span className="material-symbols-outlined text-[14px]">folder</span>
+                      Meus Planos
+                    </button>
+                    <span className="material-symbols-outlined text-[10px] text-indigo-400/50">chevron_right</span>
+                    <span className="text-indigo-300/60 font-medium truncate max-w-[180px]">{planTitle}</span>
+                    <span className="material-symbols-outlined text-[10px] text-indigo-400/50">chevron_right</span>
+                    <span className="inline-flex items-center gap-1.5 bg-indigo-500/25 text-indigo-200 text-[10px] font-semibold px-2.5 py-0.5 rounded-full border border-indigo-400/30 uppercase tracking-wider">
+                      <span className="material-symbols-outlined text-[11px]">assessment</span>
+                      Rubrica Analítica Personalizável
                     </span>
-                    <p className="text-indigo-100 text-xs sm:text-sm leading-relaxed">{skillDesc}</p>
-                  </div>
+                  </nav>
 
+                  {/* Título + Card BNCC lado a lado */}
+                  <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+                    <div>
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-11 h-11 bg-indigo-500/20 border border-indigo-400/30 rounded-xl flex items-center justify-center">
+                          <span className="material-symbols-outlined text-indigo-300 text-xl">rule</span>
+                        </div>
+                        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-['Plus_Jakarta_Sans',sans-serif] font-extrabold tracking-tight text-white">
+                          Rubrica Analítica de Aprendizagem
+                        </h1>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5 text-xs text-indigo-200/70">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[14px]">menu_book</span>
+                          {planDisciplina}
+                        </span>
+                        <span className="w-1 h-1 rounded-full bg-indigo-400/40" />
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[14px]">school</span>
+                          {planSerie}
+                        </span>
+                        <span className="w-1 h-1 rounded-full bg-indigo-400/40" />
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[14px]">dashboard</span>
+                          {activeDimensions.length} Dimensões
+                        </span>
+                        <span className="w-1 h-1 rounded-full bg-indigo-400/40" />
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[14px]">signal_cellular_alt</span>
+                          {activeLevels.length} Níveis
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card BNCC */}
+                    <div className="bg-white/5 backdrop-blur-sm border border-indigo-400/20 rounded-2xl p-4 max-w-lg">
+                      <div className="flex items-start gap-3">
+                        <span className="inline-flex items-center justify-center bg-amber-500/15 text-amber-400 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-amber-500/20 whitespace-nowrap">
+                          {skillCode}
+                        </span>
+                        <div>
+                          <p className="text-[10px] text-indigo-300/50 font-semibold uppercase tracking-wider mb-1">Habilidade BNCC</p>
+                          <p className="text-xs text-indigo-100/80 leading-relaxed">{skillDesc}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </header>
 
-              {/* ── CONTEÚDO PRINCIPAL (TABELA E CONTROLES) ──────── */}
-              <main className="flex-1 px-3 sm:px-6 lg:px-10 max-w-6xl mx-auto w-full -mt-8 relative z-10 space-y-6 pb-6">
+              {/* ── LEGENDA DE PROFICIÊNCIA ───────────── */}
+              <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="material-symbols-outlined text-indigo-500 dark:text-indigo-400 text-lg">legend_toggle</span>
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Legenda de Proficiência</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    {activeLevels.map((lvl, i) => {
+                      const nc = nivelColors[i % nivelColors.length];
+                      return (
+                        <div key={lvl.id} className={`relative group flex items-center gap-2.5 ${nc.bg} border ${nc.border} rounded-xl px-3.5 py-2 cursor-default transition hover:scale-[1.02]`}>
+                          <div className={`w-7 h-7 rounded-lg ${nc.iconBg} flex items-center justify-center`}>
+                            <span className={`material-symbols-outlined filled ${nc.text} text-sm`}>looks_{i + 1}</span>
+                          </div>
+                          <div>
+                            <span className={`text-xs font-bold ${nc.text}`}>{lvl.nivel}</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-400 ml-1">{lvl.label}</span>
+                          </div>
+                          <span className={`material-symbols-outlined ${nc.text} opacity-40 text-xs`}>
+                            {i === 0 ? 'arrow_upward' : i === 3 ? 'star' : 'expand_less'}
+                          </span>
+                          {/* Tooltip */}
+                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-slate-800 dark:bg-slate-700 text-slate-200 text-[11px] rounded-lg px-3 py-2 whitespace-nowrap shadow-xl border border-slate-700 dark:border-slate-600 opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-200 z-50">
+                            {lvl.bloomIcon} Nível cognitivo: {lvl.bloom}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
 
-                {/* Card Principal da Matriz */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                  
-                  {/* Toolbar de Customização Superior */}
-                  <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/80">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shadow-2xs">
-                        <span className="material-symbols-outlined text-[20px]">table_chart</span>
-                      </div>
-                      <div>
-                        <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base sm:text-lg">
-                          Matriz de Avaliação Formativa
-                        </h2>
-                        <p className="text-slate-500 dark:text-slate-400 text-xs">
-                          Clique em qualquer texto para editar. Adicione ou remova linhas e colunas livremente.
-                        </p>
-                      </div>
+              {/* ── CONTEÚDO PRINCIPAL ────────────────── */}
+              <main className="flex-1 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto w-full py-8 space-y-5">
+
+                {/* Toolbar de Customização */}
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shadow-sm">
+                      <span className="material-symbols-outlined text-[20px]">table_chart</span>
                     </div>
-
-                    {/* Botões de Ação de Customização */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        onClick={handleAddDimension}
-                        className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
-                        title="Adicionar nova dimensão avaliativa à tabela"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">add_circle</span>
-                        <span>+ Nova Dimensão</span>
-                      </button>
-
-                      <button
-                        onClick={handleAddLevel}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
-                        title="Adicionar novo nível/coluna de desempenho à rubrica"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">view_column</span>
-                        <span>+ Novo Nível</span>
-                      </button>
+                    <div>
+                      <h2 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-base sm:text-lg">
+                        Matriz de Avaliação Formativa
+                      </h2>
+                      <p className="text-slate-500 dark:text-slate-400 text-xs">
+                        Clique para expandir cada dimensão. Edite os textos diretamente.
+                      </p>
                     </div>
                   </div>
-
-                  {/* Tabela Interativa e Responsiva */}
-                  <div className="overflow-x-auto w-full">
-                    <table className="text-sm text-left border-collapse" style={{minWidth: `${240 + (activeLevels.length * 220)}px`, width: '100%'}}>
-                      <thead>
-                        <tr className="bg-slate-50/90 dark:bg-slate-800/80">
-                          {/* Coluna Fixa: Dimensão */}
-                          <th className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 sticky left-0 bg-slate-50 dark:bg-slate-800 z-20 w-[240px] min-w-[240px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
-                            <div className="flex items-center justify-between gap-2">
-                              <span>Dimensão Avaliada</span>
-                              <span className="text-[10px] text-slate-400 font-normal">({activeDimensions.length})</span>
-                            </div>
-                          </th>
-
-                          {/* Cabeçalho dos Níveis com Ação de Excluir Nível */}
-                          {activeLevels.map((lvl, lIdx) => (
-                            <th
-                              key={lvl.id}
-                              className={`px-4 py-3.5 border-b border-l border-slate-200 dark:border-slate-700 ${lvl.border || 'border-t-4 border-t-indigo-500'} text-center min-w-[220px]`}
-                            >
-                              <div className="flex flex-col items-center relative group">
-                                <div className="flex items-center justify-between w-full mb-1">
-                                  <span className={`font-bold text-[11px] uppercase tracking-wider ${lvl.color || 'text-indigo-600'}`}>
-                                    {lvl.nivel}
-                                  </span>
-                                  {activeLevels.length > 2 && (
-                                    <button
-                                      onClick={() => handleRemoveLevel(lvl.id)}
-                                      className="text-slate-400 hover:text-red-500 transition p-0.5 rounded cursor-pointer opacity-70 hover:opacity-100"
-                                      title={`Remover ${lvl.nivel}`}
-                                    >
-                                      <span className="material-symbols-outlined text-[15px]">close</span>
-                                    </button>
-                                  )}
-                                </div>
-                                <input
-                                  type="text"
-                                  value={lvl.label}
-                                  onChange={(e) => handleUpdateLevelTitle(lvl.id, e.target.value)}
-                                  className="w-full text-center text-xs font-semibold text-slate-700 dark:text-slate-200 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-700/50 focus:bg-white dark:focus:bg-slate-800 border border-transparent focus:border-indigo-400 rounded px-1.5 py-0.5 transition"
-                                  title="Clique para editar o título deste nível"
-                                />
-                              </div>
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {activeDimensions.map((row, rIdx) => (
-                          <tr
-                            key={row.id || rIdx}
-                            className={`${rIdx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/40 dark:bg-slate-800/30'} hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition-colors group`}
-                          >
-                            {/* Coluna Dimensão Editável + Ação de Excluir Dimensão */}
-                            <th
-                              className="px-5 py-5 align-top sticky left-0 bg-inherit group-hover:bg-indigo-50/30 dark:group-hover:bg-indigo-950/20 z-10 border-b border-slate-100 dark:border-slate-800 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)] w-[240px] min-w-[240px]"
-                              scope="row"
-                            >
-                              <div className="flex flex-col gap-2">
-                                <div className="flex items-start justify-between gap-1">
-                                  <textarea
-                                    value={row.dimensao}
-                                    onChange={(e) => handleUpdateDimensionField(row.id, 'dimensao', e.target.value)}
-                                    rows="2"
-                                    className="w-full font-bold text-slate-800 dark:text-white text-sm bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-transparent focus:border-indigo-400 rounded-lg p-1 transition resize-none leading-snug"
-                                    placeholder="Nome da Dimensão..."
-                                  />
-                                  {activeDimensions.length > 1 && (
-                                    <button
-                                      onClick={() => handleRemoveDimension(row.id)}
-                                      className="text-slate-300 hover:text-red-500 dark:hover:text-red-400 transition p-1 rounded cursor-pointer mt-0.5"
-                                      title="Remover esta dimensão"
-                                    >
-                                      <span className="material-symbols-outlined text-[16px]">delete</span>
-                                    </button>
-                                  )}
-                                </div>
-
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold">Peso:</span>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    value={row.peso !== undefined ? row.peso : 25}
-                                    onChange={(e) => handleUpdateDimensionField(row.id, 'peso', Number(e.target.value))}
-                                    className="w-14 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-lg px-2 py-0.5 text-center focus:ring-1 focus:ring-indigo-500"
-                                  />
-                                  <span className="text-[11px] text-indigo-700 dark:text-indigo-400 font-bold">%</span>
-                                </div>
-                              </div>
-                            </th>
-
-                            {/* Células de Níveis Editáveis */}
-                            {activeLevels.map((lvl) => (
-                              <td
-                                key={lvl.id}
-                                className={`px-4 py-4 border-l border-b border-slate-100 dark:border-slate-800 ${lvl.bg || 'bg-slate-50/20'} align-top text-slate-700 dark:text-slate-300 text-sm leading-relaxed min-w-[220px]`}
-                              >
-                                <textarea
-                                  value={row[lvl.id] || ''}
-                                  onChange={(e) => handleUpdateDimensionField(row.id, lvl.id, e.target.value)}
-                                  rows="4"
-                                  className="w-full text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-transparent hover:bg-white/80 dark:hover:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 border border-transparent focus:border-indigo-400 rounded-lg p-2 transition resize-y leading-relaxed"
-                                  placeholder="Descreva a evidência esperada para este nível..."
-                                />
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {/* Indicador de soma de pesos */}
+                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border ${totalPeso === 100 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`}>
+                      Total: {totalPeso}%
+                    </span>
+                    <button onClick={handleAddDimension} className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95">
+                      <span className="material-symbols-outlined text-[15px]">add_circle</span>
+                      <span className="hidden sm:inline">+ Nova Dimensão</span>
+                      <span className="sm:hidden">+ Dim</span>
+                    </button>
+                    <button onClick={handleAddLevel} className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95">
+                      <span className="material-symbols-outlined text-[15px]">view_column</span>
+                      <span className="hidden sm:inline">+ Novo Nível</span>
+                      <span className="sm:hidden">+ Nível</span>
+                    </button>
                   </div>
-
-                  {/* Rodapé do Card com Dica de Interatividade */}
-                  <div className="px-5 py-3 bg-slate-50/90 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                    <div className="flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[16px] text-indigo-500">edit_note</span>
-                      <span>Todas as alterações são salvas automaticamente para este plano de aula.</span>
-                    </div>
-                    <div className="text-[11px] font-medium hidden sm:block">
-                      {activeDimensions.length} dimensões × {activeLevels.length} níveis
-                    </div>
-                  </div>
-
                 </div>
 
-                {/* ── CARDS COMPLEMENTARES INFERIORES ───────────────── */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* ── DIMENSION CARDS ──────────────────── */}
+                <div className="space-y-4">
+                  {activeDimensions.map((row, rIdx) => {
+                    const isExpanded = expandedDims[row.id] !== false; // default open
+                    const dimIcon = row.icon || 'category';
+                    return (
+                      <div key={row.id || rIdx} className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden transition-all duration-300 hover:shadow-xl dark:hover:shadow-indigo-950/20">
+                        {/* Card Header - Clickable */}
+                        <div
+                          className="flex items-center gap-4 p-5 cursor-pointer select-none border-l-4 border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                          onClick={() => toggleDim(row.id)}
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                            <span className="material-symbols-outlined text-xl">{dimIcon}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-3 flex-wrap">
+                              <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                                {row.dimensao}
+                              </h3>
+                              <span className="inline-flex items-center gap-1 bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold px-2.5 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                                Peso: {row.peso || 0}%
+                              </span>
+                              {totalPeso === 100 && (
+                                <span className="material-symbols-outlined text-emerald-500 text-sm">check_circle</span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="relative shrink-0 hidden sm:block">
+                            <span className="material-symbols-outlined text-slate-400 text-lg cursor-help">help</span>
+                            <div className="absolute bottom-full right-0 mb-2 bg-slate-800 text-slate-200 text-[11px] rounded-lg px-3 py-2 w-52 shadow-xl border border-slate-700 opacity-0 group-hover:opacity-100 pointer-events-none transition z-50">
+                              Avalia a dimensão: {row.dimensao} (peso {row.peso}%)
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {activeDimensions.length > 1 && (
+                              <button onClick={(e) => { e.stopPropagation(); handleRemoveDimension(row.id); }} className="text-slate-300 hover:text-red-500 dark:hover:text-red-400 transition p-1 rounded cursor-pointer" title="Remover dimensão">
+                                <span className="material-symbols-outlined text-[16px]">delete</span>
+                              </button>
+                            )}
+                            <span className={`material-symbols-outlined text-slate-400 text-xl transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}>expand_more</span>
+                          </div>
+                        </div>
+
+                        {/* Card Body - Expandable */}
+                        <div className={`expand-content ${isExpanded ? 'open' : ''}`}>
+                          <div className="px-5 pb-5 pt-1">
+                            {/* Grid de Níveis */}
+                            <div className="rubrica-levels-grid">
+                              {activeLevels.map((lvl, lIdx) => (
+                                <div key={lvl.id} className={`level-block ${lvl.bg || 'bg-slate-50/20'} border-t-4 ${lvl.border?.replace('border-t-', 'border-t-') || 'border-t-indigo-500'} rounded-xl p-4 relative group/level`}>
+                                  {/* Nível Header */}
+                                  <div className="flex items-center justify-between mb-3">
+                                    <div className="flex items-center gap-2">
+                                      <div className={`w-6 h-6 rounded-md ${nivelColors[lIdx % nivelColors.length]?.iconBg || 'bg-slate-200'} flex items-center justify-center`}>
+                                        <span className={`material-symbols-outlined filled ${nivelColors[lIdx % nivelColors.length]?.text || 'text-slate-600'} text-sm`}>looks_{lIdx + 1}</span>
+                                      </div>
+                                      <input
+                                        type="text"
+                                        value={lvl.label}
+                                        onChange={(e) => handleUpdateLevelTitle(lvl.id, e.target.value)}
+                                        className={`text-xs font-bold ${lvl.color || 'text-indigo-600'} uppercase tracking-wider bg-transparent hover:bg-white/60 dark:hover:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 border border-transparent focus:border-indigo-400 rounded px-1.5 py-0.5 transition cursor-text`}
+                                        title="Clique para editar o título"
+                                      />
+                                    </div>
+                                    {activeLevels.length > 2 && (
+                                      <button onClick={() => handleRemoveLevel(lvl.id)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover/level:opacity-100 transition p-0.5 rounded cursor-pointer" title={`Remover ${lvl.label}`}>
+                                        <span className="material-symbols-outlined text-[14px]">close</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                  {/* Texto editável */}
+                                  <div className="bg-white/60 dark:bg-slate-800/60 rounded-lg p-3 min-h-[90px] border border-slate-200/60 dark:border-slate-700/40">
+                                    <textarea
+                                      value={row[lvl.id] || ''}
+                                      onChange={(e) => handleUpdateDimensionField(row.id, lvl.id, e.target.value)}
+                                      rows="3"
+                                      className="w-full text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-transparent focus:outline-none resize-y leading-relaxed placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                      placeholder="Descreva a evidência esperada para este nível..."
+                                    />
+                                  </div>
+                                  {/* Bloom Badge */}
+                                  <div className="flex items-center gap-1.5 mt-2.5 text-slate-400 dark:text-slate-500">
+                                    <span className="text-xs">{lvl.bloomIcon || '📌'}</span>
+                                    <span className="text-[10px] uppercase tracking-wider font-semibold">{lvl.bloom || 'Lembrar'}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* ── CARDS INFERIORES ────────────────── */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-6">
 
                   {/* Critérios de Sucesso */}
                   <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
-                    <div className="bg-indigo-50 dark:bg-indigo-950/60 px-5 py-3.5 border-b border-indigo-100 dark:border-indigo-900 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">fact_check</span>
-                        <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-indigo-900 dark:text-indigo-200 text-sm sm:text-base">
+                    <div className="flex items-center gap-3 p-5 border-b border-slate-100 dark:border-slate-800">
+                      <div className="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-950/60 text-green-600 dark:text-green-400 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-xl">check_circle</span>
+                      </div>
+                      <div>
+                        <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-sm sm:text-base">
                           Critérios de Sucesso
                         </h3>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">Indicadores para atingir o nível esperado</p>
                       </div>
-                      <span className="text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-md">
-                        Evidências
-                      </span>
                     </div>
-                    <div className="p-5">
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-3.5">
-                        Ao final da sequência didática, espera-se que o estudante:
-                      </p>
-                      <ul className="space-y-3">
-                        {activeCriterios.map((criterio, i) => (
-                          <li key={i} className="flex items-start gap-3">
-                            <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-400 flex items-center justify-center flex-shrink-0 shadow-2xs">
-                              <span className="material-symbols-outlined text-[13px]">check</span>
-                            </div>
-                            <span className="text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-snug">{criterio}</span>
-                          </li>
-                        ))}
-                      </ul>
+                    <div className="p-4 space-y-2">
+                      {activeCriterios.map((criterio, i) => (
+                        <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-green-50/50 dark:bg-green-950/20 border border-green-100 dark:border-green-900/40">
+                          <span className="material-symbols-outlined filled text-green-500 dark:text-green-400 text-lg mt-0.5">check_circle</span>
+                          <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-snug">{criterio}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
-                  {/* Instrumento Avaliativo / Dica */}
-                  <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-5 relative overflow-hidden">
-                    <div className="absolute -right-4 -bottom-4 opacity-5 dark:opacity-10 pointer-events-none">
-                      <span className="material-symbols-outlined text-[100px] text-indigo-900 dark:text-indigo-400">quiz</span>
+                  {/* Instrumento Avaliativo */}
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div className="flex items-center gap-3 p-5 border-b border-slate-100 dark:border-slate-800">
+                      <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-xl">lightbulb</span>
+                      </div>
+                      <div>
+                        <h3 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                          Instrumento Avaliativo
+                        </h3>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">Sugestões de atividades para avaliação</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="material-symbols-outlined text-amber-500 text-[20px]">lightbulb</span>
-                      <h4 className="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-slate-800 dark:text-white text-xs sm:text-sm uppercase tracking-wide">
-                        Instrumento Avaliativo &amp; Dica Docente
-                      </h4>
-                    </div>
-                    <div className="space-y-2 relative z-10">
+                    <div className="p-4 space-y-3">
                       {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo || rubricaPlan?.avaliacao?.tarefa ? (
-                        <>
-                          <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-1">
-                            {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tipo || 'Avaliação / Ticket de Saída'}
+                        <div className="bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 rounded-xl p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="material-symbols-outlined text-amber-500 text-base">quiz</span>
+                            <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                              {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tipo || 'Avaliação'}
+                            </span>
                           </div>
                           <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                             {rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo?.tarefa || rubricaPlan?.avaliacao?.tarefa}
                           </p>
-                        </>
+                        </div>
                       ) : (
                         <>
-                          <div className="inline-flex items-center bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg mb-1">
-                            Orientação de Uso
+                          <div className="bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 rounded-xl p-4">
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="material-symbols-outlined text-amber-500 text-base">quiz</span>
+                              <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Atividade Prática</span>
+                            </div>
+                            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                              Proponha um problema contextualizado em que o aluno deve aplicar os conceitos avaliados, registrando cada passo do processo.
+                            </p>
                           </div>
-                          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                            Utilize o nível <strong className="text-slate-800 dark:text-white">'Proficiente'</strong> como referência padrão esperada para a turma.
-                            As colunas adjacentes facilitam intervenções pedagógicas direcionadas e desafios de aprofundamento.
-                          </p>
+                          <div className="bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 rounded-xl p-4">
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="material-symbols-outlined text-amber-500 text-base">description</span>
+                              <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Rubrica de Autoavaliação</span>
+                            </div>
+                            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                              Forneça esta rubrica para que os alunos avaliem seu próprio nível, promovendo a metacognição e a autonomia.
+                            </p>
+                          </div>
                         </>
                       )}
                     </div>
@@ -8551,47 +8552,59 @@ function App() {
 
               </main>
 
-              {/* ── BARRA DE AÇÕES FIXA INFERIOR COM EXPORTAÇÃO XLSX E DOCX ─ */}
-              <div className="fixed bottom-[72px] md:bottom-0 left-0 md:left-64 md:w-[calc(100%-16rem)] right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.08)] py-3 px-4 sm:px-6 z-40 flex flex-col sm:flex-row justify-between items-center gap-3">
-                <div className="text-xs text-slate-500 dark:text-slate-400 hidden sm:flex items-center gap-1.5 font-medium truncate max-w-[350px]">
-                  <span className="material-symbols-outlined text-[15px] text-emerald-500">verified</span>
-                  <span className="truncate">Plano: <strong>{planTitle}</strong></span>
+              {/* ── FAB TOOLBAR ──────────────────────── */}
+              <div className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-50" onMouseEnter={() => setFabOpen(true)} onMouseLeave={() => setFabOpen(false)}>
+                {/* Menu FAB */}
+                <div className={`fab-menu mb-3 flex flex-col items-end gap-2 ${fabOpen ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto' : 'opacity-0 translate-y-4 scale-95 pointer-events-none'}`} style={{transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)'}}>
+                  <button onClick={handleAddDimension} className="flex items-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-200 dark:border-slate-700 transition-all hover:scale-[1.03] active:scale-95">
+                    <span className="material-symbols-outlined text-base">add_circle</span>
+                    Nova Dimensão
+                  </button>
+                  <button onClick={handleAddLevel} className="flex items-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-200 dark:border-slate-700 transition-all hover:scale-[1.03] active:scale-95">
+                    <span className="material-symbols-outlined text-base">view_column</span>
+                    Novo Nível
+                  </button>
+                  <button onClick={() => exportRubricToXLSX(rubricaPlan, { levels: activeLevels, dimensions: activeDimensions, criterios: activeCriterios, instrumento: rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo })} className="flex items-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-200 dark:border-slate-700 transition-all hover:scale-[1.03] active:scale-95">
+                    <span className="material-symbols-outlined text-base">table_chart</span>
+                    Exportar XLSX
+                  </button>
+                  <button onClick={() => rubricaPlan && exportPlanToDocx && exportPlanToDocx(rubricaPlan, allLocalSkills)} className={`flex items-center gap-2 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border transition-all hover:scale-[1.03] active:scale-95 ${rubricaPlan ? 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 cursor-not-allowed'}`} disabled={!rubricaPlan}>
+                    <span className="material-symbols-outlined text-base">description</span>
+                    Exportar DOCX
+                  </button>
+                  {planCustom && (
+                    <button onClick={handleResetRubric} className="flex items-center gap-2 bg-white/60 dark:bg-slate-800/60 hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-500 hover:text-red-500 text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-slate-200/60 dark:border-slate-700/60 hover:border-red-200 dark:hover:border-red-900/40 transition-all hover:scale-[1.03] active:scale-95">
+                      <span className="material-symbols-outlined text-base">restart_alt</span>
+                      Resetar
+                    </button>
+                  )}
                 </div>
-
-                <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-                  {/* Botão Voltar */}
-                  <button
-                    onClick={() => rubricaPlan ? setCurrentView('lesson_plan') : setCurrentView('saved_plans')}
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm border-2 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                    <span>{rubricaPlan ? 'Ver Plano' : 'Meus Planos'}</span>
+                {/* Botão Principal FAB */}
+                <div className="flex justify-end">
+                  <button onClick={() => setFabOpen(!fabOpen)} className="w-14 h-14 bg-indigo-600 hover:bg-indigo-500 rounded-full flex items-center justify-center shadow-2xl shadow-indigo-500/30 border border-indigo-400/30 transition-all hover:scale-105 active:scale-95 cursor-pointer">
+                    <span className={`material-symbols-outlined text-white text-2xl transition-transform duration-300 ${fabOpen ? 'rotate-45' : ''}`}>add</span>
                   </button>
+                </div>
+              </div>
 
-                  {/* Botão Exportar Excel (.XLSX) */}
-                  <button
-                    onClick={() => exportRubricToXLSX(rubricaPlan, { levels: activeLevels, dimensions: activeDimensions, criterios: activeCriterios, instrumento: rubricaPlan?.estagio_2_evidencias?.instrumento_avaliativo })}
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-md hover:shadow-emerald-200 dark:hover:shadow-emerald-950 transition cursor-pointer active:scale-95 whitespace-nowrap"
-                    title="Exportar Rubrica Analítica formatada em planilha Excel (.xlsx)"
-                  >
-                    <span className="material-symbols-outlined text-[17px]">table_view</span>
-                    <span>Exportar Excel (.xlsx)</span>
-                  </button>
-
-                  {/* Botão Exportar DOCX */}
-                  <button
-                    onClick={() => rubricaPlan && exportPlanToDocx && exportPlanToDocx(rubricaPlan, allLocalSkills)}
-                    className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition shadow-md whitespace-nowrap ${
-                      rubricaPlan
-                        ? 'bg-indigo-700 hover:bg-indigo-800 text-white hover:shadow-indigo-200 dark:hover:shadow-indigo-950 cursor-pointer active:scale-95'
-                        : 'bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed'
-                    }`}
-                    disabled={!rubricaPlan}
-                    title={rubricaPlan ? 'Exportar plano completo com rubrica em Word (.docx)' : 'Selecione um plano primeiro'}
-                  >
-                    <span className="material-symbols-outlined text-[17px]">file_download</span>
-                    <span>Exportar DOCX</span>
-                  </button>
+              {/* ── BARRA INFERIOR (navegação) ───────── */}
+              <div className="fixed bottom-0 left-0 md:left-64 md:w-[calc(100%-16rem)] right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-2px_10px_-2px_rgba(0,0,0,0.06)] py-2.5 px-4 sm:px-6 z-40">
+                <div className="max-w-7xl mx-auto flex items-center justify-between">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:flex items-center gap-1.5 font-medium">
+                    <span className="material-symbols-outlined text-[14px] text-emerald-500">verified</span>
+                    <span className="truncate">Plano: <strong>{planTitle}</strong></span>
+                    <span className="text-slate-300 dark:text-slate-600 mx-1">•</span>
+                    <span>{activeDimensions.length}D × {activeLevels.length}N</span>
+                    <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold ${totalPeso === 100 ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'}`}>
+                      {totalPeso}%
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => rubricaPlan ? setCurrentView('lesson_plan') : setCurrentView('saved_plans')} className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
+                      <span className="material-symbols-outlined text-[15px]">arrow_back</span>
+                      <span>{rubricaPlan ? 'Ver Plano' : 'Meus Planos'}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -8626,14 +8639,14 @@ function App() {
                     Explorador Curricular
                   </h2>
                   <p className="text-white/80 text-xs sm:text-sm leading-relaxed">
-                    Consulte {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.731'} habilidades com busca semântica e filtros pedagógicos.
+                    Consulte {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.739'} habilidades com busca semântica e filtros pedagógicos.
                   </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
                   <div className="inline-flex items-center justify-center gap-1.5 bg-white/15 text-white border border-white/20 backdrop-blur-md font-semibold text-xs px-3 py-2 rounded-xl shadow-xs">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>1.731 Habilidades Ativas</span>
+                    <span>1.739 Habilidades Ativas</span>
                   </div>
                   <button
                     onClick={() => setCurrentView('novo_plano')}
@@ -8883,7 +8896,7 @@ function App() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 w-full min-w-0">
-                {skills.map(skill => {
+                {skills.map((skill, idx) => {
                   const codigo = skill.codigo || '';
                   const inBasket = basket.includes(codigo);
                   const gradeLabel = formatGradeLabel(skill);
@@ -8894,7 +8907,7 @@ function App() {
 
                   return (
                     <div 
-                      key={codigo || Math.random()}
+                      key={codigo || 'unknown-' + idx}
                       className="bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 sm:p-4 md:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between w-full min-w-0 max-w-full overflow-visible "
                     >
                       <div className="space-y-2 min-w-0">
@@ -9039,10 +9052,11 @@ function App() {
             const matchesDisc = savedPlansFilterDisc === 'todas' ||
               (plan.disciplina || '').toLowerCase() === savedPlansFilterDisc.toLowerCase();
 
+            const matchedClass = classesList.find(c => c.id === savedPlansFilterClass);
             const matchesClass = savedPlansFilterClass === 'todas' ||
               plan.class_id === savedPlansFilterClass ||
-              plan.class_name === savedPlansFilterClass ||
-              (classesList.find(c => c.id === savedPlansFilterClass) && (plan.turmaDescricao || '').includes(classesList.find(c => c.id === savedPlansFilterClass).name));
+              plan.class_name === (matchedClass ? matchedClass.name : savedPlansFilterClass) ||
+              (matchedClass && (plan.turmaDescricao || '').includes(matchedClass.name));
 
             return matchesSearch && matchesDisc && matchesClass;
           });
@@ -9097,25 +9111,52 @@ function App() {
                 </header>
               </div>
 
-              {/* ── BARRA DE PESQUISA & FILTROS ── */}
+              {/* ── BARRA DE PESQUISA & FILTROS (Stitch Design System) ── */}
               {savedPlans.length > 0 && (
-                <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 sm:p-5 shadow-sm space-y-3.5 w-full min-w-0">
-                  {/* Linha da Barra de Pesquisa */}
-                  <div className="relative flex items-center w-full min-w-0">
-                    <span className="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px] pointer-events-none">
+                <div className="bg-surface-container-lowest dark:bg-slate-900/90 rounded-2xl border border-outline-variant dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
+                  
+                  {/* Header dos Filtros */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px] text-primary dark:text-indigo-400">filter_list</span>
+                      <span className="font-label-md text-label-md text-on-surface dark:text-slate-200">Filtros</span>
+                      {isFiltering && (
+                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-on-primary text-[10px] font-bold">
+                          {(savedPlansFilterDisc !== 'todas' ? 1 : 0) + (savedPlansFilterClass !== 'todas' ? 1 : 0) + (savedPlansSearch.trim() ? 1 : 0)}
+                        </span>
+                      )}
+                    </div>
+                    {isFiltering && (
+                      <button
+                        onClick={() => {
+                          setSavedPlansSearch('');
+                          setSavedPlansFilterDisc('todas');
+                          setSavedPlansFilterClass('todas');
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-error dark:text-rose-400 bg-error-container/30 dark:bg-rose-950/40 border border-error/20 dark:border-rose-800/40 hover:bg-error-container/50 transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[14px]">filter_alt_off</span>
+                        <span>Limpar Filtros</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Barra de Pesquisa */}
+                  <div className="relative w-full min-w-0">
+                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant dark:text-slate-400 text-[18px] pointer-events-none">
                       search
                     </span>
                     <input
                       type="text"
                       value={savedPlansSearch}
                       onChange={(e) => setSavedPlansSearch(e.target.value)}
-                      placeholder="Pesquisar por tema, disciplina ou turma..."
-                      className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+                      placeholder="Buscar por tema, disciplina, série ou habilidade..."
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low dark:bg-slate-800/60 border border-outline-variant dark:border-slate-700 font-body-sm text-body-sm text-on-surface dark:text-white placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                     />
                     {savedPlansSearch && (
                       <button
                         onClick={() => setSavedPlansSearch('')}
-                        className="absolute right-2.5 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-0.5 rounded-md hover:bg-surface-container transition cursor-pointer"
                         title="Limpar busca"
                       >
                         <span className="material-symbols-outlined text-[16px]">close</span>
@@ -9123,30 +9164,39 @@ function App() {
                     )}
                   </div>
 
-                  {/* Linha dos Filtros por Disciplina com Rolagem Horizontal Suave */}
-                  <div className="space-y-1 w-full min-w-0">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                      Filtrar por Disciplina:
-                    </span>
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1 w-full min-w-0">
-                      {/* Chip Todos */}
+                  {/* Filtro por Disciplina — Grid Responsivo de Chips Coloridos */}
+                  <div className="space-y-2 w-full min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[14px] text-on-surface-variant dark:text-slate-400">menu_book</span>
+                      <span className="font-label-sm text-label-sm text-on-surface-variant dark:text-slate-400 uppercase tracking-wider">
+                        Disciplina
+                      </span>
+                      <span className="text-[10px] font-medium text-outline dark:text-slate-500">
+                        ({uniqueDisciplinas.length})
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 w-full">
+                      {/* Chip "Todas" */}
                       <button
                         onClick={() => setSavedPlansFilterDisc('todas')}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition flex items-center gap-1 shrink-0 border cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
                           savedPlansFilterDisc === 'todas'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                            ? 'bg-primary text-on-primary border-primary shadow-[0_2px_8px_rgba(53,37,205,0.25)]'
+                            : 'bg-surface-container-low dark:bg-slate-800 text-on-surface-variant dark:text-slate-300 border-outline-variant dark:border-slate-700 hover:bg-surface-container dark:hover:bg-slate-700 hover:border-primary/40'
                         }`}
                       >
-                        <span>Todos</span>
-                        <span className={`text-[10px] px-1 py-0.2 rounded-full ${
-                          savedPlansFilterDisc === 'todas' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                        <span className="material-symbols-outlined text-[13px]">apps</span>
+                        <span>Todas</span>
+                        <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-bold ${
+                          savedPlansFilterDisc === 'todas'
+                            ? 'bg-on-primary/20 text-on-primary'
+                            : 'bg-outline-variant/60 dark:bg-slate-700 text-on-surface-variant dark:text-slate-400'
                         }`}>
                           {savedPlans.length}
                         </span>
                       </button>
 
-                      {/* Chips das Disciplinas */}
+                      {/* Chips por Disciplina */}
                       {uniqueDisciplinas.map(disc => {
                         const count = savedPlans.filter(p => p.disciplina === disc).length;
                         const colors = getSubjectColors(disc);
@@ -9156,16 +9206,20 @@ function App() {
                           <button
                             key={disc}
                             onClick={() => setSavedPlansFilterDisc(isSelected ? 'todas' : disc)}
-                            className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition flex items-center gap-1 shrink-0 border cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
                               isSelected
-                                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
-                                : `${colors.bg} ${colors.text} border-slate-200/80 dark:border-slate-700`
+                                ? 'bg-on-surface dark:bg-white text-white dark:text-slate-900 border-on-surface dark:border-white shadow-md'
+                                : `${colors.bg} ${colors.text} border-outline-variant/40 dark:border-slate-700 hover:shadow-sm hover:scale-[1.02]`
                             }`}
                           >
-                            <div className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-400' : colors.dot || 'bg-indigo-500'}`}></div>
+                            <span className={`material-symbols-outlined text-[13px] ${isSelected ? 'text-white dark:text-slate-900' : ''}`}>
+                              {colors.icon || 'school'}
+                            </span>
                             <span>{disc}</span>
-                            <span className={`text-[9px] px-1 py-0.2 rounded-full ${
-                              isSelected ? 'bg-white/20 dark:bg-slate-900/20 text-white dark:text-slate-900' : 'bg-white/80 dark:bg-slate-900/40 text-slate-600 dark:text-slate-300'
+                            <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-bold ${
+                              isSelected
+                                ? 'bg-white/20 dark:bg-slate-900/20 text-white dark:text-slate-900'
+                                : 'bg-white/70 dark:bg-slate-900/30 text-on-surface-variant dark:text-slate-400'
                             }`}>
                               {count}
                             </span>
@@ -9175,38 +9229,60 @@ function App() {
                     </div>
                   </div>
 
-                  {/* Linha dos Filtros por Turma */}
+                  {/* Filtro por Turma — Chips com Ícone de Turma */}
                   {classesList.length > 0 && (
-                    <div className="space-y-1 w-full min-w-0 pt-1 border-t border-slate-100 dark:border-slate-800/80">
-                      <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">
-                        Filtrar por Turma:
-                      </span>
-                      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1 w-full min-w-0">
+                    <div className="space-y-2 w-full min-w-0 pt-3 border-t border-outline-variant/60 dark:border-slate-800/80">
+                      <div className="flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[14px] text-primary dark:text-indigo-400">groups</span>
+                        <span className="font-label-sm text-label-sm text-on-surface-variant dark:text-slate-400 uppercase tracking-wider">
+                          Turma
+                        </span>
+                        <span className="text-[10px] font-medium text-outline dark:text-slate-500">
+                          ({classesList.length})
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 w-full">
+                        {/* Chip "Todas" */}
                         <button
                           onClick={() => setSavedPlansFilterClass('todas')}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition flex items-center gap-1 shrink-0 border cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
                             savedPlansFilterClass === 'todas'
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                              ? 'bg-primary text-on-primary border-primary shadow-[0_2px_8px_rgba(53,37,205,0.25)]'
+                              : 'bg-surface-container-low dark:bg-slate-800 text-on-surface-variant dark:text-slate-300 border-outline-variant dark:border-slate-700 hover:bg-surface-container dark:hover:bg-slate-700 hover:border-primary/40'
                           }`}
                         >
+                          <span className="material-symbols-outlined text-[13px]">school</span>
                           <span>Todas</span>
                         </button>
 
+                        {/* Chips por Turma */}
                         {classesList.map(cls => {
                           const isSelected = savedPlansFilterClass === cls.id || savedPlansFilterClass === cls.name;
+                          const plansInClass = savedPlans.filter(p => p.class_id === cls.id || p.class_name === cls.name).length;
+                          const shiftIcon = cls.shift === 'Matutino' ? 'wb_sunny' : cls.shift === 'Vespertino' ? 'wb_twilight' : cls.shift === 'Integral' ? 'schedule' : 'groups';
+
                           return (
                             <button
                               key={cls.id}
                               onClick={() => setSavedPlansFilterClass(isSelected ? 'todas' : cls.id)}
-                              className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition flex items-center gap-1 shrink-0 border cursor-pointer ${
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
                                 isSelected
-                                  ? 'bg-indigo-900 text-indigo-100 border-indigo-400 shadow-xs'
-                                  : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                  ? 'bg-primary-container text-on-primary-container border-primary shadow-[0_2px_8px_rgba(79,70,229,0.25)]'
+                                  : 'bg-surface-container-low dark:bg-slate-800/60 text-on-surface dark:text-slate-300 border-outline-variant dark:border-slate-700 hover:bg-surface-container dark:hover:bg-slate-700 hover:border-primary/40'
                               }`}
                             >
-                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                              <span className={`material-symbols-outlined text-[13px] ${isSelected ? 'text-primary' : 'text-on-surface-variant dark:text-slate-400'}`}>
+                                {shiftIcon}
+                              </span>
                               <span>{cls.name}</span>
+                              {cls.students_count && (
+                                <span className={`inline-flex items-center gap-0.5 text-[9px] font-medium ${
+                                  isSelected ? 'text-primary/70' : 'text-outline dark:text-slate-500'
+                                }`}>
+                                  <span className="material-symbols-outlined text-[11px]">person</span>
+                                  {cls.students_count}
+                                </span>
+                              )}
                             </button>
                           );
                         })}
@@ -9214,23 +9290,12 @@ function App() {
                     </div>
                   )}
 
-                  {/* Feedback de Resultados e Limpar */}
+                  {/* Feedback de Resultados */}
                   {isFiltering && (
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                      <span>
-                        Exibindo <strong>{filteredSavedPlans.length}</strong> de <strong>{savedPlans.length}</strong> plano{savedPlans.length > 1 ? 's' : ''}
+                    <div className="flex items-center justify-between pt-2 border-t border-outline-variant/60 dark:border-slate-800">
+                      <span className="font-body-sm text-body-sm text-on-surface-variant dark:text-slate-400">
+                        Exibindo <strong className="text-on-surface dark:text-white">{filteredSavedPlans.length}</strong> de <strong className="text-on-surface dark:text-white">{savedPlans.length}</strong> plano{savedPlans.length > 1 ? 's' : ''}
                       </span>
-                      <button
-                        onClick={() => {
-                          setSavedPlansSearch('');
-                          setSavedPlansFilterDisc('todas');
-                          setSavedPlansFilterClass('todas');
-                        }}
-                        className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[13px]">filter_alt_off</span>
-                        <span>Limpar</span>
-                      </button>
                     </div>
                   )}
                 </div>
@@ -10072,7 +10137,7 @@ function App() {
                     Central de Ajuda, Tutoriais &amp; Suporte Pedagógico
                   </h1>
                   <p className="text-sm sm:text-base text-sky-100/90 leading-relaxed">
-                    Tudo o que você precisa para dominar o planejamento curricular com o <strong>EduPlan AI</strong>, alinhar suas aulas às 1.729 habilidades da BNCC e Computação do RN, enriquecer planos com anexo (RAG), aplicar refinamentos didáticos e contar com o apoio oficial do NATE da 2ª DIREC.
+                    Tudo o que você precisa para dominar o planejamento curricular com o <strong>EduPlan AI</strong>, alinhar suas aulas às 1.739 habilidades da BNCC e Computação do RN, enriquecer planos com anexo (RAG), aplicar refinamentos didáticos e contar com o apoio oficial do NATE da 2ª DIREC.
                   </p>
                 </div>
 
@@ -10115,7 +10180,7 @@ function App() {
                     className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 font-medium transition cursor-pointer flex items-center gap-1.5"
                   >
                     <span className="material-symbols-outlined text-[15px]">travel_explore</span>
-                    Explorar BNCC (1.729)
+                    Explorar BNCC (1.739)
                   </button>
                   <button 
                     onClick={() => setIsBackupModalOpen(true)}
@@ -10314,12 +10379,12 @@ function App() {
                     </h3>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Navegue e pesquise entre 1.729 habilidades da Educação Infantil, Ensino Fundamental e Ensino Médio, incluindo a matriz completa de Computação (CNE 2022 / SEEC-RN) e as 396 habilidades do Mapa de Foco do Instituto Reúna.
+                    Navegue e pesquise entre 1.739 habilidades da Educação Infantil, Ensino Fundamental e Ensino Médio, incluindo a matriz completa de Computação (CNE 2022 / SEEC-RN) e as 396 habilidades do Mapa de Foco do Instituto Reúna.
                   </p>
                   <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <li className="flex items-start gap-1.5">
                       <span className="text-emerald-500 font-bold">✓</span>
-                      <span>1.729 habilidades com busca semântica insensível a acentos</span>
+                      <span>1.739 habilidades com busca semântica insensível a acentos</span>
                     </li>
                     <li className="flex items-start gap-1.5">
                       <span className="text-emerald-500 font-bold">✓</span>
