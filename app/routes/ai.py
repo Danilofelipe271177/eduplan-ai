@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Rotas de Inteligência Artificial e Planejamento Pedagógico.
+Rotas de Inteligencia Artificial e Planejamento Pedagogico.
 """
 import uuid
 from typing import Optional, List, Dict, Any
@@ -8,11 +8,12 @@ from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, Depends
 from bncc_mcp.server import REGISTROS
 from app.core.rate_limiter import rate_limit
+from app.core.circuit_breaker import circuit_registry
 from app.services.ai_engine import (
-    _generate_pedagogical_lesson_plan,
-    _generate_learning_objectives,
-    _execute_universal_ai,
-    _refine_single_field,
+    _aexecute_universal_ai,
+    _generate_pedagogical_lesson_plan_async,
+    _generate_learning_objectives_async,
+    _refine_single_field_async,
     DEFAULT_OLLAMA_URL,
     DEFAULT_OLLAMA_MODEL,
     DEFAULT_GEMINI_MODEL,
@@ -35,10 +36,6 @@ class GeneratePlanRequest(BaseModel):
     rag_context: Optional[str] = ""
     provider: Optional[str] = "auto"
     ai_provider: Optional[str] = "auto"
-    ollama_url: Optional[str] = None
-    ollama_model: Optional[str] = None
-    gemini_key: Optional[str] = None
-    groq_key: Optional[str] = None
 
 
 class RefinePlanRequest(BaseModel):
@@ -61,8 +58,16 @@ def get_ai_status():
     }
 
 
+@router.get("/circuit-breakers", dependencies=[Depends(rate_limit(60, 60))])
+def get_circuit_breaker_status():
+    return {
+        "status": "success",
+        "breakers": circuit_registry.get_all_status()
+    }
+
+
 @router.post("/generate-objectives", dependencies=[Depends(rate_limit(30, 60))])
-def generate_objectives(req: Dict[str, Any]):
+async def generate_objectives(req: Dict[str, Any]):
     skill_codes = req.get("skill_codes", [])
     skills_data = [REGISTROS[c] for c in skill_codes if c in REGISTROS]
     if not skills_data:
@@ -71,32 +76,26 @@ def generate_objectives(req: Dict[str, Any]):
     target_grade = req.get("target_grade", "Ensino Fundamental")
     subject = req.get("subject", "")
     provider = req.get("provider") or req.get("ai_provider") or "auto"
-    gemini_key = req.get("gemini_key")
-    groq_key = req.get("groq_key")
-    objs = _generate_learning_objectives(
+    objs = await _generate_learning_objectives_async(
         skills_data=skills_data,
         theme=theme,
         target_grade=target_grade,
         subject=subject,
-        provider=provider,
-        gemini_key=gemini_key,
-        groq_key=groq_key
+        provider=provider
     )
     return {"status": "success", "objectives": objs}
 
 
 @router.post("/generate-lesson-plan", dependencies=[Depends(rate_limit(20, 60))])
-def generate_lesson_plan(req: GeneratePlanRequest):
+async def generate_lesson_plan(req: GeneratePlanRequest):
     skills_data = req.skills
     if not skills_data and req.skill_codes:
         skills_data = [REGISTROS[c] for c in req.skill_codes if c in REGISTROS]
     if not skills_data:
-        # Fallback mantido por compatibilidade, mas logamos um aviso.
-        # O ideal seria: raise HTTPException(status_code=400, detail="Habilidades informadas não encontradas no banco de dados da BNCC.")
         skills_data = list(REGISTROS.values())[:1]
 
     provider = req.ai_provider or req.provider or "auto"
-    plan = _generate_pedagogical_lesson_plan(
+    plan = await _generate_pedagogical_lesson_plan_async(
         skills_data=skills_data,
         target_grade=req.target_grade,
         duration=req.duration,
@@ -105,11 +104,7 @@ def generate_lesson_plan(req: GeneratePlanRequest):
         classroom_description=req.classroom_description or "",
         curated_objectives=req.curated_objectives or "",
         rag_context=req.rag_context or "",
-        provider=provider,
-        ollama_url=req.ollama_url,
-        ollama_model=req.ollama_model,
-        gemini_key=req.gemini_key,
-        groq_key=req.groq_key
+        provider=provider
     )
     plan["id"] = f"plan-{uuid.uuid4().hex[:8]}"
     return {"status": "success", "plan": plan}
@@ -141,19 +136,15 @@ class RefineFieldRequest(BaseModel):
     instruction: str
     plan_context: Optional[Dict[str, Any]] = None
     provider: Optional[str] = "auto"
-    gemini_key: Optional[str] = None
-    groq_key: Optional[str] = None
 
 
 @router.post("/refine-field", dependencies=[Depends(rate_limit(20, 60))])
-def refine_field(req: RefineFieldRequest):
-    result = _refine_single_field(
+async def refine_field(req: RefineFieldRequest):
+    result = await _refine_single_field_async(
         field_key=req.field_key,
         current_value=req.current_value,
         instruction=req.instruction,
         plan_context=req.plan_context or {},
-        provider=req.provider or "auto",
-        gemini_key=req.gemini_key,
-        groq_key=req.groq_key
+        provider=req.provider or "auto"
     )
     return result

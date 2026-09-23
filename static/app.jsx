@@ -700,7 +700,7 @@ function normalizePlanData(plan, skillsPool = []) {
 // ============================================================
 const EduPlanDB = {
   dbName: 'eduplan_database_v3',
-  version: 2,
+  version: 3,
   _db: null,
 
   async init() {
@@ -2437,10 +2437,17 @@ function App() {
 
       if (res.ok) {
         const data = await res.json();
-        if (data.items) {
-          setSkills(data.items);
-          setTotalSkills(data.total);
-          setTotalPages(data.total_pages);
+        const rawItems = data.items || data.results || null;
+        if (rawItems) {
+          const normalized = rawItems.map(item => ({
+            ...item,
+            semanticMatch: (typeof item.semanticMatch === 'number')
+              ? item.semanticMatch
+              : Math.round((typeof item.semantic_score === 'number' ? item.semantic_score : 0) * 100)
+          }));
+          setSkills(normalized);
+          setTotalSkills(data.total ?? data.total_results ?? normalized.length);
+          setTotalPages(data.total_pages ?? 1);
         }
       }
     } catch (err) {
@@ -5373,7 +5380,7 @@ function App() {
         {currentView === 'edit_plan' && editPlanData && (
           <div key="edit-plan-view" className="w-full flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950">
             {/* Sticky Header */}
-            <header className="sticky top-0 z-30 px-4 sm:px-8 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shadow-xs">
+            <header className="sticky top-0 z-30 px-4 sm:px-8 py-3 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shadow-xs">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => { setEditPlanData(null); setCurrentView('lesson_plan'); }}
@@ -9069,7 +9076,7 @@ function App() {
                   </span>
                   {filters.q && (
                     <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                      {totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''}
+                      {totalSkills.toLocaleString('pt-BR')} resultado{totalSkills !== 1 ? 's' : ''} • ordenado por relevância
                     </span>
                   )}
                 </div>
@@ -9302,6 +9309,26 @@ function App() {
                   const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)';
                   const isComp = (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação') && !isRnExclusive;
                   const semanticMatch = skill.semanticMatch || 0;
+                  const hasActiveQuery = !!(filters.q && filters.q.trim());
+                  const showSemanticBadge = hasActiveQuery && semanticMatch > 0;
+                  const matchTypeLabels = {
+                    exact_code: 'C\u00f3digo exato',
+                    partial_code: 'Prefixo de c\u00f3digo',
+                    code_prefix: 'Prefixo de c\u00f3digo',
+                    exact_phrase: 'Frase exata',
+                    hybrid: 'H\u00edbrida',
+                    semantic: 'Similaridade sem\u00e2ntica',
+                    semantic_similarity: 'Similaridade sem\u00e2ntica'
+                  };
+                  const matchTypeLabel = matchTypeLabels[skill.match_type] || (skill.match_type ? skill.match_type : 'Similaridade sem\u00e2ntica');
+                  const semanticTooltip = showSemanticBadge
+                    ? ('Relev\u00e2ncia sem\u00e2ntica: ' + semanticMatch + '% \u2022 ' + matchTypeLabel)
+                    : '';
+                  const semanticBadgeClass = semanticMatch >= 90
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : semanticMatch >= 75
+                      ? 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
 
                   return (
                     <div 
@@ -9316,6 +9343,16 @@ function App() {
                           </span>
 
                           <div className="flex items-center gap-1 flex-wrap justify-end shrink-0">
+                            {showSemanticBadge && (
+                              <span
+                                title={semanticTooltip}
+                                aria-label={semanticTooltip}
+                                className={'text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0 inline-flex items-center gap-0.5 ' + semanticBadgeClass}
+                              >
+                                <span className="material-symbols-outlined text-[12px]">psychology</span>
+                                <span>{semanticMatch}%</span>
+                              </span>
+                            )}
                             {skill.em_foco && (
                               <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-amber-200 shrink-0">
                                 🎯 Foco

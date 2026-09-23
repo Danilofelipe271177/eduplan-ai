@@ -1,0 +1,679 @@
+// EduPlan AI — Export Service Functions
+// Depends on global: normalizePlanData, showNotification, html2pdf, XLSX
+
+// ── EXPORTAR PLANO PARA PDF A4 ──
+window.exportPlanToA4PDF = function(planToExport) {
+  const plan = planToExport || window.activePlanView;
+  if (planToExport && planToExport.id !== (window.activePlanView && window.activePlanView.id)) {
+    window.setActivePlanView && window.setActivePlanView(planToExport);
+    window.setCurrentView && window.setCurrentView('lesson_plan');
+  }
+  window.showNotification && window.showNotification('Gerando arquivo PDF A4 profissional com alta resolução...');
+  setTimeout(() => {
+    const element = document.getElementById('a4-plan-sheet');
+    if (!element) {
+      window.print();
+      return;
+    }
+    if (window.html2pdf) {
+      const opt = {
+        margin: [8, 8, 8, 8],
+        filename: `plano_aula_${(plan?.tema || 'bncc').replace(/[/\\?%*:|"<>]/g, '_').toLowerCase()}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: 2.5,
+          useCORS: true,
+          letterRendering: true,
+          scrollY: 0,
+          onclone: (clonedDoc) => {
+            const el = clonedDoc.getElementById('a4-plan-sheet');
+            if (el) {
+              el.style.border = 'none';
+              el.style.borderRadius = '0px';
+              el.style.boxShadow = 'none';
+              el.style.outline = 'none';
+            }
+          }
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+      window.html2pdf().set(opt).from(element).save().then(() => {
+        window.showNotification && window.showNotification('Download do PDF do Plano concluído com sucesso!');
+      }).catch((err) => {
+        console.error('Erro no html2pdf, abrindo impressão nativa:', err);
+        window.print();
+      });
+    } else {
+      window.print();
+    }
+  }, 200);
+};
+
+// ── EXPORTAR PLANO PARA DOCX ──
+window.exportPlanToDocx = async function(planToExport) {
+  const rawPlan = planToExport || window.activePlanView;
+  const pool = (window.allLocalSkills && window.allLocalSkills.length > 0) ? window.allLocalSkills : (window._bncc_skills_cache || []);
+  const plan = window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan;
+
+  const filenameTema = (plan.tema || 'plano_aula')
+    .replace(/[/\\?%*:|"<> ]+/g, '_')
+    .toLowerCase()
+    .trim() || 'plano_aula';
+
+  window.showNotification && window.showNotification('Gerando arquivo Word (.docx) oficial...');
+
+  try {
+    const response = await fetch('/api/export/docx', {
+      method: 'POST',
+      headers: window.EduAuth ? window.EduAuth.headers({ 'Content-Type': 'application/json' }) : { 'Content-Type': 'application/json' },
+      body: JSON.stringify(plan),
+    });
+    if (response.status === 401) window.dispatchEvent(new CustomEvent('eduplan:unauthorized'));
+
+    if (!response.ok) {
+      throw new Error(`Servidor de exportação retornou status ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `plano_aula_${filenameTema}.docx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+
+    window.showNotification && window.showNotification('Download do documento Word (.docx) concluído com sucesso!');
+    return;
+  } catch (apiErr) {
+    console.warn('Backend /api/export/docx offline ou falhou. Ativando fallback resiliente (.doc)...', apiErr);
+    window.showNotification && window.showNotification('Gerando arquivo Word (.doc) alternativo...');
+  }
+
+  try {
+    const escapeHtml = (str) => {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+
+    const formatText = (text) => {
+      if (!text) return '';
+      return escapeHtml(text).replace(/\n\n+/g, '</p><p style="margin: 0 0 6pt 0; text-align: justify; line-height: 1.45;">').replace(/\n/g, '<br/>');
+    };
+
+    const tema = escapeHtml(plan.tema || 'Plano de Aula');
+    const serieComponente = escapeHtml(plan.serie_componente || `${plan.serie}: ${plan.disciplina}`);
+    const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
+    const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
+    const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
+    const visaoGeral = formatText(plan.visao_geral);
+
+    const habilidades = Array.isArray(plan.habilidades) ? plan.habilidades : [];
+    const materiais = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : [];
+    const preparacao = Array.isArray(plan.preparacao_necessaria) ? plan.preparacao_necessaria : [];
+    const equivocos = Array.isArray(plan.equivocos_comuns) ? plan.equivocos_comuns : [];
+    const atividades = Array.isArray(plan.atividades) ? plan.atividades : [];
+    const avaliacao = plan.avaliacao || {};
+
+    const htmlContent = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8">
+  <title>${tema}</title>
+  <!--[if gte mso 9]>
+  <xml>
+    <w:WordDocument>
+      <w:View>Print</w:View>
+      <w:Zoom>100</w:Zoom>
+      <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+  </xml>
+  <![endif]-->
+  <style>
+    @page Section1 { size: 595.3pt 841.9pt; margin: 56.7pt 56.7pt 56.7pt 56.7pt; }
+    div.Section1 { page: Section1; }
+    body { font-family: 'Calibri', 'Aptos', Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #0f172a; margin: 0; padding: 0; }
+    p { margin: 0 0 6pt 0; line-height: 1.45; }
+    h1 { font-size: 18pt; font-weight: bold; color: #0f172a; margin: 0 0 6pt 0; }
+    h2 { font-size: 11.5pt; font-weight: bold; color: #1e1b4b; text-transform: uppercase; border-bottom: 1.5pt solid #cbd5e1; padding-bottom: 3pt; margin-top: 13pt; margin-bottom: 7pt; }
+    h3 { font-size: 11pt; font-weight: bold; color: #1e1b4b; margin: 0 0 4pt 0; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 7pt; }
+    .avoid-break { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <div class="Section1">
+    <table style="width: 100%; border-bottom: 2.5pt solid #1e1b4b; padding-bottom: 8pt; margin-bottom: 12pt;">
+      <tr>
+        <td><span style="font-size: 9.5pt; font-weight: bold; color: #312e81; text-transform: uppercase;">${serieComponente}</span></td>
+        <td style="text-align: right;"><span style="background-color: #eef2ff; border: 1pt solid #c7d2fe; border-radius: 10pt; padding: 2pt 8pt; font-size: 8.5pt; font-weight: bold; color: #3730a3;">★ Alinhado à BNCC &amp; Diretrizes do RN</span></td>
+      </tr>
+      <tr><td colspan="2" style="padding-top: 6pt;"><h1>${tema}</h1></td></tr>
+      <tr>
+        <td colspan="2">
+          <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 10pt; margin-top: 4pt;">
+            <tr>
+              <td style="font-size: 9.5pt;"><strong>Duração:</strong> ${duracao}</td>
+              <td style="font-size: 9.5pt;"><strong>Metodologia:</strong> ${metodologia}</td>
+              <td style="font-size: 9.5pt; text-align: right;"><strong>Motor IA:</strong> <span style="font-family: Consolas, monospace; color: #64748b;">${aiEngine}</span></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <div class="avoid-break">
+      <h2>1. Visão Geral da Aula</h2>
+      <p style="text-align: justify;">${visaoGeral}</p>
+    </div>
+
+    <div class="avoid-break">
+      <h2>2. Habilidades da BNCC &amp; Diretrizes do RN</h2>
+      ${habilidades.map(h => `
+        <table style="background-color: #f8fafc; border: 1pt solid #cbd5e1; border-radius: 6pt; margin-bottom: 6pt;">
+          <tr>
+            <td style="width: 85pt; background-color: #1e1b4b; color: #ffffff; font-weight: bold; font-family: Consolas, monospace; font-size: 9.5pt; text-align: center; padding: 6pt 4pt; vertical-align: middle;">
+              ${escapeHtml(h.codigo || 'BNCC')}
+            </td>
+            <td style="padding: 6pt 10pt; font-size: 10pt; color: #1e293b; text-align: justify; vertical-align: middle;">
+              ${escapeHtml(h.descricao)}
+            </td>
+          </tr>
+        </table>
+      `).join('')}
+    </div>
+
+    <div class="avoid-break">
+      <table style="width: 100%;">
+        <tr>
+          <td style="width: 48%; vertical-align: top; padding-right: 2%;">
+            <h2>3. Materiais Necessários</h2>
+            <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 8pt;">
+              <tr><td><ul style="margin: 0; padding-left: 14pt; font-size: 9.5pt;">${materiais.map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul></td></tr>
+            </table>
+          </td>
+          <td style="width: 48%; vertical-align: top; padding-left: 2%;">
+            <h2>4. Preparação Prévia</h2>
+            <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 8pt;">
+              <tr><td><ul style="margin: 0; padding-left: 14pt; font-size: 9.5pt;">${preparacao.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul></td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="avoid-break">
+      <h2>5. Equívocos Comuns &amp; Estratégias Pedagógicas</h2>
+      ${equivocos.map(eq => `
+        <table style="background-color: #fffdf5; border-left: 3pt solid #d97706; border: 1pt solid #fef3c7; border-left-width: 3pt; border-radius: 4pt; margin-bottom: 6pt; padding: 6pt 8pt;">
+          <tr>
+            <td>
+              <p style="margin: 0 0 2pt 0; font-size: 9.5pt; font-weight: bold; color: #92400e;">
+                ⚠ ${escapeHtml(eq.equivoco || eq)} ${eq.onde_abordar ? `<span style="font-weight: normal; color: #b45309;">(Onde abordar: ${escapeHtml(eq.onde_abordar)})</span>` : ''}
+              </p>
+              ${eq.estrategias ? `<p style="margin: 0; font-size: 9pt; color: #78350f; text-align: justify;"><strong>Estratégia:</strong> ${escapeHtml(eq.estrategias)}</p>` : ''}
+            </td>
+          </tr>
+        </table>
+      `).join('')}
+    </div>
+
+    <div>
+      <h2>6. Sequência Didática (Atividades)</h2>
+      ${atividades.map((atv, idx) => `
+        <div class="avoid-break" style="margin-bottom: 8pt;">
+          <table style="border: 1pt solid #cbd5e1; border-top: 2.5pt solid #312e81; border-radius: 6pt; padding: 8pt 10pt; margin-bottom: 4pt;">
+            <tr>
+              <td>
+                <h3 style="margin-bottom: 4pt;">${escapeHtml(atv.titulo || `Atividade ${idx + 1}`)}</h3>
+                ${atv.visao_geral ? `<p style="font-size: 9.5pt; color: #334155; margin-bottom: 4pt;"><strong>Visão Geral:</strong> ${escapeHtml(atv.visao_geral)}</p>` : ''}
+                ${atv.descricao ? `<p style="font-size: 9.5pt; color: #1e293b; text-align: justify; margin-bottom: 4pt;"><strong>Desenvolvimento:</strong> ${formatText(atv.descricao)}</p>` : ''}
+                ${atv.equivoco_comum ? `<div style="background-color: #fffdf0; border-left: 2.5pt solid #f59e0b; padding: 4pt 6pt; font-size: 9pt; color: #78350f; margin-bottom: 4pt;"><strong>Intervenção:</strong> ${escapeHtml(atv.equivoco_comum)}</div>` : ''}
+                ${atv.diferenciacao ? `<div style="background-color: #f0fdf4; border-left: 2.5pt solid #10b981; padding: 4pt 6pt; font-size: 9pt; color: #065f46;"><strong>Diferenciação (Apoio &amp; Extensão):</strong> ${escapeHtml(atv.diferenciacao)}</div>` : ''}
+              </td>
+            </tr>
+          </table>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="avoid-break">
+      <h2>7. Avaliação da Aprendizagem &amp; Ticket de Saída</h2>
+      <table style="background-color: #f5f3ff; border: 1.5pt solid #c4b5fd; border-radius: 6pt; padding: 8pt 10pt;">
+        <tr>
+          <td>
+            <p style="font-size: 10pt; font-weight: bold; color: #4c1d95; margin-bottom: 2pt;">Tarefa / Ticket de Saída:</p>
+            <div style="background-color: #ffffff; border: 1pt solid #ddd6fe; border-radius: 4pt; padding: 5pt 8pt; font-size: 9.5pt; text-align: justify; margin-bottom: 6pt;">
+              ${formatText(avaliacao.ticket_saida || avaliacao.tarefa || 'Síntese reflexiva dos conceitos trabalhados.')}
+            </div>
+            <p style="font-size: 10pt; font-weight: bold; color: #4c1d95; margin-bottom: 2pt;">Resposta Exemplar Esperada:</p>
+            <div style="background-color: #ffffff; border: 1pt solid #ddd6fe; border-radius: 4pt; padding: 5pt 8pt; font-size: 9.5pt; text-align: justify;">
+              ${formatText(avaliacao.resposta_exemplar || 'Demonstração de pensamento crítico e domínio dos objetivos da aula.')}
+            </div>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="avoid-break" style="margin-top: 20pt; padding-top: 10pt; border-top: 1.5pt solid #94a3b8;">
+      <table style="width: 100%;">
+        <tr>
+          <td style="width: 45%; text-align: center;">
+            <div style="border-bottom: 1pt solid #475569; width: 85%; margin: 24pt auto 4pt auto;"></div>
+            <strong style="font-size: 9.5pt;">Assinatura do(a) Professor(a)</strong><br/>
+            <span style="font-size: 8.5pt; color: #64748b;">Docente Responsável</span>
+          </td>
+          <td style="width: 10%;"></td>
+          <td style="width: 45%; text-align: center;">
+            <div style="border-bottom: 1pt solid #475569; width: 85%; margin: 24pt auto 4pt auto;"></div>
+            <strong style="font-size: 9.5pt;">Coordenação Pedagógica</strong><br/>
+            <span style="font-size: 8.5pt; color: #64748b;">Validação Curricular</span>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const filename = `plano_aula_${filenameTema}.doc`;
+    const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword;charset=utf-8' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+    window.showNotification && window.showNotification('Download do documento Word (.doc) concluído com sucesso!');
+  } catch (err) {
+    console.error('Erro no fallback DOC:', err);
+    window.showNotification && window.showNotification('Falha ao exportar documento Word.');
+  }
+};
+
+// ── EXPORTAR FICHA DE ATIVIDADES DO ALUNO (.DOCX) ──
+window.exportStudentWorksheetDocx = async function(planToExport) {
+  const rawPlan = planToExport || window.activePlanView;
+  const pool = (window.allLocalSkills && window.allLocalSkills.length > 0) ? window.allLocalSkills : (window._bncc_skills_cache || []);
+  const plan = window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan;
+
+  const filenameTema = (plan.tema || 'ficha_aluno')
+    .replace(/[/\\?%*:|"<> ]+/g, '_')
+    .toLowerCase()
+    .trim() || 'ficha_aluno';
+
+  window.showNotification && window.showNotification('Gerando Ficha de Atividades do Aluno (.docx)...');
+
+  try {
+    const response = await fetch('/api/export/docx/student-worksheet', {
+      method: 'POST',
+      headers: window.EduAuth ? window.EduAuth.headers({ 'Content-Type': 'application/json' }) : { 'Content-Type': 'application/json' },
+      body: JSON.stringify(plan),
+    });
+    if (response.status === 401) window.dispatchEvent(new CustomEvent('eduplan:unauthorized'));
+
+    if (!response.ok) {
+      throw new Error(`Servidor retornou status ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ficha_aluno_${filenameTema}.docx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+
+    window.showNotification && window.showNotification('Download da Ficha do Aluno (.docx) concluído!');
+  } catch (err) {
+    console.warn('Erro ao exportar Ficha do Aluno:', err);
+    window.showNotification && window.showNotification('Não foi possível gerar a Ficha do Aluno pelo servidor.');
+  }
+};
+
+// ── EXPORTAR ROTEIRO DO PROFESSOR COM GABARITO (.DOCX) ──
+window.exportTeacherGuideDocx = async function(planToExport) {
+  const rawPlan = planToExport || window.activePlanView;
+  const pool = (window.allLocalSkills && window.allLocalSkills.length > 0) ? window.allLocalSkills : (window._bncc_skills_cache || []);
+  const plan = window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan;
+
+  const filenameTema = (plan.tema || 'roteiro_professor')
+    .replace(/[/\\?%*:|"<> ]+/g, '_')
+    .toLowerCase()
+    .trim() || 'roteiro_professor';
+
+  window.showNotification && window.showNotification('Gerando Roteiro do Professor com Gabarito (.docx)...');
+
+  try {
+    const response = await fetch('/api/export/docx/teacher-guide', {
+      method: 'POST',
+      headers: window.EduAuth ? window.EduAuth.headers({ 'Content-Type': 'application/json' }) : { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: plan, rubric: plan.rubrica_analitica || plan.estagio_2_evidencias?.rubrica_analitica }),
+    });
+    if (response.status === 401) window.dispatchEvent(new CustomEvent('eduplan:unauthorized'));
+
+    if (!response.ok) {
+      throw new Error(`Servidor retornou status ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `roteiro_professor_${filenameTema}.docx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+
+    window.showNotification && window.showNotification('Download do Roteiro do Professor (.docx) concluído!');
+  } catch (err) {
+    console.warn('Erro ao exportar Roteiro do Professor:', err);
+    window.showNotification && window.showNotification('Não foi possível gerar o Roteiro do Professor pelo servidor.');
+  }
+};
+
+// ── EXPORTAR RUBRICA ANALITICA (.XLSX) ──
+window.exportRubricToXLSX = function(plan, rubricState) {
+  try {
+    window.showNotification && window.showNotification('Gerando planilha Excel (.xlsx) da Rubrica Analítica...');
+    const themeTitle = plan?.tema || plan?.title || 'Rubrica Analitica';
+    const skillCode = plan?.habilidades?.[0]?.codigo || plan?.habilidades_bncc?.[0] || plan?.habilidade || 'BNCC';
+    const skillDesc = plan?.habilidades?.[0]?.descricao || plan?.descricao_habilidade || '';
+    const disciplina = plan?.disciplina || 'Componente Curricular';
+    const serie = plan?.serie || 'Etapa de Ensino';
+    const cleanName = (themeTitle || 'rubrica').replace(/[/\\?%*:|"<>]/g, '_').substring(0, 40);
+
+    const levels = rubricState?.levels || [
+      { id: 'em_desenvolvimento', nivel: 'Nível 1', label: 'Em Desenvolvimento' },
+      { id: 'basico', nivel: 'Nível 2', label: 'Básico' },
+      { id: 'proficiente', nivel: 'Nível 3', label: 'Proficiente' },
+      { id: 'avancado', nivel: 'Nível 4', label: 'Avançado' }
+    ];
+
+    const dimensions = rubricState?.dimensions || [];
+
+    const wsData = [
+      ['EDUPLAN AI — PLATAFORMA DE GESTÃO PEDAGÓGICA'],
+      ['RUBRICA ANALÍTICA DE AVALIAÇÃO FORMATIVA'],
+      [''],
+      ['Plano de Aula:', themeTitle],
+      ['Componente Curricular:', disciplina],
+      ['Ano / Etapa:', serie],
+      ['Código BNCC:', skillCode],
+      ['Descrição da Habilidade:', skillDesc],
+      ['Data de Exportação:', new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR')],
+      [''],
+      ['Dimensão Avaliada', 'Peso (%)', ...levels.map(l => `${l.nivel}: ${l.label}`)]
+    ];
+
+    dimensions.forEach(dim => {
+      const row = [
+        dim.dimensao || 'Nova Dimensão',
+        dim.peso !== undefined && dim.peso !== null && dim.peso !== '' ? Number(dim.peso) : 0,
+        ...levels.map(l => dim[l.id] || '')
+      ];
+      wsData.push(row);
+    });
+
+    if (rubricState?.criterios && rubricState.criterios.length > 0) {
+      wsData.push(['']);
+      wsData.push(['CRITÉRIOS DE SUCESSO ESPERADOS:']);
+      rubricState.criterios.forEach((c, idx) => {
+        wsData.push([`Critério ${idx + 1}`, c]);
+      });
+    }
+
+    if (rubricState?.instrumento) {
+      wsData.push(['']);
+      wsData.push(['INSTRUMENTO AVALIATIVO / OBSERVAÇÕES:']);
+      wsData.push(['Tipo:', rubricState.instrumento.tipo || 'Geral']);
+      wsData.push(['Tarefa:', rubricState.instrumento.tarefa || '']);
+    }
+
+    if (window.XLSX && window.XLSX.utils) {
+      const wb = window.XLSX.utils.book_new();
+      const ws = window.XLSX.utils.aoa_to_sheet(wsData);
+
+      const colWidths = [
+        { wch: 32 },
+        { wch: 12 },
+        ...levels.map(() => ({ wch: 45 }))
+      ];
+      ws['!cols'] = colWidths;
+
+      window.XLSX.utils.book_append_sheet(wb, ws, 'Rubrica Analítica');
+      window.XLSX.writeFile(wb, `rubrica_analitica_${cleanName}.xlsx`);
+      window.showNotification && window.showNotification('Planilha Excel (.xlsx) baixada com sucesso!');
+      return;
+    }
+
+    const csvContent = wsData.map(row =>
+      row.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(';')
+    ).join('\r\n');
+
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rubrica_analitica_${cleanName}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    window.showNotification && window.showNotification('Planilha exportada com sucesso (formato tabular compatível com Excel)!');
+  } catch (err) {
+    console.error('Erro na exportação XLSX:', err);
+    window.showNotification && window.showNotification('Erro ao exportar planilha Excel.');
+  }
+};
+
+// ── EXPORTAR RUBRICA PARA PDF ──
+window.exportRubricToPDF = function(plan, rubricState) {
+  try {
+    window.showNotification && window.showNotification('Gerando PDF profissional da Rubrica Analítica...');
+
+    const { levels, dimensions, criterios } = rubricState;
+    const themeTitle = plan?.tema || plan?.title || 'Rubrica Analítica';
+    const skillCode = plan?.habilidades?.[0]?.codigo || plan?.habilidades_bncc?.[0] || plan?.habilidade || '—';
+    const skillDesc = plan?.habilidades?.[0]?.descricao || plan?.descricao_habilidade || '';
+    const disciplina = plan?.disciplina || 'Componente Curricular';
+    const serie = plan?.serie || 'Etapa de Ensino';
+    const totalPeso = dimensions.reduce((s, d) => s + (d.peso || 0), 0);
+
+    const levelColors = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#06b6d4'];
+    const levelBgColors = ['#fef2f2', '#fffbeb', '#f0fdf4', '#eff6ff', '#faf5ff', '#ecfeff'];
+
+    const dimColorHex = {
+      indigo: '#1e9df1', emerald: '#059669', amber: '#d97706',
+      purple: '#e0245e', cyan: '#0891b2', rose: '#e11d48'
+    };
+    const dimColorHexLight = {
+      indigo: '#e3ecf6', emerald: '#ecfdf5', amber: '#fffbeb',
+      purple: '#fce7ee', cyan: '#ecfeff', rose: '#fff1f2'
+    };
+
+    const cleanName = (themeTitle || 'rubrica').replace(/[/\\?%*:|"<>]/g, '_').substring(0, 40);
+
+    // H2: escapa dados de IA/usuário interpolados no HTML do PDF (anti-XSS)
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    const MARGIN_TOP = 30;
+    const MARGIN_LEFT = 30;
+    const MARGIN_BOTTOM = 20;
+    const MARGIN_RIGHT = 20;
+
+    let html = `
+      <div id="rubrica-pdf-content" style="font-family: 'Open Sans', 'Segoe UI', Arial, sans-serif; color: #0f1419; width: 1123px; padding: 0; background: white;">
+        <div style="background: linear-gradient(90deg, #0f1419 0%, #1e9df1 100%); color: white; padding: 24px ${MARGIN_LEFT + 10}px 20px; margin-bottom: 0;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+            <div>
+              <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; margin-bottom: 6px;">EduPlan AI — Avaliação Formativa</div>
+              <div style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px;">Rubrica Analítica de Aprendizagem</div>
+              <div style="font-size: 12px; opacity: 0.85;">${esc(disciplina)} • ${esc(serie)}</div>
+            </div>
+            <div style="text-align: right; font-size: 10px; opacity: 0.7;">
+              <div>Data: ${new Date().toLocaleDateString('pt-BR')}</div>
+              <div>${dimensions.length} Dimensões • ${levels.length} Níveis</div>
+            </div>
+          </div>
+          <div style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 10px 14px; display: flex; gap: 12px; align-items: center;">
+            <span style="background: #f7b928; color: #0f1419; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; font-family: 'Menlo', 'Consolas', monospace;">${esc(skillCode)}</span>
+            <span style="font-size: 11px; opacity: 0.9; line-height: 1.4;">${esc(skillDesc)}</span>
+          </div>
+        </div>
+
+        <div style="background: #f8fafc; padding: 12px ${MARGIN_LEFT + 10}px; border-bottom: 1px solid #e2e8f0;">
+          <div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #64748b; margin-bottom: 6px;">Legenda de Proficiência</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            ${levels.map((lvl, i) => `
+              <div style="display: flex; align-items: center; gap: 6px; background: ${levelBgColors[i] || '#f8fafc'}; border: 1px solid ${levelColors[i]}30; border-radius: 6px; padding: 4px 10px;">
+                <div style="width: 8px; height: 8px; border-radius: 50%; background: ${levelColors[i]};"></div>
+                <span style="font-size: 10px; font-weight: 700; color: ${levelColors[i]};">${esc(lvl.nivel || 'Nível ' + (i+1))}</span>
+                <span style="font-size: 10px; color: #64748b;">${esc(lvl.label)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div style="padding: 16px ${MARGIN_LEFT + 10}px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 11px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+            <thead>
+              <tr>
+                <th style="background: #1e293b; color: white; padding: 10px 14px; text-align: left; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; width: 160px;">Dimensão</th>
+                <th style="background: #1e293b; color: white; padding: 10px 10px; text-align: center; font-weight: 700; font-size: 10px; width: 55px;">Peso</th>
+                ${levels.map((lvl, i) => `
+                  <th style="background: ${levelColors[i]}; color: white; padding: 10px 12px; text-align: center; font-weight: 700; font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px;">
+                    ${esc(lvl.nivel || 'Nível ' + (i+1))}<br><span style="font-weight: 400; font-size: 8px; opacity: 0.9;">${esc(lvl.label)}</span>
+                  </th>
+                `).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${dimensions.map((dim, dIdx) => {
+                const dk = dim.colorKey || 'indigo';
+                const bgColor = dIdx % 2 === 0 ? '#ffffff' : '#f8fafc';
+                const accentColor = dimColorHex[dk] || '#1e9df1';
+                const accentLight = dimColorHexLight[dk] || '#e3ecf6';
+                return `
+                  <tr>
+                    <td style="padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: ${accentLight}; border-left: 3px solid ${accentColor};">
+                      <div style="font-weight: 700; font-size: 12px; color: #1e293b; margin-bottom: 2px;">${esc(dim.dimensao)}</div>
+                    </td>
+                    <td style="padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; background: ${bgColor};">
+                      <span style="background: ${accentColor}; color: white; font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 10px;">${dim.peso || 0}%</span>
+                    </td>
+                    ${levels.map((lvl, i) => `
+                      <td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; border-left: 1px solid #f1f5f9; background: ${levelBgColors[i]}40; vertical-align: top;">
+                        <div style="font-size: 10px; line-height: 1.5; color: #334155;">${esc(dim[lvl.id] || '—')}</div>
+                      </td>
+                    `).join('')}
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        ${criterios && criterios.length > 0 ? `
+        <div style="padding: 0 ${MARGIN_LEFT + 10}px 16px;">
+          <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px 18px;">
+            <div style="font-size: 11px; font-weight: 700; color: #166534; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+              <span style="color: #22c55e;">✓</span> Critérios de Sucesso
+            </div>
+            <div style="font-size: 9px; color: #64748b; margin-bottom: 6px;">Ao final da sequência didática, espera-se que o estudante:</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px;">
+              ${criterios.map(c => `
+                <div style="display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px;">
+                  <span style="color: #22c55e; font-size: 10px; margin-top: 1px;">●</span>
+                  <span style="font-size: 9px; color: #334155; line-height: 1.4;">${esc(c)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        ` : ''}
+
+        <div style="background: #f8fafc; padding: 12px ${MARGIN_LEFT + 10}px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 9px; color: #94a3b8;">
+            Gerado por <strong style="color: #1e9df1;">EduPlan AI</strong> — Plataforma Pedagógica BNCC
+          </div>
+          <div style="font-size: 9px; color: #94a3b8;">
+            Total de pesos: <strong style="color: ${totalPeso === 100 ? '#22c55e' : '#f59e0b'};">${totalPeso}%</strong> • ${new Date().toLocaleDateString('pt-BR')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    container.style.position = 'fixed';
+    container.style.left = '-9999px';
+    container.style.top = '0';
+    document.body.appendChild(container);
+
+    const element = container.querySelector('#rubrica-pdf-content');
+
+    setTimeout(() => {
+      if (window.html2pdf) {
+        const opt = {
+          margin: [MARGIN_TOP, MARGIN_LEFT, MARGIN_BOTTOM, MARGIN_RIGHT],
+          filename: `rubrica_analitica_${cleanName}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2.5,
+            useCORS: true,
+            letterRendering: true,
+            scrollY: 0
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+        window.html2pdf().set(opt).from(element).save().then(() => {
+          document.body.removeChild(container);
+          window.showNotification && window.showNotification('PDF profissional da rubrica baixado com sucesso!');
+        }).catch((err) => {
+          console.error('Erro no html2pdf:', err);
+          document.body.removeChild(container);
+          window.print();
+        });
+      } else {
+        document.body.removeChild(container);
+        window.print();
+      }
+    }, 300);
+  } catch (err) {
+    console.error('Erro na exportação PDF:', err);
+    window.showNotification && window.showNotification('Erro ao gerar PDF da rubrica.');
+  }
+};
+
+// ── EXPORTAR MATERIAL DIDATICO PARA PDF A4 ──
+window.exportMaterialToA4PDF = function() {
+  const element = document.getElementById('a4-material-sheet');
+  if (!element) return;
+  if (window.html2pdf) {
+    window.showNotification && window.showNotification('Renderizando PDF A4 profissional...');
+    const opt = {
+      margin: [10, 10, 10, 10],
+      filename: `${(window.activeMaterial?.title || 'material-didatico').replace(/[/\\?%*:|"<>]/g, '_')}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+    window.html2pdf().set(opt).from(element).save().then(() => {
+      window.showNotification && window.showNotification('Download do PDF A4 concluído com sucesso!');
+    });
+  } else {
+    window.print();
+  }
+};

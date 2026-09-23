@@ -1,3 +1,7 @@
+# Node
+node_modules/
+coverage/
+
 # Python
 __pycache__/
 *.py[cod]
@@ -29,3 +33,11 @@ output.json
 vercel_api_out.json
 stitch_landing.png
 
+# Environment variables
+.env
+.local
+
+# Fase 2 — persistência local SQLite + cache em arquivo
+data/*.db
+data/*.db-journal
+data/cache/

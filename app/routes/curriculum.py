@@ -33,7 +33,19 @@ def _filtra_custom(items, etapa=None, componente=None, ano=None, apenas_foco=Fal
     return res
 
 
-def _calc_semantic_match(query: str, skill: dict) -> float:
+_semantic_cache: dict = {}
+
+
+def _get_expanded(query: str):
+    if query not in _semantic_cache:
+        _semantic_cache[query] = expand_query_semantics(query)
+        if len(_semantic_cache) > 200:
+            oldest = list(_semantic_cache.keys())[0]
+            del _semantic_cache[oldest]
+    return _semantic_cache[query]
+
+
+def _calc_semantic_match(query: str, skill: dict, expanded_data: tuple = None) -> float:
     q_norm = normalize_text(query)
     raw_terms = [t for t in q_norm.split() if len(t) > 2]
     if not raw_terms:
@@ -45,7 +57,9 @@ def _calc_semantic_match(query: str, skill: dict) -> float:
     if query.upper() in cod:
         return 0.95
 
-    expanded_str, expanded_terms = expand_query_semantics(query)
+    if expanded_data is None:
+        expanded_data = _get_expanded(query)
+    expanded_str, expanded_terms = expanded_data
     hab_norm = normalize_text(skill.get("habilidade", ""))
     obj_norm = normalize_text(skill.get("objeto_conhecimento", ""))
     und_norm = normalize_text(skill.get("unidade_tematica", "") or skill.get("eixo", ""))
@@ -94,7 +108,7 @@ def get_stats(response: Response):
             foco_count += 1
         if "CO" in r.get("codigo", "") or r.get("tag") == "BNCC Computação":
             comp_count += 1
-        if "RN" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN":
+        if r.get("diretriz_rn") == True or "RN" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN":
             rn_count += 1
 
     return {
@@ -149,9 +163,10 @@ def get_skills(
     filtered = _filtra_custom(items, etapa=etapa, componente=componente, ano=ano, apenas_foco=foco)
     if q:
         query_str = q.strip()
+        expanded_data = _get_expanded(query_str)
         scored = []
         for r in filtered:
-            score = _calc_semantic_match(query_str, r)
+            score = _calc_semantic_match(query_str, r, expanded_data)
             if score > 0:
                 item_copy = dict(r)
                 item_copy["semantic_score"] = score
@@ -207,13 +222,14 @@ def semantic_search(
     if apenas_computacao:
         cands = [r for r in cands if "CO" in r.get("codigo", "") or r.get("componente") == "Computação"]
     if apenas_rn_comp:
-        cands = [r for r in cands if "RN" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN"]
+        cands = [r for r in cands if r.get("diretriz_rn") == True or "RN" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN"]
 
     query_str = (q or "").strip()
     if query_str:
+        expanded_data = _get_expanded(query_str)
         scored = []
         for r in cands:
-            score = _calc_semantic_match(query_str, r)
+            score = _calc_semantic_match(query_str, r, expanded_data)
             if score > 0:
                 item_copy = dict(r)
                 item_copy["semantic_score"] = score

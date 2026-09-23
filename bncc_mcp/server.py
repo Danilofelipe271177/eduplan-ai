@@ -39,6 +39,7 @@ HAB_CSV = os.path.join(DATA_DIR, "bncc_habilidades.csv")
 EM_CSV = os.path.join(DATA_DIR, "bncc_em.csv")
 COMP_CSV = os.path.join(DATA_DIR, "bncc_comp.csv")
 RN_JSON = os.path.join(DATA_DIR, "diretrizes_rn.json")
+RN_INEDITAS_JSON = os.path.join(DATA_DIR, "diretrizes_rn_ineditas.json")
 
 
 
@@ -62,6 +63,7 @@ def _load() -> dict[str, dict[str, Any]]:
     if not os.path.exists(json_path):
         json_path = os.path.join(os.path.dirname(__file__), "static", "bncc_all_skills.json")
 
+    loaded_from_json = False
     if os.path.exists(json_path):
         try:
             with open(json_path, encoding="utf-8") as f:
@@ -69,86 +71,111 @@ def _load() -> dict[str, dict[str, Any]]:
                     cod = rec.get("codigo", "").strip()
                     if cod:
                         registros[cod] = rec
-            if len(registros) >= 1700:
-                return registros
+            loaded_from_json = len(registros) >= 1700
         except Exception:
             pass
 
-    # 2. Fallback de carregamento direto dos CSVs
-    # Educação Infantil + Ensino Fundamental (CSV enriquecido)
-    with open(HAB_CSV, encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
-            cod = (r.get("código") or r.get("codigo") or "").strip()
-            if not cod:
-                continue
-            rec = {
-                "codigo": cod,
-                "etapa": r.get("etapa", "").strip(),
-                "componente": r.get("componente", "").strip(),
-                "ano_ou_faixa": r.get("ano_ou_faixa", "").strip(),
-                "campo_experiencia": (r.get("campo_experiência")
-                                      or r.get("campo_experiencia") or "").strip(),
-                "unidade_tematica": r.get("unidade_tematica", "").strip(),
-                "objeto_conhecimento": r.get("objeto_conhecimento", "").strip(),
-                "habilidade": r.get("habilidade", "").strip(),
-                "em_foco": (r.get("em_foco", "").strip().lower() == "sim"),
-                "tag": "BNCC",
-            }
-            if rec["em_foco"]:
-                rec["mapa_foco"] = {
-                    "classificacao": r.get("mf_classificacao", "").strip(),
-                    "conhecimento_previo": r.get("mf_conhecimento_previo", "").strip(),
-                    "objetivos_aprendizagem": r.get("mf_objetivos", "").strip(),
-                    "competencias_relacionadas": r.get("mf_competencias", "").strip(),
-                    "habilidades_relacionadas": r.get("mf_habilidades_relacionadas", "").strip(),
-                    "comentarios": r.get("mf_comentarios", "").strip(),
+    # 2. Fallback de carregamento direto dos CSVs (se JSON nao disponivel)
+    if not loaded_from_json:
+        # Educação Infantil + Ensino Fundamental (CSV enriquecido)
+        with open(HAB_CSV, encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                cod = (r.get("código") or r.get("codigo") or "").strip()
+                if not cod:
+                    continue
+                rec = {
+                    "codigo": cod,
+                    "etapa": r.get("etapa", "").strip(),
+                    "componente": r.get("componente", "").strip(),
+                    "ano_ou_faixa": r.get("ano_ou_faixa", "").strip(),
+                    "campo_experiencia": (r.get("campo_experiência")
+                                          or r.get("campo_experiencia") or "").strip(),
+                    "unidade_tematica": r.get("unidade_tematica", "").strip(),
+                    "objeto_conhecimento": r.get("objeto_conhecimento", "").strip(),
+                    "habilidade": r.get("habilidade", "").strip(),
+                    "em_foco": (r.get("em_foco", "").strip().lower() == "sim"),
+                    "tag": "BNCC",
                 }
-            registros[cod] = rec
+                if rec["em_foco"]:
+                    rec["mapa_foco"] = {
+                        "classificacao": r.get("mf_classificacao", "").strip(),
+                        "conhecimento_previo": r.get("mf_conhecimento_previo", "").strip(),
+                        "objetivos_aprendizagem": r.get("mf_objetivos", "").strip(),
+                        "competencias_relacionadas": r.get("mf_competencias", "").strip(),
+                        "habilidades_relacionadas": r.get("mf_habilidades_relacionadas", "").strip(),
+                        "comentarios": r.get("mf_comentarios", "").strip(),
+                    }
+                registros[cod] = rec
 
-    # Ensino Médio
-    with open(EM_CSV, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            cod = (r.get("codigo") or "").strip()
-            if not cod or cod in registros:
-                continue
-            registros[cod] = {
-                "codigo": cod,
-                "etapa": "Ensino Médio",
-                "componente": "",
-                "area": r.get("area", "").strip(),
-                "ano_ou_faixa": "",
-                "unidade_tematica": "",
-                "objeto_conhecimento": "",
-                "habilidade": r.get("habilidade", "").strip(),
-                "em_foco": False,
-                "tag": "BNCC",
-            }
+        # Ensino Médio
+        with open(EM_CSV, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                cod = (r.get("codigo") or "").strip()
+                if not cod or cod in registros:
+                    continue
+                registros[cod] = {
+                    "codigo": cod,
+                    "etapa": "Ensino Médio",
+                    "componente": "",
+                    "area": r.get("area", "").strip(),
+                    "ano_ou_faixa": "",
+                    "unidade_tematica": "",
+                    "objeto_conhecimento": "",
+                    "habilidade": r.get("habilidade", "").strip(),
+                    "em_foco": False,
+                    "tag": "BNCC",
+                }
 
-    # Computação (complemento à BNCC — anexo ao Parecer CNE/CEB nº 2/2022)
-    with open(COMP_CSV, encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
-            cod = (r.get("codigo") or "").strip()
-            if not cod or cod in registros:
-                continue
-            eixo = r.get("eixo", "").strip()
-            registros[cod] = {
-                "codigo": cod,
-                "etapa": r.get("etapa", "").strip(),
-                "componente": r.get("componente", "").strip(),
-                "ano_ou_faixa": r.get("ano_ou_faixa", "").strip(),
-                "eixo": eixo,
-                "unidade_tematica": eixo,
-                "objeto_conhecimento": "",
-                "habilidade": r.get("habilidade", "").strip(),
-                "em_foco": False,
-                "tag": "BNCC Computação",
-            }
-    
-    # Diretrizes do RN
+        # Computação (complemento à BNCC — anexo ao Parecer CNE/CEB nº 2/2022)
+        with open(COMP_CSV, encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                cod = (r.get("codigo") or "").strip()
+                if not cod or cod in registros:
+                    continue
+                eixo = r.get("eixo", "").strip()
+                registros[cod] = {
+                    "codigo": cod,
+                    "etapa": r.get("etapa", "").strip(),
+                    "componente": r.get("componente", "").strip(),
+                    "ano_ou_faixa": r.get("ano_ou_faixa", "").strip(),
+                    "eixo": eixo,
+                    "unidade_tematica": eixo,
+                    "objeto_conhecimento": "",
+                    "habilidade": r.get("habilidade", "").strip(),
+                    "em_foco": False,
+                    "tag": "BNCC Computação",
+                }
+
+    # 3. Sempre carrega e merge as Diretrizes RN (mesmo apos carregar bncc_all_skills.json)
     if os.path.exists(RN_JSON):
         with open(RN_JSON, encoding="utf-8") as f:
             for rec in json.load(f):
-                cod = rec["codigo"]
+                cod = rec.get("codigo", "")
+                if not cod:
+                    continue
+                registros[cod] = rec
+
+    # 4. Diretrizes do RN — edições inéditas (merge inteligente: preserva dados preenchidos)
+    if os.path.exists(RN_INEDITAS_JSON):
+        with open(RN_INEDITAS_JSON, encoding="utf-8") as f:
+            for rec in json.load(f):
+                cod = rec.get("codigo", "")
+                if not cod:
+                    continue
+                rec["tag"] = "Diretrizes do RN"
+                rec["diretriz_rn"] = True
+                if cod in registros:
+                    existing = registros[cod]
+                    existing_mf = existing.get("mapa_foco", {})
+                    new_mf = rec.get("mapa_foco", {})
+                    merged_mf = dict(existing_mf)
+                    for key, val in new_mf.items():
+                        if val and val.strip():
+                            merged_mf[key] = val
+                    rec["mapa_foco"] = merged_mf
+                    for key, val in existing.items():
+                        if key not in rec or not rec[key]:
+                            rec[key] = val
                 registros[cod] = rec
 
     return registros

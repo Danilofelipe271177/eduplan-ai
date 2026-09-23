@@ -19,9 +19,9 @@
   --text-secondary: #475569;
   --text-tertiary: #94a3b8;
 
-  /* Brand & Accents */
-  --brand-primary: #4338ca;
-  --brand-primary-hover: #3730a3;
+  /* Brand & Accents — unificado com primary #3525cd (Fase 2) */
+  --brand-primary: #3525cd;
+  --brand-primary-hover: #2a1eb8;
   --brand-primary-subtle: #eef2ff;
   --brand-primary-border: #c7d2fe;
 
@@ -197,50 +197,9 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ============================================================ */
 /* MICROANIMAÇÕES & TRANSIÇÕES FLUIDAS (60 FPS GPU ACCELERATED) */
+/* NOTA FASE 2: float/pulse/orb/sparkle-loop/hover-card vivem no bloco */
+/* "Landing Page" abaixo (definições únicas — sem duplicatas). */
 /* ============================================================ */
-
-/* 1. Flutuação Suave para Mockups e Elementos 3D */
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-8px) rotate(0.5deg);
-  }
-}
-
-@keyframes floatDelayed {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-6px) rotate(-0.5deg);
-  }
-}
-
-.animate-float-slow {
-  animation: floatSlow 6s ease-in-out infinite;
-}
-
-.animate-float-delayed {
-  animation: floatDelayed 5s ease-in-out 1.5s infinite;
-}
-
-/* 2. Brilho Pulsante e Glow Suave */
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(99, 102, 241, 0.2), inset 0 0 10px rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 25px rgba(56, 189, 248, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.25);
-    border-color: rgba(255, 255, 255, 0.55);
-  }
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 3.5s ease-in-out infinite;
-}
 
 /* 3. Sweeping Shimmer (Efeito de Varredura de Luz) */
 @keyframes shimmerSweep {
@@ -278,37 +237,6 @@ h1, h2, h3, h4, h5, h6 {
   animation: shimmerSweep 1.2s ease-in-out;
 }
 
-/* 4. Movimento Lento dos Orbs de Fundo (Ambient Mesh Glow) */
-@keyframes orbDrift1 {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(1);
-    opacity: 0.35;
-  }
-  50% {
-    transform: translate(25px, -20px) scale(1.12);
-    opacity: 0.55;
-  }
-}
-
-@keyframes orbDrift2 {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(1);
-    opacity: 0.3;
-  }
-  50% {
-    transform: translate(-30px, 20px) scale(1.15);
-    opacity: 0.5;
-  }
-}
-
-.animate-orb-1 {
-  animation: orbDrift1 9s ease-in-out infinite;
-}
-
-.animate-orb-2 {
-  animation: orbDrift2 11s ease-in-out infinite;
-}
-
 /* 5. Micro-rotação e Brilho para Ícones de IA (Magic Sparkle) */
 @keyframes sparkleTwinkle {
   0%, 100% {
@@ -326,10 +254,6 @@ h1, h2, h3, h4, h5, h6 {
   animation: sparkleTwinkle 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.animate-sparkle-loop {
-  animation: sparkleTwinkle 4s ease-in-out infinite;
-}
-
 /* 6. Texto com Gradiente Vivo */
 @keyframes gradientText {
   0%, 100% {
@@ -345,16 +269,6 @@ h1, h2, h3, h4, h5, h6 {
   animation: gradientText 6s ease-in-out infinite;
 }
 
-/* 7. Hover Card Lift com Sombra Suave */
-.hover-card-stitch {
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
-}
-
-.hover-card-stitch:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 16px 32px -8px rgba(53, 37, 205, 0.12), 0 8px 16px -4px rgba(0, 0, 0, 0.04);
-}
-
 /* 8. Botão com Micro-transição de Escala */
 .btn-stitch-primary {
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -362,7 +276,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .btn-stitch-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 20px -3px rgba(67, 56, 202, 0.35);
+  box-shadow: 0 10px 20px -3px rgba(53, 37, 205, 0.35);
 }
 
 .btn-stitch-primary:active {
@@ -388,34 +302,64 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--text-tertiary);
 }
 
-/* Print & PDF Export Styles */
+/* Print & PDF Export Styles — A4 Landscape Rubrics */
 @media print {
-  body {
+  @page {
+    size: A4 landscape;
+    margin: 30mm 20mm 20mm 30mm;
+  }
+
+  *, *::before, *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html, body {
     background: #ffffff !important;
     color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    font-size: 80% !important;
   }
-  aside, header, nav, .no-print, button {
+
+  aside, header, nav, footer, .no-print, button, input,
+  .topbar, [role="navigation"], .action-bar, .fab-menu,
+  .ui-navbar, .ui-theme-switch {
     display: none !important;
   }
+
+  #root, #root > div, main {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
   .a4-page {
     width: 100% !important;
-    max-width: 210mm !important;
-    min-height: 297mm !important;
-    margin: 0 auto !important;
-    padding: 12mm 15mm !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
+    outline: none !important;
     background: #ffffff !important;
     color: #0f172a !important;
+    page-break-inside: auto;
   }
+
   .a4-page section, .a4-page article, .a4-page div {
     break-inside: avoid;
     page-break-inside: avoid;
   }
-  @page {
-    size: A4 portrait;
-    margin: 10mm 12mm;
+
+  .page-break-inside-avoid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 }
 
@@ -423,11 +367,11 @@ h1, h2, h3, h4, h5, h6 {
 .expand-content {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+  transition: max-height 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
   opacity: 0;
 }
 .expand-content.open {
-  max-height: 1200px;
+  max-height: 5000px;
   opacity: 1;
 }
 
@@ -443,8 +387,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 @media (min-width: 1024px) {
   .rubrica-levels-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   }
+}
+
+@keyframes staggerIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .level-block {
@@ -458,6 +407,145 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
 
+/* ── Rubrica Print View ── */
+@media print {
+  #rubrica-print-view {
+    display: block !important;
+  }
+  #rubrica-print-view .expand-content {
+    max-height: none !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+  }
+  #rubrica-print-view .bg-white {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 0 !important;
+    page-break-inside: avoid;
+  }
+  #rubrica-print-view .level-block {
+    page-break-inside: avoid;
+  }
+}
+
+/* ── PDF EXPORT PRINT STYLES ── */
+#rubrica-pdf-content table {
+  border-collapse: collapse;
+  page-break-inside: avoid;
+}
+#rubrica-pdf-content tr {
+  page-break-inside: avoid;
+}
+#rubrica-pdf-content th,
+#rubrica-pdf-content td {
+  page-break-inside: avoid;
+}
+
+/* ── Rubric Print: A4 Landscape ── */
+.print-rubrica-table {
+  width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  font-size: 0.7rem !important;
+  line-height: 1.3 !important;
+}
+.print-rubrica-table th,
+.print-rubrica-table td {
+  padding: 4px 6px !important;
+  border: 1px solid #cbd5e1 !important;
+  vertical-align: top !important;
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+}
+.print-rubrica-table th {
+  background-color: #e2e8f0 !important;
+  font-weight: 600 !important;
+  font-size: 0.65rem !important;
+}
+.print-header-compact {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  gap: 0.5rem 1.5rem !important;
+  margin-bottom: 0.75rem !important;
+  font-size: 0.75rem !important;
+  line-height: 1.3 !important;
+}
+.print-header-compact h1 {
+  font-size: 1rem !important;
+  margin: 0 !important;
+  font-weight: 700 !important;
+}
+.print-header-compact .meta {
+  font-size: 0.65rem !important;
+  color: #475569 !important;
+}
+
+@media print {
+  #rubrica-pdf-content {
+    break-inside: avoid;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #rubrica-pdf-content table {
+    table-layout: fixed !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 0.65rem !important;
+  }
+
+  #rubrica-pdf-content th,
+  #rubrica-pdf-content td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 3px 5px !important;
+    vertical-align: top !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    font-size: 0.6rem !important;
+  }
+
+  #rubrica-pdf-content th {
+    background-color: #e2e8f0 !important;
+    font-weight: 600 !important;
+    font-size: 0.58rem !important;
+  }
+
+  .print-rubrica-table {
+    table-layout: fixed !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 0.65rem !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-header-compact {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: baseline !important;
+    gap: 0.5rem 1.5rem !important;
+    margin-bottom: 0.5rem !important;
+    font-size: 0.7rem !important;
+    page-break-after: avoid !important;
+  }
+
+  .print-header-compact h1 {
+    font-size: 0.9rem !important;
+    margin: 0 !important;
+  }
+
+  .print-header-compact .meta {
+    font-size: 0.6rem !important;
+  }
+
+  .level-block {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
+
 .fab-menu {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -469,4 +557,208 @@ h1, h2, h3, h4, h5, h6 {
 .rubrica-anim-in {
   animation: fadeInUp 0.4s ease both;
 }
+
+/* ── Landing Page Modern Responsiveness & Stitch Visuals ── */
+.bg-grid-white {
+  background-size: 24px 24px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+}
+
+.bg-grid-mesh {
+  background-size: 32px 32px;
+  background-image: radial-gradient(circle, rgba(99, 102, 241, 0.12) 1px, transparent 1px);
+}
+.dark .bg-grid-mesh {
+  background-image: radial-gradient(circle, rgba(129, 140, 248, 0.1) 1px, transparent 1px);
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.4), inset 0 0 10px rgba(255, 255, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(56, 189, 248, 0.6), inset 0 0 15px rgba(255, 255, 255, 0.4);
+  }
+}
+.animate-pulse-glow {
+  animation: pulseGlow 3s ease-in-out infinite;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+@keyframes floatDelayed {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.animate-float-delayed {
+  animation: floatDelayed 5s ease-in-out 1s infinite;
+}
+
+@keyframes sparkleLoop {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+  50% { transform: scale(1.18) rotate(180deg); opacity: 1; }
+}
+.animate-sparkle-loop {
+  animation: sparkleLoop 4s ease-in-out infinite;
+}
+
+@keyframes orb1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30px, -20px) scale(1.1); }
+}
+.animate-orb-1 {
+  animation: orb1 8s ease-in-out infinite;
+}
+
+@keyframes orb2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-25px, 25px) scale(1.15); }
+}
+.animate-orb-2 {
+  animation: orb2 10s ease-in-out infinite;
+}
+
+.hover-card-stitch {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hover-card-stitch:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px -8px rgba(79, 70, 229, 0.15), 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+}
+.dark .hover-card-stitch:hover {
+  box-shadow: 0 12px 30px -8px rgba(99, 102, 241, 0.25), 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+}
+
+/* ── FASE 1 — Design tokens consolidados: foco, disabled, skeleton ── */
+:root {
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --s-sm: 0 1px 3px rgba(0, 0, 0, 0.15);
+  --s-md: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --s-lg: 0 12px 30px -8px rgba(79, 70, 229, 0.15);
+  --brand-solid: #3525cd;
+  --text-muted-strong: #475569;
+}
+:focus-visible {
+  outline: 2px solid var(--brand-solid);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+button:disabled, input:disabled, select:disabled, textarea:disabled,
+.btn:disabled, .btn-stitch-primary:disabled {
+  opacity: 0.55 !important;
+  filter: saturate(0.5);
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.btn-primary-solid {
+  background-color: var(--brand-solid);
+  color: #fff;
+  border-radius: var(--r-md);
+  box-shadow: var(--s-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.btn-primary-solid:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: var(--s-md); }
+.btn-primary-solid:active { transform: translateY(0) scale(0.99); }
+/* ── FASE 4 — feedback pressed universal (cor, não só escala) ── */
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  filter: brightness(0.96);
+}
+.btn-primary-solid:not(:disabled):active,
+.bg-indigo-600:not(:disabled):active,
+.bg-primary:not(:disabled):active {
+  filter: brightness(0.92);
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-surface-raised);
+  border-radius: var(--r-lg);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.35), transparent);
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeletonShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+/* ── FASE 2 — superfícies e seção (base da des-carditização) ── */
+.card-elevated {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-xl);
+  box-shadow: var(--s-md);
+}
+.section-plain {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.input-base {
+  border-radius: var(--r-md);
+}
+.input-base:focus {
+  outline: none;
+}
+.input-base:focus-visible {
+  outline: 2px solid var(--brand-solid);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .animate-float-slow, .animate-float-delayed, .animate-orb-1, .animate-orb-2,
+  .animate-sparkle-loop, .animate-pulse-glow, .animate-gradient-text {
+    animation: none !important;
+  }
+}
+
+/* Safe Area Insets for Notch/Dynamic Island Devices */
+.pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pl-safe { padding-left: env(safe-area-inset-left, 0px); }
+.pr-safe { padding-right: env(safe-area-inset-right, 0px); }
+
+/* Sticky header with safe area support */
+.sticky-header-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Bottom bar with safe area support */
+.bottom-bar-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 

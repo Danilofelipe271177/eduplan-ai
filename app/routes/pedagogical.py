@@ -15,61 +15,66 @@ class GenerateRubricRequest(BaseModel):
     skill_codes: List[str]
     activity_description: str
     target_grade: str
-    provider: str
-    gemini_key: Optional[str] = None
-    groq_key: Optional[str] = None
+    provider: str = "auto"
 
 class GenerateStudentWorksheetRequest(BaseModel):
     plan: Dict[str, Any]
-    provider: str
-    gemini_key: Optional[str] = None
-    groq_key: Optional[str] = None
+    provider: str = "auto"
 
 class GenerateTeacherGuideRequest(BaseModel):
     plan: Dict[str, Any]
     rubric: Optional[Dict[str, Any]] = None
-    provider: str
-    gemini_key: Optional[str] = None
-    groq_key: Optional[str] = None
+    provider: str = "auto"
+
+
+def _resolve_skill_data(skill_codes: List[str]) -> str:
+    """Resolve skill codes to descriptive text for the AI prompt."""
+    parts = []
+    for code in skill_codes:
+        reg = REGISTROS.get(code.upper())
+        if reg:
+            parts.append(f"[{reg.get('codigo', code)}] {reg.get('habilidade', '')} — {reg.get('componente', '')}")
+        else:
+            parts.append(f"[{code}] Habilidade não encontrada no catálogo")
+    return "; ".join(parts) if parts else "Geral"
+
 
 @router.post("/api/ai/generate-rubric", dependencies=[Depends(rate_limit(10, 60))])
 def api_generate_rubric(req: GenerateRubricRequest):
     try:
+        skill_data = _resolve_skill_data(req.skill_codes)
         return generate_analytical_rubric(
-            skill_codes=req.skill_codes,
+            skill_data=skill_data,
             activity_description=req.activity_description,
             target_grade=req.target_grade,
-            provider=req.provider,
-            gemini_key=req.gemini_key,
-            groq_key=req.groq_key
+            provider=req.provider
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.post("/api/ai/generate-student-worksheet", dependencies=[Depends(rate_limit(10, 60))])
 def api_generate_student_worksheet(req: GenerateStudentWorksheetRequest):
     try:
         return generate_student_worksheet(
-            plan=req.plan,
-            provider=req.provider,
-            gemini_key=req.gemini_key,
-            groq_key=req.groq_key
+            plan_data=req.plan,
+            provider=req.provider
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.post("/api/ai/generate-teacher-guide", dependencies=[Depends(rate_limit(10, 60))])
 def api_generate_teacher_guide(req: GenerateTeacherGuideRequest):
     try:
         return generate_teacher_guide(
-            plan=req.plan,
-            rubric=req.rubric,
-            provider=req.provider,
-            gemini_key=req.gemini_key,
-            groq_key=req.groq_key
+            plan_data=req.plan,
+            rubric_data=req.rubric,
+            provider=req.provider
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.get("/api/curriculum/prerequisites/{codigo}", dependencies=[Depends(rate_limit(30, 60))])
 def get_prerequisites(codigo: str):
@@ -77,10 +82,10 @@ def get_prerequisites(codigo: str):
     habilidade = REGISTROS.get(codigo)
     if not habilidade:
         raise HTTPException(status_code=404, detail="Habilidade não encontrada na BNCC")
-    
+
     conhecimentos_previos = habilidade.get("conhecimentos_previos", [])
     habilidades_relacionadas = habilidade.get("habilidades_relacionadas", [])
-    
+
     return {
         "status": "success",
         "codigo": codigo,

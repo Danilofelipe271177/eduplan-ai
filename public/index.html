@@ -2,12 +2,14 @@
 <html lang="pt-BR" class="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- Origin Trial: Prompt API LanguageModel (sampling parameters) -->
+  <meta http-equiv="origin-trial" content="INSERT_ORIGIN_TRIAL_TOKEN_HERE">
   <title>EduPlan AI - Planos de Aula Inteligentes & BNCC</title>
   
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#3525cd">
+  <meta name="theme-color" content="#1e9df1">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,10 +22,10 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" href="/favicon.ico">
   
-  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <!-- Google Fonts: Open Sans (tema Twitter) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Material Symbols Outlined -->
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
@@ -36,59 +38,100 @@
       theme: {
         extend: {
           "colors": {
-            "secondary-fixed": "#71f8e4",
-            "inverse-on-surface": "#eaf1ff",
-            "outline-variant": "#c7c4d8",
-            "primary-fixed": "#e2dfff",
-            "error": "#ba1a1a",
-            "primary-fixed-dim": "#c3c0ff",
-            "secondary": "#006b5f",
-            "surface": "#f8f9ff",
-            "surface-variant": "#d3e4fe",
-            "on-secondary-container": "#006f64",
-            "primary-container": "#4f46e5",
-            "on-tertiary": "#ffffff",
-            "on-error-container": "#93000a",
-            "surface-container-highest": "#d3e4fe",
-            "outline": "#777587",
-            "on-secondary-fixed-variant": "#005048",
-            "on-primary-fixed": "#0f0069",
-            "inverse-primary": "#c3c0ff",
-            "tertiary-container": "#885500",
-            "surface-container-low": "#eff4ff",
-            "on-surface-variant": "#464555",
-            "primary": "#3525cd",
-            "surface-dim": "#cbdbf5",
-            "inverse-surface": "#213145",
-            "tertiary-fixed": "#ffddb8",
+            "background": "rgb(var(--rgb-background) / <alpha-value>)",
+            "foreground": "rgb(var(--rgb-foreground) / <alpha-value>)",
+            "card": "rgb(var(--rgb-card) / <alpha-value>)",
+            "card-foreground": "rgb(var(--rgb-card-foreground) / <alpha-value>)",
+            "popover": "rgb(var(--rgb-popover) / <alpha-value>)",
+            "popover-foreground": "rgb(var(--rgb-popover-foreground) / <alpha-value>)",
+            "primary": "rgb(var(--rgb-primary) / <alpha-value>)",
+            "primary-foreground": "rgb(var(--rgb-primary-foreground) / <alpha-value>)",
+            "secondary": "rgb(var(--rgb-secondary) / <alpha-value>)",
+            "secondary-foreground": "rgb(var(--rgb-secondary-foreground) / <alpha-value>)",
+            "muted": "rgb(var(--rgb-muted) / <alpha-value>)",
+            "muted-foreground": "rgb(var(--rgb-muted-foreground) / <alpha-value>)",
+            "accent": "rgb(var(--rgb-accent) / <alpha-value>)",
+            "accent-foreground": "rgb(var(--rgb-accent-foreground) / <alpha-value>)",
+            "destructive": "rgb(var(--rgb-destructive) / <alpha-value>)",
+            "border": "rgb(var(--rgb-border) / <alpha-value>)",
+            "input": "rgb(var(--rgb-input) / <alpha-value>)",
+            "ring": "rgb(var(--rgb-ring) / <alpha-value>)",
+            "chart-1": "#1e9df1",
+            "chart-2": "#00b87a",
+            "chart-3": "#f7b928",
+            "chart-4": "#17bf63",
+            "chart-5": "#e0245e",
+            "sidebar": "rgb(var(--rgb-sidebar) / <alpha-value>)",
+            "sidebar-foreground": "rgb(var(--rgb-foreground) / <alpha-value>)",
+            "sidebar-primary": "rgb(var(--rgb-primary) / <alpha-value>)",
+            "sidebar-accent": "rgb(var(--rgb-accent) / <alpha-value>)",
+            "sidebar-border": "rgb(var(--rgb-border) / <alpha-value>)",
+            "sidebar-ring": "rgb(var(--rgb-ring) / <alpha-value>)",
+            "primary-container": "rgb(var(--rgb-primary-container) / <alpha-value>)",
+            "primary-fixed": "#E3ECF6",
+            "primary-fixed-dim": "#c7e6fb",
+            "on-primary": "rgb(var(--rgb-on-primary) / <alpha-value>)",
+            "on-primary-container": "rgb(var(--rgb-on-primary-container) / <alpha-value>)",
+            "on-primary-fixed": "#0f1419",
+            "on-primary-fixed-variant": "#1e9df1",
+            "inverse-primary": "#1e9df1",
+            "surface": "rgb(var(--rgb-surface) / <alpha-value>)",
+            "surface-variant": "#eff3f4",
+            "surface-dim": "#f7f9fa",
+            "surface-bright": "#ffffff",
+            "surface-tint": "#1e9df1",
             "surface-container-lowest": "#ffffff",
-            "error-container": "#ffdad6",
-            "secondary-container": "#6df5e1",
-            "surface-tint": "#4d44e3",
-            "on-background": "#0b1c30",
-            "on-tertiary-fixed-variant": "#653e00",
-            "tertiary-fixed-dim": "#ffb95f",
-            "surface-bright": "#f8f9ff",
-            "surface-container-high": "#dce9ff",
-            "on-primary-container": "#dad7ff",
-            "on-secondary-fixed": "#00201c",
-            "tertiary": "#684000",
-            "on-tertiary-fixed": "#2a1700",
-            "on-tertiary-container": "#ffd4a4",
-            "secondary-fixed-dim": "#4fdbc8",
-            "on-secondary": "#ffffff",
-            "surface-container": "#e5eeff",
-            "background": "#f8f9ff",
-            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-low": "#f7f8f8",
+            "surface-container": "#f7f9fa",
+            "surface-container-high": "#eff3f4",
+            "surface-container-highest": "#eff3f4",
+            "on-surface": "rgb(var(--rgb-on-surface) / <alpha-value>)",
+            "on-surface-variant": "rgb(var(--rgb-on-surface-variant) / <alpha-value>)",
+            "on-background": "rgb(var(--rgb-on-background) / <alpha-value>)",
+            "inverse-surface": "#0f1419",
+            "inverse-on-surface": "#ffffff",
+            "outline": "rgb(var(--rgb-outline) / <alpha-value>)",
+            "outline-variant": "rgb(var(--rgb-outline-variant) / <alpha-value>)",
+            "secondary-container": "rgb(var(--rgb-secondary-container) / <alpha-value>)",
+            "secondary-fixed": "#eff3f4",
+            "secondary-fixed-dim": "#dfe7ea",
+            "on-secondary": "rgb(var(--rgb-on-secondary) / <alpha-value>)",
+            "on-secondary-container": "rgb(var(--rgb-on-secondary-container) / <alpha-value>)",
+            "on-secondary-fixed": "#0f1419",
+            "on-secondary-fixed-variant": "#536471",
+            "tertiary": "#f7b928",
+            "tertiary-container": "#fff8e1",
+            "tertiary-fixed": "#f7b928",
+            "tertiary-fixed-dim": "#e0a800",
+            "on-tertiary": "#0f1419",
+            "on-tertiary-container": "#5c4700",
+            "on-tertiary-fixed": "#0f1419",
+            "on-tertiary-fixed-variant": "#5c4700",
+            "error": "rgb(var(--rgb-error) / <alpha-value>)",
+            "error-container": "#fdeced",
             "on-error": "#ffffff",
-            "on-surface": "#0b1c30",
-            "on-primary": "#ffffff"
+            "on-error-container": "#8a1018"
           },
           "borderRadius": {
-            "DEFAULT": "0.25rem",
-            "lg": "0.5rem",
-            "xl": "0.75rem",
+            "DEFAULT": "0.5rem",
+            "lg": "0.75rem",
+            "xl": "1rem",
+            "2xl": "1.3rem",
             "full": "9999px"
+          },
+          "fontSize": {
+            "caption": ["11px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "head": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "display": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "display-lg": ["46px", { "lineHeight": "52px", "fontWeight": "700" }]
+          },
+          "boxShadow": {
+            "xs": "0 1px 2px rgba(15, 20, 25, 0.04)",
+            "card": "0 1px 2px rgba(15, 20, 25, 0.04)",
+            "pop": "0 4px 16px rgba(15, 20, 25, 0.12)"
           },
           "spacing": {
             "container-max": "1280px",
@@ -101,36 +144,32 @@
             "md": "24px"
           },
           "fontFamily": {
-            "body-md": ["Inter", "sans-serif"],
-            "body-sm": ["Inter", "sans-serif"],
-            "body-lg": ["Inter", "sans-serif"],
-            "headline-lg-mobile": ["Plus Jakarta Sans", "sans-serif"],
-            "headline-lg": ["Plus Jakarta Sans", "sans-serif"],
-            "headline-md": ["Plus Jakarta Sans", "sans-serif"],
-            "display-lg": ["Plus Jakarta Sans", "sans-serif"],
-            "label-md": ["Inter", "sans-serif"],
-            "label-sm": ["Inter", "sans-serif"]
+            "sans": ["Open Sans", "sans-serif"],
+            "body-md": ["Open Sans", "sans-serif"],
+            "body-sm": ["Open Sans", "sans-serif"],
+            "body-lg": ["Open Sans", "sans-serif"],
+            "headline-lg-mobile": ["Open Sans", "sans-serif"],
+            "headline-lg": ["Open Sans", "sans-serif"],
+            "headline-md": ["Open Sans", "sans-serif"],
+            "display-lg": ["Open Sans", "sans-serif"],
+            "label-md": ["Open Sans", "sans-serif"],
+            "label-sm": ["Open Sans", "sans-serif"],
+            "mono": ["Menlo", "Monaco", "Consolas", "monospace"]
           }
         }
       }
     };
   </script>
   
-  <!-- React 18 & ReactDOM CDN -->
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  
-  <!-- Babel Standalone -->
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- html2pdf.js CDN para exportação A4 de alta qualidade -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- React 18 & ReactDOM CDN (versões pinadas + SRI — C2) -->
+  <script crossorigin="anonymous" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin="anonymous" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 
-  <!-- SheetJS CDN para exportação Excel (.xlsx) -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Babel Standalone (versão pinada + SRI — C2) -->
+  <script crossorigin="anonymous" integrity="sha384-+xZDKUO+ePZ8984cfRiafVLpvZhqLQnjHBEHqmbB1SI4wi2dnNt8Ob4aTmsjYr4J" src="https://unpkg.com/@babel/standalone@8.0.5/babel.min.js"></script>
+
+  <!-- html2pdf.js CDN para exportação A4 de alta qualidade (SRI — C2) -->
+  <script crossorigin="anonymous" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="./static/styles.css">
@@ -145,12 +184,11 @@
       vertical-align: middle;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(226, 232, 240, 0.8);
+      background: var(--card, #f7f8f8);
+      border: 1px solid var(--border, #e1eaef);
     }
     .print-shadow {
-      box-shadow: 0 4px 20px -2px rgba(53, 37, 205, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+      box-shadow: none;
     }
     /* Estilos A4 e de Impressão de Alta Fidelidade */
     @media print {
@@ -175,7 +213,7 @@
       aside, header, nav, footer, .no-print, button, input, .topbar, [role="navigation"], .action-bar {
         display: none !important;
       }
-      .a4-page, #a4-plan-sheet, #a4-material-sheet {
+      .a4-page, #a4-plan-sheet {
         width: 100% !important;
         max-width: 100% !important;
         min-height: auto !important;
@@ -200,13 +238,57 @@
     }
   </style>
 </head>
-<body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex selection:bg-primary-container selection:text-on-primary-container">
+<body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex selection:bg-primary selection:text-primary-foreground">
 
   <!-- Root React Container -->
   <div id="root" class="flex-1 flex flex-col w-full min-h-screen"></div>
 
-  <!-- React Application Source -->
-  <script type="text/babel" src="./static/app.jsx?v=4.80-pwa-mobile"></script>
+  <!-- Constants -->
+  <script src="./static/js/constants/presets.js?v=6.0"></script>
+  <script src="./static/js/constants/seed-data.js?v=6.0"></script>
+  <script src="./static/js/constants/concepts.js?v=6.0"></script>
+
+  <!-- Utils -->
+  <script src="./static/js/utils/formatters.js?v=6.0"></script>
+  <script src="./static/js/utils/semantic-search.js?v=6.0"></script>
+  <script src="./static/js/utils/plan-normalizer.js?v=6.0"></script>
+  <script src="./static/js/utils/json-parser.js?v=6.0"></script>
+
+  <!-- Services -->
+  <script src="./static/js/services/indexeddb.js?v=6.0"></script>
+  <script src="./static/js/services/chrome-ai.js?v=6.0"></script>
+  <script src="./static/js/services/api.js?v=6.0"></script>
+  <script src="./static/js/services/exports.js?v=6.0"></script>
+
+  <!-- Components -->
+  <script type="text/babel" src="./static/js/components/Icon.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/ModalBase.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/Dropdown.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/PageHero.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/ViewLoader.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/EduPlanLogo.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/ThemeToggle.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/SkillDetailModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/BackupModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/AiSettingsModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/EditFieldModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/SharePlanModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/DeleteConfirmModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/Toast.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/LoginModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/Sidebar.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/MobileNav.jsx?v=6.0"></script>
+
+  <!-- Views - 3 abas + fluxo interno (novo_plano/lesson_plan/edit_plan) -->
+  <script type="text/babel" src="./static/js/views/Explorer.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/views/NovoPlano.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/views/EditPlan.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/views/LessonPlan.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/views/SecondBrain.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/views/SavedPlans.jsx?v=6.0"></script>
+
+  <!-- Main App (orchestrator) -->
+  <script type="text/babel" src="./static/app.jsx?v=6.1"></script>
 
   <!-- PWA Service Worker Registration & Installation Prompt -->
   <script>

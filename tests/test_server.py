@@ -33,9 +33,9 @@ def test_ano_match(faixa, ano, esperado):
 
 def test_total_registros():
     st = s.bncc_estatisticas()
-    assert st["total_habilidades"] == 1717
-    assert st["por_etapa"]["Ensino Fundamental"] == 1408
-    assert st["em_foco_total"] == 396
+    assert st["total_habilidades"] == 1772
+    assert st["por_etapa"]["Ensino Fundamental"] == 1459
+    assert st["em_foco_total"] == 410
 
 
 # --- lookup -----------------------------------------------------------------
@@ -89,9 +89,9 @@ def test_computacao_lookup_ei_e_em():
 
 def test_computacao_listar():
     r = s.bncc_listar(componente="Computação", limite=200)
-    assert r["total"] == 141
-    # 7º ano: 11 exclusivas (EF07CO) + 12 da faixa 6º-9º (EF69CO)
-    assert s.bncc_listar(componente="Computação", ano="7")["total"] == 23
+    assert r["total"] == 190  # 141 complemento + 49 Diretrizes RN (merge preserva todos)
+    # 7º ano: 11 exclusivas (EF07CO) + 12 da faixa 6º-9º (EF69CO) + RN do 7º ano
+    assert s.bncc_listar(componente="Computação", ano="7")["total"] == 33
 
 
 def test_computacao_busca_por_eixo():
@@ -130,7 +130,7 @@ def test_listar_ciencias_6():
 
 def test_mapa_de_foco_so_em_foco():
     r = s.bncc_mapa_de_foco(componente="História")
-    assert r["total"] == 37
+    assert r["total"] == 38
     assert all(x["mapa_foco"] for x in r["resultados"])
 
 
