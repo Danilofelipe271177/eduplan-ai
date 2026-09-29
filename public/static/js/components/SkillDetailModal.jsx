@@ -11,6 +11,57 @@ window.SkillDetailModal = function SkillDetailModal({
   formatGradeLabel,
   cleanAndFormatSkillText
 }) {
+  const [skillSummary, setSkillSummary] = React.useState('');
+  const [isSummarizing, setIsSummarizing] = React.useState(false);
+  const [summarizerSupported, setSummarizerSupported] = React.useState(null);
+  const activeSkillCode = activeSkillModal ? activeSkillModal.codigo : null;
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
+    if (!ai || typeof ai.detectCapabilities !== 'function') {
+      setSummarizerSupported(false);
+      return () => { cancelled = true; };
+    }
+    ai.detectCapabilities()
+      .then((caps) => {
+        if (!cancelled) setSummarizerSupported(!!(caps && caps.summarizer && caps.summarizer.supported));
+      })
+      .catch(() => {
+        if (!cancelled) setSummarizerSupported(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  React.useEffect(() => {
+    setSkillSummary('');
+    setIsSummarizing(false);
+  }, [activeSkillCode]);
+
+  const handleSummarizeSkill = async () => {
+    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
+    if (!ai || typeof ai.summarizeText !== 'function' || isSummarizing || !activeSkillModal) return;
+    setIsSummarizing(true);
+    try {
+      const texto = String(activeSkillModal.habilidade || '');
+      const resumo = await ai.summarizeText(texto, {
+        type: 'tldr',
+        length: 'medium',
+        sharedContext: 'Texto oficial da BNCC'
+      });
+      if (resumo) {
+        setSkillSummary(resumo);
+        if (typeof showNotification === 'function') showNotification('Resumo on-device gerado com sucesso.');
+      } else if (typeof showNotification === 'function') {
+        showNotification('Resumo on-device indisponível neste navegador');
+      }
+    } catch (err) {
+      if (typeof showNotification === 'function') showNotification('Resumo on-device indisponível neste navegador');
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
   if (!isModalOpen || !activeSkillModal) return null;
 
   return (
@@ -41,7 +92,7 @@ window.SkillDetailModal = function SkillDetailModal({
                 BNCC
               </span>
             )}
-            {activeSkillModal.em_foco && (
+            {activeSkillModal.mapa_foco?.fonte === 'reuna' && (
               <span className="bg-[#f7b928]/15 text-[#b8860b] dark:text-[#f7b928] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#f7b928]/40 inline-flex items-center gap-1">
                 <span aria-hidden="true" className="material-symbols-outlined text-[14px]">target</span>
                 Mapa de Foco
@@ -61,9 +112,22 @@ window.SkillDetailModal = function SkillDetailModal({
         </div>
 
         <div className="bg-muted/50 p-4 rounded-2xl border border-border space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">
-            Texto Oficial da Habilidade
-          </span>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+              Texto Oficial da Habilidade
+            </span>
+            {summarizerSupported === true && (
+              <button
+                type="button"
+                onClick={handleSummarizeSkill}
+                disabled={isSummarizing}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border bg-background text-[11px] font-bold text-primary hover:bg-accent transition cursor-pointer disabled:opacity-50"
+              >
+                <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSummarizing ? 'animate-spin' : ''}`}>auto_awesome</span>
+                <span>{isSummarizing ? 'Resumindo...' : (skillSummary ? 'Atualizar resumo' : 'Resumir com IA')}</span>
+              </button>
+            )}
+          </div>
           <div className="text-foreground text-sm max-h-60 overflow-y-auto pr-2 space-y-3">
             {cleanAndFormatSkillText(activeSkillModal.habilidade).map((paragraph, idx) => (
               <p key={idx} className="text-justify indent-8 leading-relaxed font-normal">
@@ -71,6 +135,24 @@ window.SkillDetailModal = function SkillDetailModal({
               </p>
             ))}
           </div>
+          {skillSummary && (
+            <div className="bg-background/70 border border-border rounded-xl p-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Resumo on-device</span>
+                <button
+                  type="button"
+                  onClick={() => setSkillSummary('')}
+                  title="Ocultar resumo"
+                  className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">close</span>
+                </button>
+              </div>
+              <p className="text-xs text-foreground leading-relaxed whitespace-pre-line text-justify">
+                {skillSummary}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -103,33 +185,39 @@ window.SkillDetailModal = function SkillDetailModal({
           )}
         </div>
 
-        {activeSkillModal.mapa_foco?.objetivos_aprendizagem && (
-          <div className="bg-[#f7b928]/10 p-4 rounded-2xl border border-[#f7b928]/30 space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#b8860b] dark:text-[#f7b928] flex items-center gap-1.5">
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">target</span>
-              <span>
-                Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.em_foco ? '(Mapa de Foco Reúna)' : '(BNCC / MEC)'}
-              </span>
+        <div className="bg-[#f7b928]/10 p-4 rounded-2xl border border-[#f7b928]/30 space-y-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#b8860b] dark:text-[#f7b928] flex items-center gap-1.5">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">target</span>
+            <span>
+              Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)'}
             </span>
-            <div className="text-foreground text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
-              {activeSkillModal.mapa_foco.objetivos_aprendizagem}
-            </div>
+          </span>
+          <div className="text-foreground text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
+            {activeSkillModal.mapa_foco?.objetivos_aprendizagem || ''}
           </div>
-        )}
-
-        {activeSkillModal.mapa_foco?.comentarios && (
-          <div className="bg-muted/50 p-4 rounded-2xl border border-border space-y-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">lightbulb</span>
-              <span>
-                Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : '(BNCC / MEC)'}
-              </span>
-            </span>
-            <p className="text-muted-foreground text-xs text-justify leading-relaxed">
-              {activeSkillModal.mapa_foco.comentarios}
+          {activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' && (
+            <p className="text-[10px] text-muted-foreground italic">
+              Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
             </p>
-          </div>
-        )}
+          )}
+        </div>
+
+        <div className="bg-muted/50 p-4 rounded-2xl border border-border space-y-1.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">lightbulb</span>
+            <span>
+              Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)'}
+            </span>
+          </span>
+          <p className="text-muted-foreground text-xs text-justify leading-relaxed">
+            {activeSkillModal.mapa_foco?.comentarios || ''}
+          </p>
+          {activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' && (
+            <p className="text-[10px] text-muted-foreground italic">
+              Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
+            </p>
+          )}
+        </div>
 
         <div className="flex items-center justify-between pt-3 border-t border-border">
           <button

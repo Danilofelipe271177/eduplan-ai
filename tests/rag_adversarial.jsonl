@@ -1,0 +1,40 @@
+{"expected_doc": "bncc-geral", "expected_keywords": ["cadeias alimentares", "fotossíntese", "produtores"], "id": "t01", "query": "fotossintese e cadeia alimentar 4 ano", "skill_hint": "EF04CI04"}
+{"expected_doc": "bncc-computacao", "expected_keywords": ["algoritmos", "decomposição", "padrões"], "id": "t02", "query": "algoritimo decomposicao e padroes 6 ano", "skill_hint": "EF15CO02"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["frações", "números racionais", "equivalência"], "id": "t03", "query": "matamatica fracoes e numeros racionais", "skill_hint": "EF06MA10"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["revolução industrial", "produção", "circulação"], "id": "t04", "query": "revolucao industrial producao e circulacao de produtus", "skill_hint": "EF08HI03"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["consciência fonológica", "alfabetização", "leitura"], "id": "t05", "query": "alfabetizacao conciecia fonologica leitura 1 ano", "skill_hint": "EF01LP05"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["ciclo da água", "estados físicos", "evaporação"], "id": "t06", "query": "siklo da augua evaporacao estados fisicos", "skill_hint": "EF05CI02"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["corpo humano", "sistema digestório", "nutrição"], "id": "t07", "query": "corpo umano sistema digestorio nutricao", "skill_hint": "EF04CI08"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["coleta de dados", "tabelas", "gráficos"], "id": "t08", "query": "coleta de dadus tabelas e graficos", "skill_hint": "EF01MA21"}
+{"expected_doc": "rn-em", "expected_keywords": ["itinerários", "projeto de vida", "ensino médio"], "id": "t09", "query": "itenerarios formativos projeto de vida ensino medio", "skill_hint": "RNMAT065"}
+{"expected_doc": "rn-computacao", "expected_keywords": ["inteligência artificial", "dados", "aprende"], "id": "t10", "query": "inteligencia artificial aprende com dadus 4 ano", "skill_hint": "EF04CO09RN"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["ciclo da água", "água", "evaporação"], "id": "v01", "query": "água", "skill_hint": "EF05CI02"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["números", "frações", "decimais"], "id": "v02", "query": "números", "skill_hint": "EF06MA10"}
+{"expected_doc": "rn-ef", "expected_keywords": ["história", "patrimônio", "comunidade"], "id": "v03", "query": "história", "skill_hint": "RN-HIST-08"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["corpo humano", "sistema digestório", "nutrição"], "id": "v04", "query": "corpo humano", "skill_hint": "EF04CI08"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["mapas", "localização", "lugares de vivência"], "id": "v05", "query": "mapas", "skill_hint": "EF01GE01"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["frações", "números racionais", "equivalência"], "id": "v06", "query": "frações", "skill_hint": "EF06MA10"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["alfabetização", "leitura", "escrita"], "id": "v07", "query": "alfabetização", "skill_hint": "EF01LP05"}
+{"expected_doc": "bncc-computacao", "expected_keywords": ["algoritmos", "decomposição", "padrões"], "id": "v08", "query": "algoritmos", "skill_hint": "EF15CO02"}
+{"expected_doc": "bncc-geral", "expected_keywords": ["juros", "percentuais", "porcentagens"], "id": "v09", "query": "juros percentuais", "skill_hint": "EF09MA05"}
+{"expected_doc": "rn-ef", "expected_keywords": ["caatinga", "morfoclimáticos", "potiguares"], "id": "v10", "query": "caatinga", "skill_hint": "RN-GEO-08"}
+{"expected_doc": "bncc-computacao", "expected_keywords": ["algoritmos", "decomposição", "padrões"], "id": "k01", "query": "EF15CO02 algoritmo decomposição e padrões", "skill_hint": "EF15CO02"}
+{"expected_doc": "bncc-computacao", "expected_keywords": ["algoritmos", "decomposição", "padrões"], "id": "k02", "query": "ef15co02 algoritmo decomposicao", "skill_hint": "EF15CO02"}
+{"expected_doc": "bncc-computacao", "expected_keywords": ["pensamento computacional", "algoritmo", "decomposição"], "id": "k03", "query": "EF15CO pensamento computacional", "skill_hint": "EF15CO02"}
+{"expected_doc": "bncc-computacao", "expected_keywords": ["padrão de repetição", "sequência", "sons"], "id": "k04", "query": "EI03CO01 padrão de repetição sons e movimentos", "skill_hint": "EI03CO01"}
+{"expected_doc": "bncc-computacao", "expected_keywords": ["computação", "automatizado", "limites"], "id": "k05", "query": "EM13CO05 limites da computação automatizado", "skill_hint": "EM13CO05"}
+{"expected_doc": "bncc-computacao", "expected_keywords": ["dados", "formato tabular", "consulta"], "id": "k06", "query": "em13co13 dados formato tabular", "skill_hint": "EM13CO13"}
+{"expected_doc": "rn-computacao", "expected_keywords": ["objetos digitais", "ambiente real", "imagens"], "id": "k07", "query": "EF01CO08RN objetos digitais ambiente real", "skill_hint": "EF01CO08RN"}
+{"expected_doc": "rn-computacao", "expected_keywords": ["inteligência artificial", "dados", "aprende"], "id": "k08", "query": "ef04co09rn inteligência artificial dados", "skill_hint": "EF04CO09RN"}
+{"expected_doc": "rn-ef", "expected_keywords": ["história local", "patrimônio", "comunidade"], "id": "k09", "query": "RNHIST08 história local patrimônio", "skill_hint": "RN-HIST-08"}
+{"expected_doc": "rn-ef", "expected_keywords": ["história local", "patrimônio", "comunidade"], "id": "k10", "query": "rn-hist-08 história comunidade", "skill_hint": "RN-HIST-08"}
+{"expected_doc": "rn-em", "expected_keywords": ["ensino médio", "itinerários", "potiguar"], "id": "m01", "query": "potiguar ensino médio", "skill_hint": "RNCNBIO004"}
+{"expected_doc": "rn-computacao", "expected_keywords": ["computação", "anos iniciais", "objetos digitais"], "id": "m02", "query": "computação anos iniciais", "skill_hint": "EF01CO08RN"}
+{"expected_doc": "rn-ef", "expected_keywords": ["caatinga", "morfoclimáticos", "rio grande do norte"], "id": "m03", "query": "caatinga rio grande do norte", "skill_hint": "RN-GEO-08"}
+{"expected_doc": "rn-em", "expected_keywords": ["projeto de vida", "itinerários", "ensino médio"], "id": "m04", "query": "projeto de vida itinerários ensino médio potiguar", "skill_hint": "RNMAT065"}
+{"expected_doc": "rn-ef", "expected_keywords": ["morfoclimáticos", "caatinga", "potiguares"], "id": "m05", "query": "domínios morfoclimáticos potiguares 8 ano", "skill_hint": "RN-GEO-08"}
+{"expected_doc": "rn-em", "expected_keywords": ["teias alimentares", "matéria e energia", "ecossistemas"], "id": "m06", "query": "teias alimentares ecossistemas RN ensino médio", "skill_hint": "RNCNBIO004"}
+{"expected_doc": "rn-em", "expected_keywords": ["mito", "lógos", "grécia antiga"], "id": "m07", "query": "filosofia mito lógos grécia ensino médio potiguar", "skill_hint": "RNCHFIL002"}
+{"expected_doc": "rn-computacao", "expected_keywords": ["realidade aumentada", "experiências", "mediação"], "id": "m08", "query": "realidade aumentada anos iniciais potiguar", "skill_hint": "EF02CO07RN"}
+{"expected_doc": "rn-ef", "expected_keywords": ["decimais", "leitura e escrita", "números"], "id": "m09", "query": "números decimais 5 ano potiguar", "skill_hint": "EF05MA26"}
+{"expected_doc": "rn-ef", "expected_keywords": ["história local", "patrimônio", "comunidade"], "id": "m10", "query": "história local comunidade patrimônio RN", "skill_hint": "RN-HIST-08"}

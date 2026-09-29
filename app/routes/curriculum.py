@@ -2,16 +2,71 @@
 """
 Rotas de Currículo, Habilidades e Busca Semântica BNCC.
 """
-from typing import Optional, List
+from typing import Optional
 from fastapi import APIRouter, Response, Query, HTTPException, Depends
-from bncc_mcp.server import REGISTROS, _norm
-from bncc_mcp.semantic_search import normalize_text, expand_query_semantics
+from bncc_mcp.server import REGISTROS, ensure_mapa_foco_fonte
+from bncc_mcp.semantic_search import expand_query_semantics
+from bncc_mcp.source_guard import (
+    permalink_for,
+    citation_for,
+    verify_bncc_codes,
+    EXTERNAL_PROMPT_GUARD,
+)
+from app.core.text_utils import normalize_text, _norm
 from app.core.rate_limiter import rate_limit
 
 router = APIRouter(tags=["Currículo & BNCC"])
 
 
+def _score_and_rank_items(query_str: str, items: list, expanded_data: tuple = None) -> list:
+    """Score items by semantic match and rank by score."""
+    if not query_str:
+        return items
+    
+    if expanded_data is None:
+        expanded_data = _get_expanded(query_str)
+    
+    scored = []
+    for r in items:
+        score = _calc_semantic_match(query_str, r, expanded_data)
+        if score > 0:
+            item_copy = dict(r)
+            item_copy["semantic_score"] = score
+            item_copy["semanticMatch"] = int(score * 100)
+            cod = r.get("codigo", "").upper()
+            query_upper = query_str.upper()
+            if query_upper == cod:
+                item_copy["match_type"] = "exact_code"
+            elif query_upper in cod:
+                item_copy["match_type"] = "partial_code"
+            else:
+                item_copy["match_type"] = "semantic"
+            scored.append(item_copy)
+    scored.sort(key=lambda x: (x["semantic_score"], x["codigo"]), reverse=True)
+    return scored
+
+
+_AREA_CROSS_MAP = {
+    "fisica": "ciencias da natureza e suas tecnologias",
+    "quimica": "ciencias da natureza e suas tecnologias",
+    "biologia": "ciencias da natureza e suas tecnologias",
+    "ciencias da natureza": "ciencias da natureza e suas tecnologias",
+    "ciencias": "ciencias da natureza e suas tecnologias",
+    "historia": "ciencias humanas e sociais aplicadas",
+    "geografia": "ciencias humanas e sociais aplicadas",
+    "sociologia": "ciencias humanas e sociais aplicadas",
+    "filosofia": "ciencias humanas e sociais aplicadas",
+    "lingua portuguesa": "linguagens e suas tecnologias",
+    "arte": "linguagens e suas tecnologias",
+    "educacao fisica": "linguagens e suas tecnologias",
+    "lingua inglesa": "linguagens e suas tecnologias",
+    "lingua espanhola": "linguagens e suas tecnologias",
+    "matematica": "matematica e suas tecnologias",
+}
+
+
 def _filtra_custom(items, etapa=None, componente=None, ano=None, apenas_foco=False):
+    from bncc_mcp.server import _ano_match as _mcp_ano_match
     res = []
     for r in items:
         if etapa and _norm(etapa) not in _norm(r.get("etapa", "")):
@@ -20,12 +75,17 @@ def _filtra_custom(items, etapa=None, componente=None, ano=None, apenas_foco=Fal
             comp_norm = _norm(componente)
             r_comp = _norm(r.get("componente", ""))
             r_area = _norm(r.get("area", ""))
-            if comp_norm not in r_comp and comp_norm not in r_area:
+            # Match if normalized component matches item component OR item area
+            # Also check if normalized component is contained in normalized item component/area
+            match = (comp_norm == r_comp or comp_norm == r_area or
+                     comp_norm in r_comp or comp_norm in r_area)
+            if not match:
+                target_area = _AREA_CROSS_MAP.get(comp_norm)
+                match = bool(target_area) and r_area == target_area
+            if not match:
                 continue
         if ano:
-            ano_norm = _norm(ano)
-            r_ano = _norm(r.get("ano_ou_faixa", ""))
-            if ano_norm not in r_ano:
+            if not _mcp_ano_match(r, ano):
                 continue
         if apenas_foco and not r.get("em_foco", False):
             continue
@@ -33,16 +93,29 @@ def _filtra_custom(items, etapa=None, componente=None, ano=None, apenas_foco=Fal
     return res
 
 
+import threading
+import time
+
 _semantic_cache: dict = {}
+_SEMANTIC_CACHE_TTL = 3600  # 1h
+_SEMANTIC_CACHE_MAX = 200
+_cache_lock = threading.Lock()
 
 
 def _get_expanded(query: str):
-    if query not in _semantic_cache:
-        _semantic_cache[query] = expand_query_semantics(query)
-        if len(_semantic_cache) > 200:
-            oldest = list(_semantic_cache.keys())[0]
-            del _semantic_cache[oldest]
-    return _semantic_cache[query]
+    """Cache de expansão semântica com TTL + lock (B2: antes FIFO ingênuo sem TTL)."""
+    now = time.time()
+    with _cache_lock:
+        entry = _semantic_cache.get(query)
+        if entry and now - entry[1] < _SEMANTIC_CACHE_TTL:
+            return entry[0]
+        _semantic_cache.pop(query, None)
+    expanded = expand_query_semantics(query)
+    with _cache_lock:
+        _semantic_cache[query] = (expanded, now)
+        while len(_semantic_cache) > _SEMANTIC_CACHE_MAX:
+            _semantic_cache.pop(next(iter(_semantic_cache)))
+    return expanded
 
 
 def _calc_semantic_match(query: str, skill: dict, expanded_data: tuple = None) -> float:
@@ -114,6 +187,7 @@ def get_stats(response: Response):
     return {
         "status": "success",
         "total_habilidades": len(REGISTROS),
+        "em_foco_total": foco_count,       # <-- added for MCP parity
         "total_foco": foco_count,
         "total_computacao": comp_count,
         "total_rn": rn_count,
@@ -156,37 +230,39 @@ def get_skills(
     foco: bool = Query(False),
     q: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
-    limit: int = Query(20, ge=1, le=100)
+    limit: int = Query(20, ge=1, le=100),
+    page_size: Optional[int] = Query(None, ge=1, le=100)
 ):
     response.headers["Cache-Control"] = "public, max-age=1800, s-maxage=86400, stale-while-revalidate=86400"
+    
+    effective_limit = page_size if page_size is not None else limit
+    
     items = list(REGISTROS.values())
     filtered = _filtra_custom(items, etapa=etapa, componente=componente, ano=ano, apenas_foco=foco)
     if q:
         query_str = q.strip()
         expanded_data = _get_expanded(query_str)
-        scored = []
-        for r in filtered:
-            score = _calc_semantic_match(query_str, r, expanded_data)
-            if score > 0:
-                item_copy = dict(r)
-                item_copy["semantic_score"] = score
-                item_copy["semanticMatch"] = int(score * 100)
-                scored.append(item_copy)
-        scored.sort(key=lambda x: (x["semantic_score"], x["codigo"]), reverse=True)
-        filtered = scored
+        filtered = _score_and_rank_items(query_str, filtered, expanded_data)
 
     total = len(filtered)
-    start = (page - 1) * limit
-    end = start + limit
+    start = (page - 1) * effective_limit
+    end = start + effective_limit
     paginated = filtered[start:end]
+    
+    if not q:
+        for item in paginated:
+            if "semantic_score" not in item:
+                item["semantic_score"] = 1.0
+            if "semanticMatch" not in item:
+                item["semanticMatch"] = 100
 
     return {
         "status": "success",
         "total": total,
         "page": page,
-        "limit": limit,
-        "total_pages": (total + limit - 1) // limit if total > 0 else 1,
-        "skills": paginated
+        "limit": effective_limit,
+        "total_pages": (total + effective_limit - 1) // effective_limit if total > 0 else 1,
+        "items": paginated
     }
 
 
@@ -195,19 +271,32 @@ def get_skills(
 def get_skill_by_code(codigo: str, response: Response):
     response.headers["Cache-Control"] = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400"
     cod = codigo.strip().upper()
+    found = None
     if cod in REGISTROS:
-        return {"status": "success", "skill": REGISTROS[cod]}
-    for k, v in REGISTROS.items():
-        if _norm(k) == _norm(codigo):
-            return {"status": "success", "skill": v}
-    raise HTTPException(status_code=404, detail="Habilidade não encontrada")
+        found = REGISTROS[cod]
+        cod = cod
+    else:
+        for k, v in REGISTROS.items():
+            if _norm(k) == _norm(codigo):
+                found = v
+                cod = k
+                break
+    if found is None:
+        raise HTTPException(status_code=404, detail="Habilidade não encontrada")
+    skill = dict(found)
+    ensure_mapa_foco_fonte(skill)
+    skill["valido"] = True
+    skill["permalink"] = permalink_for(cod)
+    skill["citacao"] = citation_for(cod, found)
+    skill["fonte_oficial"] = "BNCC/MEC + Complemento Computação (Parecer CNE/CEB nº 2/2022)"
+    return {"status": "success", "skill": skill}
 
 
 @router.get("/api/semantic-search", dependencies=[Depends(rate_limit(120, 60))])
 @router.post("/api/semantic-search", dependencies=[Depends(rate_limit(120, 60))])
 def semantic_search(
     response: Response,
-    q: str = Query("", description="Termo ou conceito pedagógico"),
+    q: str = Query("", description="Termo ou conceito pedagógico", max_length=300),
     etapa: str = Query(""),
     componente: str = Query(""),
     ano: str = Query(""),
@@ -227,16 +316,7 @@ def semantic_search(
     query_str = (q or "").strip()
     if query_str:
         expanded_data = _get_expanded(query_str)
-        scored = []
-        for r in cands:
-            score = _calc_semantic_match(query_str, r, expanded_data)
-            if score > 0:
-                item_copy = dict(r)
-                item_copy["semantic_score"] = score
-                item_copy["semanticMatch"] = int(score * 100)
-                scored.append(item_copy)
-        scored.sort(key=lambda x: (x["semantic_score"], x["codigo"]), reverse=True)
-        cands = scored
+        cands = _score_and_rank_items(query_str, cands, expanded_data)
     else:
         cands = [dict(r, semantic_score=0.0, semanticMatch=0) for r in cands]
         cands.sort(key=lambda r: r["codigo"])
@@ -247,12 +327,51 @@ def semantic_search(
     end = start + page_size
     paginated = cands[start:end]
 
+    expanded_terms = []
+    if query_str:
+        expanded_data = _get_expanded(query_str)
+        if expanded_data and len(expanded_data) > 1:
+            expanded_terms = expanded_data[1] if isinstance(expanded_data[1], list) else []
+
     return {
-        "total": total,
+        "query": query_str,
+        "expanded_terms": expanded_terms,
+        "total_results": total,
+        "total_pages": total_pages,
         "page": page,
         "page_size": page_size,
-        "total_pages": total_pages,
-        "query": query_str,
         "semantic_active": bool(query_str),
-        "items": paginated
+        "results": paginated
+    }
+
+
+@router.post("/api/skills/verify", dependencies=[Depends(rate_limit(120, 60))])
+def verify_skills(payload: dict, response: Response):
+    """Verifica códigos BNCC contra o acervo oficial (anti-alucinação estilo bncc.dev).
+
+    Body: {"codes": ["EF06MA01", "EF99XX99"]}
+    """
+    response.headers["Cache-Control"] = "no-store"
+    codes = payload.get("codes", payload.get("codigos", []))
+    if isinstance(codes, str):
+        codes = [codes]
+    # L5: limitar volume de entrada (CPU/ReDoS)
+    codes = [str(c)[:32] for c in (codes or [])][:200]
+    result = verify_bncc_codes(list(codes), REGISTROS)
+    return {"status": "success", **result}
+
+
+@router.get("/api/bncc/prompt-guard", dependencies=[Depends(rate_limit(120, 60))])
+def get_prompt_guard(response: Response):
+    """Texto de guarda anti-alucinação para colar em ChatGPT/Claude/Gemini (prompt.txt do bncc.dev)."""
+    response.headers["Cache-Control"] = "public, max-age=3600, s-maxage=86400"
+    return {
+        "status": "success",
+        "prompt_guard": EXTERNAL_PROMPT_GUARD,
+        "como_usar": [
+            "1. Copie o texto de 'prompt_guard'.",
+            "2. Cole no início da conversa com a IA.",
+            "3. Peça planos/atividades; confira cada código em GET /api/skills/{CODIGO}.",
+        ],
+        "permalink_pattern": "/api/skills/{CODIGO}",
     }

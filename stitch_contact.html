@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fale Conosco — NATE 2ª DIREC • EduPlan AI</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        "primary": "#3525cd",
+        "primary-container": "#4f46e5",
+        "indigo-deep": "#4338CA",
+        "secondary": "#006b5f",
+        "background": "#f8f9ff",
+        "surface": "#f8f9ff",
+        "surface-container-low": "#eff4ff",
+        "surface-container": "#e5eeff",
+        "surface-container-lowest": "#ffffff",
+        "on-surface": "#0b1c30",
+        "on-surface-variant": "#464555",
+        "outline-variant": "#c7c4d8",
+        "outline": "#777587"
+      },
+      fontFamily: {
+        heading: ['"Plus Jakarta Sans"', 'sans-serif'],
+        body: ['"Inter"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+}
+</script>
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  .font-heading { font-family: 'Plus Jakarta Sans', sans-serif; }
+  .font-mono2 { font-family: 'JetBrains Mono', monospace; }
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24; }
+  .material-symbols-outlined.filled { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  /* Hero canonico PageHero — tokens stitch_rubrica.html */
+  .gradient-hero { background: linear-gradient(90deg, #1E085A 0%, #3B1291 50%, #0284C7 100%); }
+  .gradient-hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(600px 200px at 85% 20%, rgba(255,255,255,.10), transparent 60%);
+  }
+  /* Inputs: focus ring Indigo Deep 2px */
+  .field-input {
+    width: 100%; border-radius: 0.75rem; border: 1px solid #c7c4d8;
+    background: #fff; color: #0b1c30; font-size: 0.875rem; line-height: 1.6;
+    padding: 0.75rem 1rem; min-height: 44px; transition: border-color .15s, box-shadow .15s;
+  }
+  .dark .field-input { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+  .field-input::placeholder { color: #94a3b8; }
+  .field-input:focus { outline: none; border-color: #4338CA; box-shadow: 0 0 0 2px #4338CA; }
+  .field-input[aria-invalid="true"] { border-color: #D97706; }
+  .field-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 2px #D97706; border-color: #D97706; }
+  /* FAQ accordion */
+  .faq-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease, opacity .2s ease; opacity: 0; }
+  .faq-item[data-open="true"] .faq-body { grid-template-rows: 1fr; opacity: 1; }
+  .faq-item[data-open="true"] .faq-chevron { transform: rotate(180deg); }
+  .faq-chevron { transition: transform .2s ease; }
+  .faq-item[data-open="true"] { border-left-color: #4338CA; }
+  /* Botao primario: shimmer skeleton no loading (sem spinner circular) */
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  .btn-loading-bar {
+    background: linear-gradient(90deg, rgba(255,255,255,.25) 25%, rgba(255,255,255,.55) 50%, rgba(255,255,255,.25) 75%);
+    background-size: 200% 100%; animation: shimmer 1.2s infinite;
+  }
+  @media (prefers-reduced-motion: reduce) { .btn-loading-bar, .faq-body, .faq-chevron { animation: none; transition: none; } }
+</style>
+</head>
+<body class="bg-[#f8f9ff] dark:bg-slate-950 text-[#0b1c30] dark:text-slate-100 font-body min-h-[100dvh] antialiased">
+
+<!-- Topbar minima + dark toggle -->
+<header class="max-w-[1280px] mx-auto px-6 pt-5 flex items-center justify-between">
+  <div class="flex items-center gap-2">
+    <span class="w-9 h-9 min-w-[44px] min-h-[44px] rounded-xl gradient-hero text-white flex items-center justify-center">
+      <span class="material-symbols-outlined text-[22px]">school</span>
+    </span>
+    <span class="font-heading font-800 font-extrabold tracking-tight text-[15px]">EduPlan AI <span class="font-medium text-slate-500 dark:text-slate-400">• SEEC/RN</span></span>
+  </div>
+  <button id="darkToggle" type="button" aria-label="Alternar modo escuro" class="min-w-[44px] min-h-[44px] px-3 rounded-xl border border-[#c7c4d8] dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold flex items-center gap-2 hover:border-[#4338CA] transition">
+    <span class="material-symbols-outlined text-[20px]" id="darkIcon">dark_mode</span>
+    <span class="hidden sm:inline">Tema</span>
+  </button>
+</header>
+
+<main class="max-w-[1280px] mx-auto px-6 pb-16 pt-4 space-y-8">
+
+  <!-- Breadcrumb: Inicio › Ajuda › Fale Conosco -->
+  <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+    <a href="#" class="hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 font-medium min-h-[44px] items-center">
+      <span aria-hidden="true" class="material-symbols-outlined text-[16px]">home</span> Início
+    </a>
+    <span aria-hidden="true" class="material-symbols-outlined text-xs">chevron_right</span>
+    <a href="#" class="hover:text-indigo-600 dark:hover:text-indigo-400 font-medium min-h-[44px] flex items-center">Ajuda</a>
+    <span aria-hidden="true" class="material-symbols-outlined text-xs">chevron_right</span>
+    <span aria-current="page" class="font-semibold text-slate-700 dark:text-slate-200">Fale Conosco</span>
+  </nav>
+
+  <!-- 1. HERO CANONICO PageHero -->
+  <section aria-labelledby="contact-hero-title" class="gradient-hero relative overflow-hidden rounded-2xl px-6 py-8 sm:px-10 sm:py-10 text-white shadow-sm">
+    <div class="relative z-10 max-w-2xl space-y-4">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 backdrop-blur-md px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider">
+        <span aria-hidden="true" class="material-symbols-outlined text-[16px]">verified</span>
+        NATE da 2ª DIREC • SEEC/RN
+      </span>
+      <h1 id="contact-hero-title" class="font-heading font-extrabold tracking-tight leading-[1.1] text-[clamp(1.5rem,3vw,2.25rem)]">Fale Conosco</h1>
+      <p class="text-sm sm:text-[15px] leading-relaxed text-white/85 max-w-[65ch]">
+        Suporte pedagógico oficial para dúvidas sobre BNCC e Computação do RN, dificuldades no gerador de planos e sugestões de melhoria. Respondemos em dias úteis, pelo e-mail institucional do NATE.
+      </p>
+      <div class="flex flex-wrap gap-3 pt-1">
+        <a href="#" class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 font-bold text-xs sm:text-sm transition">
+          <span aria-hidden="true" class="material-symbols-outlined text-[16px]">auto_fix_high</span>
+          Criar Plano com IA
+        </a>
+        <span class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white text-indigo-950 font-semibold text-xs sm:text-sm shadow-md">
+          <span aria-hidden="true" class="material-symbols-outlined text-[16px] filled text-emerald-600">schedule</span>
+          Resposta em até 2 dias úteis
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CARD CONTATO 2 COLUNAS -->
+  <section aria-labelledby="contact-card-title" id="nate-contact-section" class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+    <h2 id="contact-card-title" class="sr-only">Informações institucionais e formulário de contato</h2>
+
+    <!-- (a) Info institucional NATE -->
+    <aside class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 p-6 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.04)] space-y-5" aria-label="Informações institucionais do NATE">
+      <div class="flex items-center gap-3">
+        <span class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0" aria-hidden="true">
+          <span class="material-symbols-outlined text-[24px]">support_agent</span>
+        </span>
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">Suporte Pedagógico</p>
+          <p class="font-heading font-bold text-base text-slate-900 dark:text-white leading-tight">NATE da 2ª DIREC (SEEC/RN)</p>
+        </div>
+      </div>
+      <p class="text-sm text-[#57534E] dark:text-slate-400 leading-relaxed">
+        Apoio institucional da SEEC/RN para formação docente e esclarecimento de dúvidas sobre a BNCC Computação. Use o formulário ao lado ou o e-mail oficial abaixo.
+      </p>
+      <ul class="space-y-4 text-sm">
+        <li class="flex items-start gap-3">
+          <span class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">mail</span>
+          </span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">E-mail institucional</p>
+            <a href="mailto:nate2direc@educar.rn.gov.br" class="font-mono2 text-[13px] font-medium text-indigo-700 dark:text-indigo-300 break-all hover:underline min-h-[44px] inline-flex items-center">nate2direc@educar.rn.gov.br</a>
+          </div>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">schedule</span>
+          </span>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Horário de atendimento</p>
+            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Seg–Sex, 8h às 14h <span class="font-normal text-slate-500 dark:text-slate-400">(dias úteis, horário local)</span></p>
+          </div>
+        </li>
+        <li class="flex items-start gap-3">
+          <span class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 flex items-center justify-center shrink-0" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">location_on</span>
+          </span>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Endereço</p>
+            <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">2ª Diretoria Regional de Educação — SEEC/RN<br>Parnamirim, Rio Grande do Norte</p>
+          </div>
+        </li>
+      </ul>
+      <div class="rounded-xl bg-[#eff4ff] dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700 p-4 flex items-start gap-2.5">
+        <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400 shrink-0">shield</span>
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"><strong class="font-bold">Canal oficial.</strong> Não solicitamos senhas. Para anexos sensíveis (dados de estudantes), descreva o caso sem identificadores pessoais.</p>
+      </div>
+    </aside>
+
+    <!-- (b) Formulario -->
+    <div class="lg:col-span-3 rounded-2xl bg-white dark:bg-slate-900 border border-[#c7c4d8]/60 dark:border-slate-800 p-6 sm:p-8 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.04)]">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Enviar mensagem</h3>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <span aria-hidden="true" class="material-symbols-outlined text-[16px]">mark_email_read</span> Formulário institucional
+        </span>
+      </div>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 mb-6">Preencha os campos abaixo. Os campos marcados com * são obrigatórios.</p>
+
+      <form id="contactForm" class="space-y-5" novalidate>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="f-nome" class="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1.5">Nome *</label>
+            <input id="f-nome" name="nome" type="text" autocomplete="name" required minlength="3" placeholder="Seu nome completo" class="field-input" aria-describedby="err-nome">
+            <p id="err-nome" class="hidden mt-1.5 flex items-center gap-1 text-[13px] font-medium text-[#D97706]" role="alert">
+              <span aria-hidden="true" class="material-symbols-outlined text-[16px]">error</span> Informe seu nome (mín. 3 caracteres).
+            </p>
+          </div>
+          <div>
+            <label for="f-email" class="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1.5">E-mail *</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required placeholder="voce@escola.rn.gov.br" class="field-input" aria-describedby="err-email">
+            <p id="err-email" class="hidden mt-1.5 flex items-center gap-1 text-[13px] font-medium text-[#D97706]" role="alert">
+              <span aria-hidden="true" class="material-symbols-outlined text-[16px]">error</span> Informe um e-mail válido para receber a resposta.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <label for="f-assunto" class="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1.5">Assunto *</label>
+          <select id="f-assunto" name="assunto" required class="field-input" aria-describedby="err-assunto">
+            <option value="" selected disabled>Selecione o assunto…</option>
+            <option value="bncc">Dúvida sobre BNCC / Computação do RN</option>
+            <option value="plano">Dificuldade no gerador de planos</option>
+            <option value="rag">Anexo / RAG e refinamentos didáticos</option>
+            <option value="conta">Conta, backup e impressão A4</option>
+            <option value="sugestao">Sugestão de melhoria</option>
+            <option value="outro">Outro assunto</option>
+          </select>
+          <p id="err-assunto" class="hidden mt-1.5 flex items-center gap-1 text-[13px] font-medium text-[#D97706]" role="alert">
+            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">error</span> Selecione um assunto para direcionar o atendimento.
+          </p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="f-msg" class="block text-sm font-semibold text-slate-800 dark:text-slate-100">Mensagem *</label>
+            <span id="charCount" class="font-mono2 text-xs text-slate-500 dark:text-slate-400" aria-live="polite">0 / 2000</span>
+          </div>
+          <textarea id="f-msg" name="mensagem" rows="5" required maxlength="2000" placeholder="Descreva sua dúvida ou sugestão com o máximo de detalhes (etapa, componente, habilidade BNCC, mensagem de erro)…" class="field-input resize-y min-h-[132px]" aria-describedby="err-msg charCount"></textarea>
+          <p id="err-msg" class="hidden mt-1.5 flex items-center gap-1 text-[13px] font-medium text-[#D97706]" role="alert">
+            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">error</span> A mensagem precisa de ao menos 20 caracteres.
+          </p>
+        </div>
+
+        <!-- Estados do botao primario -->
+        <div class="space-y-3 pt-1">
+          <button id="btnSend" type="submit" class="w-full sm:w-auto min-h-[44px] min-w-[220px] inline-flex items-center justify-center gap-2 px-6 rounded-xl bg-indigo-600 hover:bg-[#4338CA] active:translate-y-[-1px] text-white font-bold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600">
+            <span aria-hidden="true" class="material-symbols-outlined text-[18px]" id="btnIcon">send</span>
+            <span id="btnLabel">Enviar Mensagem</span>
+          </button>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-slate-600 dark:text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span> Normal
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-slate-600 dark:text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 btn-loading-bar" aria-hidden="true"></span> Loading (shimmer)
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-slate-500 dark:text-slate-400">Disabled (50% opacidade)</span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
+              <span aria-hidden="true" class="material-symbols-outlined text-[14px]">check_circle</span> Sucesso
+            </span>
+          </div>
+          <p id="formSuccess" class="hidden items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300" role="status">
+            <span aria-hidden="true" class="material-symbols-outlined text-[20px]">check_circle</span>
+            Mensagem enviada. O NATE responderá em até 2 dias úteis.
+          </p>
+          <p class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">lock</span>
+            Canal institucional e seguro. Limite anti-spam: máx. 5 envios/hora por usuário.
+          </p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 3. ACORDEAO FAQ COMPACTO -->
+  <section aria-labelledby="faq-title" class="rounded-2xl bg-white dark:bg-slate-900 border border-[#c7c4d8]/60 dark:border-slate-800 p-6 sm:p-8 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.04)]">
+    <div class="flex items-center justify-between flex-wrap gap-2 mb-1">
+      <h2 id="faq-title" class="font-heading font-bold text-lg text-slate-900 dark:text-white">Dúvidas frequentes antes de enviar</h2>
+      <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">3 itens • toque para expandir</span>
+    </div>
+    <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Sua dúvida pode já estar respondida abaixo.</p>
+    <div class="space-y-3" id="faqList">
+      <div class="faq-item rounded-xl border border-slate-200 dark:border-slate-700 border-l-4 border-l-slate-200 dark:border-l-slate-700 bg-white dark:bg-slate-900" data-open="false">
+        <button type="button" class="faq-toggle w-full min-h-[44px] flex items-center justify-between gap-3 px-4 py-3.5 text-left font-semibold text-sm text-slate-800 dark:text-slate-100" aria-expanded="false">
+          <span class="flex items-center gap-2.5"><span aria-hidden="true" class="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400">help</span> Qual o prazo de resposta do NATE?</span>
+          <span aria-hidden="true" class="material-symbols-outlined faq-chevron text-[20px] text-slate-400">expand_more</span>
+        </button>
+        <div class="faq-body"><div class="overflow-hidden"><p class="px-4 pb-4 pl-[52px] text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Respondemos em até 2 dias úteis, no horário de atendimento (Seg–Sex, 8h às 14h). Mensagens enviadas fora desse período entram na fila do próximo dia útil.</p></div></div>
+      </div>
+      <div class="faq-item rounded-xl border border-slate-200 dark:border-slate-700 border-l-4 border-l-slate-200 dark:border-l-slate-700 bg-white dark:bg-slate-900" data-open="false">
+        <button type="button" class="faq-toggle w-full min-h-[44px] flex items-center justify-between gap-3 px-4 py-3.5 text-left font-semibold text-sm text-slate-800 dark:text-slate-100" aria-expanded="false">
+          <span class="flex items-center gap-2.5"><span aria-hidden="true" class="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400">attach_file</span> Posso anexar arquivos ou prints de erro?</span>
+          <span aria-hidden="true" class="material-symbols-outlined faq-chevron text-[20px] text-slate-400">expand_more</span>
+        </button>
+        <div class="faq-body"><div class="overflow-hidden"><p class="px-4 pb-4 pl-[52px] text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Neste formulário, descreva o erro em texto (etapa, componente curricular, código da habilidade). Se precisar enviar anexo, solicite pelo e-mail institucional <span class="font-mono2 text-[13px]">nate2direc@educar.rn.gov.br</span> após o primeiro contato, sem dados pessoais de estudantes.</p></div></div>
+      </div>
+      <div class="faq-item rounded-xl border border-slate-200 dark:border-slate-700 border-l-4 border-l-slate-200 dark:border-l-slate-700 bg-white dark:bg-slate-900" data-open="false">
+        <button type="button" class="faq-toggle w-full min-h-[44px] flex items-center justify-between gap-3 px-4 py-3.5 text-left font-semibold text-sm text-slate-800 dark:text-slate-100" aria-expanded="false">
+          <span class="flex items-center gap-2.5"><span aria-hidden="true" class="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400">block</span> Por que existe o limite de 5 envios por hora?</span>
+          <span aria-hidden="true" class="material-symbols-outlined faq-chevron text-[20px] text-slate-400">expand_more</span>
+        </button>
+        <div class="faq-body"><div class="overflow-hidden"><p class="px-4 pb-4 pl-[52px] text-sm text-slate-600 dark:text-slate-300 leading-relaxed">O limite anti-spam protege o canal institucional contra envios duplicados. Se atingir o limite, aguarde 1 hora e reenvie consolidando as dúvidas em uma única mensagem.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="flex items-center justify-between flex-wrap gap-2 pt-2 text-xs text-slate-500 dark:text-slate-400">
+    <p><strong class="font-bold">EduPlan AI</strong> • NATE da 2ª DIREC • SEEC/RN — referência visual Stitch (standalone, sem backend).</p>
+    <p class="font-mono2">stitch_contact.html • dark mode: class</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var icon = document.getElementById('darkIcon');
+  document.getElementById('darkToggle').addEventListener('click', function () {
+    var dark = root.classList.toggle('dark');
+    root.classList.toggle('light', !dark);
+    icon.textContent = dark ? 'light_mode' : 'dark_mode';
+  });
+
+  // FAQ acordeao compacto
+  document.querySelectorAll('.faq-item').forEach(function (item) {
+    var btn = item.querySelector('.faq-toggle');
+    btn.addEventListener('click', function () {
+      var open = item.getAttribute('data-open') === 'true';
+      document.querySelectorAll('.faq-item').forEach(function (o) {
+        o.setAttribute('data-open', 'false');
+        o.querySelector('.faq-toggle').setAttribute('aria-expanded', 'false');
+      });
+      item.setAttribute('data-open', String(!open));
+      btn.setAttribute('aria-expanded', String(!open));
+    });
+  });
+
+  // Contador 2000
+  var msg = document.getElementById('f-msg');
+  var count = document.getElementById('charCount');
+  msg.addEventListener('input', function () {
+    count.textContent = msg.value.length + ' / 2000';
+    hideErr('f-msg', 'err-msg');
+  });
+
+  function showErr(inputId, errId) {
+    document.getElementById(errId).classList.remove('hidden');
+    document.getElementById(errId).classList.add('flex');
+    document.getElementById(inputId).setAttribute('aria-invalid', 'true');
+  }
+  function hideErr(inputId, errId) {
+    document.getElementById(errId).classList.add('hidden');
+    document.getElementById(errId).classList.remove('flex');
+    document.getElementById(inputId).removeAttribute('aria-invalid');
+  }
+
+  ['f-nome', 'f-email', 'f-assunto'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      var map = { 'f-nome': 'err-nome', 'f-email': 'err-email', 'f-assunto': 'err-assunto' };
+      hideErr(id, map[id]);
+    });
+    document.getElementById(id).addEventListener('change', function () {
+      var map = { 'f-nome': 'err-nome', 'f-email': 'err-email', 'f-assunto': 'err-assunto' };
+      hideErr(id, map[id]);
+    });
+  });
+
+  // Submit demo: normal -> loading (shimmer) -> sucesso; valida + erro inline Amber
+  var form = document.getElementById('contactForm');
+  var btn = document.getElementById('btnSend');
+  var btnLabel = document.getElementById('btnLabel');
+  var btnIcon = document.getElementById('btnIcon');
+  var success = document.getElementById('formSuccess');
+
+  function setState(state) {
+    btn.classList.remove('btn-loading-bar');
+    btn.disabled = false;
+    if (state === 'loading') {
+      btn.disabled = true;
+      btn.classList.add('btn-loading-bar');
+      btnIcon.textContent = 'hourglass_top';
+      btnLabel.textContent = 'Enviando…';
+    } else if (state === 'success') {
+      btn.disabled = true;
+      btn.classList.remove('bg-indigo-600', 'hover:bg-[#4338CA]');
+      btn.classList.add('bg-emerald-600');
+      btnIcon.textContent = 'check_circle';
+      btnLabel.textContent = 'Mensagem Enviada';
+    } else {
+      btnIcon.textContent = 'send';
+      btnLabel.textContent = 'Enviar Mensagem';
+    }
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    success.classList.add('hidden');
+    success.classList.remove('flex');
+    var ok = true;
+    var nome = document.getElementById('f-nome').value.trim();
+    var email = document.getElementById('f-email').value.trim();
+    var assunto = document.getElementById('f-assunto').value;
+    var texto = msg.value.trim();
+
+    if (nome.length < 3) { showErr('f-nome', 'err-nome'); ok = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { showErr('f-email', 'err-email'); ok = false; }
+    if (!assunto) { showErr('f-assunto', 'err-assunto'); ok = false; }
+    if (texto.length < 20) { showErr('f-msg', 'err-msg'); ok = false; }
+    if (!ok) return;
+
+    setState('loading');
+    setTimeout(function () {
+      setState('success');
+      success.classList.remove('hidden');
+      success.classList.add('flex');
+      // Reabilita apos demonstracao para permitir novo teste visual do estado normal
+      setTimeout(function () {
+        btn.disabled = false;
+        btn.classList.add('bg-indigo-600', 'hover:bg-[#4338CA]');
+        btn.classList.remove('bg-emerald-600');
+      }, 4000);
+    }, 1400);
+  });
+})();
+</script>
+</body>
+</html>

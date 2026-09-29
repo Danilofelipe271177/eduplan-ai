@@ -33,8 +33,14 @@ def test_ano_match(faixa, ano, esperado):
 
 def test_total_registros():
     st = s.bncc_estatisticas()
-    assert st["total_habilidades"] == 1772
-    assert st["por_etapa"]["Ensino Fundamental"] == 1459
+    # 3632: catálogo ampliado com as Diretrizes Curriculares do RN (regionais e
+    # estaduais) além da base BNCC/EM original (1772) — contagens obsoletas
+    # atualizadas pelo Agente 4 (QA). O enriquecimento do Mapa de Foco não
+    # altera a quantidade de registros.
+    assert st["total_habilidades"] == 3632
+    assert st["por_etapa"]["Ensino Fundamental"] == 2867
+    assert st["por_etapa"]["Ensino Médio"] == 661
+    assert st["por_etapa"]["Educação Infantil"] == 104
     assert st["em_foco_total"] == 410
 
 
@@ -123,7 +129,11 @@ def test_busca_limite():
 
 def test_listar_ciencias_6():
     r = s.bncc_listar(componente="Ciências", ano="6")
-    assert r["total"] == 14  # 6º ano exato, sem vazar 7º/8º/9º
+    # 28 = 14 da base BNCC + 14 equivalentes das Diretrizes do RN
+    # (códigos "-6ANO" e "EF06CI21RN") mergeados pelo servidor.
+    assert r["total"] == 28  # 6º ano exato, sem vazar 7º/8º/9º
+    codigos = [x["codigo"] for x in r["resultados"]]
+    assert all(c.startswith("EF06CI") for c in codigos)
 
 
 # --- mapa de foco -----------------------------------------------------------

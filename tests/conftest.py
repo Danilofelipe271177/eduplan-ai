@@ -111,7 +111,7 @@ def sample_plan():
 @pytest.fixture
 def clean_rate_limiter():
     """Limpa o rate limiter entre testes."""
-    from app.core.rate_limiter import _records
-    _records.clear()
+    from app.core.rate_limiter import limiter
+    limiter._records.clear()
     yield
-    _records.clear()
+    limiter._records.clear()

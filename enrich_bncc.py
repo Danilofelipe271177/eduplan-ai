@@ -1,29 +1,43 @@
+# -*- coding: utf-8 -*-
+"""
+Enriquecimento contextual do catálogo BNCC (script canônico — B1).
+
+- Opera SOMENTE no canônico app/static/bncc_all_skills.json.
+- Preserva mapa_foco existente com conteúdo (Reúna ou já enriquecido).
+- Faz backup .bak antes de escrever e replica espelhos via scripts/sync_bncc_data.py.
+
+Uso: python enrich_bncc.py
+"""
 import json
+import os
 import re
+import shutil
+import subprocess
+import sys
+
+CANONICAL = os.path.join("app", "static", "bncc_all_skills.json")
+MIN_CONTENT_LEN = 15
+
 
 def generate_contextual_objectives(skill):
-    hab_text = skill.get('habilidade', '').strip()
-    componente = skill.get('componente', '').strip() or skill.get('area', '').strip() or 'Componente Curricular'
-    unidade = skill.get('unidade_tematica', '').strip() or 'Prática Curricular'
-    objeto = skill.get('objeto_conhecimento', '').strip() or 'Conceitos Fundamentais'
-    
-    main_word = hab_text.split('A',[0].split(' ')[0].strip() if hab_text else 'Compreender'
-    if not main_word:
-        main_word = 'Compreender'
+    hab_text = (skill.get('habilidade') or '').strip()
+    componente = (skill.get('componente') or '').strip() or (skill.get('area') or '').strip() or 'Componente Curricular'
+    unidade = (skill.get('unidade_tematica') or '').strip() or 'Prática Curricular'
+    objeto = (skill.get('objeto_conhecimento') or '').strip() or 'Conceitos Fundamentais'
 
     parts = [item.strip() for item in re.split(r'[,;]\s*', hab_text) if len(item.strip()) > 5]
     objectives = []
 
     if objeto and objeto != 'Conceitos Fundamentais':
-        objectives.append(f"• Identificar e reconhecer os conceitos essenciais de {objeto.lower()} no âmbito de {unidade.lower()}.')
+        objectives.append(f"• Identificar e reconhecer os conceitos essenciais de {objeto.lower()} no âmbito de {unidade.lower()}.")
     else:
         objectives.append(f"• Reconhecer os conceitos estruturantes relativos a {unidade.lower()} em {componente}.")
 
     if parts:
         p1 = parts[0]
         p1 = p1[0].upper() + p1[1:] if len(p1) > 1 else p1
-        objectives.append(f"�" {ck_part(p1)}, desenvolvendo o raciocínio critico e conceitual.")
-    
+        objectives.append(f"• {ck_part(p1)}, desenvolvendo o raciocínio crítico e conceitual.")
+
     if len(parts) > 1:
         p2 = parts[1]
         p2 = p2[0].upper() + p2[1:] if len(p2) > 1 else p2
@@ -34,14 +48,15 @@ def generate_contextual_objectives(skill):
     lower_hab = hab_text.lower()
     if any(w in lower_hab for w in ['respeito', 'diversidade', 'cidadan', 'ambiente', 'ético', 'sustent']):
         objectives.append("• Refletir criticamente sobre os impactos socioculturais, éticos e ambientais relacionados à temática.")
-    elif any(w in lower_hab fow in ['text', 'linguag', 'comunic', 'discurs', 'leitur', 'escrit']):
+    elif any(w in lower_hab for w in ['text', 'linguag', 'comunic', 'discurs', 'leitur', 'escrit']):
         objectives.append("• Aprimorar a capacidade de expressão, escuta ativa e argumentação em diferentes mídias.")
     elif any(w in lower_hab for w in ['cálcul', 'númer', 'geometr', 'quantidad', 'gráfico', 'operaç']):
         objectives.append("• Comunicar raciocínios e estratégias matemáticas utilizando registros orais, pictóricos ou simbólicos.")
     else:
-        objectives.append(f"�" Compartilhar descobertas e produções com a turma, fortalecendo a autoavaliação e o trabalho colaborativo.")
+        objectives.append("• Compartilhar descobertas e produções com a turma, fortalecendo a autoavaliação e o trabalho colaborativo.")
 
     return "\n".join(objectives)
+
 
 def ck_part(p):
     for pref in ['e ', 'a fim de ', 'para ', 'de modo a ']:
@@ -50,17 +65,18 @@ def ck_part(p):
             p = p[0].upper() + p[1:] if len(p) > 1 else p
     return p
 
+
 def generate_commentary(skill):
-    hab_text = skill.get('habilidade', '').strip()
-    componente = skill.get('componente', '').strip() or skill.get('area', '').strip() or 'o componente curricular'
-    unidade = skill.get('unidade_tematica', '').strip() or 'esta unidade temática'
-    objeto = skill.get('objeto_conhecimento', '').strip() or 'os objetos de conhecimento previstos'
-    
+    hab_text = (skill.get('habilidade') or '').strip()
+    componente = (skill.get('componente') or '').strip() or (skill.get('area') or '').strip() or 'o componente curricular'
+    unidade = (skill.get('unidade_tematica') or '').strip() or 'esta unidade temática'
+    objeto = (skill.get('objeto_conhecimento') or '').strip() or 'os objetos de conhecimento previstos'
+
     first_word = hab_text.split(' ')[0].strip().lower() if hab_text else 'compreender'
-    first_word = re.sub(r'[^ a-zà-öØ�ÿ]', '', first_word)
+    first_word = re.sub(r'[^a-zà-ÿ ]', '', first_word).strip() or 'compreender'
 
     explicacoes = {
-        'identificar': 'envolve o reconhecimento, a localizoção e a discriminação de elementos, conceitos ou propriedades essenciais',
+        'identificar': 'envolve o reconhecimento, a localização e a discriminação de elementos, conceitos ou propriedades essenciais',
         'reconhecer': 'pressupõe a percepção e a validação de características distintivas a partir de vivências e conhecimentos prévios',
         'comparar': 'exige o estabelecimento de relações de semelhança, diferença, proporção ou equivalência entre dois ou mais elementos',
         'analisar': 'demanda a decomposição de um todo em suas partes constitutivas para compreender suas relações e significados',
@@ -70,9 +86,9 @@ def generate_commentary(skill):
         'relacionar': 'demanda a conexão lógica e causal entre conceitos, fenômenos, dados ou contextos distintos',
         'explicar': 'exige a articulação de justificativas, causas e consequências de forma estruturada e compreensível',
         'avaliar': 'envolve a emissão de julgamentos fundamentados com base em critérios técnicos, éticos ou conceituais',
-        'produzir': 'demanda a criação autoral, mobilizando técnicas, conhecimentos criatividade na elaboração de produções concretas',
-        'resolver': 'requer a mobilização de estratégias cognitivas para enfrentar situações-problema e encontrar solu�ões viáveis',
-        'investigar': 'pressup÷e a formulação de hipóteses, a coleta de dados, a testagem e a sïntese de evidências empíricas ou teóricas',
+        'produzir': 'demanda a criação autoral, mobilizando técnicas e conhecimentos na elaboração de produções concretas',
+        'resolver': 'requer a mobilização de estratégias cognitivas para enfrentar situações-problema e encontrar soluções viáveis',
+        'investigar': 'pressupõe a formulação de hipóteses, a coleta de dados, a testagem e a síntese de evidências empíricas ou teóricas',
         'experimentar': 'envolve a vivência prática, sensorial e participativa com materiais, linguagens ou ferramentas',
         'valorizar': 'pressupõe o desenvolvimento de atitudes éticas, de respeito mútuo e de reconhecimento da importância sociocultural',
         'utilizar': 'demanda a aplicação prática e funcional de ferramentas, linguagens ou conceitos em contextos significativos',
@@ -84,13 +100,25 @@ def generate_commentary(skill):
     comentario = (
         f"A habilidade está estruturada na unidade temática de {unidade.lower()} com foco em {objeto.lower()}. "
         f"O processo cognitivo de '{first_word}' {v_exp}. "
-        f"Para a mediação pedagógica em {componente}, recomenda-se articular atividades investigativas, desafios prÁticos e momentos de discussão coletiva, ""
+        f"Para a mediação pedagógica em {componente}, recomenda-se articular atividades investigativas, desafios práticos e momentos de discussão coletiva, "
         f"promovendo o protagonismo dos estudantes. A avaliação deve ser formativa, valorizando as evidências de aprendizagem e o pensamento crítico."
     )
     return comentario
 
+
+def _has_content(s):
+    mf = s.get('mapa_foco') or {}
+    obj = str(mf.get('objetivos_aprendizagem') or '').strip()
+    com = str(mf.get('comentarios') or '').strip()
+    return len(obj) > MIN_CONTENT_LEN and len(com) > MIN_CONTENT_LEN
+
+
 def main():
-    with open('app/static/bncc_all_skills.json', 'r', encoding='utf-8') as f:
+    if not os.path.exists(CANONICAL):
+        print(f"Canônico não encontrado: {CANONICAL}")
+        sys.exit(1)
+
+    with open(CANONICAL, 'r', encoding='utf-8') as f:
         skills = json.load(f)
 
     enriched = 0
@@ -99,39 +127,41 @@ def main():
     for s in skills:
         cod = s.get('codigo', '')
         tag = s.get('tag')
-        if_rn = tag == 'Diretrizes do RN' or cod.startswith('RN-COMP') or cod.endswith('RN')
-        if_comp = 'CO' in cod or s.get('componente') == 'Computação'
-        
-        if not if_rn and not if_comp:
+        is_rn = tag == 'Diretrizes do RN' or cod.startswith('RN-COMP') or cod.endswith('RN')
+        is_comp = 'CO' in cod or s.get('componente') == 'Computação'
+
+        if not is_rn and not is_comp:
             s['tag'] = 'BNCC'
-        
-        mf = s.get('mapa_foco') or {}
-        has_obj = bool(pmf and mf.get('objetivos_aprendizagem') and len(mf.mfget('objetivos_aprendizagem', '').strip()) > 15)
-        has_com = bool(pmf and mf.get('comentarios') and len(mf.get('comentarios', '').strip()) > 15)
-        
-        if has_obj and has_com:
+
+        if _has_content(s):
             preserved += 1
-            s['mapa_foco'] = mf
             continue
 
-        obj = generate_contextual_objectives(s)
-        com = generate_contextual_commentary(s)
-
-        mf['objetivos_aprendizagem'] = obj
-        mf['comentarios'] = com
+        mf = s.get('mapa_foco') or {}
+        mf['objetivos_aprendizagem'] = generate_contextual_objectives(s)
+        mf['comentarios'] = generate_commentary(s)
         if not mf.get('classificacao'):
             mf['classificacao'] = 'BNCC'
         s['mapa_foco'] = mf
         enriched += 1
 
-    print(f"Preservados do Reúna: {preserved}")
-    print(f"Enriquecidos Contextualizados: {enriched}")
+    print(f"Preservados (Reúna/enriquecidos): {preserved}")
+    print(f"Enriquecidos: {enriched}")
     print(f"Total processado: {len(skills)}")
 
-    with open('app/static/bncc_all_skills.json', 'w', encoding='utf-8') as f:
+    backup = CANONICAL + ".bak"
+    shutil.copy2(CANONICAL, backup)
+    with open(CANONICAL, 'w', encoding='utf-8') as f:
         json.dump(skills, f, ensure_ascii=False, indent=2)
 
-    print("Arquivo bncc_all_skills.json atualizado com sucesso!")
+    print(f"Canônico atualizado (backup em {backup}). Sincronizando espelhos...")
+    sync = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scripts', 'sync_bncc_data.py')
+    r = subprocess.run([sys.executable, sync], capture_output=True, text=True)
+    print(r.stdout.strip())
+    if r.returncode != 0:
+        print(r.stderr.strip())
+        sys.exit(r.returncode)
+
 
 if __name__ == '__main__':
     main()

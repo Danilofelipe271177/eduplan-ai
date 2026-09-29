@@ -26,3 +26,34 @@ jobs:
           pip install pytest
       - name: Run tests
         run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install frontend deps
+        run: npm ci
+      - name: Run Jest with coverage
+        run: npx jest --coverage --passWithNoTests
+
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate YAML workflows
+        run: |
+          python -c "import yaml, sys; [yaml.safe_load(open(f)) for f in ['.github/workflows/ci.yml', '.github/workflows/fly-deploy.yml']]; print('YAML OK')"
+      - name: Compile check (py_compile)
+        run: python -m py_compile app/web_server.py
+      - name: Docker build dry-run
+        continue-on-error: true
+        run: docker build -t eduplan-ci:dry-run .

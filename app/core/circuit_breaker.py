@@ -73,12 +73,21 @@ class CircuitBreaker:
         time_until_retry = 0.0
         if self.state == CircuitState.OPEN and self.last_failure_time:
             time_until_retry = max(0.0, self.recovery_timeout - (now - self.last_failure_time))
+        # Puro: não muta estado (can_execute() transitava OPEN->HALF_OPEN).
+        # Disponibilidade sem efeito colateral:
+        if self.state == CircuitState.OPEN:
+            is_available = bool(
+                self.last_failure_time
+                and (now - self.last_failure_time >= self.recovery_timeout)
+            )
+        else:
+            is_available = True
 
         return {
             "name": self.name,
             "state": self.state.value,
             "failure_count": self.failure_count,
-            "is_available": self.can_execute(),
+            "is_available": is_available,
             "time_until_retry_seconds": round(time_until_retry, 1)
         }
 

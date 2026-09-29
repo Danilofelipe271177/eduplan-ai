@@ -11,8 +11,101 @@ window.Sidebar = function Sidebar({
   setIsAiSettingsModalOpen,
   authUser,
   onLoginClick,
-  onLogout
+  onLogout,
+  chromeAiStatus,
+  aiProvider,
+  aiEnginePhase
 }) {
+  const [detectedStatus, setDetectedStatus] = React.useState(null);
+
+  const normalizeProvider = (value) => {
+    const raw = (value || '').toString().trim().toLowerCase();
+    if (['auto', 'chrome', 'local', 'cloud'].indexOf(raw) !== -1) return raw;
+    if (raw === 'ollama') return 'local';
+    return 'auto';
+  };
+
+  const readStoredProvider = () => {
+    try {
+      const bridge = window.__EduPlanAI__;
+      const factory = bridge && bridge.factory ? bridge.factory : null;
+      if (factory && typeof factory.getProviderPreference === 'function') {
+        const pref = factory.getProviderPreference();
+        if (pref) return normalizeProvider(pref);
+      }
+    } catch (e) {}
+    try {
+      const stored = JSON.parse(localStorage.getItem('eduplan_ai_settings') || '{}');
+      if (stored && stored.provider) return normalizeProvider(stored.provider);
+    } catch (e) {}
+    return null;
+  };
+
+  const derivePhase = (status) => {
+    if (!status) return 'checking';
+    const available = status.available !== undefined && status.available !== null ? status.available : status.status;
+    if (available === 'checking' || status.status === 'checking' || available === undefined) return 'checking';
+    if (available === 'downloading') return 'checking';
+    const readyValues = ['readily', 'after-download', 'downloadable', 'yes', 'available', 'ready'];
+    if (status.supported === true || readyValues.indexOf(available) !== -1) return 'ready';
+    return 'unavailable';
+  };
+
+  React.useEffect(() => {
+    if (chromeAiStatus) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const chrome = window.ChromeAI;
+        if (chrome && typeof chrome.detectCapabilities === 'function') {
+          const detected = await chrome.detectCapabilities();
+          if (!cancelled && detected) {
+            setDetectedStatus({
+              available: (detected.prompt && detected.prompt.availability) || (detected.supported ? 'readily' : 'no'),
+              supported: !!detected.supported,
+              message: detected.message || ''
+            });
+          }
+        } else if (typeof window.checkChromeAICapabilities === 'function') {
+          const legacy = await window.checkChromeAICapabilities();
+          if (!cancelled && legacy) setDetectedStatus(legacy);
+        }
+      } catch (e) {}
+    })();
+    return () => { cancelled = true; };
+  }, [chromeAiStatus]);
+
+  const provider = normalizeProvider(aiProvider || readStoredProvider() || 'auto');
+  const status = chromeAiStatus || detectedStatus;
+  const chromePhase = derivePhase(status);
+  const hasFactory = !!(window.__EduPlanAI__ && window.__EduPlanAI__.factory);
+  const phase = (() => {
+    if (aiEnginePhase) return aiEnginePhase;
+    if (chromePhase === 'checking') return 'checking';
+    if (provider === 'chrome') return chromePhase;
+    return (chromePhase === 'ready' || hasFactory) ? 'ready' : 'unavailable';
+  })();
+
+  const engineLabel = (() => {
+    if (provider === 'chrome') return 'Gemini Nano (Chrome)';
+    if (provider === 'local') return 'Ollama Local';
+    if (provider === 'cloud') return 'Motor Cloud';
+    return 'Motor IA Automático';
+  })();
+
+  const phaseMeta = phase === 'ready'
+    ? { icon: 'check_circle', iconClass: 'text-[#00b87a]', dotClass: 'bg-[#00b87a]', text: `${engineLabel} pronto` }
+    : phase === 'checking'
+      ? { icon: 'pending', iconClass: 'text-amber-500', dotClass: 'bg-amber-500 animate-pulse', text: 'Verificando Gemini Nano...' }
+      : { icon: 'cloud_off', iconClass: 'text-muted-foreground/60', dotClass: 'bg-muted-foreground/50', text: 'Gemini Nano indisponível' };
+
+  const statusTitle = (status && status.message) ? status.message : phaseMeta.text;
+  const shortMessage = (() => {
+    const message = (status && status.message ? status.message : '').trim();
+    if (!message) return phaseMeta.text;
+    return message.length > 90 ? `${message.slice(0, 89)}…` : message;
+  })();
+
   const navItem = (active) =>
     `group flex items-center gap-3 w-full px-3 py-2.5 rounded-full font-bold text-sm transition-colors duration-150 cursor-pointer ${
       active
@@ -107,10 +200,23 @@ window.Sidebar = function Sidebar({
             <button
               onClick={() => setIsAiSettingsModalOpen(true)}
               className={navItem(false)}
+              title={`${engineLabel} — ${statusTitle}`}
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[22px] text-[#00b87a]">check_circle</span>
-              <span className="text-left leading-tight">IA Local (Ollama)</span>
+              <span aria-hidden="true" className={`material-symbols-outlined text-[22px] ${phaseMeta.iconClass}`}>{phaseMeta.icon}</span>
+              <span className="text-left leading-tight flex-1">{engineLabel}</span>
             </button>
+            <div
+              className="px-3 -mt-0.5 flex items-start gap-1.5 text-[10px] leading-tight"
+              title={statusTitle}
+            >
+              <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1 ${phaseMeta.dotClass}`}></span>
+              <span className="min-w-0 flex-1">
+                <span className={`block font-bold truncate ${phase === 'ready' ? 'text-[#00b87a]' : phase === 'checking' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}>
+                  {phaseMeta.text}
+                </span>
+                <span className="block truncate text-muted-foreground/80">{shortMessage}</span>
+              </span>
+            </div>
           </nav>
         </div>
 

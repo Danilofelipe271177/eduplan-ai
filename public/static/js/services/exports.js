@@ -1,6 +1,56 @@
 // EduPlan AI — Export Service Functions
 // Depends on global: normalizePlanData, showNotification, html2pdf, XLSX
 
+// ── RESOLUÇÃO DE COMPONENTE/SÉRIE (cabeçalho de impressão e exportação) ──
+window.cestaDoPlano = function cestaDoPlano(plano) {
+  const fontes = [plano.habilidades, plano.skills, plano.skill_codes, plano.habilidades_bncc_selecionadas, plano.basket];
+  for (let i = 0; i < fontes.length; i++) {
+    const fonte = fontes[i];
+    if (Array.isArray(fonte) && fonte.length > 0) return fonte;
+    if (typeof fonte === 'string' && fonte.trim()) return [fonte.trim()];
+  }
+  return [];
+};
+
+window.resolveComponenteDoPlano = function resolveComponenteDoPlano(plan, pool) {
+  const plano = plan || {};
+  const direto = [plano.disciplina, plano.componente, plano.area]
+    .map(v => (typeof v === 'string' ? v.trim() : ''))
+    .filter(v => v)[0];
+  if (direto) return direto;
+  const serieComp = String(plano.serie_componente || '').trim();
+  if (serieComp.indexOf(':') !== -1) {
+    const embutido = serieComp.slice(serieComp.lastIndexOf(':') + 1).trim();
+    if (embutido) return embutido;
+  }
+  const derivado = typeof window.deriveComponente === 'function'
+    ? String(window.deriveComponente(window.cestaDoPlano(plano), pool) || '').trim()
+    : '';
+  return derivado || 'Componente Curricular';
+};
+
+window.resolveSerieComponente = function resolveSerieComponente(plan, pool) {
+  const plano = plan || {};
+  const serieComp = String(plano.serie_componente || '').trim();
+  if (serieComp) return serieComp;
+  const componente = window.resolveComponenteDoPlano(plano, pool);
+  const serie = String(plano.serie || '').trim();
+  if (serie && componente) return `${serie}: ${componente}`;
+  return componente || serie || 'Componente Curricular';
+};
+
+window.linhaAuditoriaHabilidades = function linhaAuditoriaHabilidades(plan, pool) {
+  const plano = plan || {};
+  const codigos = [];
+  window.cestaDoPlano(plano).forEach(h => {
+    const codigo = typeof h === 'string' ? h : (h && (h.codigo || h['código'] || h.code));
+    const limpo = codigo ? String(codigo).trim() : '';
+    if (limpo && codigos.indexOf(limpo) === -1) codigos.push(limpo);
+  });
+  if (!codigos.length) return '';
+  return `Habilidades: ${codigos.join(', ')} — ${window.resolveComponenteDoPlano(plano, pool)}`;
+};
+
 // ── EXPORTAR PLANO PARA PDF A4 ──
 window.exportPlanToA4PDF = function(planToExport) {
   const plan = planToExport || window.activePlanView;
@@ -104,7 +154,8 @@ window.exportPlanToDocx = async function(planToExport) {
     };
 
     const tema = escapeHtml(plan.tema || 'Plano de Aula');
-    const serieComponente = escapeHtml(plan.serie_componente || `${plan.serie}: ${plan.disciplina}`);
+    const serieComponente = escapeHtml(window.resolveSerieComponente(plan, pool));
+    const auditoria = escapeHtml(window.linhaAuditoriaHabilidades(plan, pool));
     const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
     const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
     const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
@@ -151,6 +202,7 @@ window.exportPlanToDocx = async function(planToExport) {
         <td style="text-align: right;"><span style="background-color: #eef2ff; border: 1pt solid #c7d2fe; border-radius: 10pt; padding: 2pt 8pt; font-size: 8.5pt; font-weight: bold; color: #3730a3;">★ Alinhado à BNCC &amp; Diretrizes do RN</span></td>
       </tr>
       <tr><td colspan="2" style="padding-top: 6pt;"><h1>${tema}</h1></td></tr>
+      ${auditoria ? `<tr><td colspan="2" style="padding-top: 2pt; font-size: 9pt; color: #475569;">${auditoria}</td></tr>` : ''}
       <tr>
         <td colspan="2">
           <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 10pt; margin-top: 4pt;">

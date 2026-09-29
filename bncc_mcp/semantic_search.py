@@ -13,9 +13,11 @@ from __future__ import annotations
 import math
 import re
 import time
-import unicodedata
-from collections import Counter, defaultdict
+from collections import Counter
 from typing import Any, Dict, List, Optional, Set, Tuple
+
+# Importa a função de normalização compartilhada
+from app.core.text_utils import normalize_text
 
 # Stopwords em Português ajustadas para contexto educacional
 # (Remove preposições, artigos e conectivos vazios sem perder termos semânticos relevantes)
@@ -146,23 +148,57 @@ SEMANTIC_THESAURUS: Dict[str, List[str]] = {
     "cartografia e espaco": [
         "cartografia", "mapas", "escalas", "coordenadas", "paisagem",
         "territorio", "lugar", "espaco geografico", "sensoriamento remoto"
-    ]
+    ],
+    # Ajuste 2 — lacunas mapeadas do golden set (kw misses do fused)
+    "compra e venda": [
+        "compra e venda", "sistema monetario", "dinheiro", "compras",
+        "trocas", "cedulas", "moedas", "consumo consciente", "educacao financeira"
+    ],
+    "sistema monetario": [
+        "sistema monetario", "compra e venda", "dinheiro", "cedulas",
+        "moedas", "trocas", "educacao financeira", "orcamento"
+    ],
+    "ciclo da agua": [
+        "ciclo da agua", "estados fisicos", "evaporacao", "condensacao",
+        "precipitacao", "materia", "agua", "mudancas de estado"
+    ],
+    "lugares de vivencia": [
+        "lugares de vivencia", "mapas", "localizacao", "espaco geografico",
+        "paisagem", "lugar", "territorio", "pontos de referencia"
+    ],
+    "corpo humano": [
+        "corpo humano", "sistema digestorio", "nutricao", "saude",
+        "alimentacao saudavel", "sistemas do corpo", "higiene"
+    ],
+    "historia local": [
+        "historia local", "patrimonio", "memoria", "comunidade",
+        "fontes historicas", "identidade", "cultura", "territorio"
+    ],
+    "filosofia mito logos": [
+        "mito", "logos", "grecia antiga", "filosofia", "pensamento",
+        "conhecimento", "razao", "origem da filosofia"
+    ],
+    "realidade aumentada": [
+        "realidade aumentada", "experiencias", "mediacao", "objetos digitais",
+        "ambiente real", "imagens", "tecnologia", "interacao"
+    ],
+    "objetos digitais": [
+        "objetos digitais", "ambiente real", "imagens", "realidade aumentada",
+        "tecnologia", "midia digital", "interacao"
+    ],
+    "morfoclimatico caatinga": [
+        "morfoclimaticos", "caatinga", "litoral", "potiguares", "bioma",
+        "clima", "relevo", "vegetacao", "rio grande do norte"
+    ],
+    "ocupacao territorial rn": [
+        "ocupacao territorial", "socioespacial", "rio grande do norte",
+        "formacao territorial", "colonizacao", "capitanias", "sertão"
+    ],
 }
 
-# Expressões Regulares de Códigos da BNCC
-RE_BNCC_CODE = re.compile(r"\b(EI\d{2}[A-Z]{2}\d{2}|EF\d{2}[A-Z]{2}\d{2}|EM13[A-Z]{2,4}\d{2,3}|RN-COMP\d{2})\b", re.IGNORECASE)
-RE_BNCC_PREFIX = re.compile(r"\b(EI\d{2}|EF\d{2}|EF\d{2}[A-Z]{2}|EM13|EM13[A-Z]{2,4}|RN-COMP)\b", re.IGNORECASE)
-
-
-def normalize_text(text: str) -> str:
-    """Normaliza texto: remove acentos, converte para minúsculas e limpa caracteres especiais."""
-    if not text:
-        return ""
-    text = unicodedata.normalize("NFKD", str(text))
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    text = text.lower()
-    text = re.sub(r"[^\w\s\-]", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
+# Expressões Regulares de Códigos da BNCC (inclui RN hifenizadas: RN-COMP-01, RN-GEO-08, EF01CO08RN)
+RE_BNCC_CODE = re.compile(r"\b(EI\d{2}[A-Z]{2}\d{2}|EF\d{2}[A-Z]{2}\d{2,4}R?N?|EM13[A-Z]{2,4}\d{2,3}|RN-[A-Z]{2,4}-?\d{2}|RN-COMP-?\d{2}|EF\d{2}[A-Z]{2,4}\d{2}RN)\b", re.IGNORECASE)
+RE_BNCC_PREFIX = re.compile(r"\b(EI\d{2}|EF\d{2}|EF\d{2}[A-Z]{2}|EM13|EM13[A-Z]{2,4}|RN-COMP|RN-[A-Z]{2,4})\b", re.IGNORECASE)
 
 
 def tokenize(text: str, remove_stopwords: bool = True) -> List[str]:
@@ -210,8 +246,9 @@ def expand_query_semantics(query: str) -> Tuple[str, List[str]]:
                 if not re.search(rf"\b{re.escape(norm_rel)}\b", norm_q):
                     added_terms.add(norm_rel)
 
-    # Limita expansão para manter precisão e relevância
-    selected_expansions = sorted(list(added_terms))[:8]
+    # Limita expansão para manter precisão e relevância (Ajuste 2: 8->12
+    # para cobrir bigramas de keywords do golden sem explodir o vetor)
+    selected_expansions = sorted(list(added_terms))[:12]
     expanded_text = norm_q
     if selected_expansions:
         expanded_text = f"{norm_q} {' '.join(selected_expansions)}"

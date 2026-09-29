@@ -3,6 +3,7 @@
 Módulo de Rate Limiting (Controle de Taxa de Requisições)
 Implementa algoritmo Sliding Window em memória com suporte a proxies e headers RFC.
 """
+import os
 import time
 import logging
 from collections import defaultdict
@@ -13,6 +14,9 @@ from starlette.responses import JSONResponse, Response
 
 logger = logging.getLogger("eduplan-ai.rate-limiter")
 
+# Trusted proxy IPs — only trust X-Forwarded-For when request comes from these
+TRUSTED_PROXIES = set(filter(None, os.getenv("TRUSTED_PROXIES", "127.0.0.1,::1").split(",")))
+
 class SlidingWindowRateLimiter:
     def __init__(self, default_limit: int = 120, default_window: int = 60):
         self.default_limit = default_limit
@@ -20,16 +24,20 @@ class SlidingWindowRateLimiter:
         self._records = defaultdict(list)
 
     def _get_client_ip(self, request: Request) -> str:
-        forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
-        cf_ip = request.headers.get("cf-connecting-ip")
-        if cf_ip:
-            return cf_ip.strip()
-        real_ip = request.headers.get("x-real-ip")
-        if real_ip:
-            return real_ip.strip()
-        return request.client.host if request.client else "127.0.0.1"
+        # If behind a trusted proxy, use X-Forwarded-For / CF-Connecting-IP
+        client_host = request.client.host if request.client else "127.0.0.1"
+        if client_host in TRUSTED_PROXIES:
+            forwarded = request.headers.get("x-forwarded-for")
+            if forwarded:
+                return forwarded.split(",")[0].strip()
+            cf_ip = request.headers.get("cf-connecting-ip")
+            if cf_ip:
+                return cf_ip.strip()
+            real_ip = request.headers.get("x-real-ip")
+            if real_ip:
+                return real_ip.strip()
+        # Untrusted source — ignore spoofable headers
+        return client_host
 
     def is_allowed(self, key: str, limit: int, window: int) -> tuple[bool, int, int, int]:
         now = time.time()

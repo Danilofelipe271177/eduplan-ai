@@ -41,17 +41,74 @@ COMP_CSV = os.path.join(DATA_DIR, "bncc_comp.csv")
 RN_JSON = os.path.join(DATA_DIR, "diretrizes_rn.json")
 RN_INEDITAS_JSON = os.path.join(DATA_DIR, "diretrizes_rn_ineditas.json")
 
+# Importa a função de normalização compartilhada
+from app.core.text_utils import normalize_text as _norm
+
+# Mapa componente (normalizado) -> área BNCC (normalizada) para filtro cruzado
+_AREA_CROSS_MAP = {
+    "fisica": "ciencias da natureza e suas tecnologias",
+    "quimica": "ciencias da natureza e suas tecnologias",
+    "biologia": "ciencias da natureza e suas tecnologias",
+    "ciencias da natureza": "ciencias da natureza e suas tecnologias",
+    "ciencias": "ciencias da natureza e suas tecnologias",
+    "historia": "ciencias humanas e sociais aplicadas",
+    "geografia": "ciencias humanas e sociais aplicadas",
+    "sociologia": "ciencias humanas e sociais aplicadas",
+    "filosofia": "ciencias humanas e sociais aplicadas",
+    "lingua portuguesa": "linguagens e suas tecnologias",
+    "arte": "linguagens e suas tecnologias",
+    "educacao fisica": "linguagens e suas tecnologias",
+    "lingua inglesa": "linguagens e suas tecnologias",
+    "lingua espanhola": "linguagens e suas tecnologias",
+    "matematica": "matematica e suas tecnologias",
+}
+
+from bncc_mcp.source_guard import (
+    permalink_for,
+    citation_for,
+    verify_bncc_codes,
+    build_official_source_block,
+    EXTERNAL_PROMPT_GUARD,
+)
+
+
+# ----------------------------------------------------------------------------
+# Mapa de Foco — garantia de proveniência (compat)
+# ----------------------------------------------------------------------------
+
+FONTES_MAPA_FOCO = ("reuna", "eduplan_complementar")
+
+
+def _mf_tem_texto(mf: dict) -> bool:
+    """True quando o mapa_foco traz texto pedagógico (objetivos/comentários)."""
+    return bool(str(mf.get("objetivos_aprendizagem") or "").strip()
+                or str(mf.get("comentarios") or "").strip())
+
+
+def ensure_mapa_foco_fonte(rec: dict) -> dict:
+    """Garante `mapa_foco.fonte` sempre que houver texto pedagógico.
+
+    Os registros mergeados de `diretrizes_rn.json` chegam com objetivos e
+    comentários, mas sem a camada de proveniência gerada pelo enriquecimento
+    (Agente 1) — o texto é do Mapa de Foco Reúna, logo a fonte ausente é
+    inferida como 'reuna' (compat). Fontes já preenchidas ('reuna' |
+    'eduplan_complementar') nunca são sobrescritas.
+
+    Retorna o próprio registro; quando há texto, `mapa_foco` é reatribuído
+    como um dict novo, para não mutar a cópia compartilhada do REGISTROS.
+    """
+    mf = rec.get("mapa_foco")
+    if not isinstance(mf, dict) or str(mf.get("fonte") or "").strip():
+        return rec
+    if not _mf_tem_texto(mf):
+        return rec
+    rec["mapa_foco"] = {**mf, "fonte": "reuna"}
+    return rec
 
 
 # ----------------------------------------------------------------------------
 # Carga dos dados (em memória; ~1500 registros)
 # ----------------------------------------------------------------------------
-
-def _norm(s: str) -> str:
-    """Normaliza texto para busca: minúsculas e sem acentos."""
-    import unicodedata
-    s = unicodedata.normalize("NFKD", str(s or ""))
-    return "".join(c for c in s if not unicodedata.combining(c)).lower()
 
 
 def _load() -> dict[str, dict[str, Any]]:
@@ -178,6 +235,11 @@ def _load() -> dict[str, dict[str, Any]]:
                             rec[key] = val
                 registros[cod] = rec
 
+    # 5. Compat: todo mapa_foco com texto precisa carregar `fonte`
+    #    (códigos vindos de diretrizes_rn.json entram sem proveniência).
+    for rec in registros.values():
+        ensure_mapa_foco_fonte(rec)
+
     return registros
 
 
@@ -198,14 +260,36 @@ def _ano_match(rec: dict, ano: str) -> bool:
     digitos = re.sub(r"\D", "", rec.get("ano_ou_faixa", ""))
     if not alvo or not digitos:
         return not alvo
-    alvo = int(alvo)
-    if len(digitos) == 2 and digitos[0] != "0" and int(digitos[0]) < int(digitos[1]):
-        return int(digitos[0]) <= alvo <= int(digitos[1])  # faixa
-    return int(digitos) == alvo  # ano único
+
+    def _is_faixa(d: str) -> bool:
+        return len(d) == 2 and d[0] != "0" and d[0] < d[1]
+
+    # Faixa pedida (ex.: '69'): casa a faixa idêntica ou anos únicos contidos nela
+    if _is_faixa(alvo):
+        if digitos == alvo:
+            return True
+        if len(digitos) == 2 and digitos[0] == "0":
+            try:
+                return int(alvo[0]) <= int(digitos) <= int(alvo[1])
+            except ValueError:
+                return False
+        return False
+    # Ano único pedido ('6' ou '06' -> 6): casa ano único ou faixa que o contém
+    try:
+        alvo_int = int(alvo)
+    except ValueError:
+        return False
+    if _is_faixa(digitos):
+        return int(digitos[0]) <= alvo_int <= int(digitos[1])
+    try:
+        return int(digitos) == alvo_int
+    except ValueError:
+        return False
 
 
 def _filtra(recs, etapa="", componente="", ano="", apenas_foco=False):
     ne, nc = _norm(etapa), _norm(componente)
+    target_area = _AREA_CROSS_MAP.get(nc) if nc else None
     out = []
     for r in recs:
         if apenas_foco and not r.get("em_foco"):
@@ -213,7 +297,8 @@ def _filtra(recs, etapa="", componente="", ano="", apenas_foco=False):
         if ne and ne not in _norm(r.get("etapa", "")):
             continue
         if nc and nc not in _norm(r.get("componente", "") + " " + r.get("area", "")):
-            continue
+            if not (target_area and _norm(r.get("area", "")) == target_area):
+                continue
         if not _ano_match(r, ano):
             continue
         out.append(r)
@@ -232,13 +317,24 @@ def bncc_lookup(codigo: str) -> dict:
     conhecimento e — quando a habilidade está no Mapa de Foco — toda a camada
     de priorização (classificação, conhecimento prévio, objetivos de
     aprendizagem, competências e habilidades relacionadas, comentários).
+
+    Anti-alucinação (estilo bncc.dev): inclui `permalink` estável
+    (`/api/skills/{CODIGO}`), `citacao` pronta para colar no plano/PEI e
+    `fonte_oficial` para conferência letra por letra.
     """
     cod = codigo.strip().upper()
     rec = REGISTROS.get(cod)
     if not rec:
         return {"erro": f"código '{cod}' não encontrado",
-                "dica": "use bncc_buscar para localizar por palavra-chave"}
-    return rec
+                "dica": "use bncc_buscar para localizar por palavra-chave",
+                "valido": False,
+                "permalink": permalink_for(cod)}
+    out = dict(rec)
+    out["valido"] = True
+    out["permalink"] = permalink_for(cod)
+    out["citacao"] = citation_for(cod, rec)
+    out["fonte_oficial"] = "BNCC/MEC + Complemento Computação (Parecer CNE/CEB nº 2/2022); confira o enunciado letra por letra"
+    return out
 
 
 @mcp.tool()
@@ -422,6 +518,36 @@ def bncc_extrair_pdf(caminho_ou_texto: str, limite_caracteres: int = 8000) -> di
         "metadados": res.metadata,
         "fallback_acionado": res.fallback_occurred,
         "erro": res.error
+    }
+
+
+@mcp.tool()
+def bncc_verificar_codigos(codigos: list) -> dict:
+    """Verifica se códigos BNCC existem no acervo oficial (anti-alucinação).
+
+    Args:
+        codigos: lista de códigos (ex. ['EF06MA01', 'EF99XX99']).
+    Retorna {total_checado, validos, invalidados, detalhes, taxa_valida}.
+    Cada detalhe válido inclui enunciado oficial + permalink + citacao pronta.
+    """
+    return verify_bncc_codes(list(codigos or []), REGISTROS)
+
+
+@mcp.tool()
+def bncc_prompt_guarda() -> dict:
+    """Retorna o texto de guarda anti-alucinação (equivale ao prompt.txt do bncc.dev).
+
+    Cole no início da conversa com ChatGPT/Claude/Gemini para forçar o modelo
+    a usar apenas habilidades reais do acervo.
+    """
+    return {
+        "prompt_guard": EXTERNAL_PROMPT_GUARD,
+        "como_usar": [
+            "1. Copie o texto de 'prompt_guard'.",
+            "2. Cole no início da conversa com a IA.",
+            "3. Peça planos/atividades; confira cada código com bncc_lookup ou /api/skills/{CODIGO}.",
+        ],
+        "permalink_pattern": "/api/skills/{CODIGO}",
     }
 
 

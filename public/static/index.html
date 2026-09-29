@@ -3,8 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <!-- Origin Trial: Prompt API LanguageModel (sampling parameters) -->
-  <meta http-equiv="origin-trial" content="INSERT_ORIGIN_TRIAL_TOKEN_HERE">
   <title>EduPlan AI - Planos de Aula Inteligentes & BNCC</title>
   
   <!-- PWA & Mobile Web App Meta Tags -->
@@ -249,14 +247,15 @@
   <script src="./static/js/constants/concepts.js?v=6.0"></script>
 
   <!-- Utils -->
-  <script src="./static/js/utils/formatters.js?v=6.0"></script>
+  <script src="./static/js/utils/formatters.js?v=6.1"></script>
   <script src="./static/js/utils/semantic-search.js?v=6.0"></script>
   <script src="./static/js/utils/plan-normalizer.js?v=6.0"></script>
   <script src="./static/js/utils/json-parser.js?v=6.0"></script>
 
   <!-- Services -->
   <script src="./static/js/services/indexeddb.js?v=6.0"></script>
-  <script src="./static/js/services/chrome-ai.js?v=6.0"></script>
+  <script src="./static/js/services/chrome-ai.js?v=7.2"></script>
+  <script type="module" src="./static/js/services/ai-bootstrap.js?v=7.0"></script>
   <script src="./static/js/services/api.js?v=6.0"></script>
   <script src="./static/js/services/exports.js?v=6.0"></script>
 
@@ -268,27 +267,27 @@
   <script type="text/babel" src="./static/js/components/ViewLoader.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/EduPlanLogo.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/ThemeToggle.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/SkillDetailModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/SkillDetailModal.jsx?v=6.1"></script>
   <script type="text/babel" src="./static/js/components/BackupModal.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/AiSettingsModal.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/AiSettingsModal.jsx?v=6.2"></script>
   <script type="text/babel" src="./static/js/components/EditFieldModal.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/SharePlanModal.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/DeleteConfirmModal.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/Toast.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/LoginModal.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/Sidebar.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/components/Sidebar.jsx?v=6.1"></script>
   <script type="text/babel" src="./static/js/components/MobileNav.jsx?v=6.0"></script>
 
   <!-- Views - 3 abas + fluxo interno (novo_plano/lesson_plan/edit_plan) -->
   <script type="text/babel" src="./static/js/views/Explorer.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/views/NovoPlano.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/views/EditPlan.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/views/NovoPlano.jsx?v=6.1"></script>
+  <script type="text/babel" src="./static/js/views/EditPlan.jsx?v=6.1"></script>
   <script type="text/babel" src="./static/js/views/LessonPlan.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/views/SecondBrain.jsx?v=6.0"></script>
+  <script type="text/babel" src="./static/js/views/SecondBrain.jsx?v=6.1"></script>
   <script type="text/babel" src="./static/js/views/SavedPlans.jsx?v=6.0"></script>
 
   <!-- Main App (orchestrator) -->
-  <script type="text/babel" src="./static/app.jsx?v=6.1"></script>
+  <script type="text/babel" src="./static/app.jsx?v=6.2"></script>
 
   <!-- PWA Service Worker Registration & Installation Prompt -->
   <script>

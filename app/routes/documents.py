@@ -11,6 +11,8 @@ from pydantic import BaseModel
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from bncc_mcp.pdf_loader import PDFDocumentLoader
 from app.core.rate_limiter import rate_limit
+from app.core.auth import require_auth
+from app.core.store import save_document, get_document as get_persisted_document
 
 router = APIRouter(tags=["Documentos & RAG"])
 
@@ -62,20 +64,9 @@ class TTLDict:
         self._evict_expired()
         return len(self._data)
 
-    def __delitem__(self, key: str):
-        del self._data[key]
-
     def get(self, key: str, default=None) -> Any:
         try:
             return self[key]
-        except KeyError:
-            return default
-
-    def pop(self, key: str, default=None) -> Any:
-        try:
-            val = self[key]
-            del self._data[key]
-            return val
         except KeyError:
             return default
 
@@ -85,7 +76,7 @@ class TTLDict:
         return {"total": len(self._data), "max_size": self._max_size, "ttl_seconds": self._ttl}
 
 
-rag_documents = TTLDict(max_size=15, ttl_seconds=7200)
+rag_documents = TTLDict(max_size=50, ttl_seconds=7200)
 
 
 def _validate_pdf_magic_bytes(content_bytes: bytes) -> bool:
@@ -106,9 +97,39 @@ def _sanitize_filename(filename: str) -> str:
     return filename[:200]
 
 
+def _extract_xlsx_markdown(content_bytes: bytes, filename: str = "planilha.xlsx") -> Dict[str, Any]:
+    """Extrai planilhas .xlsx/.xls como markdown (evita lixo binário ZIP no RAG)."""
+    try:
+        import openpyxl
+    except ImportError:
+        raise HTTPException(status_code=400, detail="Planilha .xlsx não suportada neste ambiente (openpyxl ausente)")
+    try:
+        import io as _io
+        wb = openpyxl.load_workbook(_io.BytesIO(content_bytes), read_only=True, data_only=True)
+        ws = wb.active
+        rows = list(ws.iter_rows(values_only=True))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Planilha inválida ou ilegível: {e}")
+    # Limitar para não estourar contexto RAG
+    rows = [r for r in rows if any(c not in (None, "") for c in r)][:201]
+    md_lines: list[str] = []
+    for r in rows:
+        md_lines.append("| " + " | ".join("" if c is None else str(c) for c in r) + " |")
+    text = f"# {filename}\n\n" + "\n".join(md_lines)
+    return {
+        "text": text,
+        "markdown": text,
+        "pages": 1,
+        "engine": "openpyxl",
+        "tables_detected": 1 if rows else 0,
+        "word_count": len(text.split()),
+        "chars": len(text),
+        "metadata": {"rows": len(rows), "sheet": getattr(ws, "title", "")},
+    }
+
+
 class ExtractRequest(BaseModel):
     file_id: Optional[str] = None
-    content_base64: Optional[str] = None
     filename: Optional[str] = "documento.pdf"
 
 
@@ -128,11 +149,12 @@ def _extract_pdf_markdown(content_bytes: bytes, filename: str = "documento.pdf")
     }
 
 
-@router.post("/api/documents/upload", dependencies=[Depends(rate_limit(30, 60))])
-@router.post("/api/ai/upload-context", dependencies=[Depends(rate_limit(30, 60))])
+@router.post("/api/documents/upload", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
+@router.post("/api/ai/upload-context", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 async def upload_document(
     file: UploadFile = File(...),
-    doc_type: str = Form("curriculum_context")
+    doc_type: str = Form("curriculum_context"),
+    owner: str = Depends(require_auth),
 ):
     filename = _sanitize_filename(file.filename or "documento.pdf")
 
@@ -146,6 +168,13 @@ async def upload_document(
         if not _validate_pdf_magic_bytes(content_bytes):
             raise HTTPException(status_code=400, detail="Arquivo não é um PDF válido (magic bytes inválidos)")
         extracted = _extract_pdf_markdown(content_bytes, filename)
+        # Sinalizar PDF corrompido/ilegível em vez de poluir o RAG silenciosamente
+        eng = str(extracted.get("engine", ""))
+        txt = str(extracted.get("text", ""))
+        if "fallback" in eng.lower() and ("corrupted" in txt.lower() or extracted.get("word_count", 0) < 3):
+            extracted["quality_warning"] = "PDF corrompido ou ilegível — conteúdo parcial via fallback"
+    elif filename.lower().endswith((".xlsx", ".xls")):
+        extracted = _extract_xlsx_markdown(content_bytes, filename)
     else:
         try:
             text = content_bytes.decode("utf-8")
@@ -166,8 +195,28 @@ async def upload_document(
         "id": doc_id,
         "filename": filename,
         "doc_type": doc_type,
+        "owner": owner or "anonymous",
         "extracted": extracted
     }
+
+    # Chunking best-effort p/ RAG top-3 do upload: nunca quebra o upload.
+    try:
+        from bncc_mcp.pdf_loader import SemanticChunker
+        _chunker = SemanticChunker(900)
+        _chunks = _chunker.chunk_markdown(extracted.get("text", "") or "")
+        rag_documents[doc_id]["chunks"] = [
+            {"section": c.section_title, "page": c.page_number, "content": c.content}
+            for c in _chunks[:200]
+        ]
+    except Exception:
+        pass
+
+    # Fase 2: persiste também no SQLite (L2); TTLDict segue como L1.
+    # Best-effort: falha de disco nunca quebra o upload.
+    try:
+        save_document(doc_id, owner or "anonymous", filename, extracted.get("text", ""))
+    except Exception:
+        pass
 
     return {
         "status": "success",
@@ -178,13 +227,27 @@ async def upload_document(
     }
 
 
-@router.get("/api/documents/cache-stats", dependencies=[Depends(rate_limit(30, 60))])
+@router.get("/api/documents/cache-stats", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def get_cache_stats():
     return {"status": "success", "cache": rag_documents.stats}
 
 
-@router.post("/api/documents/extract", dependencies=[Depends(rate_limit(30, 60))])
+@router.post("/api/documents/extract", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def extract_document(req: ExtractRequest):
     if req.file_id and req.file_id in rag_documents:
         return {"status": "success", "extracted": rag_documents[req.file_id]["extracted"]}
+    # Fase 2: fallback L2 (SQLite) quando L1 (TTLDict) expirou/evictou
+    if req.file_id:
+        try:
+            persisted = get_persisted_document(req.file_id)
+        except Exception:
+            persisted = None
+        if persisted:
+            text = persisted.get("text", "")
+            return {"status": "success", "extracted": {
+                "text": text, "markdown": text,
+                "pages": 1, "engine": "sqlite",
+                "word_count": len(text.split()), "chars": len(text),
+                "metadata": {"filename": persisted.get("filename", "")},
+            }}
     raise HTTPException(status_code=404, detail="Documento não encontrado")

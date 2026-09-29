@@ -4,20 +4,30 @@ EduPlan AI & BNCC Explorer — Entrypoint Principal do Backend FastAPI Modulariz
 """
 import os
 import logging
+import time
+import traceback
+import uuid
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import FileResponse
 
 from app.core.rate_limiter import RateLimitMiddleware
 from app.routes.curriculum import router as curriculum_router
 from app.routes.ai import router as ai_router
+from app.routes.auth import router as auth_router
 from app.routes.documents import router as documents_router
 from app.routes.export import router as export_router
 from app.routes.pedagogical import router as pedagogical_router
+from app.routes.contact import router as contact_router
+from app.routes.rag import router as rag_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("eduplan-ai")
+
+START_TIME = time.monotonic()
 
 app = FastAPI(
     title="BNCC Explorer & AI Lesson Planner API",
@@ -25,30 +35,104 @@ app = FastAPI(
     description="API Modularizada de Planejamento Curricular e Inteligência Artificial Pedagógica"
 )
 
+# 0. Global Error Handler — previne exception leakage
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled exception: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={"error": "Erro interno do servidor", "detail": "Tente novamente mais tarde"}
+    )
+
 # 1. Middlewares
+cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:8000,https://bncccomputacao.vercel.app").split(",") if o.strip()]
+# H4: nunca permitir '*' com credentials — falha fechada
+if "*" in cors_origins:
+    raise RuntimeError("CORS_ORIGINS não pode conter '*' com allow_credentials=True")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:8000", "https://bncc-mcp.vercel.app"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID"],
 )
 app.add_middleware(RateLimitMiddleware)
+
+
+class RequestIdMiddleware(BaseHTTPMiddleware):
+    """Propaga/gera X-Request-ID via stdlib uuid (sem dependências novas)."""
+
+    async def dispatch(self, request: Request, call_next):
+        request_id = request.headers.get("x-request-id") or uuid.uuid4().hex
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        return response
+
+
+app.add_middleware(RequestIdMiddleware)
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """M3: CSP + HSTS + anti-clickjacking + MIME-sniffing em todas as respostas."""
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if request.url.scheme == "https":
+            response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
+        # CSP: permite CDNs pinados + inline exigido por Tailwind CDN/Babel;
+        # bloqueia hosts desconhecidos (atenua H2/C2). Babel exige unsafe-eval.
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' "
+            "https://cdn.tailwindcss.com https://unpkg.com https://cdnjs.cloudflare.com; "
+            "style-src 'self' 'unsafe-inline' "
+            "https://fonts.googleapis.com https://cdn.tailwindcss.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data: blob: https:; "
+            "connect-src 'self' https://cdn.tailwindcss.com https://unpkg.com https://cdnjs.cloudflare.com; "
+            "worker-src 'self' blob:; "
+            "frame-ancestors 'none'; "
+            "base-uri 'self'; form-action 'self'"
+        )
+        return response
+
+
+app.add_middleware(SecurityHeadersMiddleware)
 
 # 2. Inclusão dos Routers Modulares
 app.include_router(curriculum_router)
 app.include_router(ai_router)
+app.include_router(auth_router)
 app.include_router(documents_router)
 app.include_router(export_router)
 app.include_router(pedagogical_router)
+app.include_router(contact_router)
+app.include_router(rag_router)
 
 # 3. Health Check
 @app.get("/api/health")
 def health_check():
+    from bncc_mcp.server import REGISTROS
     return {
         "status": "healthy",
+        "app": "EduPlan AI",
         "version": "2.0.0-modular",
-        "architecture": "FastAPI APIRouter + Sliding Window Rate Limiting"
+        "architecture": "FastAPI APIRouter + Sliding Window Rate Limiting",
+        "total_skills": len(REGISTROS)
+    }
+
+
+@app.get("/api/metrics")
+def api_metrics():
+    """Métricas mínimas sem dependências novas: uptime + total de skills."""
+    from bncc_mcp.server import REGISTROS
+    return {
+        "uptime_s": round(time.monotonic() - START_TIME, 2),
+        "total_skills": len(REGISTROS),
     }
 
 # 4. Arquivos Estáticos & SPA Fallback
@@ -64,4 +148,21 @@ def serve_index():
     root_index = os.path.join(os.path.dirname(__file__), "..", "index.html")
     if os.path.exists(root_index):
         return FileResponse(root_index)
+    return {"message": "EduPlan AI Backend Modularizado"}
+
+
+@app.get("/{full_path:path}")
+def spa_fallback(full_path: str):
+    """SPA fallback: deep-links (/explorer, /dashboard) servem index.html; /api passa."""
+    if full_path.startswith("api/"):
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
+    # Arquivos servidos na raiz (PWA/manifest/ícones): /sw.js, /manifest.json, /icon-192.png, /icons/*
+    if full_path:
+        root_dir = os.path.realpath(static_dir)
+        candidate = os.path.realpath(os.path.join(root_dir, full_path))
+        if candidate.startswith(root_dir + os.sep) and os.path.isfile(candidate):
+            return FileResponse(candidate)
+    index_path = os.path.join(os.path.dirname(__file__), "static", "index.html")
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
     return {"message": "EduPlan AI Backend Modularizado"}

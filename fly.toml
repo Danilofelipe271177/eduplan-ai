@@ -8,12 +8,32 @@ primary_region = 'gru'
 
 [build]
 [http_service]
-  internal_port = 8080
+  internal_port = 7860
   force_https = true
   auto_stop_machines = 'off'
   auto_start_machines = true
   min_machines_running = 1
   processes = ['app']
+
+  [http_service.concurrency]
+    hard_limit = 100
+    soft_limit = 70
+    type = "connections"
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/api/health"
+    protocol = "http"
+
+# [mounts] canônico Fly — volume persistente de dados.
+# Para ativar: fly volumes create data -r gru -n 1 --size 1
+# Depois descomente o bloco abaixo.
+# [mounts]
+#   source = "data"
+#   destination = "/data"
 
 [[vm]]
   memory = '1gb'

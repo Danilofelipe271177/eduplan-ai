@@ -1,8 +1,9 @@
 from typing import Dict, Any, Optional, List
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException, Depends
 from bncc_mcp.server import REGISTROS
 from app.core.rate_limiter import rate_limit
+from app.core.auth import require_auth
 from app.services.rubrics_generator import (
     generate_analytical_rubric,
     generate_student_worksheet,
@@ -39,7 +40,7 @@ def _resolve_skill_data(skill_codes: List[str]) -> str:
     return "; ".join(parts) if parts else "Geral"
 
 
-@router.post("/api/ai/generate-rubric", dependencies=[Depends(rate_limit(10, 60))])
+@router.post("/api/ai/generate-rubric", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
 def api_generate_rubric(req: GenerateRubricRequest):
     try:
         skill_data = _resolve_skill_data(req.skill_codes)
@@ -53,7 +54,7 @@ def api_generate_rubric(req: GenerateRubricRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/api/ai/generate-student-worksheet", dependencies=[Depends(rate_limit(10, 60))])
+@router.post("/api/ai/generate-student-worksheet", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
 def api_generate_student_worksheet(req: GenerateStudentWorksheetRequest):
     try:
         return generate_student_worksheet(
@@ -64,7 +65,7 @@ def api_generate_student_worksheet(req: GenerateStudentWorksheetRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/api/ai/generate-teacher-guide", dependencies=[Depends(rate_limit(10, 60))])
+@router.post("/api/ai/generate-teacher-guide", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
 def api_generate_teacher_guide(req: GenerateTeacherGuideRequest):
     try:
         return generate_teacher_guide(

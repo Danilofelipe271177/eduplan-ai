@@ -13,7 +13,7 @@
 // Usado como fallback quando Prompt API (LocalAI) não está disponível
 // ou quando o usuário preferir provedor cloud.
 
-import AIProvider from './ai-provider.js';
+import AIProvider, { AIProviderName } from './ai-provider.js';
 
 export class CloudAI extends AIProvider {
   constructor(options = {}) {
@@ -216,12 +216,12 @@ export class CloudAI extends AIProvider {
   // ── Helper interno ──
 
   _selectProvider() {
-    // Lógica simples: 'auto' tenta gemini → groq → ollama
-    // Em produção poderia respeitar preferência do usuário armazenada
+    // Ollama removido do fluxo automático — use provider: 'ollama' para forçar
+    // No modo 'auto' apenas Gemini Cloud e Groq são tentados.
     const mapping = {
       gemini: 'gemini',
       groq: 'groq',
-      ollama: 'ollama',
+      ollama: 'ollama', // Mantido apenas para compatibilidade quando explicitamente configurado
       auto: 'gemini', // Default: Gemini Cloud
     };
 
@@ -241,3 +241,5 @@ export class CloudAI extends AIProvider {
     }
   }
 }
+
+export default CloudAI;

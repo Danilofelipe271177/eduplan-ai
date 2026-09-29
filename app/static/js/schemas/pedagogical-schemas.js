@@ -271,12 +271,3 @@ export function validateAgainstSchema(result, schema) {
     return false;
   }
 }
-
-// Exportações nomeadas para compatibilidade
-export {
-  OBJECTIVE_SCHEMA,
-  LESSON_PLAN_SCHEMA,
-  MATERIAL_SCHEMA,
-  SESSION_RESULT_SCHEMA,
-  validateAgainstSchema,
-};

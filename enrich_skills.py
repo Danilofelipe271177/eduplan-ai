@@ -109,40 +109,67 @@ def generate_pedagogical_data(skill):
         'comentarios': comentarios
     }
 
+def _preserved(s):
+    """B1: não destruir mapa_foco existente (Reúna ou enriquecido)."""
+    mf = s.get('mapa_foco') or {}
+    obj = str(mf.get('objetivos_aprendizagem') or '').strip()
+    com = str(mf.get('comentarios') or '').strip()
+    return len(obj) > 15 and len(com) > 15
+
+
 def main():
+    # B1: fonte única — editar o canônico; espelhos via scripts/sync_bncc_data.py
     target_files = [
         'app/static/bncc_all_skills.json',
-        'public/static/bncc_all_skills.json',
-        'static/bncc_all_skills.json',
         'bncc_mcp/data/diretrizes_rn.json'
     ]
-    
+
     for fpath in target_files:
         if not os.path.exists(fpath):
             continue
         with open(fpath, 'r', encoding='utf-8') as f:
             data = json.load(f)
-            
+
         enriched_count = 0
+        preserved_count = 0
         if isinstance(data, list):
             for s in data:
                 cod = s.get('codigo', '')
                 tag = s.get('tag', '')
                 is_rn = tag == 'Diretrizes do RN' or cod.startswith('RN-COMP') or cod.endswith('RN')
                 is_comp = not is_rn and ('CO' in cod or s.get('componente') == 'Computação')
-                
+
                 if is_rn or is_comp:
+                    if _preserved(s):
+                        preserved_count += 1
+                        continue
                     s['mapa_foco'] = generate_pedagogical_data(s)
                     enriched_count += 1
         elif isinstance(data, dict) and 'habilidades' in data:
             for s in data['habilidades']:
+                if _preserved(s):
+                    preserved_count += 1
+                    continue
                 s['mapa_foco'] = generate_pedagogical_data(s)
                 enriched_count += 1
-                
+
         with open(fpath, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
-            
-        print(f'Enriched {enriched_count} skills in {fpath}')
+
+        print(f'Enriched {enriched_count} (preserved {preserved_count}) skills in {fpath}')
+
+    _sync_mirrors()
+
+
+def _sync_mirrors():
+    import subprocess
+    import sys as _sys
+    sync = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scripts', 'sync_bncc_data.py')
+    if os.path.exists(sync):
+        r = subprocess.run([_sys.executable, sync], capture_output=True, text=True)
+        print(r.stdout.strip())
+        if r.returncode != 0:
+            print(r.stderr.strip())
 
 if __name__ == '__main__':
     main()

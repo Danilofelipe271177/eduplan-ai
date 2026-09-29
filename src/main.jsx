@@ -60,6 +60,12 @@ function LegacyBridge() {
           // eslint-disable-next-line no-await-in-loop
           await loadScript(src);
         }
+        try {
+          const aiBootstrapSrc = '/static/js/services/ai-bootstrap.js';
+          await import(aiBootstrapSrc);
+        } catch (aiBootstrapErr) {
+          console.warn('ai-bootstrap indisponível:', aiBootstrapErr);
+        }
         // O App legado é text/babel (public/static/app.jsx). Babel standalone
         // não processa lazy-import ESM; por isso o bridge carrega o bundle
         // legado via script tag clássica, na mesma ordem de public/index.html.

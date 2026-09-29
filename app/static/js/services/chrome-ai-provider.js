@@ -1,0 +1,598 @@
+import { AIProvider } from './ai-provider.js';
+import { OBJECTIVE_SCHEMA, LESSON_PLAN_SCHEMA } from '../schemas/pedagogical-schemas.js';
+
+export const CHROME_AI_ENGINE = 'Gemini Nano (Local)';
+
+const BLOOM_LABELS = ['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Evaluar', 'Criar'];
+
+const REFUSAL_PREFIXES = [
+  'sorry',
+  'i cannot',
+  "i can't",
+  'i am unable',
+  'as an ai',
+  'desculpe, n\u00e3o',
+  'desculpe, nao',
+  'n\u00e3o posso',
+  'nao posso',
+];
+
+function getChromeAI() {
+  if (typeof window !== 'undefined' && window.ChromeAI) return window.ChromeAI;
+  if (typeof globalThis !== 'undefined' && globalThis.ChromeAI) return globalThis.ChromeAI;
+  return null;
+}
+
+function getGlobal(name) {
+  if (typeof window !== 'undefined' && window[name]) return window[name];
+  if (typeof globalThis !== 'undefined' && globalThis[name]) return globalThis[name];
+  return null;
+}
+
+function notSupported(message) {
+  const err = new Error(message || 'not-supported');
+  err.code = 'not-supported';
+  return err;
+}
+
+function looksLikeRefusal(text) {
+  if (typeof text !== 'string') return true;
+  const value = text.trim().toLowerCase();
+  if (!value) return true;
+  return REFUSAL_PREFIXES.some((prefix) => value.startsWith(prefix));
+}
+
+function sanitizeJsonText(text) {
+  return text
+    .replace(/```(?:json)?/gi, '')
+    .replace(/,\s*([\}\]])/g, '$1')
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+    .trim();
+}
+
+function extractJsonCandidate(text, open, close) {
+  const first = text.indexOf(open);
+  const last = text.lastIndexOf(close);
+  if (first === -1 || last <= first) return null;
+  return text.slice(first, last + 1);
+}
+
+export function parseModelJson(raw) {
+  if (raw && typeof raw === 'object') return raw;
+  if (raw === null || raw === undefined) throw new Error('Resposta vazia do Gemini Nano.');
+  const text = String(raw).trim();
+  if (!text) throw new Error('Resposta vazia do Gemini Nano.');
+
+  const helpers = [getGlobal('parseJsonFromAi'), getGlobal('jsonParse')];
+  for (const helper of helpers) {
+    if (typeof helper === 'function') {
+      try {
+        return helper(text);
+      } catch (err) {
+      }
+    }
+  }
+
+  const candidates = [text];
+  const arrayCandidate = extractJsonCandidate(text, '[', ']');
+  const objectCandidate = extractJsonCandidate(text, '{', '}');
+  if (objectCandidate) candidates.push(objectCandidate);
+  if (arrayCandidate) candidates.push(arrayCandidate);
+
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate);
+    } catch (err) {
+    }
+    try {
+      return JSON.parse(sanitizeJsonText(candidate));
+    } catch (err) {
+    }
+  }
+
+  throw new Error(`Não foi possível interpretar o JSON gerado pelo Gemini Nano: ${text.slice(0, 120)}`);
+}
+
+function toBloomLevel(value, fallback) {
+  if (typeof value === 'number' && value >= 1 && value <= 6) return Math.round(value);
+  if (value !== null && value !== undefined && value !== '') {
+    const parsed = parseInt(String(value), 10);
+    if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 6) return parsed;
+    const label = String(value).trim().toLowerCase();
+    const index = BLOOM_LABELS.findIndex((item) => item.toLowerCase() === label);
+    if (index >= 0) return index + 1;
+    if (label === 'avaliar') return 5;
+  }
+  return fallback;
+}
+
+function pickLabel(value, level) {
+  if (typeof value === 'string' && value.trim()) {
+    const label = value.trim();
+    const index = BLOOM_LABELS.findIndex((item) => item.toLowerCase() === label.toLowerCase());
+    if (index >= 0) return BLOOM_LABELS[index];
+    if (!/^\d+$/.test(label)) return label;
+  }
+  return BLOOM_LABELS[level - 1];
+}
+
+function pickVerbo(value, level) {
+  if (typeof value === 'string' && value.trim()) {
+    const verbo = value.trim();
+    const index = BLOOM_LABELS.findIndex((item) => item.toLowerCase() === verbo.toLowerCase());
+    if (index >= 0) return BLOOM_LABELS[index];
+  }
+  return BLOOM_LABELS[level - 1];
+}
+
+function normalizeObjective(item, index, params) {
+  if (!item || typeof item !== 'object') return null;
+  const descricao = String(
+    item.descricao || item.description || item.objetivo || item.objective || ''
+  ).trim();
+  if (!descricao) return null;
+
+  const rawLevel =
+    item.bloomLevel !== undefined
+      ? item.bloomLevel
+      : item.bloom_level !== undefined
+        ? item.bloom_level
+        : item.nivel !== undefined
+          ? item.nivel
+          : params.bloom_level;
+  const bloomLevel = toBloomLevel(rawLevel, 2);
+
+  const codes = Array.isArray(params.skill_codes) ? params.skill_codes : [];
+  let codigo = item.codigo || item.code || item.skill_code || '';
+  if (codes.length && codes.indexOf(codigo) === -1) {
+    codigo = codes[index] || codes[0];
+  }
+  if (!codigo) codigo = 'BNCC';
+
+  return {
+    codigo,
+    descricao,
+    bloomLevel,
+    bloomLabel: pickLabel(item.bloomLabel || item.bloom_label, bloomLevel),
+    verbo: pickVerbo(item.verbo, bloomLevel),
+  };
+}
+
+function asArray(value) {
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === 'object' && Array.isArray(value.objectives)) return value.objectives;
+  if (value && typeof value === 'object' && Array.isArray(value.items)) return value.items;
+  if (value === null || value === undefined) return [];
+  return [value];
+}
+
+function normalizeAssessment(value) {
+  if (typeof value === 'string') {
+    return { tarefa: value, resposta_exemplar: 'Resposta fundamentada demonstrando domínio dos conceitos.' };
+  }
+  const source = value && typeof value === 'object' ? value : {};
+  return {
+    tarefa: source.tarefa || source.task || 'Os alunos devem responder em 5 a 8 linhas sobre o tema estudado.',
+    resposta_exemplar:
+      source.resposta_exemplar || source.resposta_exemplar_modelo || source.sample_answer ||
+      'Resposta fundamentada demonstrando domínio conceitual e uso correto da terminologia da disciplina.',
+  };
+}
+
+function normalizeActivity(item, index) {
+  if (typeof item === 'string') {
+    return {
+      titulo: `Atividade ${index + 1}`,
+      visao_geral: item,
+      descricao: item,
+      diferenciacao: 'Apoio diferenciado conforme necessidades da turma.',
+    };
+  }
+  const source = item && typeof item === 'object' ? item : {};
+  return {
+    titulo: source.titulo || source.title || `Atividade ${index + 1}`,
+    visao_geral: source.visao_geral || source.overview || source.objective || 'Desenvolvimento da atividade proposta.',
+    descricao: source.descricao || source.description || source.content || 'Atividade proposta para a aula.',
+    diferenciacao: source.diferenciacao || source.differentiation || 'Atendimento a necessidades diversas (DUA).',
+    ...(source.equivoco_comum ? { equivoco_comum: source.equivoco_comum } : {}),
+  };
+}
+
+function firstError(err) {
+  return err && err.message ? err.message : String(err);
+}
+
+export class ChromeAIProvider extends AIProvider {
+  constructor(options = {}) {
+    super();
+    this.name = 'chrome';
+    this.aiEngine = CHROME_AI_ENGINE;
+    this._systemPrompt =
+      options.systemPrompt ||
+      'Você é um assistente pedagógico especializado em planejamento de aulas alinhado à BNCC e Diretrizes do RN. Sempre responda em português do Brasil, sem textos introdutórios ou explicações fora do formato solicitado.';
+  }
+
+  async checkAvailability() {
+    try {
+      const chrome = getChromeAI();
+      if (!chrome || typeof chrome.detectCapabilities !== 'function') {
+        return {
+          available: 'no',
+          status: 'unavailable',
+          supported: false,
+          message: 'window.ChromeAI indisponível neste navegador.',
+        };
+      }
+      const caps = await chrome.detectCapabilities();
+      const availability = (caps.prompt && caps.prompt.availability) || 'unavailable';
+      const available =
+        availability === 'available'
+          ? 'readily'
+          : availability === 'downloadable' || availability === 'downloading'
+            ? 'after-download'
+            : 'no';
+      return {
+        available,
+        status: available,
+        supported: !!(caps.supported && caps.prompt && caps.prompt.supported),
+        message: caps.message,
+        capabilities: caps.prompt,
+        hardware: caps.hardware,
+        engine: this.aiEngine,
+      };
+    } catch (err) {
+      return {
+        available: 'no',
+        status: 'error',
+        supported: false,
+        message: `Erro ao detectar Chrome AI: ${firstError(err)}`,
+      };
+    }
+  }
+
+  async _generate(promptText, schema) {
+    const chrome = getChromeAI();
+    if (!chrome || typeof chrome.generateWithChromeAI !== 'function') {
+      throw new Error('window.ChromeAI.generateWithChromeAI indisponível neste navegador.');
+    }
+    const onProgress = (progress) => this._triggerProgress(progress);
+    if (schema) {
+      try {
+        return await chrome.generateWithChromeAI(promptText, this._systemPrompt, onProgress, {
+          responseConstraint: schema,
+        });
+      } catch (err) {
+        console.warn('ChromeAI: responseConstraint falhou, repetindo sem constraint:', firstError(err));
+      }
+    }
+    return await chrome.generateWithChromeAI(promptText, this._systemPrompt, onProgress);
+  }
+
+  async generateObjectives(params = {}) {
+    const prompt = this._buildObjectivesPrompt(params);
+    const raw = await this._generate(prompt, OBJECTIVE_SCHEMA);
+    const parsed = parseModelJson(raw);
+    const list = asArray(parsed);
+    const objectives = list
+      .map((item, index) => normalizeObjective(item, index, params))
+      .filter(Boolean);
+    if (!objectives.length) {
+      throw new Error('Gemini Nano retornou objetivos inválidos.');
+    }
+    return objectives;
+  }
+
+  async generateLessonPlan(params = {}) {
+    const prompt = this._buildLessonPlanPrompt(params);
+    const raw = await this._generate(prompt, LESSON_PLAN_SCHEMA);
+    const parsed = parseModelJson(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Gemini Nano retornou um plano de aula inválido.');
+    }
+    return this._normalizePlan(parsed, params);
+  }
+
+  async generateMaterial() {
+    throw notSupported('Material didático fica com o backend nesta fase.');
+  }
+
+  async refineField(params = {}) {
+    const chrome = getChromeAI();
+    if (!chrome || typeof chrome.generateWithChromeAI !== 'function') {
+      throw new Error('window.ChromeAI.generateWithChromeAI indisponível neste navegador.');
+    }
+    const fieldKey = params.field_key || params.field || params.fieldKey || 'campo';
+    const currentValue =
+      params.current_value !== undefined
+        ? params.current_value
+        : params.value !== undefined
+          ? params.value
+          : params.fieldValue !== undefined
+            ? params.fieldValue
+            : '';
+    const instruction = params.instruction || params.correctionGoal || '';
+    if (!instruction) throw new Error('Instrução de refinamento ausente.');
+    const context = params.plan_context || params.context || null;
+
+    const contextLine = context
+      ? `Contexto do plano: ${typeof context === 'string' ? context : JSON.stringify(context)}`
+      : '';
+    const prompt = [
+      '# Refine Field — Gemini Nano (Local)',
+      '',
+      `Campo: ${fieldKey}`,
+      'Valor atual:',
+      '"""',
+      String(currentValue),
+      '"""',
+      contextLine,
+      '',
+      `Instrução: ${instruction}`,
+      '',
+      'Reescreva o valor atual aplicando exatamente a instrução acima.',
+      '- Mantenha o sentido pedagógico e o alinhamento à BNCC.',
+      '- Responda apenas com o texto reescrito, sem aspas, sem preâmbulo e sem comentários.',
+    ].join('\n');
+
+    const onProgress = (progress) => this._triggerProgress(progress);
+    let raw;
+    try {
+      raw = await chrome.generateWithChromeAI(prompt, this._systemPrompt, onProgress);
+    } catch (err) {
+      throw new Error(`Falha ao refinar campo com Gemini Nano: ${firstError(err)}`);
+    }
+
+    const refined = this._extractRefinedValue(raw, currentValue);
+    if (!refined) throw new Error('Gemini Nano não retornou um valor refinado válido.');
+
+    return {
+      status: 'success',
+      refined_value: refined,
+      ai_engine: this.aiEngine,
+    };
+  }
+
+  async uploadContext() {
+    throw notSupported('Upload de contexto exige o backend nesta fase.');
+  }
+
+  async summarize(text, options = {}) {
+    const chrome = getChromeAI();
+    if (!chrome || typeof chrome.summarizeText !== 'function') return null;
+    try {
+      return await chrome.summarizeText(text, options);
+    } catch (err) {
+      console.warn('ChromeAI summarize falhou:', firstError(err));
+      return null;
+    }
+  }
+
+  async write(task, context) {
+    const chrome = getChromeAI();
+    if (!chrome || typeof chrome.writeText !== 'function') return null;
+    try {
+      return await chrome.writeText(task, context);
+    } catch (err) {
+      console.warn('ChromeAI write falhou:', firstError(err));
+      return null;
+    }
+  }
+
+  _extractRefinedValue(raw, currentValue) {
+    if (raw === null || raw === undefined) return null;
+    if (typeof raw === 'object') {
+      const value = raw.refined_value || raw.refined || raw.content || raw.corrected || raw.text;
+      return typeof value === 'string' && value.trim() ? value.trim() : null;
+    }
+    let text = String(raw).trim();
+    if (!text) return null;
+    if (/^```/.test(text)) {
+      const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+      if (fenced && fenced[1]) text = fenced[1].trim();
+    }
+    if (text.startsWith('{') || text.startsWith('[')) {
+      try {
+        const parsed = parseModelJson(text);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const value = parsed.refined_value || parsed.refined || parsed.content || parsed.corrected || parsed.text;
+          if (typeof value === 'string' && value.trim()) return value.trim();
+        }
+      } catch (err) {
+      }
+    }
+    if (text.startsWith('"') && text.endsWith('"') && text.length > 1) {
+      text = text.slice(1, -1).trim();
+    }
+    if (looksLikeRefusal(text)) return null;
+    if (!text) return null;
+    if (currentValue && text === String(currentValue).trim() && text.length < 3) return null;
+    return text;
+  }
+
+  _normalizePlan(plan, params) {
+    const nowIso = new Date().toISOString();
+    const id = plan.id || `plan-${Date.now()}`;
+    const theme = params.theme || params.tema || plan.title || plan.tema || 'Plano de Aula';
+    const title = plan.title || plan.tema || theme;
+    const overview =
+      plan.overview || plan.visao_geral || 'Visão geral da abordagem pedagógica da aula.';
+    const disciplina = params.discipline || params.subject || params.disciplina || '';
+    const serie = params.target_grade || params.serie || '';
+    const durationMinutes =
+      typeof plan.durationMinutes === 'number' && plan.durationMinutes > 0
+        ? Math.round(plan.durationMinutes)
+        : parseInt(params.duration, 10) || 50;
+    const methodology = plan.methodology || plan.metodologia || params.methodology || 'Metodologias ativas';
+    const bloomLevel = toBloomLevel(
+      plan.bloom_level !== undefined ? plan.bloom_level : params.bloom_level,
+      3
+    );
+
+    const rawActivities = Array.isArray(plan.activities)
+      ? plan.activities
+      : Array.isArray(plan.atividades)
+        ? plan.atividades
+        : [];
+    const atividades = rawActivities.map(normalizeActivity);
+    const assessment = normalizeAssessment(plan.assessment || plan.avaliacao);
+    const materials = Array.isArray(plan.materials)
+      ? plan.materials
+      : Array.isArray(plan.materiais_necessarios)
+        ? plan.materiais_necessarios
+        : [];
+
+    const structuredObjectives = asArray(plan.objectives || plan.objetivos)
+      .map((item, index) => normalizeObjective(item, index, params))
+      .filter(Boolean);
+
+    const skillCodes = Array.isArray(params.skill_codes) ? params.skill_codes : [];
+    const habilidades = (Array.isArray(plan.habilidades) && plan.habilidades.length
+      ? plan.habilidades
+      : skillCodes).map((item) =>
+      typeof item === 'string'
+        ? { codigo: item, descricao: '' }
+        : { codigo: item.codigo || item.code || 'BNCC', descricao: item.descricao || '' }
+    );
+
+    const mapped = {
+      id,
+      title,
+      tema: title,
+      overview,
+      visao_geral: overview,
+      disciplina,
+      serie,
+      serie_componente: serie && disciplina ? `${serie}: ${disciplina}` : (serie || disciplina || title),
+      duracao: `${durationMinutes} min`,
+      durationMinutes,
+      methodology,
+      metodologia: methodology,
+      bloom_level: bloomLevel,
+      objectives: structuredObjectives.map((item) => item.descricao),
+      objetivos: structuredObjectives.map((item) => item.descricao),
+      activities: atividades,
+      atividades,
+      assessment,
+      avaliacao: assessment,
+      materials,
+      materiais_necessarios: materials,
+      preparacao_necessaria: plan.preparacao_necessaria || plan.preparacao || [],
+      equivocos_comuns: plan.equivocos_comuns || plan.equivocos || [],
+      habilidades,
+      skill_codes: skillCodes,
+      ai_engine: this.aiEngine,
+      generated_at: nowIso,
+    };
+
+    let normalized = mapped;
+    try {
+      if (typeof window !== 'undefined' && typeof window.normalizePlanData === 'function') {
+        const pool =
+          typeof window._bncc_skills_cache !== 'undefined' && Array.isArray(window._bncc_skills_cache)
+            ? window._bncc_skills_cache
+            : [];
+        normalized = window.normalizePlanData(mapped, pool) || mapped;
+      }
+    } catch (err) {
+      console.warn('ChromeAI: normalizador de plano indisponível:', firstError(err));
+      normalized = mapped;
+    }
+
+    return Object.assign({}, mapped, normalized, {
+      id,
+      title,
+      tema: normalized.tema || title,
+      overview,
+      visao_geral: normalized.visao_geral || overview,
+      objectives: structuredObjectives,
+      objetivos: structuredObjectives.map((item) => item.descricao),
+      activities: atividades,
+      atividades: normalized.atividades || atividades,
+      assessment,
+      avaliacao: normalized.avaliacao || assessment,
+      materials,
+      materiais_necessarios: normalized.materiais_necessarios || materials,
+      durationMinutes,
+      methodology,
+      bloom_level: bloomLevel,
+      ai_engine: this.aiEngine,
+      generated_at: nowIso,
+    });
+  }
+
+  _buildObjectivesPrompt(params) {
+    const skillCodes = Array.isArray(params.skill_codes) ? params.skill_codes : [];
+    const skillsSection = skillCodes.length
+      ? skillCodes.map((code, index) => `${index + 1}. ${code}`).join('\n')
+      : 'Nenhuma habilidade informada.';
+    const bloomLevel = toBloomLevel(params.bloom_level, 0) || '';
+    const docSection = params.document_text
+      ? `CONTEXTO DO DOCUMENTO (RAG):\n${String(params.document_text).slice(0, 3000)}\n---FIM DO CONTEXTO---`
+      : 'Nenhum documento de contexto.';
+
+    return `# Tarefa: gerar objetivos de aprendizagem alinhados à BNCC
+
+Contexto curricular:
+- Tema: ${params.theme || params.tema || 'não informado'}
+- Série/Ano: ${params.target_grade || 'não informado'}
+- Disciplina: ${params.subject || params.discipline || 'não informada'}
+${bloomLevel ? `- Nível de Bloom: ${bloomLevel}` : ''}
+
+Habilidades da BNCC selecionadas:
+${skillsSection}
+
+Instruções:
+- Gere entre 3 e 7 objetivos de aprendizagem.
+- Cada objetivo precisa ter: codigo, descricao, bloomLevel, bloomLabel, verbo.
+- Use exatamente os códigos informados acima, um para cada objetivo relevante.
+- Descrição em português do Brasil, com no mínimo 20 caracteres.
+- Responda somente com o JSON no formato solicitado.
+
+${docSection}
+
+Formato de saída (JSON):
+{"codigo":"EF07CI07","descricao":"...","bloomLevel":3,"bloomLabel":"Aplicar","verbo":"Aplicar"}`;
+  }
+
+  _buildLessonPlanPrompt(params) {
+    const skillCodes = Array.isArray(params.skill_codes) ? params.skill_codes : [];
+    const skillsSection = skillCodes.length ? skillCodes.map((code) => `- ${code}`).join('\n') : '- Nenhuma habilidade informada.';
+    const bloomLevel = toBloomLevel(params.bloom_level, 0) || '';
+    const objectives = Array.isArray(params.curated_objectives) && params.curated_objectives.length
+      ? `Objetivos aprovados:\n${params.curated_objectives.map((item) => `- ${item}`).join('\n')}`
+      : typeof params.curated_objectives === 'string' && params.curated_objectives.trim()
+        ? `Objetivos aprovados:\n${params.curated_objectives}`
+        : 'Sem objetivos prévios aprovados.';
+    const docSection = params.document_text
+      ? `CONTEXTO DO DOCUMENTO (RAG):\n${String(params.document_text).slice(0, 2000)}\n---FIM DO CONTEXTO---`
+      : 'Nenhum documento de contexto.';
+
+    return `# Tarefa: gerar um plano de aula completo e alinhado à BNCC
+
+Contexto:
+- Tema: ${params.theme || params.tema || 'não informado'}
+- Série/Ano: ${params.target_grade || 'não informado'}
+- Disciplina: ${params.discipline || params.subject || 'não informada'}
+- Duração (minutos): ${params.duration || 50}
+- Metodologia: ${params.methodology || 'não informada'}
+${bloomLevel ? `- Nível de Bloom: ${bloomLevel}` : ''}
+
+Habilidades da BNCC:
+${skillsSection}
+
+${objectives}
+
+Descrição da turma: ${params.classroom_description || 'não informada.'}
+
+Instruções:
+- Estruture o plano em: title, overview, objectives, activities, assessment, materials, durationMinutes, methodology, bloom_level.
+- activities deve ter de 2 a 5 atividades, cada uma com titulo, visao_geral, descricao e diferenciacao.
+- assessment precisa de tarefa e resposta_exemplar.
+- Inclusão (DUA): considere necessidades diversas de aprendizagem.
+- Responda somente com o JSON no formato solicitado.
+
+${docSection}`;
+  }
+}
+
+export default ChromeAIProvider;

@@ -7,3 +7,21 @@ env/
 .github/
 temp_deps/
 .vercel/
+# M4: nunca levar segredos ou dados locais para a imagem
+.env
+.env.*
+*.pem
+*.key
+*.pdf
+*.xlsx
+_qa_screenshots/
+tests/
+__tests__/
+# Fase 0: builds enxutos e reproducíveis
+node_modules/
+dist/
+coverage/
+.pytest_cache/
+*.log
+*.exe
+cloudflared.exe

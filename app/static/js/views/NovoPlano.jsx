@@ -12,11 +12,120 @@ window.NovoPlano = function NovoPlano({
   sugestedObjectives, setSugestedObjectives,
   objectivesFeedback, setObjectivesFeedback,
   turmaDescricao,
-  isGenerating, generatingStep
+  isGenerating, generatingStep,
+  allLocalSkills
 }) {
   const bloomLevels = (BLOOM_LEVELS && BLOOM_LEVELS.length > 0) ? BLOOM_LEVELS : (window.BLOOM_LEVELS || []);
   const resolveBloomInfo = getBloomInfo || window.getBloomInfo || null;
   const currentBloom = resolveBloomInfo ? resolveBloomInfo(novoPlanoForm.bloom_level) : bloomLevels.find(b => b.id === novoPlanoForm.bloom_level);
+
+  // ---- Catálogo BNCC + seleção de habilidades (Componente + Etapa/Ano) ----
+  const skillMatch = window.skillSelection;
+  const [isSkillsDropdownOpen, setIsSkillsDropdownOpen] = React.useState(false);
+  const [relaxarComponente, setRelaxarComponente] = React.useState(false);
+  const [listaLimite, setListaLimite] = React.useState(100);
+
+  const catalogoSkills = React.useMemo(() => {
+    if (Array.isArray(allLocalSkills) && allLocalSkills.length > 0) return allLocalSkills;
+    return Array.isArray(window._bncc_skills_cache) ? window._bncc_skills_cache : [];
+  }, [allLocalSkills]);
+
+  const serieAtual = novoPlanoForm.serie || '';
+  const disciplinaAtual = novoPlanoForm.disciplina || '';
+  const etapaAtual = skillMatch ? skillMatch.etapaDeSerie(serieAtual) : '';
+
+  const opcoesComponente = React.useMemo(() => {
+    if (!skillMatch) return [];
+    return skillMatch.listarOpcoes(catalogoSkills, serieAtual);
+  }, [catalogoSkills, serieAtual]);
+
+  const habilidadesDaEtapa = React.useMemo(() => {
+    if (!skillMatch || !catalogoSkills.length) return [];
+    return catalogoSkills
+      .filter(s => skillMatch.matchAno(s, serieAtual))
+      .slice()
+      .sort((a, b) => String(a.codigo || '').localeCompare(String(b.codigo || '')));
+  }, [catalogoSkills, serieAtual]);
+
+  const habilidadesFiltradas = React.useMemo(() => {
+    if (!skillMatch) return [];
+    if (relaxarComponente) return habilidadesDaEtapa;
+    return habilidadesDaEtapa.filter(s => skillMatch.matchComponente(s, disciplinaAtual));
+  }, [skillMatch, habilidadesDaEtapa, disciplinaAtual, relaxarComponente]);
+
+  // Mantém o Componente compatível com a Etapa/Ano escolhida (opções são dinâmicas).
+  const disciplinaValida = opcoesComponente.length === 0 || opcoesComponente.indexOf(disciplinaAtual) !== -1;
+  React.useEffect(() => {
+    if (disciplinaValida || opcoesComponente.length === 0) return;
+    const anterior = disciplinaAtual;
+    setNovoPlanoForm(prev => ({ ...prev, disciplina: opcoesComponente[0] }));
+    if (anterior && showNotification) {
+      showNotification(`"${anterior}" não existe em ${serieAtual}. Componente ajustado para "${opcoesComponente[0]}".`);
+    }
+  }, [disciplinaValida, opcoesComponente, disciplinaAtual, serieAtual]);
+
+  // O Componente deriva da 1ª habilidade da cesta (a skill/backend é a verdade).
+  const disciplinaDerivada = React.useMemo(() => {
+    if (typeof window.deriveComponente !== 'function') return '';
+    return window.deriveComponente(basket, catalogoSkills) || '';
+  }, [basket, catalogoSkills]);
+
+  const avisoDivergenciaRef = React.useRef('');
+  React.useEffect(() => {
+    const normalizar = (valor) => (window.normComp ? window.normComp(valor) : (valor || ''));
+    if (!disciplinaDerivada || normalizar(disciplinaAtual) === normalizar(disciplinaDerivada)) {
+      avisoDivergenciaRef.current = '';
+      return;
+    }
+    if (opcoesComponente.length > 0 && opcoesComponente.indexOf(disciplinaDerivada) === -1) return;
+    if (!novoPlanoForm.disciplinaTouched) {
+      avisoDivergenciaRef.current = '';
+      setNovoPlanoForm(prev => (prev.disciplina === disciplinaDerivada ? prev : { ...prev, disciplina: disciplinaDerivada }));
+      return;
+    }
+    const sinal = `${normalizar(disciplinaDerivada)}|${normalizar(disciplinaAtual)}`;
+    if (avisoDivergenciaRef.current !== sinal) {
+      avisoDivergenciaRef.current = sinal;
+      if (showNotification) showNotification(`Aviso: a cesta é de ${disciplinaDerivada}, mas o campo está em ${disciplinaAtual}.`);
+    }
+  }, [disciplinaDerivada, disciplinaAtual, opcoesComponente, novoPlanoForm.disciplinaTouched, setNovoPlanoForm, showNotification]);
+
+  // Trocou a Etapa/Ano ou o Componente -> recomeça o filtro relaxado e a paginação da lista.
+  React.useEffect(() => {
+    setRelaxarComponente(false);
+    setListaLimite(100);
+  }, [serieAtual, disciplinaAtual]);
+
+  const rotuloFiltro = [disciplinaAtual, serieAtual].filter(Boolean).join(' • ');
+  const visiveis = habilidadesFiltradas.slice(0, listaLimite);
+
+  const adicionarVisiveis = () => {
+    const atuais = new Set(basket);
+    const novos = visiveis.map(s => s.codigo).filter(c => c && !atuais.has(c));
+    if (novos.length === 0) {
+      if (showNotification) showNotification('Todas as habilidades listadas já estão na cesta.');
+      return;
+    }
+    setBasket(basket.concat(novos));
+    if (showNotification) showNotification(`${novos.length} habilidade(s) adicionada(s) à cesta! ✨`);
+  };
+
+  const removerVisiveis = () => {
+    const vis = new Set(visiveis.map(s => s.codigo));
+    const restantes = basket.filter(c => !vis.has(c));
+    if (restantes.length === basket.length) {
+      if (showNotification) showNotification('Nenhuma das habilidades listadas está na cesta.');
+      return;
+    }
+    setBasket(restantes);
+  };
+
+  // Cesta é compartilhada com o Explorador: podem existir códigos fora do filtro atual.
+  const cestaForaDoFiltro = React.useMemo(() => {
+    const dentro = new Set(habilidadesFiltradas.map(s => s.codigo));
+    return basket.filter(c => !dentro.has(c));
+  }, [basket, habilidadesFiltradas]);
+
   return (
     <div key="novo-plano-view" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
       
@@ -141,27 +250,28 @@ window.NovoPlano = function NovoPlano({
                 Componente Curricular
               </label>
               <select 
-                value={novoPlanoForm.disciplina}
-                onChange={e => setNovoPlanoForm({ ...novoPlanoForm, disciplina: e.target.value })}
+                value={disciplinaAtual}
+                onChange={e => setNovoPlanoForm({ ...novoPlanoForm, disciplina: e.target.value, disciplinaTouched: true })}
                 className="w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
               >
-                <option value="Arte">Arte</option>
-                <option value="Biologia">Biologia</option>
-                <option value="Ciências da Natureza">Ciências da Natureza</option>
-                <option value="Computação">Computação</option>
-                <option value="Educação Física">Educação Física</option>
-                <option value="Ensino Religioso">Ensino Religioso</option>
-                <option value="Filosofia">Filosofia</option>
-                <option value="Física">Física</option>
-                <option value="Geografia">Geografia</option>
-                <option value="História">História</option>
-                <option value="Língua Espanhola">Língua Espanhola</option>
-                <option value="Língua Inglesa">Língua Inglesa</option>
-                <option value="Língua Portuguesa">Língua Portuguesa</option>
-                <option value="Matemática">Matemática</option>
-                <option value="Química">Química</option>
-                <option value="Sociologia">Sociologia</option>
+                {opcoesComponente.length === 0 ? (
+                  <option value="">{disciplinaAtual || 'derivado da habilidade'}</option>
+                ) : (
+                  <>
+                    {!disciplinaAtual && <option value="">derivado da habilidade</option>}
+                    {opcoesComponente.map(comp => (
+                      <option key={comp} value={comp}>{comp}</option>
+                    ))}
+                  </>
+                )}
               </select>
+              <p className="text-[11px] text-muted-foreground mt-1.5">
+                {etapaAtual === 'Educação Infantil'
+                  ? '💡 Na Educação Infantil o catálogo é organizado por Campo de Experiência.'
+                  : etapaAtual === 'Ensino Médio'
+                    ? '💡 No Ensino Médio o catálogo é organizado por Área de Conhecimento.'
+                    : `💡 Opções derivadas do catálogo BNCC para ${etapaAtual || 'a etapa selecionada'}.`}
+              </p>
             </div>
 
             <div className="md:col-span-2">
@@ -205,6 +315,128 @@ window.NovoPlano = function NovoPlano({
             </button>
           </div>
 
+          {/* Seleção de habilidades: lista suspensa filtrada por Componente + Etapa/Ano */}
+          <window.Dropdown
+            open={isSkillsDropdownOpen}
+            onToggle={() => setIsSkillsDropdownOpen(!isSkillsDropdownOpen)}
+            onClose={() => setIsSkillsDropdownOpen(false)}
+            menuLabel="Selecionar habilidades da BNCC"
+            menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-popover border border-border rounded-2xl shadow-card p-2 max-h-[420px] overflow-y-auto"
+            renderTrigger={({ ref, expanded, toggle }) => (
+              <button
+                ref={ref}
+                type="button"
+                onClick={toggle}
+                aria-expanded={expanded}
+                aria-haspopup="listbox"
+                className="w-full flex items-center justify-between gap-3 bg-input border border-dashed border-border rounded-xl px-4 py-3 text-sm text-foreground hover:border-primary/50 hover:bg-accent transition-all"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">add_circle</span>
+                  <span className="font-semibold truncate">Adicionar habilidades</span>
+                </span>
+                <span className="shrink-0 flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-accent text-primary border border-border">
+                  {catalogoSkills.length === 0 ? 'carregando…' : `${habilidadesFiltradas.length} disponíveis`}
+                </span>
+              </button>
+            )}
+          >
+            {!etapaAtual ? (
+              <div className="p-4 text-center text-xs text-muted-foreground">
+                Selecione uma Etapa / Ano Escolar válida para listar as habilidades.
+              </div>
+            ) : habilidadesFiltradas.length === 0 ? (
+              <div className="p-4 text-center space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  {catalogoSkills.length === 0 ? (
+                    <>Catálogo de habilidades indisponível. Verifique a conexão e recarregue a página.</>
+                  ) : (
+                    <>
+                      Nenhuma habilidade de <b className="text-foreground">{disciplinaAtual}</b> em{' '}
+                      <b className="text-foreground">{serieAtual}</b> no catálogo.
+                    </>
+                  )}
+                </p>
+                {catalogoSkills.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setRelaxarComponente(true)}
+                    className="bg-primary text-primary-foreground px-4 py-2 rounded-full text-xs font-bold transition-all hover:brightness-110"
+                  >
+                    Mostrar todas da etapa/ano ({habilidadesDaEtapa.length})
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2 px-2 pb-2 mb-1 border-b border-border">
+                  <span className="text-[11px] text-muted-foreground truncate">
+                    {habilidadesFiltradas.length} habilidade(s) — {rotuloFiltro}
+                    {relaxarComponente ? ' • filtro de componente relaxado' : ''}
+                  </span>
+                  <span className="flex gap-2 shrink-0">
+                    <button type="button" onClick={adicionarVisiveis} className="text-[11px] font-bold text-primary hover:underline">
+                      + visíveis
+                    </button>
+                    <button type="button" onClick={removerVisiveis} className="text-[11px] font-bold text-muted-foreground hover:underline">
+                      limpar
+                    </button>
+                  </span>
+                </div>
+
+                {visiveis.map(skill => {
+                  const codigo = skill.codigo || '';
+                  const marcada = basket.indexOf(codigo) !== -1;
+                  const isRn = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.indexOf('RN-COMP') === 0;
+                  return (
+                    <button
+                      key={codigo}
+                      type="button"
+                      role="option"
+                      aria-selected={marcada}
+                      onClick={() => toggleBasket(codigo)}
+                      className={`w-full text-left flex items-start gap-3 px-3 py-2 rounded-xl transition-colors ${marcada ? 'bg-accent' : 'hover:bg-muted'}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 w-4 h-4 shrink-0 rounded border flex items-center justify-center text-[10px] font-bold ${marcada ? 'bg-primary border-primary text-primary-foreground' : 'border-border bg-input'}`}
+                      >
+                        {marcada ? '✓' : ''}
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-mono text-[11px] font-bold text-primary">{codigo}</span>
+                          {skill.em_foco && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#f7b928]/15 text-[#f7b928]">FOCO</span>
+                          )}
+                          {isRn && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#00b87a]/15 text-[#00b87a]">RN</span>
+                          )}
+                        </span>
+                        <span
+                          className="block text-xs text-foreground/90 mt-0.5"
+                          style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                        >
+                          {skill.habilidade}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+
+                {habilidadesFiltradas.length > listaLimite && (
+                  <button
+                    type="button"
+                    onClick={() => setListaLimite(listaLimite + 200)}
+                    className="w-full text-center text-[11px] font-bold text-primary py-2 rounded-xl hover:bg-muted transition-colors"
+                  >
+                    Mostrar mais ({habilidadesFiltradas.length - listaLimite} restantes)
+                  </button>
+                )}
+              </div>
+            )}
+          </window.Dropdown>
+
           <div>
             {basket.length === 0 ? (
               <div className="p-6 bg-muted rounded-xl border border-dashed border-border text-center">
@@ -235,6 +467,12 @@ window.NovoPlano = function NovoPlano({
                   </span>
                 ))}
               </div>
+            )}
+            {cestaForaDoFiltro.length > 0 && (
+              <p className="text-[11px] text-muted-foreground pt-2">
+                {cestaForaDoFiltro.length} habilidade(s) da cesta estão fora do filtro atual de{' '}
+                {rotuloFiltro} — elas continuam válidas para gerar o plano.
+              </p>
             )}
           </div>
         </div>

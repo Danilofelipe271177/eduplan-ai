@@ -53,7 +53,7 @@ window.useLazyScript = function(scriptPath) {
 window.VIEW_SCRIPTS = {
   'landing': null, // Loaded eagerly (hero page)
   'dashboard': null, // Loaded eagerly
-  'novo_plano': './static/js/views/NovoPlano.jsx?v=5.0',
+  'novo_plano': './static/js/views/NovoPlano.jsx?v=6.1',
   'edit_plan': './static/js/views/EditPlan.jsx?v=5.0',
   'lesson_plan': './static/js/views/LessonPlan.jsx?v=5.0',
   'second_brain': './static/js/views/SecondBrain.jsx?v=5.0',

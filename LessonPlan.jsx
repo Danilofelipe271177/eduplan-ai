@@ -4,6 +4,10 @@ window.LessonPlan = function LessonPlan({
   exportPlanToDocx, handleOpenEditPlan
 }) {
   if (!activePlanView) return null;
+  const poolSkills = (Array.isArray(allLocalSkills) && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
+  const componentePlano = (typeof window.resolveComponenteDoPlano === 'function')
+    ? window.resolveComponenteDoPlano(activePlanView, poolSkills)
+    : (activePlanView.disciplina || 'Componente Curricular');
   return (
     <div key="lesson-plan-view" className="w-full min-w-0 max-w-full overflow-x-hidden flex flex-col min-h-screen bg-background pb-40 md:pb-12">
       {/* Top Navigation & Action Hub */}
@@ -28,7 +32,7 @@ window.LessonPlan = function LessonPlan({
               </span>
             </div>
             <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
-              <span>{activePlanView.disciplina || 'Componente'}</span>
+              <span>{componentePlano}</span>
               <span>•</span>
               <span>{activePlanView.serie || 'Série'}</span>
               <span>•</span>
@@ -99,6 +103,12 @@ window.LessonPlan = function LessonPlan({
         <div className="max-w-[820px] w-full shadow-card rounded-xl sm:rounded-2xl overflow-hidden border border-border bg-white min-w-0">
           {(() => {
             const plan = normalizePlanData(activePlanView, allLocalSkills);
+            const serieComp = (typeof window.resolveSerieComponente === 'function')
+              ? window.resolveSerieComponente(plan, poolSkills)
+              : (plan.serie_componente || `${plan.serie}: ${plan.disciplina}`);
+            const auditoria = (typeof window.linhaAuditoriaHabilidades === 'function')
+              ? window.linhaAuditoriaHabilidades(plan, poolSkills)
+              : '';
             return (
               <article 
                 id="a4-plan-sheet"
@@ -109,7 +119,7 @@ window.LessonPlan = function LessonPlan({
                 <div className="border-b-2 border-foreground pb-4 mb-5">
                   <div className="flex items-center justify-between gap-3 mb-2">
                     <span className="text-xs sm:text-sm font-black text-foreground uppercase tracking-wide truncate">
-                      {plan.serie_componente || `${plan.serie}: ${plan.disciplina}`}
+                      {serieComp}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-accent border border-border rounded-full text-primary text-xs font-bold shrink-0">
                       <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-primary">verified</span>
@@ -134,6 +144,12 @@ window.LessonPlan = function LessonPlan({
                     <span>•</span>
                     <span className="text-slate-500 font-mono text-xs">Motor: {plan.ai_engine}</span>
                   </div>
+
+                  {auditoria && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+                      {auditoria}
+                    </p>
+                  )}
                 </div>
 
                 {/* ── VISÃO GERAL DA AULA ── */}

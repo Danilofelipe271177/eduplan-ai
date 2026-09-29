@@ -1,7 +1,102 @@
 window.EditPlan = function EditPlan({
   setCurrentView, editPlanData, setEditPlanData,
-  handleSaveFullEdit, handleEditPlanFieldChange, handleOpenFieldModal
+  handleSaveFullEdit, handleEditPlanFieldChange, handleOpenFieldModal, showNotification
 }) {
+  const [isSummarizing, setIsSummarizing] = React.useState(false);
+  const [summarizerSupported, setSummarizerSupported] = React.useState(null);
+  const [summaryNotice, setSummaryNotice] = React.useState('');
+  const [undoVisaoGeral, setUndoVisaoGeral] = React.useState(null);
+  const [undoAtividadeVisao, setUndoAtividadeVisao] = React.useState(null);
+  const noticeTimerRef = React.useRef(null);
+
+  React.useEffect(() => () => {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+  }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
+    if (!ai || typeof ai.detectCapabilities !== 'function') {
+      setSummarizerSupported(false);
+      return () => { cancelled = true; };
+    }
+    ai.detectCapabilities()
+      .then((caps) => {
+        if (!cancelled) setSummarizerSupported(!!(caps && caps.summarizer && caps.summarizer.supported));
+      })
+      .catch(() => {
+        if (!cancelled) setSummarizerSupported(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const notifySummary = (msg) => {
+    if (typeof showNotification === 'function') showNotification(msg);
+    setSummaryNotice(msg);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setSummaryNotice(''), 5000);
+  };
+
+  const resumirCampo = async (valor, contexto, aplicar, guardarUndo) => {
+    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
+    if (!ai || typeof ai.summarizeText !== 'function' || isSummarizing) return;
+    if (!valor || !valor.trim()) {
+      notifySummary('Não há texto para resumir.');
+      return;
+    }
+    setIsSummarizing(true);
+    setSummaryNotice('');
+    try {
+      const resumo = await ai.summarizeText(valor, {
+        type: 'tldr',
+        length: 'medium',
+        sharedContext: contexto
+      });
+      if (resumo) {
+        guardarUndo({ original: valor, applied: resumo });
+        aplicar(resumo);
+        notifySummary('Resumo aplicado. Use "Desfazer resumo" para restaurar o texto original.');
+      } else {
+        notifySummary('Resumo on-device indisponível neste navegador');
+      }
+    } catch (err) {
+      notifySummary('Resumo on-device indisponível neste navegador');
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
+  const assinaturaCesta = JSON.stringify(
+    (editPlanData && (editPlanData.habilidades || editPlanData.skill_codes || editPlanData.basket)) || []
+  );
+
+  React.useEffect(() => {
+    if (!editPlanData || typeof window.deriveComponente !== 'function') return;
+    const normalizar = (valor) => (window.normComp ? window.normComp(valor) : (valor || ''));
+    const cesta = editPlanData.habilidades || editPlanData.skill_codes || editPlanData.basket || [];
+    const pool = (window.allLocalSkills && window.allLocalSkills.length > 0)
+      ? window.allLocalSkills
+      : (window._bncc_skills_cache || []);
+    const derivada = String(window.deriveComponente(cesta, pool) || '').trim();
+    if (!derivada) return;
+    const atual = String(editPlanData.disciplina || '').trim();
+    if (atual && normalizar(atual) === normalizar(derivada)) return;
+    if (editPlanData.disciplinaTouched === true && atual) {
+      if (typeof showNotification === 'function') {
+        showNotification(`Aviso: a cesta é de ${derivada}, mas o campo está em ${atual}.`);
+      }
+      return;
+    }
+    const serieComp = String(editPlanData.serie_componente || '');
+    const prefixo = serieComp.indexOf(':') !== -1 ? serieComp.slice(0, serieComp.lastIndexOf(':')).trim() : '';
+    const serieBase = prefixo || String(editPlanData.serie || '').trim();
+    handleEditPlanFieldChange('disciplina', derivada);
+    handleEditPlanFieldChange('serie_componente', serieBase ? `${serieBase}: ${derivada}` : derivada);
+    if (typeof showNotification === 'function') {
+      showNotification(`Componente alinhado às habilidades do plano: ${derivada}.`);
+    }
+  }, [assinaturaCesta]);
+
   if (!editPlanData) return null;
   return (
     <div key="edit-plan-view" className="w-full flex flex-col min-h-screen bg-background">
@@ -116,6 +211,41 @@ window.EditPlan = function EditPlan({
               onChange={(e) => handleEditPlanFieldChange('visao_geral', e.target.value)}
               className="w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
             />
+            {summarizerSupported === true && (
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => resumirCampo(
+                    editPlanData.visao_geral || '',
+                    'Visão geral do plano de aula',
+                    (valor) => handleEditPlanFieldChange('visao_geral', valor),
+                    setUndoVisaoGeral
+                  )}
+                  disabled={isSummarizing}
+                  className="px-3 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSummarizing ? 'animate-spin' : ''}`}>auto_awesome</span>
+                  <span>{isSummarizing ? 'Resumindo...' : 'Resumir com IA'}</span>
+                </button>
+                {undoVisaoGeral && editPlanData.visao_geral === undoVisaoGeral.applied && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleEditPlanFieldChange('visao_geral', undoVisaoGeral.original);
+                      setUndoVisaoGeral(null);
+                      setSummaryNotice('');
+                    }}
+                    className="px-3 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-muted transition flex items-center gap-1 cursor-pointer"
+                  >
+                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">undo</span>
+                    <span>Desfazer resumo</span>
+                  </button>
+                )}
+              </div>
+            )}
+            {summaryNotice && (
+              <p className="text-xs text-muted-foreground mt-2">{summaryNotice}</p>
+            )}
           </div>
 
           {/* === Seção: Materiais Necessários === */}
@@ -310,6 +440,38 @@ window.EditPlan = function EditPlan({
                         <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
                       </button>
                     </div>
+                    {summarizerSupported === true && (
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => resumirCampo(
+                            atv.visao_geral || '',
+                            'Visão geral de atividade de plano de aula',
+                            (valor) => handleEditPlanFieldChange('atividades', valor, idx, 'visao_geral'),
+                            (undo) => setUndoAtividadeVisao({ idx, ...undo })
+                          )}
+                          disabled={isSummarizing}
+                          className="px-3 py-1.5 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSummarizing ? 'animate-spin' : ''}`}>auto_awesome</span>
+                          <span>{isSummarizing ? 'Resumindo...' : 'Resumir com IA'}</span>
+                        </button>
+                        {undoAtividadeVisao && undoAtividadeVisao.idx === idx && atv.visao_geral === undoAtividadeVisao.applied && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleEditPlanFieldChange('atividades', undoAtividadeVisao.original, idx, 'visao_geral');
+                              setUndoAtividadeVisao(null);
+                              setSummaryNotice('');
+                            }}
+                            className="px-3 py-1.5 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted transition flex items-center gap-1 cursor-pointer"
+                          >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">undo</span>
+                            <span>Desfazer resumo</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {/* Descrição */}
                   <div>

@@ -455,28 +455,10 @@ class PDFDocumentLoader:
         result = self.extract_structured()
         return result.get("conteudo_markdown", "")
 
-    def extract_text(self) -> str:
-        """Sinônimo de load()."""
-        return self.load()
-
-    def extract_tables(self) -> List[List[List[str]]]:
-        """Retorna a lista de tabelas extraídas."""
-        if not self._bytes_data:
-            return []
-        res = self._resilient_loader.load_bytes(self._bytes_data, max_chars=self.max_chars)
-        return res.tables
-
-    @classmethod
-    def extract(cls, source: Union[str, Path, bytes, BinaryIO], filename: Optional[str] = None) -> str:
-        """Conveniência para extrair Markdown diretamente de qualquer fonte."""
-        loader = cls(source, filename=filename)
-        return loader.load()
-
 
 # -----------------------------------------------------------------------------
 # Funções utilitárias e compatibilidade
 # -----------------------------------------------------------------------------
-pdf_loader = ResilientPDFLoader()
 
 
 def load_pdf(
@@ -580,24 +562,101 @@ class SemanticChunk:
         self.char_count = len(self.content)
         self.score: float = 0.0
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "index": self.index,
-            "section_title": self.section_title,
-            "page_number": self.page_number,
-            "is_table": self.is_table,
-            "char_count": self.char_count,
-            "score": round(self.score, 4),
-            "content": self.content
-        }
-
 
 class SemanticChunker:
     """Segmentador semântico hierárquico para documentos extensos."""
 
-    def __init__(self, target_chunk_size: int = 1200, max_chunk_size: int = 2000):
+    def __init__(
+        self,
+        target_chunk_size: int = 900,
+        max_chunk_size: int = 1800,
+        overlap: int = 150,
+    ):
         self.target_chunk_size = target_chunk_size
         self.max_chunk_size = max_chunk_size
+        self.overlap = overlap
+
+    def _overlap_seed(self, content: str) -> str:
+        """Retorna ~overlap chars finais por palavra (sem cortar tabela).
+
+        Usado para semear o próximo buffer após um flush, garantindo
+        continuidade de contexto entre chunks adjacentes.
+        """
+        if not content or self.overlap <= 0:
+            return ""
+        content = content.strip()
+        if len(content) <= self.overlap:
+            return content
+        words = content.split()
+        tail: List[str] = []
+        total = 0
+        for w in reversed(words):
+            total += len(w) + 1
+            tail.append(w)
+            if total >= self.overlap:
+                break
+        return " ".join(reversed(tail))
+
+    def _emit_chunk(
+        self,
+        chunks: List[SemanticChunk],
+        chunk_idx: int,
+        content: str,
+        section_title: str,
+        page_number: int,
+        is_table: bool,
+    ) -> int:
+        """Emite 1 chunk (ou N sub-chunks se tabela > max*1.5). Retorna próximo idx."""
+        content = (content or "").strip()
+        if not content:
+            return chunk_idx
+        ceiling = int(self.max_chunk_size * 1.5)
+        # Tabela atômica: 1 chunk mesmo se > target; só divide se estourar o teto.
+        if is_table and len(content) > ceiling:
+            lines = content.split("\n")
+            header = lines[:2] if len(lines) >= 2 else lines[:1]
+            body = lines[2:] if len(lines) >= 2 else []
+            buf: List[str] = list(header)
+            buf_len = sum(len(l) for l in buf)
+            for ln in body:
+                if buf_len + len(ln) + 1 > ceiling and buf_len > 0:
+                    chunks.append(
+                        SemanticChunk(
+                            index=chunk_idx,
+                            content="\n".join(buf).strip(),
+                            section_title=section_title,
+                            page_number=page_number,
+                            is_table=True,
+                        )
+                    )
+                    chunk_idx += 1
+                    buf = list(header) + [ln]
+                    buf_len = sum(len(l) for l in buf)
+                else:
+                    buf.append(ln)
+                    buf_len += len(ln) + 1
+            if buf and any(b.strip() for b in buf):
+                chunks.append(
+                    SemanticChunk(
+                        index=chunk_idx,
+                        content="\n".join(buf).strip(),
+                        section_title=section_title,
+                        page_number=page_number,
+                        is_table=True,
+                    )
+                )
+                chunk_idx += 1
+            return chunk_idx
+        chunks.append(
+            SemanticChunk(
+                index=chunk_idx,
+                content=content,
+                section_title=section_title,
+                page_number=page_number,
+                is_table=is_table,
+            )
+        )
+        return chunk_idx + 1
 
     def chunk_markdown(self, markdown_text: str) -> List[SemanticChunk]:
         """Divide o Markdown em blocos semânticos respeitando seções, títulos e tabelas."""
@@ -613,23 +672,27 @@ class SemanticChunker:
         in_table = False
         chunk_idx = 0
 
-        def flush_buffer(is_tbl: bool = False):
+        def flush_buffer(is_tbl: bool = False, seed_overlap: bool = True):
             nonlocal chunk_idx, current_buffer
             if not current_buffer:
                 return
             content = "\n".join(current_buffer).strip()
             if content:
-                chunks.append(
-                    SemanticChunk(
-                        index=chunk_idx,
-                        content=content,
-                        section_title=current_section,
-                        page_number=current_page,
-                        is_table=is_tbl
-                    )
+                # Tabela nunca é partida aqui: _emit_chunk garante atomicidade
+                # (só subdivide se > max*1.5) e marca is_table=True.
+                chunk_idx = self._emit_chunk(
+                    chunks, chunk_idx, content, current_section, current_page, is_tbl
                 )
-                chunk_idx += 1
-            current_buffer = []
+                # Overlap real: semeia o próximo buffer com ~150 chars finais
+                # por palavra; tabelas não geram/consomem overlap (evita cortar
+                # tabela e mantém o chunk de tabela puro).
+                if not is_tbl and seed_overlap:
+                    seed = self._overlap_seed(content)
+                    current_buffer = [seed] if seed else []
+                else:
+                    current_buffer = []
+            else:
+                current_buffer = []
 
         for line in lines:
             page_match = re.match(r"^##\s*Página\s*(\d+)", line, re.IGNORECASE)
@@ -645,7 +708,7 @@ class SemanticChunker:
 
             if line.strip().startswith("|") and line.strip().endswith("|"):
                 if not in_table:
-                    flush_buffer()
+                    flush_buffer(seed_overlap=False)
                     in_table = True
                 current_buffer.append(line)
                 continue
@@ -656,14 +719,24 @@ class SemanticChunker:
             current_buffer.append(line)
 
             current_len = sum(len(l) for l in current_buffer)
-            if current_len >= self.target_chunk_size and not in_table:
+            if current_len >= self.max_chunk_size and not in_table:
+                flush_buffer()
+            elif current_len >= self.target_chunk_size and not in_table:
                 flush_buffer()
 
         flush_buffer(is_tbl=in_table)
         return chunks
 
     def rank_chunks(self, chunks: List[SemanticChunk], query_or_terms: str) -> List[SemanticChunk]:
-        """Calcula relevância de cada chunk com base nos termos e habilidades da consulta."""
+        """Calcula relevância via BM25-lite (TF sublinear * IDF) + bônus.
+
+        - TF sublinear: 1 + log(tf) por termo no corpo do chunk.
+        - IDF suave sobre os chunks: log((1+N)/(1+df)) + 1.
+        - Bônus: título peso 2.0, tabela +0.5, código BNCC/RN exato +2.0.
+        - Normalização min-max para score em 0..1, ordenação desc.
+        """
+        import math
+
         if not query_or_terms or not chunks:
             return chunks
 
@@ -671,15 +744,49 @@ class SemanticChunker:
         if not terms:
             return chunks
 
-        for chunk in chunks:
-            text_lower = chunk.content.lower()
-            title_lower = chunk.section_title.lower()
-            
-            body_matches = sum(1 for t in terms if t in text_lower)
-            title_matches = sum(2 for t in terms if t in title_lower)
-            table_bonus = 0.5 if chunk.is_table else 0.0
+        uniq_terms = set(terms)
+        n = len(chunks)
+        lowered = [(c.content.lower(), c.section_title.lower()) for c in chunks]
+        df: Dict[str, int] = {}
+        for t in uniq_terms:
+            df[t] = sum(1 for body, title in lowered if t in body or t in title)
+        idf: Dict[str, float] = {
+            t: math.log((1 + n) / (1 + df[t])) + 1.0 for t in uniq_terms
+        }
 
-            chunk.score = (body_matches + title_matches + table_bonus) / max(1, len(terms))
+        # Códigos BNCC/RN exatos mencionados na query (ex.: EF15CO02, EI03CO01,
+        # EM13MAT101, RN-COMP-...). Cada chunk que contém o código ganha +2.0.
+        code_pat = re.compile(
+            r"\b(?:EI\d{2}[A-Z]{0,4}\d{2,4}|EF\d{2}[A-Z]{0,4}\d{2,4}|"
+            r"EM\d{2}[A-Z]{0,4}\d{2,4}|RN-?[A-Z0-9]{2,}(?:-[A-Z0-9]+)*)\b",
+            re.IGNORECASE,
+        )
+        query_codes = {m.group(0).lower() for m in code_pat.finditer(query_or_terms)}
+
+        raw_scores: List[float] = []
+        for chunk, (text_lower, title_lower) in zip(chunks, lowered):
+            score = 0.0
+            for t in terms:
+                tf = text_lower.count(t)
+                if tf > 0:
+                    score += (1.0 + math.log(tf)) * idf[t]
+                if t in title_lower:
+                    # bônus de título com peso 2.0 ponderado pelo IDF do termo
+                    score += 2.0 * idf[t]
+            if chunk.is_table:
+                score += 0.5
+            if query_codes and any(code in text_lower for code in query_codes):
+                score += 2.0
+            raw_scores.append(score)
+
+        lo, hi = min(raw_scores), max(raw_scores)
+        if hi > lo:
+            for chunk, raw in zip(chunks, raw_scores):
+                chunk.score = (raw - lo) / (hi - lo)
+        else:
+            fill = 1.0 if hi > 0 else 0.0
+            for chunk in chunks:
+                chunk.score = fill
 
         return sorted(chunks, key=lambda c: (c.score, -c.index), reverse=True)
 
@@ -695,35 +802,50 @@ def extract_relevant_rag_context(
     if len(markdown_text) <= max_chars:
         return markdown_text
 
-    chunker = SemanticChunker(target_chunk_size=1000)
+    chunker = SemanticChunker(target_chunk_size=900)
     chunks = chunker.chunk_markdown(markdown_text)
 
 
     if not chunks:
         return markdown_text[:max_chars]
 
+    # A query/habilidades alimenta o rank BM25-lite (título 2.0, tabela 0.5,
+    # código BNCC exato +2.0, scores normalizados 0..1).
     ranked = chunker.rank_chunks(chunks, query_or_skills)
-    
+
     selected_chunks: List[SemanticChunk] = []
     current_chars = 0
 
-    first_chunk = chunks[0]
-    selected_chunks.append(first_chunk)
-    current_chars += first_chunk.char_count
+    def _header(c) -> str:
+        return f"<!-- CHUNK {c.index + 1} | Seção: {c.section_title} | Pág: {c.page_number} -->\n"
 
-    for chunk in ranked:
-        if chunk.index == 0:
+    # Orçamento real inclui cabeçalhos + separadores; prioriza relevância (ranked-first)
+    # para não descartar o chunk da query sob orçamento apertado; nunca excede max_chars.
+    sep = "\n\n---\n\n"
+    ordered = list(ranked) if ranked else list(chunks)
+    for chunk in ordered:
+        if chunk in selected_chunks:
             continue
-        if current_chars + chunk.char_count + 50 <= max_chars:
+        entry = _header(chunk) + chunk.content
+        extra = len(entry) if not selected_chunks else len(sep) + len(entry)
+        if current_chars + extra <= max_chars:
             selected_chunks.append(chunk)
-            current_chars += chunk.char_count + 50
+            current_chars += extra
         else:
+            # Tenta encaixar ao menos um prefixo do chunk mais relevante restante
+            remaining = max_chars - current_chars - (len(sep) if selected_chunks else 0) - len(_header(chunk))
+            if not selected_chunks and remaining > 0:
+                truncated = chunk.content[:remaining]
+                chunk.content = truncated
+                chunk.char_count = len(truncated)
+                selected_chunks.append(chunk)
+                current_chars = max_chars
             continue
+        if current_chars >= max_chars:
+            break
 
     selected_chunks.sort(key=lambda c: c.index)
-    
-    parts = [
-        f"<!-- CHUNK {c.index + 1} | Seção: {c.section_title} | Pág: {c.page_number} -->\n{c.content}"
-        for c in selected_chunks
-    ]
-    return "\n\n---\n\n".join(parts)
+
+    parts = [_header(c) + c.content for c in selected_chunks]
+    out = sep.join(parts)
+    return out[:max_chars]

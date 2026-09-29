@@ -1,573 +1,148 @@
-// LocalAI — Wrapper Prompt API (LanguageModel / Gemini Nano) do Chrome
-// Executa 100% no navegador do usuário — off-line, privado, sem custos de API
-//
-// Requer Chrome 138+ (LanguageModel API) ou Chrome 148+ (Prompt API completa)
-// Origin Trial: samplingMode='creative' liberta parâmetros descritivos
-//
-// Hardware: 22 GB livres mínimo, GPU >4 GB VRAM ou CPU 16 GB RAM + 4 cores
-// Model download: primeira execução apenas; uso subsequente é 100% off-line
+// LocalAI — Fallback pedagógico determinístico (sem Prompt API, sem rede, sem modelo)
+// Último recurso da cadeia de providers (chrome → cloud → local): gera objetivos,
+// plano de aula, material e refinamento por regras pedagógicas BNCC quando o
+// Gemini Nano (chrome) e o backend (cloud) estão indisponíveis.
+// A implementação da Prompt API (LanguageModel) vive em services/chrome-ai.js.
 
-import AIProvider from './ai-provider.js';
+import AIProvider, { AIProviderName } from './ai-provider.js';
+
+export const LOCAL_AI_ENGINE = 'Fallback Pedagógico Local';
+
+const BLOOM_LABELS = ['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Evaluar', 'Criar'];
+
+const BLOOM_ALIASES = {
+  lembrar: 1,
+  entender: 2,
+  compreender: 2,
+  aplicar: 3,
+  analisar: 4,
+  avaliar: 5,
+  criar: 6,
+};
+
+function normalizeBloomLevel(value, fallback) {
+  if (typeof value === 'number' && isFinite(value)) {
+    const level = Math.round(value);
+    if (level >= 1 && level <= 6) return level;
+    return fallback;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return fallback;
+    const parsed = parseInt(trimmed, 10);
+    if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 6) return parsed;
+    if (BLOOM_ALIASES[trimmed]) return BLOOM_ALIASES[trimmed];
+    const index = BLOOM_LABELS.findIndex((label) => label.toLowerCase() === trimmed);
+    if (index !== -1) return index + 1;
+  }
+  return fallback;
+}
+
+function pickField(params, keys) {
+  for (const key of keys) {
+    if (params[key] !== undefined && params[key] !== null) return params[key];
+  }
+  return '';
+}
 
 export class LocalAI extends AIProvider {
-  constructor(options = {}) {
+  constructor() {
     super();
     this.name = AIProviderName.LOCAL;
-    this.session = null;
-    this._progressCb = null;
-    this._systemPrompt = options.systemPrompt || 'Você é um assistente pedagógico especializado em planejamento de aulas alinhado à BNCC e Diretrizes do RN. Sempre responda em português do Brasil.';
-    this._samplingMode = options.samplingMode || 'creative'; // 'creative' | 'balanced' | 'predictable' | 'most-creative'
-    this._contextWindow = 0;
-    this._contextUsage = 0;
-    this._isInitialized = false;
+    this.aiEngine = LOCAL_AI_ENGINE;
   }
 
   // ── Cycle: checkAvailability ──
 
   async checkAvailability() {
-    try {
-      // Verificar se LanguageModel API existe
-      const languageModelApi = window.LanguageModel || (window.ai ? window.ai.languageModel : null);
-
-if (!languageModelApi) {
     return {
-      available: 'no',
-      status: 'unavailable',
-      supported: false,
-      message: 'Prompt API (LanguageModel) não encontrada. Requer Google Chrome 138+ (ou 128+ com flag em chrome://flags).',
-      hardwareOk: false,
+      available: 'yes',
+      status: 'available',
+      supported: true,
+      modelAvailable: false,
+      message:
+        'Fallback pedagógico local por regras BNCC — sem modelo de IA e sem rede; sempre disponível como último recurso.',
     };
-  }
-
-      // Verificar disponibilidade do modelo
-      let cap;
-      if (typeof languageModelApi.capabilities === 'function') {
-        cap = await languageModelApi.capabilities();
-      } else if (typeof languageModelApi.availability === 'function') {
-        const avail = await languageModelApi.availability();
-        cap = { available: avail };
-      } else {
-        cap = { available: 'readily' };
-      }
-
-      const available = cap.available || 'readily';
-      let message = '';
-      let supported = false;
-
-      // Registrar contexto da sessão para telemetria
-      if (available !== 'no' && available !== 'unavailable') {
-        this._isInitialized = true;
-      }
-
-      if (available === 'readily') {
-        supported = true;
-        message = 'Gemini Nano pronto para uso imediato no dispositivo (100% Offline e Privado)!';
-      } else if (available === 'after-download') {
-        supported = true;
-        message = 'Gemini Nano disponível no navegador, mas requer download inicial dos pesos do modelo (~22 GB).';
-      } else if (available === 'no' || available === 'unavailable') {
-        message = 'Gemini Nano não está ativado no momento para este hardware. Aguardando download do modelo no Optimization Guide.';
-      } else {
-        message = 'Status do modelo desconhecido.';
-      }
-
-      // Tentar criar sessão se suportado (para obter contextWindow, etc.)
-      if (supported && !this.session) {
-        try {
-          const sessionOptions = {
-            systemPrompt: this._systemPrompt,
-            samplingMode: this._samplingMode,
-          };
-
-          // Adicionar responseConstraint support via options se o modelo permitir
-          // Nota: structured output exige passar responseConstraint no prompt(), não no create()
-
-          this.session = await languageModelApi.create(sessionOptions);
-
-          // Capturar métricas de contexto
-          if (this.session && this.session.contextWindow !== undefined) {
-            this._contextWindow = this.session.contextWindow;
-          }
-          if (this.session && this.session.contextUsage !== undefined) {
-            this._contextUsage = this.session.contextUsage;
-          }
-
-          // Listener para contexto overflow
-          if (this.session && typeof this.session.addEventListener === 'function') {
-            this.session.addEventListener('contextoverflow', () => {
-              this._triggerProgress({
-                type: 'system',
-                event: 'context_overflow',
-                message: 'Janela de contexto excedida — mensagens antigas serão removidas.',
-              });
-            });
-          }
-        } catch (sessionErr) {
-          console.warn('Erro ao criar sessão LanguageModel:', sessionErr);
-          // Continuar mesmo assim - sessão pode ser criada em prompt()
-        }
-      }
-
-      return {
-        available,
-        status: available,
-        supported,
-        message,
-        contextWindow: this._contextWindow,
-        contextUsage: this._contextUsage,
-        samplingMode: this._samplingMode,
-      };
-    } catch (err) {
-      console.warn('Erro ao verificar capacidades do Chrome AI:', err);
-      return {
-        available: 'no',
-        status: 'error',
-        supported: false,
-        message: `Erro ao detectar Chrome AI: ${err.message}`,
-        contextWindow: this._contextWindow,
-        contextUsage: this._contextUsage,
-      };
-    }
   }
 
   // ── Cycle: generateObjectives ──
 
-  async generateObjectives(params) {
-    // Garantir disponibilidade antes
-    if (!this.session) {
-      const caps = await this.checkAvailability();
-      if (!caps.supported) {
-        throw new Error('Prompt API não disponível para geração de objetivos.');
-      }
-    }
-
-    // Construir prompt pedagógico estruturado
-    const prompt = this._buildObjectivesPrompt(params);
-
-    // Usar responseConstraint para output estruturado (JSON Schema)
-    const schema = this._OBJECTIVE_SCHEMA;
-
-    let result;
-    try {
-      result = await this.session.prompt(prompt, {
-        responseConstraint: schema,
-      });
-    } catch (err) {
-      // Fallback: tentar sem constraint se o modelo não suportar
-      console.warn('responseConstraint falhou, tentando fallback:', err.message);
-      result = await this.session.prompt(prompt);
-    }
-
-    // Parsear JSON do resultado
-    let objectives;
-    try {
-      objectives = JSON.parse(result);
-      // Normalizar para o formato interno esperado
-      return Array.isArray(objectives)
-        ? objectives
-        : [objectives];
-    } catch (parseErr) {
-      console.error('Falha ao parsear resposta JSON do Gemini Nano:', parseErr.message, '-- Raw:', result?.slice(0, 200));
-      // Fallback pedagógico local
-      return this._fallbackObjectives(params);
-    }
-  },
+  async generateObjectives(params = {}) {
+    return this._fallbackObjectives(params);
+  }
 
   // ── Cycle: generateLessonPlan ──
 
-  async generateLessonPlan(params) {
-    if (!this.session) {
-      const caps = await this.checkAvailability();
-      if (!caps.supported) {
-        throw new Error('Prompt API não disponível para geração de plano de aula.');
-      }
-    }
-
-    const prompt = this._buildLessonPlanPrompt(params);
-    const schema = this._LESSON_PLAN_SCHEMA;
-
-    let result;
-    try {
-      result = await this.session.prompt(prompt, {
-        responseConstraint: schema,
-      });
-    } catch (err) {
-      console.warn('responseConstraint falhou no lesson plan, fallback:', err.message);
-      result = await this.session.prompt(prompt);
-    }
-
-    let plan;
-    try {
-      plan = JSON.parse(result);
-      // Garantir campos mínimos caso o modelo retorne esquema parcial
-      plan = {
-        id: plan.id || `plan-${Date.now()}`,
-        title: plan.title || plano.tema || 'Plano de Aula Gerado',
-        overview: plan.overview || 'Visão geral não especificada.',
-        objectives: plan.objectives || [],
-        activities: plan.activities || [],
-        assessment: plan.assessment || {},
-        materials: plan.materials || [],
-        durationMinutes: plan.durationMinutes || 50,
-        methodology: plan.methodology || 'Não especificada',
-        bloom_level: plan.bloom_level || 3,
-        ai_engine: 'Gemini Nano (Local)',
-        generated_at: new Date().toISOString(),
-      };
-    } catch (parseErr) {
-      console.error('Falha ao parsear plano:', parseErr.message);
-      return this._fallbackLessonPlan(params);
-    }
-
-    return plan;
-  },
+  async generateLessonPlan(params = {}) {
+    return this._fallbackLessonPlan(params);
+  }
 
   // ── Cycle: generateMaterial ──
 
-  async generateMaterial(params) {
-    if (!this.session) {
-      await this.checkAvailability();
-    }
-
-    const prompt = this._buildMaterialPrompt(params);
-    const schema = this._MATERIAL_SCHEMA;
-
-    let result;
-    try {
-      result = await this.session.prompt(prompt, {
-        responseConstraint: schema,
-      });
-    } catch (err) {
-      console.warn('responseConstraint falhou no material, fallback:', err.message);
-      result = await this.session.prompt(prompt);
-    }
-
-    let material;
-    try {
-      material = JSON.parse(result);
-      return {
-        type: material.type || 'didactic_material',
-        title: material.title || 'Material Didático',
-        content: material.content || '',
-        metadata: material.metadata || {},
-        ai_engine: 'Gemini Nano (Local)',
-        generated_at: new Date().toISOString(),
-      };
-    } catch (parseErr) {
-      console.error('Falha ao parsear material:', parseErr.message);
-      return this._fallbackMaterial(params);
-    }
-  },
+  async generateMaterial(params = {}) {
+    return this._fallbackMaterial(params);
+  }
 
   // ── Cycle: refineField ──
 
-  async refineField(params) {
-    if (!this.session) {
-      await this.checkAvailability();
-    }
-
-    const prompt = this._buildRefineFieldPrompt(params);
-    const schema = {
-      type: 'object',
-      properties: {
-        content: { type: 'string' },
-        corrected: { type: 'string' },
-        explanation: { type: 'string' },
-        confidence: { type: 'number', minimum: 0, maximum: 1 },
-      },
-      required: ['content', 'corrected', 'explanation'],
-      additionalProperties: false,
+  async refineField(params = {}) {
+    const original = String(pickField(params, ['fieldValue', 'current_value', 'value']));
+    const corrected = original
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/[ \t]+$/gm, '')
+      .trim();
+    return {
+      original,
+      corrected,
+      explanation:
+        'Refinamento pedagógico local: normalização de espaçamento aplicada, sem reescrita (sem modelo de IA disponível).',
+      confidence: 0.5,
+      ai_engine: LOCAL_AI_ENGINE,
     };
-
-    let result;
-    try {
-      result = await this.session.prompt(prompt, {
-        responseConstraint: schema,
-      });
-    } catch (err) {
-      console.warn('responseConstraint falhou no refineField, fallback:', err.message);
-      result = await this.session.prompt(prompt);
-    }
-
-    let refined;
-    try {
-      refined = JSON.parse(result);
-      return {
-        original: params.fieldValue,
-        corrected: refined.content || refined.corrected || params.fieldValue,
-        explanation: refined.explanation || '',
-        confidence: typeof refined.confidence === 'number' ? refined.confidence : 0.85,
-        ai_engine: 'Gemini Nano (Local)',
-      };
-    } catch (parseErr) {
-      console.error('Falha ao parsear refineField:', parseErr.message);
-      return {
-        original: params.fieldValue,
-        corrected: params.fieldValue,
-        explanation: 'Ajuste manual recomendado.',
-        confidence: 0.5,
-      };
-    }
-  },
+  }
 
   // ── Cycle: uploadContext ──
 
-  async uploadContext(file) {
-    // O upload de contexto (RAG) ainda precisa do backend para processamento de PDF/extração
-    // O Prompt API pode ler texto extraído, mas a extração de PDF cabe ao backend
-    throw new Error('uploadContext não suportado diretamente pelo Prompt API — usar /api/ai/upload-context backend.');
-  },
-
-  // ── Session management ──
-
-  async cloneSession() {
-    if (!this.session) {
-      throw new Error('Nenhuma sessão ativa para clonar.');
-    }
-    return await this.session.clone();
+  async uploadContext() {
+    throw new Error('uploadContext não suportado pelo fallback pedagógico local — usar /api/ai/upload-context backend.');
   }
 
-  async appendContext(prompts) {
-    if (!this.session) {
-      throw new Error('Nenhuma sessão ativa para append.');
-    }
-    if (Array.isArray(prompts)) {
-      for (const prompt of prompts) {
-        await this.session.append(prompt);
-      }
-    } else {
-      await this.session.append(prompts);
-    }
-  }
+  // ── Fallback pedagógico determinístico ──
 
-  destroySession() {
-    if (this.session && typeof this.session.destroy === 'function') {
-      this.session.destroy();
-      this.session = null;
-      this._contextWindow = 0;
-      this._contextUsage = 0;
-    }
-  }
+  _fallbackObjectives(params = {}) {
+    const skillCodes = Array.isArray(params.skill_codes) ? params.skill_codes : [];
+    const theme = params.theme || params.tema || 'conteúdo curricular';
+    const bloomLevel = normalizeBloomLevel(params.bloom_level, 2);
+    const label = BLOOM_LABELS[bloomLevel - 1];
+    const codes = skillCodes.length ? skillCodes : ['BNCC'];
 
-  // ── Private: prompt builders ──
-
-  _buildObjectivesPrompt(params) {
-    const { skill_codes, theme, target_grade, subject, bloom_level, document_text } = params;
-
-    const skillsSection = skill_codes
-      .map((code, i) => `${i + 1}. ${code}: ${this._getSkillDescription(code)}`)
-      .join('\n');
-
-    const bloomSection = bloom_level
-      ? `Nível cognitivo (Taxonomia de Bloom): nível ${bloom_level}. Priorize verbos e atividades adequados a este nível.`
-      : '';
-
-    const docSection = document_text
-      ? `CONTEXTO RAG (texto extraído de documento):\n${document_text.substring(
-          0,
-          3000
-        )}\n---FIM DO CONTEXTO---`
-      : 'Nenhum contexto RAG adicional.';
-
-    return `# Tarefa: Gerar objetivos de aprendizagem alinhados à BNCC
-
-Contexto curricular:
-- Tema: "${theme}"
-- Série/Anno: ${target_grade}
-- Disciplina: ${subject}
-
-Habilidades da BNCC selecionadas:
-${skillsSection}
-
-${bloomSection}
-
-Instruções:
-- Gere exatamente entre 3 a 7 objetivos.
-- Cada objetivo deve conter: código da habilidade, descrição em português, nível de Bloom (1-6), verbo cognitivo específico.
-- Output obrigatório em JSON estruturado conforme schema solicitado.
-- Considere o contexto RAG se fornecido.
-- Seja pedagógica e criteriosamente alinhado à BNCC ${target_grade} ${subject}.
-
-${docSection}
-
-# Restrições de formato:
-- Output APENAS JSON válido com schema: ${JSON.stringify(this._OBJECTIVE_SCHEMA, null, 2)}
-- Nenhum texto exterior ao JSON.
-- Use codes exactly as provided (ex: "RN-GEO-08", "MA07PO01").`;
-
-  }
-
-  _buildLessonPlanPrompt(params) {
-    const {
-      skill_codes,
-      target_grade,
-      discipline,
-      duration,
-      methodology,
-      bloom_level,
-      custom_instructions,
-      classroom_description,
-      curated_objectives,
-      document_text,
-    } = params;
-
-    const skillsSection = skill_codes.map((c) => `- ${c}`).join('\n');
-    const objectivesSection = curated_objectives
-      ? `Objetivos préviais (curados):\n${curated_objectives
-          .map((o) => `- ${o}`)
-          .join('\n')}\n---`
-      : 'Sem objetivos préviais.';
-
-    const methodologySection = methodology
-      ? `Metodologia escolhida: ${methodology}. As atividades devem priorizar esta abordagem.`
-      : '';
-
-    const bloomSection = bloom_level
-      ? `Taxonomia de Bloom: nível ${bloom_level}. Todas as atividades, objetivos e avaliação devem priorizar este nível cognitivo.`
-      : '';
-
-    const docSection = document_text
-      ? `CONTEXTO RAG (texto estruturado):\n${document_text.substring(0, 2000)}\n---FIM DO CONTEXTO---`
-      : 'Sem contexto RAG adicional.';
-
-    const instructionsSection = `# Instruções detalhadas:
-1. Estrutura o plano em seções claras: visão geral, objetivos, atividades, materiais, avaliação.
-2. Duração: ${duration || 'a definir'} minutos.
-3. Meta-cognição: o nível ${bloom_level || 'escolhido pelo usuário'} deve ser o foco central.
-4. Inclusão DUA: considere necessidades de aprendizagem diversas.
-5. Conecte as habilidades BNCC (${skillsSection}) aos objetivos e atividades.
-6. A justificativa pedagógica deve estar alinhada à BNCC e Diretrizes do RN.
-7. Output OBRIGATÓRIO em JSON com schema solicitado.
-
-# Contexto da turma:
-${classroom_description || 'Não fornecido.'}
-
-${objectivesSection}
-
-${methodologySection}
-
-${bloomSection}
-
-${docSection}
-
-# Schema de saída obrigatório:
-${JSON.stringify(this._LESSON_PLAN_SCHEMA, null, 2)}`;
-
-    return `# Gerador de Plano de Aula Inteligente (Gemini Nano Local)
-
-${instructionsSection}`;
-  }
-
-  _buildMaterialPrompt(params) {
-    const { type, theme, series, discipline, duration, methodology, bloom_level, rag_context } = params;
-
-    const contextSection = rag_context
-      ? `CONTEXTO RAG:\n${typeof rag_context === 'string' ? rag_context : JSON.stringify(rag_context, null, 2)}\n---FIM---`
-      : 'Sem contexto RAG.';
-
-    const typeDescriptor = type
-      ? `Tipo de material: ${type}. `
-      : '';
-
-    return `# Gerador de Material Didático com IA (Gemini Nano Local)
-
-${typeDescriptor}Contexto:
-- Tema: "${theme}"
-- Série: ${series}
-- Disciplina: ${discipline}
-- Duração: ${duration} min
-- Metodologia: ${methodology || 'Não especificada'}
-- Nível Bloom: ${bloom_level || 'Não especificado'}
-
-${contextSection}
-
-Instruções:
-- Gere material didático estruturado em formato Markdown ou JSON (conforme schema solicitado).
-- Conteúdo deve ser relevante para a série e disciplina especificadas.
-- Inclua atividades práticas, sugestões de avaliação e recursos necessários.
-- Seja criativo pedagógico mas fundamentado em BNCC.
-- Considere as diretrizes da BNCC ${series} ${discipline}.
-
-${JSON.stringify(this._MATERIAL_SCHEMA, null, 2)}
-
-Output APENAS JSON com schema acima.`;  }
-
-  _buildRefineFieldPrompt(params) {
-    const { fieldName, fieldValue, context, correctionGoal } = params;
-
-    return `# Refine Field — Gemini Nano Local
-
-Field: ${fieldName}
-Current Value: "${fieldValue}"
-Context: ${context || 'Nenhum contexto adicional.'}
-Goal: ${correctionGoal || 'Refinar e melhorar o texto.'}
-
-Instructions:
-- Output APENAS JSON com schema: { content: string, corrected: string, explanation: string, confidence: number }
-- Mantenha o significado original mas melhore clareza, gramática e pedagogia.
-- Seja conciso.
-- confidence deve ser entre 0 e 1.
-
-Schema: ${JSON.stringify(
-      {
-        type: 'object',
-        properties: {
-          content: { type: 'string' },
-          corrected: { type: 'string' },
-          explanation: { type: 'string' },
-          confidence: { type: 'number', minimum: 0, maximum: 1 },
-        },
-        required: ['content', 'corrected', 'explanation'],
-        additionalProperties: false,
-      },
-      null,
-      2
-    )}`;
-  }
-
-  // ── Private: fallback pedagógico (quando modelo indisponível ou erro) ──
-
-  _fallbackObjectives(params) {
-    const { skill_codes, theme, target_grade, bloom_level } = params;
-    const levelNames = ['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Evaluar', 'Criar'];
-    const verbMap = {
-      1: 'Lembrar',
-      2: 'Compreender',
-      3: 'Aplicar',
-      4: 'Analisar',
-      5: 'Evaluar',
-      6: 'Criar',
-    };
-
-    return skill_codes.map((code) => ({
+    return codes.map((code) => ({
       codigo: code,
-      descricao: `Compreender as características e conceitos centrais de "${theme || 'conteudo curricular'}', articulando conhecimentos previos associados ao código ${code}.`,
-      bloomLevel: bloom_level || 2,
-      bloomLabel: levelNames[bloom_level - 1] || 'Compreender',
-      verbo: verbMap[bloom_level - 1] || 'Compreender',
+      descricao: `Compreender e mobilizar os conceitos centrais de "${theme}", articulando conhecimentos prévios associados ao código ${code} da BNCC.`,
+      bloomLevel,
+      bloomLabel: label,
+      verbo: label,
     }));
   }
 
-  _fallbackLessonPlan(params) {
-    const {
-      skill_codes,
-      theme,
-      target_grade,
-      duration = 50,
-      methodology = 'Não especificada',
-      bloom_level = 3,
-    } = params;
-    const levelNames = ['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Evaluar', 'Criar'];
+  _fallbackLessonPlan(params = {}) {
+    const skillCodes = Array.isArray(params.skill_codes) ? params.skill_codes : [];
+    const theme = params.theme || params.tema || '';
+    const methodology = params.methodology || 'Não especificada';
+    const bloomLevel = normalizeBloomLevel(params.bloom_level, 3);
+    const durationRaw = String(params.duration === undefined || params.duration === null ? '' : params.duration);
+    const durationMatch = durationRaw.match(/\d+/);
+    const durationParsed = durationMatch ? parseInt(durationMatch[0], 10) : 50;
+    const durationMinutes = Math.min(600, Math.max(10, durationParsed));
 
     return {
       id: `plan-${Date.now()}`,
       title: `Plano de Aula: ${theme || 'Conteúdo Curricular'}`,
-      overview: `Esta aula orienta os alunos na investigação crítica e reflexão temática com fontes primárias e secundárias, priorizando o nível cognitivo ${bloom_level}.`,
+      overview: `Esta aula orienta os alunos na investigação crítica e reflexão temática sobre "${theme || 'conteúdo curricular'}", priorizando o nível cognitivo ${bloomLevel} (${BLOOM_LABELS[bloomLevel - 1]}).`,
       objectives: this._fallbackObjectives({
-        skill_codes,
+        skill_codes: skillCodes,
         theme,
-        target_grade,
-        bloom_level,
+        bloom_level: bloomLevel,
       }),
       activities: [
         {
@@ -588,7 +163,11 @@ Schema: ${JSON.stringify(
         resposta_exemplar:
           'O aluno deve argumentar demonstrando domínio conceitual e citando mecanismos institucionais e conflitos.',
       },
-      materiales_necessarios: [
+      materials: [],
+      durationMinutes,
+      methodology,
+      bloom_level: bloomLevel,
+      materiais_necessarios: [
         'Cópias de charges da época retratando o contexto histórico.',
         'Fragmentos de textos e fontes documentais.',
         'Cartões de estudo de caso e papel pardo com marcadores.',
@@ -605,44 +184,31 @@ Schema: ${JSON.stringify(
           estrategias: 'Mediação com perguntas reflexivas baseadas em evidências.',
         },
       ],
-      habilidades: skill_codes.map((code) => ({
+      habilidades: skillCodes.map((code) => ({
         codigo: code,
         descricao: `Desenvolver competências curriculares essenciais associadas ao código ${code}.`,
       })),
-      ai_engine: 'Gemini Nano (Local - Fallback)',
+      skill_codes: skillCodes,
+      ai_engine: LOCAL_AI_ENGINE,
       generated_at: new Date().toISOString(),
       fallback: true,
     };
   }
 
-  _fallbackMaterial(params) {
+  _fallbackMaterial(params = {}) {
     const { type = 'didactic_material', theme } = params;
     return {
       type,
       title: theme ? `Material: ${theme}` : 'Material Didático',
-      content: `# Material Didático\n\n${new Date().toLocaleDateString()}\n\n*Conteúdo gerado por fallback pedagógico.*`,
+      content: `# Material Didático\n\n${new Date().toLocaleDateString()}\n\n*Conteúdo gerado por fallback pedagógico determinístico, sem modelo de IA.*`,
       metadata: { fallback: true, generated: new Date().toISOString() },
-      ai_engine: 'Gemini Nano (Local - Fallback)',
+      ai_engine: LOCAL_AI_ENGINE,
       generated_at: new Date().toISOString(),
     };
   }
-
-  // ── Helper privado ──
-
-  _getSkillDescription(codigo) {
-    // Base de descrições simplificada; em produção puxaria do IndexedDB ou API
-    const skillMap = {
-      'RN-GEO-08': 'Geografia do Brasil: relevo, hidrografia e unidade de fachada costeira',
-      'MA07PO01': 'Polinômios: operações algebricas e fatoração',
-      'PT07LC01': 'Língua Portuguesa: produção textual argumentativa',
-      'CH05QU01': 'Química: estrutura atômica e ligações químicas',
-      'BB05BI01': 'Biologia: células como unidade estrutural e funcional dos seres vivos',
-    };
-    return skillMap[codigo] || `Habilidade ${codigo}`;
-  }
 }
 
-// Exportar schemas pedagógicos estáticos (usados como responseConstraint)
+// Schemas pedagógicos exportados para compatibilidade com testes e consumidores
 export const OBJECTIVE_SCHEMA = {
   type: 'array',
   items: {
@@ -725,5 +291,4 @@ export const MATERIAL_SCHEMA = {
   additionalProperties: false,
 };
 
-// Aliases para compatibilidade com imports antigos
 export { OBJECTIVE_SCHEMA as objectiveSchema, LESSON_PLAN_SCHEMA as lessonPlanSchema, MATERIAL_SCHEMA as materialSchema };

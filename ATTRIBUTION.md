@@ -31,6 +31,43 @@ embarcados em `bncc_mcp/data/` têm origem e condições próprias, descritas ab
   sua própria autorização para usos que extrapolem o uso não comercial com
   atribuição.
 
+## Proveniência dos textos do Mapa de Foco (campo `mapa_foco.fonte`)
+
+Os textos de *objetivos de aprendizagem* e de *comentários* exibidos para cada
+habilidade têm duas origens possíveis, declaradas em `mapa_foco.fonte` e
+mostradas ao usuário como rótulos distintos:
+
+| `fonte` | Origem dos textos | Tratamento neste projeto |
+| --- | --- | --- |
+| `reuna` | Textos do Mapa de Foco Reúna (Instituto Reúna), já existentes no catálogo | **Preservados sem qualquer alteração.** A integridade é auditada por SHA-256 contra o backup pré-enriquecimento (`backup/mapa_foco_hashes_*.json`) no teste `tests/test_mapa_foco_coverage.py::test_reuna_texts_unchanged`. As condições de uso do Instituto Reúna continuam valendo (ver seção acima). |
+| `eduplan_complementar` | Texto complementar produzido pelo próprio projeto | Gerado de forma **determinística e reproduzível** (sem modelo de linguagem, sem custo), no mesmo padrão estrutural do Mapa de Foco — bullets `•` nos objetivos, comentário pedagógico com etapa, componente e metodologias ativas — pelo script `scripts/enrich_general_mapa_foco.py`, que também grava `gerado_em` (data ISO) em cada registro. |
+
+Regras aplicadas pelo script e verificadas pela suíte:
+
+- nenhum registro com texto válido pré-existente teve objetivos ou comentários
+  modificados — nesses casos o script apenas preenche `fonte`/`gerado_em`;
+- registros sem texto recebem o complemento com `fonte="eduplan_complementar"`,
+  nunca sobrescrevendo um texto já existente;
+- a fonte é obrigatória e restrita a `reuna | eduplan_complementar`
+  (`tests/test_mapa_foco_coverage.py::test_fonte_valida` e
+  `ensure_mapa_foco_fonte` em `bncc_mcp/server.py`).
+
+**Rótulo no modal** (`SkillDetailModal.jsx`, seções "Objetivos de Aprendizagem" e
+"Comentários Pedagógicos"): `reuna` é apresentado como *"(Mapa de Foco Reúna)"*;
+`eduplan_complementar` é apresentado como *"(Conteúdo complementar EduPlan —
+padrão Mapa de Foco)"*, acompanhado do rodapé *"Texto complementar gerado no
+padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC"*. Assim,
+o usuário sempre sabe qual dos dois está lendo.
+
+**Licença do complemento:** os textos com `fonte="eduplan_complementar"` são
+obra deste projeto e estão sob a mesma licença MIT do código (`LICENSE`). Eles
+não são textos do Instituto Reúna e não devem ser atribuídos a ele; a camada
+original do Mapa de Foco permanece identificada pelo rótulo próprio.
+
+**Auditoria amostral:** `python scripts/qa_sample_mapa_foco.py` sorteia 60
+habilidades (20 por origem, com lote regional do RN) e confere o contrato
+editorial dos dois tipos de texto.
+
 ## Computação — complemento à BNCC
 
 - **Fonte primária:** *"Computação — Complemento à BNCC"*, [anexo ao Parecer

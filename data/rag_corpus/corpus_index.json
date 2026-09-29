@@ -1,0 +1,78 @@
+{
+  "versao": "1.0.0",
+  "total_docs": 5,
+  "total_chunks": 4270,
+  "total_chars": 2243592,
+  "docs": [
+    {
+      "doc_id": "bncc-computacao",
+      "titulo": "BNCC – Computacao (Complemento)",
+      "etapa": "EF/EM",
+      "rede": "BNCC",
+      "arquivo_origem": "BNCCComputaoCompletodiagramado (3).pdf",
+      "paginas": 75,
+      "tabelas": 68,
+      "engine": "OpenDataLoader/pdfplumber",
+      "status": "success",
+      "chunks": 404,
+      "chars": 250752,
+      "sha256": "60aab0b192acf867bc582dc06678cd8f3bc597e8f1b65256fc7bf04190bb793d"
+    },
+    {
+      "doc_id": "bncc-geral",
+      "titulo": "BNCC – Documento Final",
+      "etapa": "EI/EF/EM",
+      "rede": "BNCC",
+      "arquivo_origem": "BNCC-Documento-Final (1).pdf",
+      "paginas": 396,
+      "tabelas": 252,
+      "engine": "OpenDataLoader/pdfplumber",
+      "status": "success",
+      "chunks": 961,
+      "chars": 498305,
+      "sha256": "c104678011900d6fb2d795f977912395b9ed70d2ab68f801e04f95aa3ae7e600"
+    },
+    {
+      "doc_id": "rn-computacao",
+      "titulo": "Diretrizes de Computacao RN – Educacao Basica",
+      "etapa": "EF/EM",
+      "rede": "RN",
+      "arquivo_origem": "Diretrizes Curriculares do Ensino de Computação na Educação Básica no  Rio Grande do Norte.pdf",
+      "paginas": 819,
+      "tabelas": 2307,
+      "engine": "OpenDataLoader/pdfplumber",
+      "status": "success",
+      "chunks": 761,
+      "chars": 498678,
+      "sha256": "754b1390cf3ffd325d360f1afefdb8726257e465eaca94febf7cb9c4d0f765dc"
+    },
+    {
+      "doc_id": "rn-ef",
+      "titulo": "Curriculo RN – Ensino Fundamental",
+      "etapa": "EF",
+      "rede": "RN",
+      "arquivo_origem": "Currículo Ensino Fundamental.pdf",
+      "paginas": 1103,
+      "tabelas": 1069,
+      "engine": "OpenDataLoader/pdfplumber",
+      "status": "success",
+      "chunks": 1236,
+      "chars": 497644,
+      "sha256": "187ff82e9115f569ed328aea70e194cafce71a115d69be782d85ebd64d2e3f4c"
+    },
+    {
+      "doc_id": "rn-em",
+      "titulo": "Referencial Curricular Potiguar – Ensino Medio",
+      "etapa": "EM",
+      "rede": "RN",
+      "arquivo_origem": "Referencial Curricular Ensino Médio (1).pdf",
+      "paginas": 570,
+      "tabelas": 1247,
+      "engine": "OpenDataLoader/pdfplumber",
+      "status": "success",
+      "chunks": 908,
+      "chars": 498213,
+      "sha256": "328febeb71b3df9b5b5f827aa9b200f0d55c39671fe75e46eea443b486afe1b5"
+    }
+  ]
+}

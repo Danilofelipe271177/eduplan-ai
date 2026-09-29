@@ -26,6 +26,102 @@
     showNotification
   } = props;
 
+  const [journalWriterOk, setJournalWriterOk] = React.useState(null);
+  const [journalAiField, setJournalAiField] = React.useState(null);
+  const [journalUndo, setJournalUndo] = React.useState({});
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
+    if (!ai || typeof ai.detectCapabilities !== 'function') {
+      setJournalWriterOk(false);
+      return () => { cancelled = true; };
+    }
+    ai.detectCapabilities()
+      .then((caps) => {
+        if (!cancelled) setJournalWriterOk(!!(caps && caps.writer && caps.writer.supported));
+      })
+      .catch(() => {
+        if (!cancelled) setJournalWriterOk(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const notifyJournalAi = (msg) => {
+    if (typeof showNotification === 'function') showNotification(msg);
+  };
+
+  const melhorarDiario = async (field) => {
+    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
+    if (!ai || typeof ai.writeText !== 'function' || journalAiField) return;
+    const atual = (newJournalForm && newJournalForm[field]) || '';
+    if (!atual.trim()) {
+      notifyJournalAi('Escreva um trecho antes de pedir a melhoria com IA.');
+      return;
+    }
+    const rotulo = field === 'what_worked'
+      ? 'o que funcionou muito bem na aula'
+      : 'o que ajustar na próxima aula';
+    setJournalAiField(field);
+    try {
+      const sugestao = await ai.writeText(
+        `Reescreva em português do Brasil este trecho de um diário de bordo do professor sobre ${rotulo}. Mantenha o sentido, a primeira pessoa e um tamanho próximo do original, com tom reflexivo profissional. Trecho: ${atual}`,
+        'registro de diário de bordo do professor, português do Brasil, tom reflexivo profissional'
+      );
+      if (sugestao) {
+        setJournalUndo(prev => ({ ...prev, [field]: { original: atual, applied: sugestao } }));
+        setNewJournalForm(prev => ({ ...prev, [field]: sugestao }));
+        notifyJournalAi('Sugestão da IA aplicada. Use "Desfazer" para voltar ao seu texto.');
+      } else {
+        notifyJournalAi('Melhoria on-device indisponível neste navegador');
+      }
+    } catch (err) {
+      notifyJournalAi('Melhoria on-device indisponível neste navegador');
+    } finally {
+      setJournalAiField(null);
+    }
+  };
+
+  const desfazerDiario = (field) => {
+    const entry = journalUndo[field];
+    if (!entry) return;
+    setNewJournalForm(prev => ({ ...prev, [field]: entry.original }));
+    setJournalUndo(prev => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const renderDiarioAiControls = (field) => {
+    if (journalWriterOk !== true) return null;
+    const entry = journalUndo[field];
+    const podeDesfazer = !!entry && (newJournalForm && newJournalForm[field]) === entry.applied;
+    return (
+      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+        <button
+          type="button"
+          onClick={() => melhorarDiario(field)}
+          disabled={journalAiField !== null}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border bg-background text-[11px] font-bold text-primary hover:bg-accent transition cursor-pointer disabled:opacity-50"
+        >
+          <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${journalAiField === field ? 'animate-spin' : ''}`}>auto_awesome</span>
+          <span>{journalAiField === field ? 'Melhorando...' : 'Melhorar com IA'}</span>
+        </button>
+        {podeDesfazer && (
+          <button
+            type="button"
+            onClick={() => desfazerDiario(field)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted transition cursor-pointer"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">undo</span>
+            <span>Desfazer</span>
+          </button>
+        )}
+      </div>
+    );
+  };
+
   return (
           <div key="second-brain-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
             
@@ -2148,6 +2244,7 @@
                         onChange={e => setNewJournalForm({ ...newJournalForm, what_worked: e.target.value })}
                         className="w-full bg-input border border-border rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
                       />
+                      {renderDiarioAiControls('what_worked')}
                     </div>
 
                     <div>
@@ -2160,6 +2257,7 @@
                         onChange={e => setNewJournalForm({ ...newJournalForm, what_to_improve: e.target.value })}
                         className="w-full bg-input border border-border rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
                       />
+                      {renderDiarioAiControls('what_to_improve')}
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">

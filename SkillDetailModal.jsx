@@ -41,7 +41,7 @@ window.SkillDetailModal = function SkillDetailModal({
                 BNCC
               </span>
             )}
-            {activeSkillModal.em_foco && (
+            {activeSkillModal.mapa_foco?.fonte === 'reuna' && (
               <span className="bg-[#f7b928]/15 text-[#b8860b] dark:text-[#f7b928] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#f7b928]/40 inline-flex items-center gap-1">
                 <span aria-hidden="true" className="material-symbols-outlined text-[14px]">target</span>
                 Mapa de Foco
@@ -103,33 +103,39 @@ window.SkillDetailModal = function SkillDetailModal({
           )}
         </div>
 
-        {activeSkillModal.mapa_foco?.objetivos_aprendizagem && (
-          <div className="bg-[#f7b928]/10 p-4 rounded-2xl border border-[#f7b928]/30 space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#b8860b] dark:text-[#f7b928] flex items-center gap-1.5">
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">target</span>
-              <span>
-                Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.em_foco ? '(Mapa de Foco Reúna)' : '(BNCC / MEC)'}
-              </span>
+        <div className="bg-[#f7b928]/10 p-4 rounded-2xl border border-[#f7b928]/30 space-y-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#b8860b] dark:text-[#f7b928] flex items-center gap-1.5">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">target</span>
+            <span>
+              Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)'}
             </span>
-            <div className="text-foreground text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
-              {activeSkillModal.mapa_foco.objetivos_aprendizagem}
-            </div>
+          </span>
+          <div className="text-foreground text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
+            {activeSkillModal.mapa_foco?.objetivos_aprendizagem || ''}
           </div>
-        )}
-
-        {activeSkillModal.mapa_foco?.comentarios && (
-          <div className="bg-muted/50 p-4 rounded-2xl border border-border space-y-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">lightbulb</span>
-              <span>
-                Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : '(BNCC / MEC)'}
-              </span>
-            </span>
-            <p className="text-muted-foreground text-xs text-justify leading-relaxed">
-              {activeSkillModal.mapa_foco.comentarios}
+          {activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' && (
+            <p className="text-[10px] text-muted-foreground italic">
+              Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
             </p>
-          </div>
-        )}
+          )}
+        </div>
+
+        <div className="bg-muted/50 p-4 rounded-2xl border border-border space-y-1.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">lightbulb</span>
+            <span>
+              Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)'}
+            </span>
+          </span>
+          <p className="text-muted-foreground text-xs text-justify leading-relaxed">
+            {activeSkillModal.mapa_foco?.comentarios || ''}
+          </p>
+          {activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' && (
+            <p className="text-[10px] text-muted-foreground italic">
+              Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
+            </p>
+          )}
+        </div>
 
         <div className="flex items-center justify-between pt-3 border-t border-border">
           <button

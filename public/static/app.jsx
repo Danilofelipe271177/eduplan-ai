@@ -4,7 +4,121 @@ const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
 const norm = (s) => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-const AREA_CROSS_MAP = {
+const AI_PROVIDERS = ['auto', 'chrome', 'local', 'cloud'];
+
+const normalizeAiProvider = (value) => {
+  const raw = (value || '').toString().trim().toLowerCase();
+  if (AI_PROVIDERS.indexOf(raw) !== -1) return raw;
+  if (raw === 'ollama') return 'local';
+  return 'auto';
+};
+
+const toObjectiveLines = (list) => {
+  const source = Array.isArray(list) ? list : [];
+  return source
+    .map((item) => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object') {
+        const desc = item.descricao || item.description || item.text || item.objetivo || '';
+        if (!desc) return '';
+        return item.codigo ? `- [${item.codigo}] ${desc}` : `- ${desc}`;
+      }
+      return '';
+    })
+    .filter((line) => line.length > 0);
+};
+
+const deriveComponente = (basket, pool) => {
+  const skills = Array.isArray(pool) ? pool : [];
+  const entries = Array.isArray(basket) ? basket : [];
+  const buscar = (codigo) => skills.find(s => s && (s.codigo || s.code) === codigo);
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    if (!entry) continue;
+    if (typeof entry === 'object') {
+      const proprio = entry.componente || entry.area || entry.disciplina || entry.subject;
+      if (proprio) return proprio;
+      const achado = buscar(entry.codigo || entry.code);
+      const compProprio = achado && (achado.componente || achado.area);
+      if (compProprio) return compProprio;
+      continue;
+    }
+    const achado = buscar(entry);
+    const comp = achado && (achado.componente || achado.area);
+    if (comp) return comp;
+  }
+  return '';
+};
+window.deriveComponente = deriveComponente;
+
+const componenteEmSerieComponente = (serieComponente) => {
+  const texto = String(serieComponente || '').trim();
+  if (!texto || texto.indexOf(':') === -1) return '';
+  return texto.slice(texto.lastIndexOf(':') + 1).trim();
+};
+
+const normalizeFactoryPlan = (raw, fallback) => {
+  const plan = Object.assign({}, raw);
+  const fb = fallback || {};
+  if (!plan.tema && plan.title) plan.tema = plan.title;
+  if (!plan.visao_geral && plan.overview) plan.visao_geral = plan.overview;
+  if (!plan.serie && fb.serie) plan.serie = fb.serie;
+  const serie = plan.serie || '';
+  const scBackend = String(plan.serie_componente || '').trim();
+  const scComponente = componenteEmSerieComponente(scBackend);
+  const derivada = fb.disciplinaDerivada || '';
+  if (scBackend) {
+    plan.serie_componente = scBackend;
+    if (scComponente) plan.disciplina = scComponente;
+    else if (!plan.disciplina && fb.disciplinaTouched) plan.disciplina = fb.disciplina;
+  } else {
+    if (!plan.disciplina) plan.disciplina = derivada || (fb.disciplinaTouched ? fb.disciplina : '');
+    else if (derivada && !fb.disciplinaTouched && norm(plan.disciplina) !== norm(derivada)) plan.disciplina = derivada;
+    if (plan.disciplina) plan.serie_componente = serie ? `${serie}: ${plan.disciplina}` : plan.disciplina;
+    else if (serie) plan.serie_componente = serie;
+  }
+  const rawActivities = Array.isArray(plan.atividades) ? plan.atividades : (Array.isArray(plan.activities) ? plan.activities : []);
+  const activities = rawActivities.filter((a) => a && typeof a === 'object').map((a) => Object.assign({}, a, {
+    titulo: a.titulo || a.title || 'Atividade',
+    visao_geral: a.visao_geral || a.overview || '',
+    descricao: a.descricao || a.description || '',
+    diferenciacao: a.diferenciacao || a.differentiation || '',
+    equivoco_comum: a.equivoco_comum || a.equivoco || ''
+  }));
+  if (activities.length > 0) plan.atividades = activities;
+  else delete plan.atividades;
+  if (!plan.avaliacao) plan.avaliacao = plan.assessment || null;
+  if (plan.avaliacao) {
+    plan.avaliacao = Object.assign({}, plan.avaliacao, {
+      tarefa: plan.avaliacao.tarefa || '',
+      resposta_exemplar: plan.avaliacao.resposta_exemplar || ''
+    });
+    if (!plan.avaliacao.tarefa && !plan.avaliacao.resposta_exemplar) plan.avaliacao = null;
+  }
+  const materials = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : (Array.isArray(plan.materials) ? plan.materials : []);
+  if (materials.length > 0) plan.materiais_necessarios = materials;
+  else delete plan.materiais_necessarios;
+  const prep = Array.isArray(plan.preparacao_necessaria) ? plan.preparacao_necessaria : [];
+  if (prep.length > 0) plan.preparacao_necessaria = prep;
+  else delete plan.preparacao_necessaria;
+  const equivocos = Array.isArray(plan.equivocos_comuns) ? plan.equivocos_comuns : [];
+  if (equivocos.length > 0) plan.equivocos_comuns = equivocos;
+  else delete plan.equivocos_comuns;
+  return plan;
+};
+
+const deriveChromeAiPhase = (status) => {
+  if (!status) return 'checking';
+  const available = status.available !== undefined && status.available !== null ? status.available : status.status;
+  if (available === 'checking' || status.status === 'checking' || available === undefined) return 'checking';
+  if (available === 'downloading') return 'checking';
+  const readyValues = ['readily', 'after-download', 'downloadable', 'yes', 'available', 'ready'];
+  if (status.supported === true || readyValues.indexOf(available) !== -1) return 'ready';
+  return 'unavailable';
+};
+
+// Fonte única: definido em js/utils/formatters.js (carregado antes deste arquivo).
+const AREA_CROSS_MAP = window.AREA_CROSS_MAP || {
   'fisica': 'ciencias da natureza e suas tecnologias',
   'quimica': 'ciencias da natureza e suas tecnologias',
   'biologia': 'ciencias da natureza e suas tecnologias',
@@ -88,12 +202,12 @@ function App() {
       const stored = localStorage.getItem('eduplan_ai_settings');
       const parsed = stored ? JSON.parse(stored) : null;
       return {
-        provider: 'ollama',
+        provider: normalizeAiProvider(parsed?.provider),
         ollamaUrl: parsed?.ollamaUrl || 'http://localhost:11434',
         ollamaModel: parsed?.ollamaModel || 'gemma3:4b'
       };
     } catch (e) {
-      return { provider: 'ollama', ollamaUrl: 'http://localhost:11434', ollamaModel: 'gemma3:4b' };
+      return { provider: 'auto', ollamaUrl: 'http://localhost:11434', ollamaModel: 'gemma3:4b' };
     }
   });
   const [isAiSettingsModalOpen, setIsAiSettingsModalOpen] = useState(false);
@@ -120,14 +234,14 @@ function App() {
   // Estado do Formulario Novo Plano
   const [novoPlanoForm, setNovoPlanoForm] = useState({
     class_id: '', class_name: '',
-    serie: '9 Ano - Ensino Fundamental',
-    disciplina: 'Historia',
-    tema: 'A Transicao para a Republica no Brasil e seus Conflitos',
+    serie: '9º Ano - Ensino Fundamental',
+    disciplina: '',
+    disciplinaTouched: false,
+    tema: '',
     duracao: '100',
-    recursos: 'Charges de epoca, fontes primarias e textos constitucionais',
+    recursos: '',
     metodologia: 'investigativa',
-    bloom_level: 'compreender',
-    habilidadeBusca: ''
+    bloom_level: 'compreender'
   });
 
   const [isDurationDropdownOpen, setIsDurationDropdownOpen] = useState(false);
@@ -345,6 +459,33 @@ function App() {
   // Executa verificacao inicial do Chrome AI na inicializacao
   useEffect(() => { refreshChromeAiStatus(); }, []);
 
+  // Resetar formulário de novo plano ao navegar para a view 'novo_plano'
+  useEffect(() => {
+    if (currentView === 'novo_plano') {
+      setNovoPlanoForm({
+        class_id: '', class_name: '',
+        serie: '9º Ano - Ensino Fundamental',
+        disciplina: '',
+        disciplinaTouched: false,
+        tema: '',
+        duracao: '100',
+        recursos: '',
+        metodologia: 'investigativa',
+        bloom_level: 'compreender'
+      });
+      setSugestedObjectives('');
+      setObjectivesApproved(false);
+      setObjectivesFeedback(null);
+      setTurmaDescricao('');
+      setRagDocName('');
+      setRagDocText(null);
+      setRagDocPages(null);
+      setRagDocTables(0);
+      setRagDocId(null);
+      setIsRagPreviewOpen(false);
+    }
+  }, [currentView]);
+
   // Carregar Catalogo Completo de Habilidades (BNCC + Computacao + Diretrizes RN)
   useEffect(() => {
     fetch('./static/bncc_all_skills.json?v=3.33')
@@ -365,33 +506,33 @@ function App() {
             if (item.ano_faixa) anosSet.add(item.ano_faixa);
             if (Array.isArray(item.anos)) item.anos.forEach(a => anosSet.add(a));
             if (item.em_foco) focoCount++;
-            if (item.componente === 'Computacao' || (item.codigo && item.codigo.includes('CO')) || (item.codigo && item.codigo.startsWith('RN-COMP'))) compCount++;
-            if (item.tag === 'Diretrizes do RN' || (item.codigo && item.codigo.startsWith('RN-COMP'))) rnCount++;
+            if (norm(item.componente) === 'computacao' || (item.codigo && item.codigo.includes('CO')) || (item.codigo && item.codigo.startsWith('RN-COMP'))) compCount++;
+            if (item.tag === 'Diretrizes do RN' || (item.codigo && item.codigo.startsWith('RN-COMP')) || (item.codigo && item.codigo.startsWith('RNLG'))) rnCount++;
           });
-          const extraHighSchool = ["Fisica", "Quimica", "Biologia", "Sociologia", "Filosofia", "Lingua Espanhola"];
+          const extraHighSchool = ["Física", "Química", "Biologia", "Sociologia", "Filosofia", "Língua Espanhola"];
           extraHighSchool.forEach(c => compSet.add(c));
           setFilterOptions({
             etapas: Array.from(etapasSet),
-            componentes: Array.from(compSet).sort(),
+            componentes: Array.from(compSet).sort((a, b) => a.localeCompare(b, 'pt-BR')),
             anos_grupos: [
-              { grupo: "Educacao Infantil", opcoes: [
-                { valor: "Bebes (0 a 1a6m)", label: "Bebes (0 a 1 ano e 6 meses)" },
-                { valor: "Criancas bem pequenas", label: "Criancas bem pequenas (1a7m a 3a11m)" },
-                { valor: "Criancas pequenas", label: "Criancas pequenas (4a a 5a11m)" }
+              { grupo: "Educação Infantil", opcoes: [
+                { valor: "Bebes (0 a 1a6m)", label: "Bebês (0 a 1 ano e 6 meses)" },
+                { valor: "Criancas bem pequenas", label: "Crianças bem pequenas (1a7m a 3a11m)" },
+                { valor: "Criancas pequenas", label: "Crianças pequenas (4a a 5a11m)" }
               ]},
               { grupo: "Ensino Fundamental - Anos Iniciais", opcoes: [
-                { valor: "1 Ano", label: "1 Ano" }, { valor: "2 Ano", label: "2 Ano" },
-                { valor: "3 Ano", label: "3 Ano" }, { valor: "4 Ano", label: "4 Ano" },
-                { valor: "5 Ano", label: "5 Ano" }
+                { valor: "1 Ano", label: "1º Ano" }, { valor: "2 Ano", label: "2º Ano" },
+                { valor: "3 Ano", label: "3º Ano" }, { valor: "4 Ano", label: "4º Ano" },
+                { valor: "5 Ano", label: "5º Ano" }
               ]},
               { grupo: "Ensino Fundamental - Anos Finais", opcoes: [
-                { valor: "6 Ano", label: "6 Ano" }, { valor: "7 Ano", label: "7 Ano" },
-                { valor: "8 Ano", label: "8 Ano" }, { valor: "9 Ano", label: "9 Ano" }
+                { valor: "6 Ano", label: "6º Ano" }, { valor: "7 Ano", label: "7º Ano" },
+                { valor: "8 Ano", label: "8º Ano" }, { valor: "9 Ano", label: "9º Ano" }
               ]},
-              { grupo: "Ensino Medio", opcoes: [
-                { valor: "1 Serie - Ensino Medio", label: "1 Serie" },
-                { valor: "2 Serie - Ensino Medio", label: "2 Serie" },
-                { valor: "3 Serie - Ensino Medio", label: "3 Serie" }
+              { grupo: "Ensino Médio", opcoes: [
+                { valor: "1 Serie - Ensino Medio", label: "1ª Série" },
+                { valor: "2 Serie - Ensino Medio", label: "2ª Série" },
+                { valor: "3 Serie - Ensino Medio", label: "3ª Série" }
               ]}
             ]
           });
@@ -399,8 +540,8 @@ function App() {
             total_habilidades: data.length,
             por_etapa: {
               'Ensino Fundamental': data.filter(s => s.etapa === 'Ensino Fundamental').length,
-              'Ensino Medio': data.filter(s => norm(s.etapa) === 'ensino medio').length,
-              'Educacao Infantil': data.filter(s => s.etapa === 'Educacao Infantil').length,
+              'Ensino Médio': data.filter(s => norm(s.etapa) === 'ensino medio').length,
+              'Educação Infantil': data.filter(s => norm(s.etapa) === 'educacao infantil').length,
             },
             computacao: compCount, diretrizes_rn: rnCount, em_foco: focoCount
           });
@@ -432,32 +573,31 @@ function App() {
       if (filters.ano) {
         res = res.filter(item => {
           const cod = item.codigo || '';
-          const isComputacao = cod.includes('CO') || item.componente === 'Computacao' || item.tag === 'BNCC Computacao';
+          const isComputacao = cod.includes('CO') || norm(item.componente) === 'computacao' || norm(item.tag) === 'bncc computacao';
           if (isComputacao && filters.apenas_computacao) return true;
-          const a = item.ano_ou_faixa || '';
-          const etapa = item.etapa || '';
-          const sel = filters.ano;
-          if (sel.includes("Bebes")) return a.includes("Bebes");
-          if (sel.includes("Criancas bem pequenas")) return a.includes("Criancas bem pequenas");
-          if (sel.includes("Criancas pequenas")) return a.includes("Criancas pequenas") && !a.includes("bem pequenas");
-          if (sel.includes("1 Ano")) return ['01', '12', '15', '1-3', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
-          if (sel.includes("2 Ano")) return ['02', '12', '15', '1-3', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
-          if (sel.includes("3 Ano")) return ['03', '35', '15', '1-3', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
-          if (sel.includes("4 Ano")) return ['04', '35', '15', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
-          if (sel.includes("5 Ano")) return ['05', '35', '15', '1-5 (Anos Iniciais)', '1-5'].some(x => a.includes(x));
-          if (sel.includes("6 Ano")) return ['06', '67', '69', '6-9 (Anos Finais)', '6-9'].some(x => a.includes(x));
-          if (sel.includes("7 Ano")) return ['07', '67', '69', '6-9 (Anos Finais)', '6-9'].some(x => a.includes(x));
-          if (sel.includes("8 Ano")) return ['08', '89', '69', '6-9 (Anos Finais)', '6-9'].some(x => a.includes(x));
-          if (sel.includes("9 Ano")) return ['09', '89', '69', '6-9 (Anos Finais)', '6-9'].some(x => a.includes(x));
-          if (sel.includes("Ensino Medio")) return norm(etapa) === "ensino medio";
-          return false;
+          const sel = String(filters.ano || '');
+          const selKey = window.normKey(sel);
+          if (!selKey) return false;
+          if (selKey.indexOf('ensino medio') !== -1) return norm(item.etapa) === 'ensino medio';
+          if (selKey.indexOf('bebes') !== -1 || selKey.indexOf('criancas') !== -1) {
+            const esperado = window.normKey(sel.split('(')[0]);
+            const atual = window.normKey(String(item.ano_ou_faixa || '').split('(')[0]);
+            return !!esperado && esperado === atual;
+          }
+          const anoSel = sel.match(/(\d)/);
+          if (!anoSel) return false;
+          if (norm(item.etapa) !== 'ensino fundamental') return false;
+          const anos = (window.skillSelection && window.skillSelection.anosDeSkill)
+            ? window.skillSelection.anosDeSkill(item)
+            : [];
+          return anos.indexOf(Number(anoSel[1])) !== -1;
         });
       }
       if (filters.apenas_bncc) {
         res = res.filter(item => {
           const cod = item.codigo || '';
           const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP') || cod.endsWith('RN');
-          const isComp = !isDiretrizRN && (item.componente === 'Computacao' || cod.includes('CO'));
+          const isComp = !isDiretrizRN && (norm(item.componente) === 'computacao' || cod.includes('CO'));
           return !isDiretrizRN && !isComp;
         });
       }
@@ -473,13 +613,13 @@ function App() {
         res = res.filter(item => {
           const cod = item.codigo || '';
           const isRNExclusivo = cod.endsWith('RN') || cod.startsWith('RN-');
-          return !isRNExclusivo && (cod.includes('CO') || item.componente === 'Computacao' || item.tag === 'BNCC Computacao');
+          return !isRNExclusivo && (cod.includes('CO') || norm(item.componente) === 'computacao' || norm(item.tag) === 'bncc computacao');
         });
       }
       if (filters.apenas_rn_comp) {
         res = res.filter(item => {
           const cod = item.codigo || '';
-          return item.diretriz_rn === true || item.tag === 'Diretrizes do RN' || cod.endsWith('RN') || cod.startsWith('RN-COMP');
+          return item.diretriz_rn === true || item.tag === 'Diretrizes do RN' || cod.endsWith('RN') || cod.startsWith('RN-COMP') || cod.startsWith('RNLG');
         });
       }
       const queryTrim = (filters.q || '').trim();
@@ -603,13 +743,50 @@ function App() {
     return () => { cancelled = true; window.removeEventListener('eduplan:unauthorized', onUnauthorized); };
   }, []);
 
+  const getEduPlanFactory = async () => {
+    try {
+      const chrome = window.ChromeAI;
+      if (chrome && typeof chrome.getEduPlanAI === 'function') {
+        return await chrome.getEduPlanAI();
+      }
+      const bridge = window.__EduPlanAI__;
+      return (bridge && bridge.factory) || null;
+    } catch (err) {
+      return null;
+    }
+  };
+
   const refreshChromeAiStatus = async () => {
     try {
-      const caps = await checkChromeAICapabilities();
+      let caps = null;
+      const chrome = window.ChromeAI;
+      if (chrome && typeof chrome.detectCapabilities === 'function') {
+        const detected = await chrome.detectCapabilities();
+        caps = {
+          available: (detected && detected.prompt && detected.prompt.availability) || (detected && detected.supported ? 'readily' : 'no'),
+          status: (detected && detected.prompt && detected.prompt.availability) || (detected && detected.supported ? 'readily' : 'unavailable'),
+          supported: !!(detected && detected.supported),
+          message: (detected && detected.message) || 'Gemini Nano verificado no navegador.',
+          hardware: detected && detected.hardware ? detected.hardware : null,
+          prompt: detected && detected.prompt ? detected.prompt : null,
+          summarizer: detected && detected.summarizer ? detected.summarizer : null,
+          writer: detected && detected.writer ? detected.writer : null
+        };
+      } else if (typeof window.checkChromeAICapabilities === 'function') {
+        const legacy = await window.checkChromeAICapabilities();
+        caps = {
+          available: legacy.available,
+          status: legacy.status || legacy.available,
+          supported: !!legacy.supported,
+          message: legacy.message
+        };
+      } else {
+        caps = { available: 'no', status: 'unavailable', supported: false, message: 'Gemini Nano indisponível: módulo ChromeAI não carregado.' };
+      }
       setChromeAiStatus(caps);
       return caps;
     } catch (err) {
-      const res = { available: 'no', status: 'error', supported: false, message: err.message };
+      const res = { available: 'no', status: 'error', supported: false, message: err && err.message ? err.message : 'Falha ao detectar Gemini Nano.' };
       setChromeAiStatus(res);
       return res;
     }
@@ -618,11 +795,27 @@ function App() {
   const runChromeAiTest = async () => {
     setIsTestingAi(true);
     setAiTestResult(null);
+    const connector = (window.ChromeAI && typeof window.ChromeAI.testChromeAIConnection === 'function')
+      ? window.ChromeAI.testChromeAIConnection
+      : (typeof window.testChromeAIConnection === 'function' ? window.testChromeAIConnection : null);
+    if (!connector) {
+      const fail = { success: false, message: 'Gemini Nano indisponível: módulo ChromeAI não carregado.', latency_ms: 0 };
+      setAiTestResult(fail);
+      setIsTestingAi(false);
+      showNotification(fail.message);
+      return fail;
+    }
     try {
-      const result = await testChromeAIConnection();
+      const result = await connector.call(window.ChromeAI || window);
       setAiTestResult(result);
       if (result.success) {
-        setChromeAiStatus(prev => ({ ...prev, available: 'readily', status: 'readily', supported: true }));
+        const detected = await refreshChromeAiStatus();
+        const pending = detected && ['downloadable', 'downloading', 'after-download', 'download'].indexOf(detected.available) !== -1;
+        if (pending) {
+          setChromeAiStatus(prev => ({ ...prev, available: 'readily', status: 'readily', supported: true, message: result.message }));
+        } else {
+          setChromeAiStatus(prev => ({ ...prev, message: result.message }));
+        }
         showNotification(`${result.message} (${result.latency_ms}ms)`);
       } else {
         showNotification(`${result.message}`);
@@ -635,6 +828,14 @@ function App() {
       return fail;
     } finally { setIsTestingAi(false); }
   };
+
+  const chromeAiPhase = deriveChromeAiPhase(chromeAiStatus);
+  const factoryAvailable = !!(window.__EduPlanAI__ && window.__EduPlanAI__.factory);
+  const aiEnginePhase = (() => {
+    if (chromeAiPhase === 'checking') return 'checking';
+    if (aiSettings.provider === 'chrome') return chromeAiPhase;
+    return (chromeAiPhase === 'ready' || factoryAvailable) ? 'ready' : 'unavailable';
+  })();
 
   const toggleBasket = (codigo) => {
     setBasket(prev => {
@@ -686,19 +887,38 @@ function App() {
     setIsGeneratingObjectives(true);
     try {
       const bloomLabel = (window.getBloomInfo ? window.getBloomInfo(novoPlanoForm.bloom_level) : null)?.nome || novoPlanoForm.bloom_level || 'Compreender (Entender)';
+      const paramsLocais = {
+        skill_codes: basket, theme: novoPlanoForm.tema, target_grade: novoPlanoForm.serie,
+        subject: novoPlanoForm.disciplina || deriveComponente(basket, (allLocalSkills && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || [])), document_id: ragDocId || null, document_text: ragDocText || null,
+        filename: ragDocName || null, provider: aiSettings.provider || 'auto',
+        bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabel
+      };
+      const factory = await getEduPlanFactory();
+      if (factory && typeof factory.generateObjectives === 'function') {
+        try {
+          const factoryResult = await factory.generateObjectives(paramsLocais);
+          const factoryList = Array.isArray(factoryResult)
+            ? factoryResult
+            : ((factoryResult && (factoryResult.objectives || factoryResult.objective)) || []);
+          const factoryObjs = toObjectiveLines(factoryList);
+          if (factoryObjs.length > 0) {
+            setSugestedObjectives(factoryObjs.join('\n'));
+            setObjectivesApproved(true);
+            const factoryEngine = (!Array.isArray(factoryResult) && factoryResult && factoryResult.ai_engine) || 'Gemini Nano (Local)';
+            setAiActiveEngineName(factoryEngine);
+            showNotification('Objetivos pedagogicos gerados com IA com sucesso!');
+            return;
+          }
+        } catch (factoryErr) { console.warn('Factory de IA falhou nos objetivos, seguindo para o backend:', factoryErr); }
+      }
       const resp = await checkedFetch('/api/ai/generate-objectives', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          skill_codes: basket, theme: novoPlanoForm.tema, target_grade: novoPlanoForm.serie,
-          subject: novoPlanoForm.disciplina, document_id: ragDocId || null, document_text: ragDocText || null,
-          filename: ragDocName || null, provider: aiSettings.provider || 'auto',
-          bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabel
-        })
+        body: JSON.stringify(paramsLocais)
       });
       if (resp.ok) {
         const data = await resp.json();
-        const objs = data.objectives || [];
-        if (objs.length > 0) { setSugestedObjectives(objs.join('\n')); setObjectivesApproved(true); showNotification('Objetivos pedagogicos gerados com IA com sucesso!'); }
+        const objs = toObjectiveLines(data.objectives || []);
+        if (objs.length > 0) { setSugestedObjectives(objs.join('\n')); setObjectivesApproved(true); if (data.ai_engine) setAiActiveEngineName(data.ai_engine); showNotification('Objetivos pedagogicos gerados com IA com sucesso!'); }
         else { throw new Error('Nenhum objetivo retornado.'); }
       } else { throw new Error('Falha no endpoint de objetivos'); }
     } catch (e) {
@@ -722,51 +942,79 @@ function App() {
     setGeneratingStep('Sintetizando plano pedagogico com Inteligencia Artificial...');
     let planData = null;
     let usedEngine = 'Google Gemini Cloud';
+    let generatedByFactory = false;
+    const skillsPool = (allLocalSkills && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
+    const disciplinaDerivada = deriveComponente(basket, skillsPool);
+    const disciplinaManual = (novoPlanoForm.disciplinaTouched && novoPlanoForm.disciplina) ? novoPlanoForm.disciplina : '';
     try {
       const bloomInfo = window.getBloomInfo ? window.getBloomInfo(novoPlanoForm.bloom_level) : null;
       const bloomLabel = bloomInfo ? `${bloomInfo.nome} (Nível ${bloomInfo.nivel} — ${bloomInfo.verbos})` : (novoPlanoForm.bloom_level || 'Compreender (Entender)');
-      const response = await checkedFetch('/api/ai/generate-lesson-plan', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          skill_codes: basket, target_grade: novoPlanoForm.serie,
-          duration: `${novoPlanoForm.duracao} minutos`, methodology: novoPlanoForm.metodologia,
-          bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabel,
-          custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Todas as atividades, objetivos e avaliação devem priorizar esse nível cognitivo.`,
-          classroom_description: turmaDescricao, curated_objectives: sugestedObjectives,
-          document_id: ragDocId || null, document_text: ragDocText || null, filename: ragDocName || null,
-          provider: aiSettings.provider || 'auto', ai_provider: aiSettings.provider || 'auto',
-          ollama_url: aiSettings.ollamaUrl || null
-        })
-      });
-      if (response.ok) {
-        const data = await response.json();
-        planData = data.plan || {};
-        if (data.ai_engine) {
-          usedEngine = data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('groq') ? 'Groq Cloud' : (data.ai_engine.includes('ollama') ? 'Ollama Local' : 'Motor Especialista BNCC'));
-        }
-      } else { throw new Error("Erro na resposta do servidor."); }
+      const planParams = {
+        skill_codes: basket, target_grade: novoPlanoForm.serie,
+        duration: `${novoPlanoForm.duracao} minutos`, methodology: novoPlanoForm.metodologia,
+        bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabel,
+        custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Todas as atividades, objetivos e avaliação devem priorizar esse nível cognitivo.`,
+        classroom_description: turmaDescricao, curated_objectives: sugestedObjectives,
+        document_id: ragDocId || null, document_text: ragDocText || null, filename: ragDocName || null,
+        provider: aiSettings.provider || 'auto', ai_provider: aiSettings.provider || 'auto',
+        ollama_url: aiSettings.ollamaUrl || null
+      };
+      const factory = await getEduPlanFactory();
+      if (factory && typeof factory.generateLessonPlan === 'function') {
+        try {
+          const factoryPlan = await factory.generateLessonPlan(planParams);
+          if (factoryPlan && typeof factoryPlan === 'object' && Object.keys(factoryPlan).length > 0) {
+            planData = normalizeFactoryPlan(factoryPlan, { serie: novoPlanoForm.serie, disciplina: novoPlanoForm.disciplina, disciplinaDerivada, disciplinaTouched: !!disciplinaManual });
+            usedEngine = factoryPlan.ai_engine || 'Gemini Nano (Local)';
+            setAiActiveEngineName(usedEngine);
+            generatedByFactory = true;
+          }
+        } catch (factoryErr) { console.warn('Factory de IA falhou no plano, seguindo para o backend:', factoryErr); }
+      }
+      if (!generatedByFactory) {
+        const response = await checkedFetch('/api/ai/generate-lesson-plan', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(planParams)
+        });
+        if (response.ok) {
+          const data = await response.json();
+          planData = data.plan || {};
+          if (data.ai_engine) {
+            usedEngine = data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('groq') ? 'Groq Cloud' : (data.ai_engine.includes('ollama') ? 'Ollama Local' : 'Motor Especialista BNCC'));
+          }
+        } else { throw new Error("Erro na resposta do servidor."); }
+      }
     } catch (serverErr) { console.warn('Erro na geração pelo servidor, ativando plano pedagogico local:', serverErr); planData = {}; }
     try {
       const currentMethodInfo = window.getMethodologyInfo(novoPlanoForm.metodologia);
       const methodLabel = `${currentMethodInfo.nome} (${currentMethodInfo.exemplos})`;
       const currentBloomInfo = window.getBloomInfo ? window.getBloomInfo(novoPlanoForm.bloom_level) : null;
       const bloomLabelShort = currentBloomInfo ? currentBloomInfo.nome : (novoPlanoForm.bloom_level || 'Compreender (Entender)');
+      const serieFinal = novoPlanoForm.serie || '9º Ano - Ensino Fundamental';
+      const disciplinaFinal = disciplinaManual || disciplinaDerivada || (planData && planData.disciplina) || 'Componente Curricular';
+      const temaFinal = planData.title || planData.tema || novoPlanoForm.tema || 'Plano de Aula Personalizado';
+      const scBackend = String((planData && planData.serie_componente) || '').trim();
+      const scComponente = componenteEmSerieComponente(scBackend);
+      const serieComponenteFinal = (scBackend && norm(scComponente) === norm(disciplinaFinal))
+        ? scBackend
+        : `${serieFinal}: ${disciplinaFinal}`;
       const newPlanObj = {
         id: `plan-${Date.now()}`, class_id: novoPlanoForm.class_id || null, class_name: novoPlanoForm.class_name || null,
         turmaDescricao: turmaDescricao || '',
-        serie_componente: planData.serie_componente || `${novoPlanoForm.serie}: ${novoPlanoForm.disciplina}`,
-        tema: planData.title || planData.tema || novoPlanoForm.tema || 'Plano de Aula Personalizado',
-        disciplina: novoPlanoForm.disciplina || 'Historia',
-        serie: novoPlanoForm.serie || '9 Ano - Ensino Fundamental',
+        serie_componente: serieComponenteFinal,
+        tema: temaFinal,
+        disciplina: disciplinaFinal,
+        disciplinaTouched: !!disciplinaManual,
+        serie: serieFinal,
         duracao: `${novoPlanoForm.duracao || 100} min`, metodologia: methodLabel,
         bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabelShort,
         data: 'Hoje', badge_cor: 'border-l-primary', ai_engine: usedEngine,
-        visao_geral: planData.visao_geral || 'Esta aula orienta os alunos na investigacao critica e reflexao tematica com fontes primarias e secundarias.',
-        materiais_necessarios: planData.materiais_necessarios || ['Copias de charges da epoca retratando o contexto historico.', 'Fragmentos de textos e fontes documentais.', 'Cartoes de estudo de caso e papel pardo com marcadores.'],
-        preparacao_necessaria: planData.preparacao_necessaria || ['Organizar a sala em grupos de quatro a cinco alunos para promover a colaboracao.', 'Selecionar e imprimir os documentos de fontes primarias.', 'Preparar um quadro comparativo coletivo para a sintese.'],
-        equivocos_comuns: planData.equivocos_comuns || [{ equivoco: 'Compreensao superficial do contexto.', onde_abordar: 'Atividade 1', estrategias: 'Mediação com perguntas reflexivas baseadas em evidencias.' }],
-        atividades: planData.atividades || [{ titulo: 'Atividade 1: Investigacao e Analise', visao_geral: 'Compreensao das fontes primarias e secundarias.', descricao: 'Apresentacao das fontes disparadoras e debate mediado.', equivoco_comum: 'Compreensao simplista da transicao.', diferenciacao: 'Fornecer glossarios com termos da epoca.' }],
-        avaliacao: planData.avaliacao || { tarefa: 'Os alunos devem responder em 5 a 8 linhas sobre as transformacoes estudadas.', resposta_exemplar: 'O aluno deve argumentar demonstrando dominio conceitual e citando mecanismos institucionais e conflitos.' },
+        visao_geral: planData.visao_geral || `Esta aula orienta os alunos na investigacao critica e reflexao tematica sobre ${temaFinal}, articulando os conceitos de ${disciplinaFinal} com fontes primarias e secundarias.`,
+        materiais_necessarios: planData.materiais_necessarios || [`Copias de textos, imagens e fontes documentais sobre ${temaFinal}.`, `Cartoes de estudo de caso e questoes orientadoras para pequenos grupos de ${disciplinaFinal}.`, 'Papel pardo, cartolinas e marcadores para producao coletiva.'],
+        preparacao_necessaria: planData.preparacao_necessaria || ['Organizar a sala em grupos de quatro a cinco alunos para promover a colaboracao.', `Selecionar e imprimir as fontes de estudo e documentos orientadores de ${disciplinaFinal}.`, 'Preparar um quadro comparativo coletivo para a sintese.'],
+        equivocos_comuns: planData.equivocos_comuns || [{ equivoco: `Compreensao superficial do contexto de ${temaFinal} em ${disciplinaFinal}.`, onde_abordar: 'Atividade 1', estrategias: 'Mediação com perguntas reflexivas baseadas em evidencias.' }],
+        atividades: planData.atividades || [{ titulo: 'Atividade 1: Investigacao e Analise', visao_geral: `Compreensao das fontes documentais sobre ${temaFinal}.`, descricao: 'Apresentacao das fontes disparadoras e debate mediado.', equivoco_comum: 'Compreensao simplista do tema abordado.', diferenciacao: 'Fornecer glossarios com termos-chave e apoio visual.' }],
+        avaliacao: planData.avaliacao || { tarefa: `Os alunos devem responder em 5 a 8 linhas sobre as transformacoes estudadas em ${temaFinal}.`, resposta_exemplar: 'O aluno deve argumentar demonstrando dominio conceitual e citando evidencias e exemplos concretos.' },
         habilidades: basket.map(code => {
           const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
           return { codigo: code, descricao: found?.habilidade || found?.descricao || `Desenvolver competencias curriculares essenciais associadas ao codigo ${code}.` };
@@ -824,7 +1072,8 @@ function App() {
       const escapeHtml = (str) => { if (!str) return ''; return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
       const formatText = (text) => { if (!text) return ''; return escapeHtml(text).replace(/\n\n+/g, '</p><p style="margin: 0 0 6pt 0; text-align: justify; line-height: 1.45;">').replace(/\n/g, '<br/>'); };
       const tema = escapeHtml(plan.tema || 'Plano de Aula');
-      const serieComponente = escapeHtml(plan.serie_componente || `${plan.serie}: ${plan.disciplina}`);
+      const serieComponente = escapeHtml(window.resolveSerieComponente(plan, pool));
+      const auditoria = escapeHtml(window.linhaAuditoriaHabilidades(plan, pool));
       const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
       const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
       const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
@@ -843,6 +1092,7 @@ function App() {
 </head><body><div class="Section1">
 <table style="width:100%;border-bottom:2.5pt solid #1e1b4b;padding-bottom:8pt;margin-bottom:12pt;"><tr><td><span style="font-size:9.5pt;font-weight:bold;color:#312e81;text-transform:uppercase;">${serieComponente}</span></td><td style="text-align:right;"><span style="background-color:#eef2ff;border:1pt solid #c7d2fe;border-radius:10pt;padding:2pt 8pt;font-size:8.5pt;font-weight:bold;color:#3730a3;">Alinhado a BNCC & Diretrizes do RN</span></td></tr>
 <tr><td colspan="2" style="padding-top:6pt;"><h1>${tema}</h1></td></tr>
+${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#475569;">${auditoria}</td></tr>` : ''}
 <tr><td colspan="2"><table style="background-color:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:6pt 10pt;"><tr><td style="font-size:9.5pt;"><strong>Duracao:</strong> ${duracao}</td><td style="font-size:9.5pt;"><strong>Metodologia:</strong> ${metodologia}</td><td style="font-size:9.5pt;text-align:right;"><strong>Motor IA:</strong> <span style="font-family:Consolas,monospace;color:#64748b;">${aiEngine}</span></td></tr></table></td></tr></table>
 <div class="avoid-break"><h2>1. Visao Geral da Aula</h2><p style="text-align:justify;">${visaoGeral}</p></div>
 <div class="avoid-break"><h2>2. Habilidades da BNCC & Diretrizes do RN</h2>${habilidades.map(h => `<table style="background-color:#f8fafc;border:1pt solid #cbd5e1;border-radius:6pt;margin-bottom:6pt;"><tr><td style="width:85pt;background-color:#1e1b4b;color:#fff;font-weight:bold;font-family:Consolas,monospace;font-size:9.5pt;text-align:center;padding:6pt 4pt;">${escapeHtml(h.codigo || 'BNCC')}</td><td style="padding:6pt 10pt;font-size:10pt;color:#1e293b;text-align:justify;">${escapeHtml(h.descricao)}</td></tr></table>`).join('')}</div>
@@ -985,7 +1235,7 @@ function App() {
     const local = allLocalSkills.find(s => s.codigo === codigo) || skills.find(s => s.codigo === codigo);
     if (local) { setActiveSkillModal(local); setIsModalOpen(true); }
     fetch(`/api/skill/${encodeURIComponent(codigo)}`).then(res => { if (!res.ok) throw new Error('Not found'); return res.json(); })
-      .then(data => { if (data && data.codigo && data.habilidade) { setActiveSkillModal(prev => ({ ...prev, ...data, mapa_foco: (data.mapa_foco && data.mapa_foco.objetivos_aprendizagem) ? data.mapa_foco : (prev?.mapa_foco || local?.mapa_foco) })); setIsModalOpen(true); } }).catch(() => {});
+      .then(data => { if (data && data.codigo && data.habilidade) { setActiveSkillModal(prev => ({ ...prev, ...data, mapa_foco: (data.mapa_foco && data.mapa_foco.objetivos_aprendizagem) ? data.mapa_foco : (prev?.mapa_foco || local?.mapa_foco || data.mapa_foco) })); setIsModalOpen(true); } }).catch(() => {});
   };
 
   const viewPlanDetail = (plan) => { setActivePlanView(plan); setCurrentView('lesson_plan'); };
@@ -1037,12 +1287,31 @@ function App() {
     if (!editFieldModal || !instructionToUse) return;
     setIsAiRefining(true);
     try {
+      const planContext = { tema: editPlanData?.tema || '', disciplina: editPlanData?.disciplina || '', serie: editPlanData?.serie || '', metodologia: editPlanData?.metodologia || '' };
+      const contextText = [planContext.tema, planContext.disciplina, planContext.serie, planContext.metodologia].filter(Boolean).join(' | ');
+      const factory = await getEduPlanFactory();
+      if (factory && typeof factory.refineField === 'function') {
+        try {
+          const factoryResult = await factory.refineField({
+            field_key: editFieldModal.fieldKey, current_value: editFieldModal.fieldValue,
+            instruction: instructionToUse, plan_context: planContext,
+            fieldName: editFieldModal.fieldLabel || editFieldModal.fieldKey, fieldValue: editFieldModal.fieldValue,
+            correctionGoal: instructionToUse, context: contextText
+          });
+          if (factoryResult && factoryResult.status === 'success' && factoryResult.refined_value) {
+            setEditFieldModal(prev => ({ ...prev, fieldValue: factoryResult.refined_value }));
+            if (factoryResult.ai_engine) setAiActiveEngineName(factoryResult.ai_engine);
+            showNotification('Campo refinado com IA com sucesso!');
+            return;
+          }
+        } catch (factoryErr) { console.warn('Factory de IA falhou no refinamento, seguindo para o backend:', factoryErr); }
+      }
       const res = await checkedFetch('/api/ai/refine-field', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           field_key: editFieldModal.fieldKey, current_value: editFieldModal.fieldValue,
           instruction: instructionToUse, provider: aiSettings.provider || 'auto',
-          plan_context: { tema: editPlanData?.tema || '', disciplina: editPlanData?.disciplina || '', serie: editPlanData?.serie || '', metodologia: editPlanData?.metodologia || '' }
+          plan_context: planContext
         })
       });
       const data = await res.json();
@@ -1081,6 +1350,9 @@ function App() {
           authUser={authUser}
           onLoginClick={() => setIsLoginModalOpen(true)}
           onLogout={handleLogout}
+          chromeAiStatus={chromeAiStatus}
+          aiProvider={aiSettings.provider || 'auto'}
+          aiEnginePhase={aiEnginePhase}
         />
 
       {/* CORPO PRINCIPAL (MAIN CANVAS) */}
@@ -1140,6 +1412,7 @@ function App() {
             setSugestedObjectives={setSugestedObjectives} objectivesFeedback={objectivesFeedback}
             setObjectivesFeedback={setObjectivesFeedback} turmaDescricao={turmaDescricao}
             isGenerating={isGenerating} generatingStep={generatingStep}
+            allLocalSkills={allLocalSkills}
           />
         )}
 
@@ -1298,6 +1571,11 @@ function App() {
         aiSettings={aiSettings} setAiSettings={setAiSettings} showNotification={showNotification}
         authUser={authUser} loginRequired={loginRequired}
         onLoginClick={() => setIsLoginModalOpen(true)} onLogout={handleLogout}
+        onTestChromeAI={runChromeAiTest}
+        chromeAiStatus={chromeAiStatus}
+        isTestingAi={isTestingAi}
+        aiTestResult={aiTestResult}
+        onRefreshChromeAi={refreshChromeAiStatus}
       />
       <window.LoginModal
         isLoginModalOpen={isLoginModalOpen} setIsLoginModalOpen={setIsLoginModalOpen}

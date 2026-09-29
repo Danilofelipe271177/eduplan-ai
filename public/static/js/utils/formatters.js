@@ -140,6 +140,189 @@ window.getMethodologyInfo = function getMethodologyInfo(methodId) {
   return window.MACRO_ABORDAGENS[0];
 };
 
+// ============================================================
+// SELEÇÃO DE HABILIDADES (Gerador de Plano × Explorador Curricular)
+// Fonte única de verdade para filtrar `bncc_all_skills.json` por
+// Etapa/Ano Escolar + Componente Curricular.
+// ============================================================
+
+window.AREA_CROSS_MAP = {
+  'fisica': 'ciencias da natureza e suas tecnologias',
+  'quimica': 'ciencias da natureza e suas tecnologias',
+  'biologia': 'ciencias da natureza e suas tecnologias',
+  'ciencias da natureza': 'ciencias da natureza e suas tecnologias',
+  'ciencias': 'ciencias da natureza e suas tecnologias',
+  'historia': 'ciencias humanas e sociais aplicadas',
+  'geografia': 'ciencias humanas e sociais aplicadas',
+  'sociologia': 'ciencias humanas e sociais aplicadas',
+  'filosofia': 'ciencias humanas e sociais aplicadas',
+  'lingua portuguesa': 'linguagens e suas tecnologias',
+  'arte': 'linguagens e suas tecnologias',
+  'educacao fisica': 'linguagens e suas tecnologias',
+  'lingua inglesa': 'linguagens e suas tecnologias',
+  'lingua espanhola': 'linguagens e suas tecnologias',
+  'matematica': 'matematica e suas tecnologias'
+};
+
+// Chave normalizada -> chave normalizada alternativa aceita.
+// Cobre rótulos legados (planos/turmas antigas) e a Educação Infantil,
+// cujo catálogo é organizado por Campo de Experiência.
+window.SUBJECT_ALIASES = {
+  'ciencias da natureza': 'ciencias',
+  'ciencias naturais': 'ciencias',
+  'ciencias da natureza e suas tecnologias': 'ciencias',
+  'educacao fisica': 'corpo gestos e movimentos',
+  'arte': 'tracos sons cores e formas'
+};
+
+window.normKey = function normKey(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[ºª°]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+};
+
+// Normalização específica de nomes de componente/área/campo de experiência:
+// além dos acentos, remove pontuação ("Traços, sons, cores e formas" -> "tracos sons cores e formas").
+window.normComp = function normComp(value) {
+  const t = window.normKey(value);
+  if (!t) return '';
+  return t.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+};
+
+const CODIGOS_ANO_BNCC = {
+  '01': [1], '02': [2], '03': [3], '04': [4], '05': [5],
+  '06': [6], '07': [7], '08': [8], '09': [9],
+  '12': [1, 2], '15': [1, 5], '35': [3, 5],
+  '67': [6, 7], '89': [8, 9], '69': [6, 9]
+};
+
+window.anosDoTexto = function anosDoTexto(raw) {
+  const t = window.normKey(raw);
+  if (!t) return [];
+  if (CODIGOS_ANO_BNCC[t]) return CODIGOS_ANO_BNCC[t].slice();
+  const faixa = t.match(/^(\d)\s*-\s*(\d)\b/);
+  if (faixa) {
+    const a = Number(faixa[1]);
+    const b = Number(faixa[2]);
+    const out = [];
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) out.push(i);
+    return out;
+  }
+  const nums = (t.match(/\d/g) || []).map(Number).filter(n => n >= 1 && n <= 9);
+  if (!nums.length) return [];
+  if (/\bao\b/.test(t)) {
+    const a = nums[0];
+    const b = nums[nums.length - 1];
+    const out = [];
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) out.push(i);
+    return out;
+  }
+  return Array.from(new Set(nums));
+};
+
+window.skillSelection = {
+  normKey: window.normKey,
+  normComp: window.normComp,
+
+  // '1º Ano - Ensino Fundamental' -> 'Ensino Fundamental'
+  etapaDeSerie: function etapaDeSerie(serie) {
+    const s = window.normKey(serie);
+    if (!s) return '';
+    if (s.indexOf('fundamental') !== -1) return 'Ensino Fundamental';
+    if (s.indexOf('ensino medio') !== -1 || s.indexOf('serie -') !== -1) return 'Ensino Médio';
+    if (s.indexOf('infantil') !== -1 || s.indexOf('bebes') !== -1 || s.indexOf('criancas') !== -1) return 'Educação Infantil';
+    return '';
+  },
+
+  anosDeSkill: function anosDeSkill(skill) {
+    if (!skill) return [];
+    const doTexto = window.anosDoTexto(skill.ano_ou_faixa);
+    if (doTexto.length) return doTexto;
+    // Fallback: códigos do Ensino Fundamental (EF07CI07 -> 7)
+    const cod = String(skill.codigo || '').toUpperCase();
+    const m = cod.match(/^EF(\d{2})/);
+    if (m) return window.anosDoTexto(m[1]);
+    return [];
+  },
+
+  matchAno: function matchAno(skill, serie) {
+    if (!skill) return false;
+    const etapa = window.skillSelection.etapaDeSerie(serie);
+    if (!etapa) return false;
+    if (window.normKey(skill.etapa) !== window.normKey(etapa)) return false;
+    if (etapa === 'Ensino Médio') return true;
+    if (etapa === 'Educação Infantil') {
+      const esperado = window.normKey(String(serie || '').split('(')[0]);
+      const atual = window.normKey(String(skill.ano_ou_faixa || '').split('(')[0]);
+      return !!esperado && esperado === atual;
+    }
+    const m = String(serie || '').match(/(\d)/);
+    if (!m) return false;
+    const ano = Number(m[1]);
+    return window.skillSelection.anosDeSkill(skill).indexOf(ano) !== -1;
+  },
+
+  chavesDeDisciplina: function chavesDeDisciplina(disciplina) {
+    const base = window.normComp(disciplina);
+    if (!base) return [];
+    const chaves = [base];
+    const alias = window.SUBJECT_ALIASES[base];
+    if (alias && chaves.indexOf(alias) === -1) chaves.push(alias);
+    return chaves;
+  },
+
+  matchComponente: function matchComponente(skill, disciplina) {
+    const chaves = window.skillSelection.chavesDeDisciplina(disciplina);
+    if (!chaves.length) return true;
+    if (!skill) return false;
+    const campos = [skill.componente, skill.area, skill.campo_experiencia]
+      .map(window.normComp)
+      .filter(Boolean);
+    for (let i = 0; i < chaves.length; i++) {
+      if (campos.indexOf(chaves[i]) !== -1) return true;
+    }
+    const alvo = window.AREA_CROSS_MAP[chaves[0]];
+    if (alvo && campos.indexOf(alvo) !== -1) return true;
+    return false;
+  },
+
+  // Opções do select "Componente Curricular" derivadas do catálogo:
+  // EF -> componente | EM -> area (+ componente) | EI -> campo_experiencia (+ componente)
+  listarOpcoes: function listarOpcoes(skills, serie) {
+    const etapa = window.skillSelection.etapaDeSerie(serie);
+    if (!etapa || !Array.isArray(skills) || !skills.length) return [];
+    const set = new Set();
+    skills.forEach(s => {
+      if (!window.skillSelection.matchAno(s, serie)) return;
+      const e = window.normKey(s.etapa);
+      if (e === 'educacao infantil') {
+        if (s.campo_experiencia) set.add(s.campo_experiencia);
+        if (s.componente) set.add(s.componente);
+      } else if (e === 'ensino medio') {
+        if (s.area) set.add(s.area);
+        if (s.componente) set.add(s.componente);
+      } else if (s.componente) {
+        set.add(s.componente);
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  },
+
+  filtrar: function filtrar(skills, selecao) {
+    const sel = selecao || {};
+    const base = (Array.isArray(skills) ? skills : []).filter(s =>
+      window.skillSelection.matchAno(s, sel.serie)
+    );
+    if (sel.relaxarComponente) return base;
+    return base.filter(s => window.skillSelection.matchComponente(s, sel.disciplina));
+  }
+};
+
 window.getBloomInfo = function getBloomInfo(bloomId) {
   if (!window.BLOOM_LEVELS || window.BLOOM_LEVELS.length === 0) return null;
   if (!bloomId) return window.BLOOM_LEVELS[1];

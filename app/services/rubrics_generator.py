@@ -80,12 +80,28 @@ def generate_analytical_rubric(skill_data, activity_description, target_grade, p
             "titulo": "Rubrica Analítica (Fallback)",
             "dimensoes": [
                 {
-                    "dimensao": "Compreensão e Participação",
-                    "peso": 100,
+                    "dimensao": "Compreensão Conceitual",
+                    "peso": 30,
                     "em_desenvolvimento": "Dificuldade na compreensão dos conceitos.",
                     "basico": "Compreensão parcial dos conceitos trabalhados.",
-                    "proficiente": "Compreensão adequada e participação ativa.",
+                    "proficiente": "Compreensão adequada dos conceitos.",
                     "avancado": "Excelente compreensão e argumentação aprofundada."
+                },
+                {
+                    "dimensao": "Aplicação Prática",
+                    "peso": 40,
+                    "em_desenvolvimento": "Dificuldade em aplicar os conceitos.",
+                    "basico": "Aplicação parcial com apoio.",
+                    "proficiente": "Aplicação adequada e autônoma.",
+                    "avancado": "Aplicação criativa e consistente."
+                },
+                {
+                    "dimensao": "Comunicação e Registro",
+                    "peso": 30,
+                    "em_desenvolvimento": "Registro incipiente das ideias.",
+                    "basico": "Registro parcial das ideias.",
+                    "proficiente": "Comunicação clara e organizada.",
+                    "avancado": "Comunicação exemplar e bem fundamentada."
                 }
             ]
         },

@@ -111,6 +111,7 @@ window.api = {
     return res.json();
   },
 
+  /** @deprecated O Ollama foi substituído pelo Chrome AI (Gemini Nano) como provedor padrão. Este método é mantido apenas para compatibilidade. */
   // Diagnostico Ollama
   async getOllamaDiagnostic() {
     const resp = await fetch('/api/ai/ollama-diagnostic');

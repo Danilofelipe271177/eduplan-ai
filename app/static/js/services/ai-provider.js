@@ -77,6 +77,7 @@ export class AIProvider {
 
 // ── Exportações auxiliares de tipos/constantes ──
 export const AIProviderName = {
+  CHROME: 'chrome',
   LOCAL: 'local',
   CLOUD: 'cloud',
   AUTO: 'auto',

@@ -6,9 +6,20 @@ on:
     branches:
       - main
       - master
+
+concurrency:
+  group: fly-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deploy:
     name: Deploy app
+    # Gate canônico: só deploya se o job `test` do CI passou.
+    # NOTA: `needs` só resolve jobs do MESMO workflow. Como `test` vive em
+    # ci.yml (workflow separado), este gate vale para workflow unificado ou
+    # reusable workflow; para workflows separados, prefira trigger `workflow_run`.
+    needs: [test]
+    if: needs.test.result == 'success'
     runs-on: ubuntu-latest
     concurrency: deploy-group    # optional: ensure only one action runs at a time
     steps:

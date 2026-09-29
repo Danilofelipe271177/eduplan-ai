@@ -8,7 +8,7 @@ from typing import Dict, Any, Optional
 from docx import Document
 from docx.shared import Pt, RGBColor, Cm
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 
@@ -64,11 +64,8 @@ def _add_section_heading(doc, text: str, hex_color: str = '3730A3'):
     run.font.color.rgb = RGBColor.from_string(hex_color) if hex_color else RGBColor(55, 48, 163)
 
 
-def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
-    """Gera um documento Microsoft Word nativo (.docx) estilizado para o plano de aula."""
-    doc = Document()
-
-    # 1. Configuração da Página A4 e Margens Elegantes (2.0 cm)
+def _setup_docx_a4(doc, font_size: float = 10.5):
+    """Configura documento DOCX com formato A4 e margens padrão."""
     section = doc.sections[0]
     section.page_width = Cm(21.0)
     section.page_height = Cm(29.7)
@@ -77,17 +74,226 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     section.left_margin = Cm(2.0)
     section.right_margin = Cm(2.0)
 
-    # 2. Definição do Estilo Normal
     normal_style = doc.styles['Normal']
     normal_style.font.name = 'Calibri'
-    normal_style.font.size = Pt(10.5)
+    normal_style.font.size = Pt(font_size)
     normal_style.font.color.rgb = RGBColor(30, 41, 59)
     normal_style.paragraph_format.line_spacing = 1.15
     normal_style.paragraph_format.space_after = Pt(4)
 
+
+def _normalize_rubrica(rubrica: dict) -> dict:
+    """Normaliza shapes reais: {rubrica:{rubrica:{dimensoes}}} / dimensao->criterio."""
+    if not isinstance(rubrica, dict):
+        return {}
+    r = dict(rubrica)
+    # Desembrulha {rubrica: {...}} aninhado
+    while isinstance(r.get("rubrica"), dict) and ("criterios" in r.get("rubrica", {}) or "dimensoes" in r.get("rubrica", {})):
+        r = r["rubrica"]
+    dims = r.get("dimensoes") or []
+    if dims and not r.get("criterios"):
+        crits = []
+        for d in dims:
+            if isinstance(d, dict):
+                crits.append({
+                    "criterio": d.get("criterio") or d.get("dimensao") or "",
+                    "peso": d.get("peso", ""),
+                    "em_desenvolvimento": d.get("em_desenvolvimento", ""),
+                    "basico": d.get("basico", ""),
+                    "proficiente": d.get("proficiente", ""),
+                    "avancado": d.get("avancado", ""),
+                })
+        r["criterios"] = crits
+    # Normaliza chave dimensao -> criterio em path criterios
+    for c in r.get("criterios", []) or []:
+        if isinstance(c, dict) and not c.get("criterio") and c.get("dimensao"):
+            c["criterio"] = c["dimensao"]
+    return r
+
+
+def _render_rubric_table(doc, rubrica: dict, heading_color: str = '4C1D95'):
+    """Renderiza tabela de rubrica analítica no documento."""
+    rubrica = _normalize_rubrica(rubrica or {})
+    _add_section_heading(doc, 'Rubrica Analítica', hex_color=heading_color)
+    rubric_tbl = doc.add_table(rows=1, cols=4)
+    rubric_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    rubric_tbl.style = 'Table Grid'
+    hdr_cells = rubric_tbl.rows[0].cells
+    
+    headers = [
+        ('Em Desenvolvimento', 'FEE2E2', 'B91C1C'),
+        ('Básico', 'FEF9C3', 'A16207'),
+        ('Proficiente', 'DCFCE7', '15803D'),
+        ('Avançado', 'DBEAFE', '1D4ED8')
+    ]
+    
+    for i, (title_text, bg_color, text_color) in enumerate(headers):
+        _set_cell_bg(hdr_cells[i], bg_color)
+        _set_cell_margins(hdr_cells[i], top=100, bottom=100, left=100, right=100)
+        p = hdr_cells[i].paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(title_text)
+        r.font.bold = True
+        r.font.color.rgb = RGBColor.from_string(text_color)
+    
+    criterios = rubrica.get('criterios', [])
+    if not criterios:
+        row = rubric_tbl.add_row().cells
+        row[0].text = str(rubrica.get('em_desenvolvimento', ''))
+        row[1].text = str(rubrica.get('basico', ''))
+        row[2].text = str(rubrica.get('proficiente', ''))
+        row[3].text = str(rubrica.get('avancado', ''))
+        for cell in row:
+            _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
+            if cell.paragraphs and cell.paragraphs[0].runs:
+                cell.paragraphs[0].runs[0].font.size = Pt(9)
+    else:
+        for crit in criterios:
+            name = crit.get('criterio')
+            if name:
+                row_name = rubric_tbl.add_row().cells
+                row_name[0].merge(row_name[3])
+                _set_cell_bg(row_name[0], 'F1F5F9')
+                p = row_name[0].paragraphs[0]
+                p.add_run(f"Critério: {name}").font.bold = True
+            
+            row = rubric_tbl.add_row().cells
+            row[0].text = str(crit.get('em_desenvolvimento', ''))
+            row[1].text = str(crit.get('basico', ''))
+            row[2].text = str(crit.get('proficiente', ''))
+            row[3].text = str(crit.get('avancado', ''))
+            for cell in row:
+                _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
+                if cell.paragraphs and cell.paragraphs[0].runs:
+                    cell.paragraphs[0].runs[0].font.size = Pt(9)
+
+
+_COMPONENTE_NEUTRO = 'Componente Curricular'
+_SKILL_COMPONENT_INDEX: Optional[Dict[str, str]] = None
+
+
+def _skill_component_index() -> Dict[str, str]:
+    """Índice código -> componente do acervo oficial de skills (carregado uma vez)."""
+    global _SKILL_COMPONENT_INDEX
+    if _SKILL_COMPONENT_INDEX is None:
+        index: Dict[str, str] = {}
+        try:
+            from bncc_mcp.server import REGISTROS
+            for codigo, rec in REGISTROS.items():
+                if not isinstance(rec, dict):
+                    continue
+                componente = str(rec.get('componente') or rec.get('area') or '').strip()
+                if codigo and componente:
+                    index[str(codigo).strip()] = componente
+        except Exception:
+            index = {}
+        _SKILL_COMPONENT_INDEX = index
+    return _SKILL_COMPONENT_INDEX
+
+
+def _plan_skills(plan_data: Dict[str, Any]) -> list:
+    """Cesta de skills do plano (códigos ou dicts), em qualquer um dos formatos aceitos.
+
+    Mesma ordem de fontes do `cestaDoPlano` de exports.js:
+    habilidades > skills > skill_codes > habilidades_bncc_selecionadas > basket.
+    """
+    skills = (plan_data.get('habilidades') or plan_data.get('skills')
+              or plan_data.get('skill_codes') or plan_data.get('habilidades_bncc_selecionadas')
+              or plan_data.get('basket') or [])
+    if isinstance(skills, (list, tuple)):
+        return list(skills)
+    if isinstance(skills, str):
+        return [skills]
+    return []
+
+
+def _skill_codes(skills: list) -> list:
+    """Códigos das skills da cesta, na ordem e sem repetir."""
+    codigos: list = []
+    for h in skills:
+        if isinstance(h, dict):
+            codigo = h.get('codigo') or h.get('código') or h.get('code')
+        else:
+            codigo = h
+        codigo = str(codigo or '').strip()
+        if codigo and codigo not in codigos:
+            codigos.append(codigo)
+    return codigos
+
+
+def _componente_from_serie_componente(serie_componente: Any) -> str:
+    """Componente embutido em 'Série: Componente' ('' quando não há separador)."""
+    texto = str(serie_componente or '').strip()
+    if ':' not in texto:
+        return ''
+    return texto[texto.rfind(':') + 1:].strip()
+
+
+def _componente_from_skills(skills: list) -> str:
+    """Componente da 1ª skill: campo próprio da skill ou lookup no acervo oficial."""
+    index = None
+    for h in skills:
+        codigo = ''
+        if isinstance(h, dict):
+            proprio = str(h.get('componente') or h.get('area') or h.get('disciplina') or '').strip()
+            if proprio:
+                return proprio
+            codigo = str(h.get('codigo') or h.get('código') or h.get('code') or '').strip()
+        else:
+            codigo = str(h or '').strip()
+        if not codigo:
+            continue
+        if index is None:
+            index = _skill_component_index()
+        achado = index.get(codigo)
+        if achado:
+            return achado
+    return ''
+
+
+def _derive_componente(plan_data: Dict[str, Any]) -> str:
+    """Componente curricular: disciplina > componente embutido > skills > neutro."""
+    for campo in ('disciplina', 'componente', 'area'):
+        valor = str(plan_data.get(campo) or '').strip()
+        if valor:
+            return valor
+    embutido = _componente_from_serie_componente(plan_data.get('serie_componente'))
+    if embutido:
+        return embutido
+    return _componente_from_skills(_plan_skills(plan_data)) or _COMPONENTE_NEUTRO
+
+
+def _resolve_serie_componente(plan_data: Dict[str, Any]) -> str:
+    """Série/Componente do cabeçalho: nunca vazio, nunca ' - ', nunca componente fixo."""
+    serie_comp = str(plan_data.get('serie_componente') or '').strip()
+    if serie_comp:
+        return serie_comp
+    componente = _derive_componente(plan_data)
+    serie = str(plan_data.get('serie') or plan_data.get('ano') or '').strip()
+    if serie and componente:
+        return f'{serie} - {componente}'.strip(' -')
+    return (serie or componente or _COMPONENTE_NEUTRO).strip(' -') or _COMPONENTE_NEUTRO
+
+
+def _audit_line_skills(plan_data: Dict[str, Any], componente: str) -> str:
+    """Linha curta de conferência: códigos + componente (vazia sem skills)."""
+    codigos = _skill_codes(_plan_skills(plan_data))
+    if not codigos:
+        return ''
+    return f'Habilidades: {", ".join(codigos)} — {componente}'
+
+
+def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
+    """Gera um documento Microsoft Word nativo (.docx) estilizado para o plano de aula."""
+    doc = Document()
+
+    _setup_docx_a4(doc, font_size=10.5)
+
     # Coleta de dados
     title = plan_data.get('title') or plan_data.get('tema') or 'Plano de Aula Pedagógico'
-    serie_comp = plan_data.get('serie_componente') or f"{plan_data.get('serie', '')} - {plan_data.get('disciplina', '')}".strip(' -')
+    componente = _derive_componente(plan_data)
+    serie_comp = _resolve_serie_componente(plan_data)
+    auditoria = _audit_line_skills(plan_data, componente)
     duracao = plan_data.get('duration') or plan_data.get('duracao') or '2 Aulas (100 min)'
     metodologia = plan_data.get('methodology') or 'Investigativa / Problematizadora'
     visao_geral = plan_data.get('visao_geral') or ''
@@ -126,6 +332,14 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     run_meta = p_meta.add_run(f'Série/Componente: {serie_comp} | Duração: {duracao} | Metodologia: {metodologia}')
     run_meta.font.size = Pt(9)
     run_meta.font.color.rgb = RGBColor(224, 231, 255)
+
+    if auditoria:
+        p_aud = cell.add_paragraph()
+        p_aud.paragraph_format.space_before = Pt(2)
+        p_aud.paragraph_format.space_after = Pt(0)
+        run_aud = p_aud.add_run(auditoria)
+        run_aud.font.size = Pt(9)
+        run_aud.font.color.rgb = RGBColor(224, 231, 255)
 
     doc.add_paragraph()
 
@@ -226,58 +440,7 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
         # 1. Nova seção de Rubrica Analítica logo após a Avaliação
         rubrica = avaliacao.get('rubrica')
         if rubrica:
-            _add_section_heading(doc, 'Rubrica Analítica')
-            rubric_tbl = doc.add_table(rows=1, cols=4)
-            rubric_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-            rubric_tbl.style = 'Table Grid'
-            hdr_cells = rubric_tbl.rows[0].cells
-            
-            headers = [
-                ('Em Desenvolvimento', 'FEE2E2', 'B91C1C'), # Vermelho suave
-                ('Básico', 'FEF9C3', 'A16207'),          # Amarelo
-                ('Proficiente', 'DCFCE7', '15803D'),     # Verde
-                ('Avançado', 'DBEAFE', '1D4ED8')         # Azul
-            ]
-            
-            for i, (title_text, bg_color, text_color) in enumerate(headers):
-                _set_cell_bg(hdr_cells[i], bg_color)
-                _set_cell_margins(hdr_cells[i], top=100, bottom=100, left=100, right=100)
-                p = hdr_cells[i].paragraphs[0]
-                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                r = p.add_run(title_text)
-                r.font.bold = True
-                r.font.color.rgb = RGBColor.from_string(text_color)
-            
-            criterios = rubrica.get('criterios', [])
-            if not criterios:
-                row = rubric_tbl.add_row().cells
-                row[0].text = str(rubrica.get('em_desenvolvimento', ''))
-                row[1].text = str(rubrica.get('basico', ''))
-                row[2].text = str(rubrica.get('proficiente', ''))
-                row[3].text = str(rubrica.get('avancado', ''))
-                for cell in row:
-                    _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
-                    if cell.paragraphs and cell.paragraphs[0].runs:
-                        cell.paragraphs[0].runs[0].font.size = Pt(9)
-            else:
-                for crit in criterios:
-                    name = crit.get('criterio')
-                    if name:
-                        row_name = rubric_tbl.add_row().cells
-                        row_name[0].merge(row_name[3])
-                        _set_cell_bg(row_name[0], 'F1F5F9')
-                        p = row_name[0].paragraphs[0]
-                        p.add_run(f"Critério: {name}").font.bold = True
-                    
-                    row = rubric_tbl.add_row().cells
-                    row[0].text = str(crit.get('em_desenvolvimento', ''))
-                    row[1].text = str(crit.get('basico', ''))
-                    row[2].text = str(crit.get('proficiente', ''))
-                    row[3].text = str(crit.get('avancado', ''))
-                    for cell in row:
-                        _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
-                        if cell.paragraphs and cell.paragraphs[0].runs:
-                            cell.paragraphs[0].runs[0].font.size = Pt(9)
+            _render_rubric_table(doc, rubrica, heading_color='3730A3')
 
     out = io.BytesIO()
     doc.save(out)
@@ -289,20 +452,7 @@ def generate_student_worksheet_docx(plan_data: Dict[str, Any]) -> io.BytesIO:
     """Gera um documento DOCX com formato de Ficha do Aluno."""
     doc = Document()
 
-    section = doc.sections[0]
-    section.page_width = Cm(21.0)
-    section.page_height = Cm(29.7)
-    section.top_margin = Cm(2.0)
-    section.bottom_margin = Cm(2.0)
-    section.left_margin = Cm(2.0)
-    section.right_margin = Cm(2.0)
-
-    normal_style = doc.styles['Normal']
-    normal_style.font.name = 'Calibri'
-    normal_style.font.size = Pt(11)
-    normal_style.font.color.rgb = RGBColor(30, 41, 59)
-    normal_style.paragraph_format.line_spacing = 1.15
-    normal_style.paragraph_format.space_after = Pt(4)
+    _setup_docx_a4(doc, font_size=11)
 
     # Header with "FICHA DE ATIVIDADES DO ALUNO" in dark green
     header_tbl = doc.add_table(rows=1, cols=1)
@@ -382,20 +532,7 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
     """Gera um documento DOCX com Roteiro do Professor."""
     doc = Document()
 
-    section = doc.sections[0]
-    section.page_width = Cm(21.0)
-    section.page_height = Cm(29.7)
-    section.top_margin = Cm(2.0)
-    section.bottom_margin = Cm(2.0)
-    section.left_margin = Cm(2.0)
-    section.right_margin = Cm(2.0)
-
-    normal_style = doc.styles['Normal']
-    normal_style.font.name = 'Calibri'
-    normal_style.font.size = Pt(10.5)
-    normal_style.font.color.rgb = RGBColor(30, 41, 59)
-    normal_style.paragraph_format.line_spacing = 1.15
-    normal_style.paragraph_format.space_after = Pt(4)
+    _setup_docx_a4(doc, font_size=10.5)
 
     # Header with "ROTEIRO DO PROFESSOR" in dark purple
     header_tbl = doc.add_table(rows=1, cols=1)
@@ -492,57 +629,7 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
     # Complete Analytical Rubric
     rubrica = rubric_data or avaliacao.get('rubrica')
     if rubrica:
-        _add_section_heading(doc, 'Rubrica Analítica Completa', hex_color='4C1D95')
-        rubric_tbl = doc.add_table(rows=1, cols=4)
-        rubric_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-        rubric_tbl.style = 'Table Grid'
-        hdr_cells = rubric_tbl.rows[0].cells
-        
-        headers = [
-            ('Em Desenvolvimento', 'FEE2E2', 'B91C1C'),
-            ('Básico', 'FEF9C3', 'A16207'),
-            ('Proficiente', 'DCFCE7', '15803D'),
-            ('Avançado', 'DBEAFE', '1D4ED8')
-        ]
-        
-        for i, (text, bg_color, text_color) in enumerate(headers):
-            _set_cell_bg(hdr_cells[i], bg_color)
-            _set_cell_margins(hdr_cells[i], top=100, bottom=100, left=100, right=100)
-            p = hdr_cells[i].paragraphs[0]
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            r = p.add_run(text)
-            r.font.bold = True
-            r.font.color.rgb = RGBColor.from_string(text_color)
-        
-        criterios = rubrica.get('criterios', [])
-        if not criterios:
-            row = rubric_tbl.add_row().cells
-            row[0].text = str(rubrica.get('em_desenvolvimento', ''))
-            row[1].text = str(rubrica.get('basico', ''))
-            row[2].text = str(rubrica.get('proficiente', ''))
-            row[3].text = str(rubrica.get('avancado', ''))
-            for cell in row:
-                _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
-                if cell.paragraphs and cell.paragraphs[0].runs:
-                    cell.paragraphs[0].runs[0].font.size = Pt(9)
-        else:
-            for crit in criterios:
-                name = crit.get('criterio')
-                if name:
-                    row_name = rubric_tbl.add_row().cells
-                    row_name[0].merge(row_name[3])
-                    _set_cell_bg(row_name[0], 'F1F5F9')
-                    row_name[0].paragraphs[0].add_run(f"Critério: {name}").font.bold = True
-                
-                row = rubric_tbl.add_row().cells
-                row[0].text = str(crit.get('em_desenvolvimento', ''))
-                row[1].text = str(crit.get('basico', ''))
-                row[2].text = str(crit.get('proficiente', ''))
-                row[3].text = str(crit.get('avancado', ''))
-                for cell in row:
-                    _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
-                    if cell.paragraphs and cell.paragraphs[0].runs:
-                        cell.paragraphs[0].runs[0].font.size = Pt(9)
+        _render_rubric_table(doc, rubrica, heading_color='4C1D95')
         
         doc.add_paragraph()
 
@@ -551,6 +638,8 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
     if equivocos:
         _add_section_heading(doc, 'Sugestões de Intervenção (Erros Comuns)', hex_color='4C1D95')
         for eq in equivocos:
+            if not isinstance(eq, dict):
+                eq = {'erro': str(eq)}
             erro = eq.get('erro') or eq.get('equivoco') or 'Equívoco conceitual'
             intervencao = eq.get('intervencao') or eq.get('orientacao') or ''
             p = doc.add_paragraph()
@@ -561,6 +650,394 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
                 p_int.paragraph_format.left_indent = Cm(0.5)
                 p_int.add_run("Intervenção: ").font.bold = True
                 p_int.add_run(intervencao).font.color.rgb = RGBColor(88, 28, 135)
+
+    out = io.BytesIO()
+    doc.save(out)
+    out.seek(0)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Exportação DOCX de materiais didáticos
+# ---------------------------------------------------------------------------
+
+_MATERIAL_PLACEHOLDER = 'Conteúdo não informado'
+
+
+def _add_material_header(doc, data: Dict[str, Any], badge_label: str = 'MATERIAL DIDÁTICO'):
+    """Cabeçalho oficial índigo + título do material + metadados (tema, BNCC, nível)."""
+    data = data if isinstance(data, dict) else {}
+    title = data.get('title') or data.get('theme') or data.get('tema') or 'Material Didático'
+    tema = data.get('theme') or data.get('tema') or title or '—'
+    bncc = (data.get('bncc_code') or data.get('bncc') or data.get('codigo_bncc')
+            or data.get('codigo') or 'Geral')
+    nivel = (data.get('level') or data.get('nivel') or data.get('education_level')
+             or data.get('target_grade') or '—')
+
+    header_tbl = doc.add_table(rows=1, cols=1)
+    header_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    cell = header_tbl.rows[0].cells[0]
+    cell.width = Cm(17.0)
+    _set_cell_bg(cell, '3730A3')
+    _set_cell_margins(cell, top=200, bottom=200, left=240, right=240)
+
+    p_badge = cell.paragraphs[0]
+    p_badge.paragraph_format.space_after = Pt(2)
+    run_badge = p_badge.add_run(f'EDUPLAN AI • {badge_label}')
+    run_badge.font.size = Pt(8.5)
+    run_badge.font.bold = True
+    run_badge.font.color.rgb = RGBColor(165, 180, 252)
+
+    p_title = cell.add_paragraph()
+    p_title.paragraph_format.space_after = Pt(4)
+    run_title = p_title.add_run(str(title))
+    run_title.font.size = Pt(14)
+    run_title.font.bold = True
+    run_title.font.color.rgb = RGBColor(255, 255, 255)
+
+    p_meta = cell.add_paragraph()
+    p_meta.paragraph_format.space_after = Pt(0)
+    run_meta = p_meta.add_run(f'Tema: {tema} | BNCC: {bncc} | Nível: {nivel}')
+    run_meta.font.size = Pt(9)
+    run_meta.font.color.rgb = RGBColor(224, 231, 255)
+
+    doc.add_paragraph()
+
+
+def _add_material_footer(doc):
+    """Rodapé padrão dos materiais didáticos."""
+    doc.add_paragraph()
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = p.add_run('EduPlan AI — Material Didático')
+    run.font.size = Pt(8.5)
+    run.font.italic = True
+    run.font.color.rgb = RGBColor(113, 128, 150)
+
+
+def _as_list(value) -> list:
+    """Normaliza valor para lista (aceita None, string única ou lista)."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    return [value]
+
+
+def _render_exercises_docx(doc, data: Dict[str, Any]):
+    """Renderiza lista de exercícios: questões numeradas, alternativas a-d e gabarito."""
+    _setup_docx_a4(doc)
+    data = data if isinstance(data, dict) else {}
+    _add_material_header(doc, data, badge_label='LISTA DE EXERCÍCIOS')
+
+    instructions = data.get('instructions') or data.get('instrucoes') or ''
+    if instructions:
+        p_inst = doc.add_paragraph()
+        r_inst_label = p_inst.add_run('Instruções: ')
+        r_inst_label.font.bold = True
+        r_inst_label.font.size = Pt(10)
+        r_inst_text = p_inst.add_run(str(instructions))
+        r_inst_text.font.size = Pt(10)
+
+    questions = _as_list(data.get('questions') or data.get('questoes'))
+    normalized = []
+    for q in questions:
+        if isinstance(q, dict):
+            normalized.append(q)
+        else:
+            normalized.append({'statement': str(q)})
+    questions = normalized
+
+    _add_section_heading(doc, 'Questões', hex_color='3730A3')
+    if not questions:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+    else:
+        for idx, q in enumerate(questions, 1):
+            number = q.get('number') or q.get('numero') or idx
+            statement = (q.get('statement') or q.get('enunciado') or q.get('question')
+                         or q.get('texto') or '')
+
+            p_q = doc.add_paragraph()
+            p_q.paragraph_format.space_before = Pt(8)
+            p_q.paragraph_format.space_after = Pt(2)
+            r_q = p_q.add_run(f'Questão {number}. {statement}' if statement else f'Questão {number}.')
+            r_q.font.bold = True
+            r_q.font.size = Pt(10.5)
+
+            options = _as_list(q.get('options') or q.get('alternativas'))
+            for o_idx, opt in enumerate(options):
+                if isinstance(opt, dict):
+                    letter = opt.get('letter') or opt.get('letra') or chr(97 + o_idx)
+                    text = (opt.get('text') or opt.get('texto') or opt.get('option')
+                            or opt.get('content') or '')
+                else:
+                    letter = chr(97 + o_idx)
+                    text = str(opt)
+                p_opt = doc.add_paragraph()
+                p_opt.paragraph_format.left_indent = Cm(0.75)
+                p_opt.paragraph_format.space_after = Pt(1)
+                r_opt = p_opt.add_run(f'{letter}) {text}')
+                r_opt.font.size = Pt(10)
+
+    _add_section_heading(doc, 'Gabarito Comentado', hex_color='3730A3')
+    if not questions:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+    else:
+        for idx, q in enumerate(questions, 1):
+            number = q.get('number') or q.get('numero') or idx
+            answer = (q.get('correct_answer') or q.get('answer') or q.get('resposta')
+                      or q.get('gabarito') or q.get('expected_criteria') or '')
+            explanation = (q.get('explanation') or q.get('explicacao')
+                           or q.get('comment') or q.get('comentario') or '')
+            p_g = doc.add_paragraph()
+            p_g.paragraph_format.space_after = Pt(2)
+            r_g = p_g.add_run(f'Questão {number}: {answer}' if answer else f'Questão {number}:')
+            r_g.font.bold = True
+            r_g.font.size = Pt(10)
+            if explanation:
+                r_e = p_g.add_run(f' — {explanation}')
+                r_e.font.size = Pt(10)
+
+    _add_material_footer(doc)
+
+
+def _render_summary_docx(doc, data: Dict[str, Any]):
+    """Renderiza resumo: visão geral, conceitos-chave, mapa mental e dicas de estudo."""
+    _setup_docx_a4(doc)
+    data = data if isinstance(data, dict) else {}
+    _add_material_header(doc, data, badge_label='RESUMO DE CONTEÚDO')
+
+    overview = (data.get('overview') or data.get('visao_geral') or data.get('resumo')
+                or data.get('summary') or '')
+    _add_section_heading(doc, 'Visão Geral', hex_color='3730A3')
+    if overview:
+        p_ov = doc.add_paragraph()
+        p_ov.paragraph_format.line_spacing = 1.2
+        r_ov = p_ov.add_run(str(overview))
+        r_ov.font.size = Pt(10)
+    else:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+
+    concepts = _as_list(data.get('core_concepts') or data.get('conceitos')
+                        or data.get('conceitos_chave') or data.get('key_concepts'))
+    _add_section_heading(doc, 'Conceitos-chave', hex_color='3730A3')
+    if not concepts:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+    else:
+        for c in concepts:
+            if isinstance(c, dict):
+                term = (c.get('topic') or c.get('termo') or c.get('term')
+                        or c.get('conceito') or c.get('titulo') or '')
+                definition = (c.get('content') or c.get('definicao') or c.get('definition')
+                              or c.get('descricao') or c.get('description') or '')
+            else:
+                term, definition = str(c), ''
+            p_c = doc.add_paragraph()
+            p_c.paragraph_format.space_after = Pt(2)
+            if term:
+                r_t = p_c.add_run(str(term))
+                r_t.font.bold = True
+                r_t.font.size = Pt(10)
+            if definition:
+                r_d = p_c.add_run(f': {definition}' if term else str(definition))
+                r_d.font.size = Pt(10)
+
+    mind_map = _as_list(data.get('mind_map_structure') or data.get('mapa_mental')
+                        or data.get('mind_map'))
+    _add_section_heading(doc, 'Mapa Mental', hex_color='3730A3')
+    if not mind_map:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+    else:
+        box_tbl = doc.add_table(rows=1, cols=1)
+        box_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+        box_cell = box_tbl.rows[0].cells[0]
+        box_cell.width = Cm(17.0)
+        _set_cell_bg(box_cell, 'F8FAFC')
+        _set_cell_borders(box_cell, left=('single', '18', '3730A3'))
+        _set_cell_margins(box_cell, top=100, bottom=100, left=180, right=180)
+        first = True
+        for line in mind_map:
+            p_m = box_cell.paragraphs[0] if first else box_cell.add_paragraph()
+            first = False
+            p_m.paragraph_format.space_after = Pt(1)
+            p_m.paragraph_format.left_indent = Cm(0.25)
+            r_m = p_m.add_run(str(line))
+            r_m.font.name = 'Consolas'
+            r_m.font.size = Pt(9)
+            r_m.font.color.rgb = RGBColor(30, 41, 59)
+
+    tips = _as_list(data.get('quick_tips') or data.get('dicas') or data.get('tips')
+                    or data.get('dicas_estudo'))
+    _add_section_heading(doc, 'Dicas de Estudo', hex_color='3730A3')
+    if not tips:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+    else:
+        for tip in tips:
+            if isinstance(tip, dict):
+                tip_text = tip.get('tip') or tip.get('dica') or tip.get('text') or tip.get('texto') or ''
+            else:
+                tip_text = str(tip)
+            doc.add_paragraph(str(tip_text), style='List Bullet')
+
+    _add_material_footer(doc)
+
+
+def _render_lesson_script_docx(doc, data: Dict[str, Any]):
+    """Renderiza roteiro de aula: objetivo, materiais, cronograma em tabela e avaliação."""
+    _setup_docx_a4(doc)
+    data = data if isinstance(data, dict) else {}
+    _add_material_header(doc, data, badge_label='ROTEIRO DE AULA')
+
+    objective = (data.get('objectives') or data.get('objetivo') or data.get('objective')
+                 or data.get('goal') or '')
+    _add_section_heading(doc, 'Objetivo', hex_color='3730A3')
+    if objective:
+        doc.add_paragraph(str(objective))
+    else:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+
+    materials = _as_list(data.get('materials') or data.get('materiais')
+                         or data.get('materiais_necessarios'))
+    _add_section_heading(doc, 'Materiais', hex_color='3730A3')
+    if not materials:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+    else:
+        for m in materials:
+            if isinstance(m, dict):
+                m_text = m.get('item') or m.get('material') or m.get('nome') or m.get('text') or ''
+            else:
+                m_text = str(m)
+            doc.add_paragraph(str(m_text), style='List Bullet')
+
+    timeline = _as_list(data.get('timeline') or data.get('cronograma')
+                        or data.get('steps') or data.get('etapas'))
+    _add_section_heading(doc, 'Cronograma', hex_color='3730A3')
+    if not timeline:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+    else:
+        crono_tbl = doc.add_table(rows=1, cols=3)
+        crono_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+        crono_tbl.style = 'Table Grid'
+        hdr_cells = crono_tbl.rows[0].cells
+        for i, text in enumerate(['Tempo', 'Ação do professor', 'Atividade do aluno']):
+            _set_cell_bg(hdr_cells[i], '3730A3')
+            _set_cell_margins(hdr_cells[i], top=100, bottom=100, left=100, right=100)
+            p_h = hdr_cells[i].paragraphs[0]
+            p_h.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            r_h = p_h.add_run(text)
+            r_h.font.bold = True
+            r_h.font.size = Pt(10)
+            r_h.font.color.rgb = RGBColor(255, 255, 255)
+        for step in timeline:
+            if not isinstance(step, dict):
+                step = {'time': '', 'teacher_actions': '', 'student_actions': str(step)}
+            time = step.get('time') or step.get('tempo') or step.get('duracao') or '—'
+            teacher = (step.get('teacher_actions') or step.get('acao_professor')
+                       or step.get('teacher') or step.get('professor') or '—')
+            student = (step.get('student_actions') or step.get('atividade_aluno')
+                       or step.get('student') or step.get('aluno') or '—')
+            row = crono_tbl.add_row().cells
+            row[0].text = str(time)
+            row[1].text = str(teacher)
+            row[2].text = str(student)
+            for cell in row:
+                _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
+                if cell.paragraphs and cell.paragraphs[0].runs:
+                    cell.paragraphs[0].runs[0].font.size = Pt(9.5)
+
+    assessment = (data.get('assessment') or data.get('avaliacao')
+                  or data.get('avaliacao_formativa') or '')
+    if isinstance(assessment, dict):
+        assessment = assessment.get('descricao') or assessment.get('description') or assessment.get('texto') or ''
+    _add_section_heading(doc, 'Avaliação Formativa', hex_color='3730A3')
+    if assessment:
+        doc.add_paragraph(str(assessment))
+    else:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+
+    _add_material_footer(doc)
+
+
+def _render_presentation_docx(doc, data: Dict[str, Any]):
+    """Renderiza apresentação: um bloco por slide com bullets e notas do orador."""
+    _setup_docx_a4(doc)
+    data = data if isinstance(data, dict) else {}
+    _add_material_header(doc, data, badge_label='APRESENTAÇÃO')
+
+    slides = _as_list(data.get('slides') or data.get('apresentacao'))
+    if not slides:
+        doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+    else:
+        for idx, s in enumerate(slides, 1):
+            if not isinstance(s, dict):
+                s = {'title': str(s)}
+            number = s.get('slide_number') or s.get('number') or s.get('numero') or idx
+            title = s.get('title') or s.get('titulo') or ''
+            subtitle = s.get('subtitle') or s.get('subtitulo') or ''
+            bullets = _as_list(s.get('bullets') or s.get('topicos') or s.get('points'))
+            notes = (s.get('speaker_notes') or s.get('notas') or s.get('notes')
+                     or s.get('orador') or '')
+
+            heading_text = f'Slide {number}: {title}' if title else f'Slide {number}'
+            _add_section_heading(doc, heading_text, hex_color='3730A3')
+
+            if subtitle:
+                p_sub = doc.add_paragraph()
+                r_sub = p_sub.add_run(str(subtitle))
+                r_sub.font.size = Pt(10)
+                r_sub.font.italic = True
+                r_sub.font.color.rgb = RGBColor(71, 85, 105)
+
+            if not bullets:
+                doc.add_paragraph(_MATERIAL_PLACEHOLDER)
+            else:
+                for b in bullets:
+                    if isinstance(b, dict):
+                        b_text = b.get('text') or b.get('texto') or b.get('point') or ''
+                    else:
+                        b_text = str(b)
+                    doc.add_paragraph(str(b_text), style='List Bullet')
+
+            if notes:
+                p_notes = doc.add_paragraph()
+                p_notes.paragraph_format.left_indent = Cm(0.5)
+                p_notes.paragraph_format.space_before = Pt(2)
+                r_label = p_notes.add_run('Notas do orador: ')
+                r_label.font.size = Pt(9)
+                r_label.font.italic = True
+                r_label.font.color.rgb = RGBColor(107, 114, 128)
+                r_text = p_notes.add_run(str(notes))
+                r_text.font.size = Pt(9)
+                r_text.font.italic = True
+                r_text.font.color.rgb = RGBColor(107, 114, 128)
+
+    _add_material_footer(doc)
+
+
+def generate_material_docx(material_data: Dict[str, Any]) -> io.BytesIO:
+    """Gera um documento DOCX para o material didático conforme o seu tipo.
+
+    Tipos suportados: 'exercises', 'summary', 'lesson_script' e 'presentation'.
+    Tipos desconhecidos usam o renderizador de exercícios como fallback.
+    """
+    data = material_data if isinstance(material_data, dict) else {}
+    raw_type = str(data.get('type') or '').strip().lower().replace('-', '_').replace(' ', '_')
+
+    doc = Document()
+    if raw_type in ('exercises', 'exercicio', 'exercicios', 'lista_exercicios',
+                    'lista_de_exercicios', 'questions', 'questoes'):
+        _render_exercises_docx(doc, data)
+    elif raw_type in ('summary', 'resumo', 'overview'):
+        _render_summary_docx(doc, data)
+    elif raw_type in ('lesson_script', 'lesson_plan', 'lesson', 'roteiro', 'roteiro_aula',
+                      'roteiro_de_aula', 'script', 'plano_aula'):
+        _render_lesson_script_docx(doc, data)
+    elif raw_type in ('presentation', 'apresentacao', 'apresentação', 'slides', 'slide'):
+        _render_presentation_docx(doc, data)
+    else:
+        _render_exercises_docx(doc, data)
 
     out = io.BytesIO()
     doc.save(out)
