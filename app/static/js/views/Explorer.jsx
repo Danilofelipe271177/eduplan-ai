@@ -1,4 +1,4 @@
-﻿window.Explorer = function Explorer(props) {
+window.Explorer = function Explorer(props) {
   const {
     currentView, setCurrentView,
     allLocalSkills, skills, loadingSkills,
@@ -87,9 +87,10 @@
 
               {/* Sugestões Rápidas em Duas Linhas (Sem Barra de Rolagem Horizontal) */}
               <div className="space-y-1.5 w-full">
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider block">
-                  Sugestões Rápidas:
-                </span>
+                <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                  <span className="material-symbols-outlined text-[15px] text-amber-500">tips_and_updates</span>
+                  <span>Sugestões Rápidas:</span>
+                </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 w-full">
                   {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
                     const isSelected = activeQuickChip === chip.id || (filters.q && filters.q.toLowerCase() === chip.query.toLowerCase());
@@ -108,14 +109,16 @@
                           }
                           setCurrentPage(1);
                         }}
-                        className={`w-full px-2 py-1.5 rounded-full text-xs sm:text-xs font-semibold flex items-center justify-center gap-1 border transition-all cursor-pointer text-center truncate ${
-                          isSelected
-                            ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                            : 'border border-border hover:bg-muted text-foreground'
-                        }`}
+                        className={`quick-chip quick-chip-${chip.id}${isSelected ? ' active' : ''}`}
                         title={chip.label}
                       >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[14px] shrink-0">{chip.icon}</span>
+                        <span
+                          aria-hidden="true"
+                          className="material-symbols-outlined chip-icon"
+                          style={{ fontVariationSettings: isSelected ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                        >
+                          {chip.icon}
+                        </span>
                         <span className="truncate">{chip.label}</span>
                       </button>
                     );

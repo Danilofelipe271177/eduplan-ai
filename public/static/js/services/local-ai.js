@@ -20,6 +20,12 @@ const BLOOM_ALIASES = {
   criar: 6,
 };
 
+function nowMs() {
+  return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
 function normalizeBloomLevel(value, fallback) {
   if (typeof value === 'number' && isFinite(value)) {
     const level = Math.round(value);
@@ -50,6 +56,32 @@ export class LocalAI extends AIProvider {
     super();
     this.name = AIProviderName.LOCAL;
     this.aiEngine = LOCAL_AI_ENGINE;
+    this._telemetry = { sessions: 0, durations: [] };
+  }
+
+  _recordSession(ms) {
+    if (!this._telemetry) this._telemetry = { sessions: 0, durations: [] };
+    const value = Math.max(0, Math.round(ms || 0));
+    this._telemetry.sessions += 1;
+    this._telemetry.durations.push(value);
+    if (this._telemetry.durations.length > 100) this._telemetry.durations.shift();
+  }
+
+  getTelemetry() {
+    const t = this._telemetry || { sessions: 0, durations: [] };
+    const durations = Array.isArray(t.durations) ? t.durations : [];
+    const avg = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+    const rounded = Math.round(avg);
+    return { sessions: t.sessions || 0, avgLatencyMs: rounded, avgLatency: rounded };
+  }
+
+  _timed(fn) {
+    const start = nowMs();
+    try {
+      return fn();
+    } finally {
+      this._recordSession(nowMs() - start);
+    }
   }
 
   // ── Cycle: checkAvailability ──
@@ -68,37 +100,39 @@ export class LocalAI extends AIProvider {
   // ── Cycle: generateObjectives ──
 
   async generateObjectives(params = {}) {
-    return this._fallbackObjectives(params);
+    return this._timed(() => this._fallbackObjectives(params));
   }
 
   // ── Cycle: generateLessonPlan ──
 
   async generateLessonPlan(params = {}) {
-    return this._fallbackLessonPlan(params);
+    return this._timed(() => this._fallbackLessonPlan(params));
   }
 
   // ── Cycle: generateMaterial ──
 
   async generateMaterial(params = {}) {
-    return this._fallbackMaterial(params);
+    return this._timed(() => this._fallbackMaterial(params));
   }
 
   // ── Cycle: refineField ──
 
   async refineField(params = {}) {
-    const original = String(pickField(params, ['fieldValue', 'current_value', 'value']));
-    const corrected = original
-      .replace(/[ \t]{2,}/g, ' ')
-      .replace(/[ \t]+$/gm, '')
-      .trim();
-    return {
-      original,
-      corrected,
-      explanation:
-        'Refinamento pedagógico local: normalização de espaçamento aplicada, sem reescrita (sem modelo de IA disponível).',
-      confidence: 0.5,
-      ai_engine: LOCAL_AI_ENGINE,
-    };
+    return this._timed(() => {
+      const original = String(pickField(params, ['fieldValue', 'current_value', 'value']));
+      const corrected = original
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/[ \t]+$/gm, '')
+        .trim();
+      return {
+        original,
+        corrected,
+        explanation:
+          'Refinamento pedagógico local: normalização de espaçamento aplicada, sem reescrita (sem modelo de IA disponível).',
+        confidence: 0.5,
+        ai_engine: LOCAL_AI_ENGINE,
+      };
+    });
   }
 
   // ── Cycle: uploadContext ──

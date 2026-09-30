@@ -32,6 +32,7 @@ window.AiSettingsModal = function AiSettingsModal({
   const [localTestResult, setLocalTestResult] = React.useState(null);
   const [isLocalTesting, setIsLocalTesting] = React.useState(false);
   const [downloadPercent, setDownloadPercent] = React.useState(null);
+  const [telemetry, setTelemetry] = React.useState(null);
   const downloadPercentRef = React.useRef(0);
   const downloadDoneRef = React.useRef(false);
   const refreshStateRef = React.useRef(null);
@@ -80,6 +81,18 @@ window.AiSettingsModal = function AiSettingsModal({
       const ready = window.__EduPlanAI__;
       return ready && ready.factory ? ready.factory : null;
     };
+    const refreshTelemetry = () => {
+      try {
+        const bridge = window.__EduPlanAI__;
+        let tel = null;
+        if (bridge && typeof bridge.getTelemetry === 'function') {
+          tel = bridge.getTelemetry();
+        } else if (bridge && bridge.factory && typeof bridge.factory.getTelemetry === 'function') {
+          tel = bridge.factory.getTelemetry();
+        }
+        if (!cancelled) setTelemetry(tel || null);
+      } catch (err) {}
+    };
     const refreshCapabilities = async () => {
       let availability = null;
       try {
@@ -107,6 +120,7 @@ window.AiSettingsModal = function AiSettingsModal({
         setDownloadPercent(null);
       }
       const factory = await resolveFactory();
+      refreshTelemetry();
       if (cancelled || !factory || typeof factory.checkAvailability !== 'function') return;
       try {
         const avail = await factory.checkAvailability();
@@ -146,6 +160,7 @@ window.AiSettingsModal = function AiSettingsModal({
         if (!cancelled) setCapabilities({ supported: false, message: (err && err.message) || 'Falha ao detectar Gemini Nano.', prompt: { availability: 'unavailable' }, summarizer: null, writer: null, hardware: null });
       }
       if (!cancelled) setIsCheckingCaps(false);
+      refreshTelemetry();
       const factory = await resolveFactory();
       if (cancelled || !factory) return;
       if (typeof factory.onProgress === 'function') {
@@ -293,6 +308,30 @@ window.AiSettingsModal = function AiSettingsModal({
     </div>
   );
 
+  const fmtMs = (value) => (typeof value === 'number' && value > 0 ? `${Math.round(value)} ms` : '—');
+  const lastOperation = telemetry && telemetry.lastOperation ? telemetry.lastOperation : null;
+  const lastGenerationLabel = lastOperation && lastOperation.ms > 0
+    ? `${fmtMs(lastOperation.ms)} • ${lastOperation.provider || '—'}`
+    : '—';
+  const p50 = telemetry && typeof telemetry.p50 === 'number' ? telemetry.p50 : 0;
+  const p95 = telemetry && typeof telemetry.p95 === 'number' ? telemetry.p95 : 0;
+  const latencyLabel = p50 > 0 || p95 > 0 ? `${fmtMs(p50)} / ${fmtMs(p95)}` : '—';
+  const chromeSessions = telemetry && telemetry.chromeSessions ? telemetry.chromeSessions : 0;
+  const cloudSessions = telemetry && telemetry.cloudSessions ? telemetry.cloudSessions : 0;
+  const localSessions = telemetry && telemetry.localSessions ? telemetry.localSessions : 0;
+  const sessionsLabel = chromeSessions + cloudSessions + localSessions > 0
+    ? `Chrome ${chromeSessions} • Nuvem ${cloudSessions} • Local ${localSessions}`
+    : '—';
+  const totalOperations = telemetry && telemetry.totalOperations ? telemetry.totalOperations : 0;
+  const operationsLabel = totalOperations > 0 ? String(totalOperations) : '—';
+
+  const performanceRow = (label, value) => (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-mono font-bold text-foreground text-right min-w-0 truncate" title={String(value)}>{value}</span>
+    </div>
+  );
+
   return (
     <window.ModalBase onClose={() => setIsAiSettingsModalOpen(false)} size="xl" labelledBy="ai-settings-title" panelClassName="flex flex-col">
         <div className="px-6 py-4 border-b border-border flex justify-between items-center">
@@ -383,6 +422,17 @@ window.AiSettingsModal = function AiSettingsModal({
                 </span>
               </div>
             )}
+          </div>
+
+          <div className="bg-accent/50 border border-border rounded-2xl p-3.5 space-y-1.5">
+            <div className="flex items-center gap-2 pb-1.5 mb-0.5 border-b border-border">
+              <span aria-hidden="true" className="material-symbols-outlined text-primary text-[16px]">speed</span>
+              <span className="text-xs font-bold text-foreground">Desempenho</span>
+            </div>
+            {performanceRow('Última geração', lastGenerationLabel)}
+            {performanceRow('Latência p50 / p95', latencyLabel)}
+            {performanceRow('Sessões', sessionsLabel)}
+            {performanceRow('Operações', operationsLabel)}
           </div>
 
           {(needsDownload || downloadPercent !== null) && (

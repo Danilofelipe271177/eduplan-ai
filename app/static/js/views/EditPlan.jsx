@@ -97,6 +97,58 @@ window.EditPlan = function EditPlan({
     }
   }, [assinaturaCesta]);
 
+  const [catalogoRecursos, setCatalogoRecursos] = React.useState([]);
+  const [novoRecursoId, setNovoRecursoId] = React.useState('');
+
+  React.useEffect(() => {
+    let ativo = true;
+    const seletor = typeof window.RecursosSelector !== 'undefined' ? window.RecursosSelector : null;
+    if (!seletor || typeof seletor.loadRecursosCatalog !== 'function') return () => { ativo = false; };
+    seletor.loadRecursosCatalog()
+      .then((itens) => { if (ativo) setCatalogoRecursos(Array.isArray(itens) ? itens : []); })
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, []);
+
+  const recursosAtuais = (editPlanData && Array.isArray(editPlanData.recursos_digitais))
+    ? editPlanData.recursos_digitais
+    : [];
+
+  const opcoesRecursos = React.useMemo(() => {
+    const acervo = Array.isArray(catalogoRecursos) ? catalogoRecursos : [];
+    if (acervo.length === 0 || !editPlanData) return [];
+    const normTexto = (valor) => (typeof window.normKey === 'function' ? window.normKey(valor) : (valor || ''));
+    const disciplina = editPlanData.disciplina || '';
+    const usados = (Array.isArray(editPlanData.recursos_digitais) ? editPlanData.recursos_digitais : [])
+      .map((item) => item && item.id)
+      .filter(Boolean);
+    const daDisciplina = acervo.filter((item) => item && normTexto(item.disciplina) === normTexto(disciplina));
+    const seletor = typeof window.RecursosSelector !== 'undefined' ? window.RecursosSelector : null;
+    const base = (daDisciplina.length > 0 || !seletor || typeof seletor.selectRecursos !== 'function')
+      ? daDisciplina
+      : seletor.selectRecursos({
+          disciplina,
+          serie: editPlanData.serie || '',
+          habilidades: editPlanData.habilidades || editPlanData.skill_codes || [],
+          tema: editPlanData.tema || ''
+        }, acervo.length);
+    return (Array.isArray(base) ? base : [])
+      .filter((item) => item && item.id && usados.indexOf(item.id) === -1);
+  }, [catalogoRecursos, editPlanData]);
+
+  const iconeRecurso = (tipo) => ({ video: 'youtube', app: 'apps', ferramenta: 'build', dica: 'lightbulb' }[tipo] || 'link');
+  const rotuloRecurso = (tipo) => ({ video: 'Vídeo', app: 'App', ferramenta: 'Ferramenta', dica: 'Dica' }[tipo] || 'Recurso');
+
+  const adicionarRecurso = (e) => {
+    const id = e.target.value;
+    setNovoRecursoId('');
+    if (!id) return;
+    const item = (Array.isArray(catalogoRecursos) ? catalogoRecursos : [])
+      .find((recurso) => recurso && recurso.id === id);
+    if (!item) return;
+    handleEditPlanFieldChange('recursos_digitais', [...recursosAtuais, item]);
+  };
+
   if (!editPlanData) return null;
   return (
     <div key="edit-plan-view" className="w-full flex flex-col min-h-screen bg-background">
@@ -286,6 +338,85 @@ window.EditPlan = function EditPlan({
                   >
                     <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
                   </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* === Seção: Recursos Digitais & Sugestões === */}
+          <div className="bg-card rounded-2xl border border-border p-6">
+            <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+              <h2 className="font-bold text-sm text-primary flex items-center gap-2">
+                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">devices</span>
+                Recursos Digitais &amp; Sugestões
+              </h2>
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary flex items-center gap-1 select-none">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">add</span>
+                  Adicionar
+                </span>
+                <select
+                  value={novoRecursoId}
+                  onChange={adicionarRecurso}
+                  aria-label="Adicionar recurso digital do catálogo"
+                  className="bg-input border border-border rounded-full px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer max-w-[280px]"
+                >
+                  <option value="">
+                    {opcoesRecursos.length > 0 ? 'Selecione um recurso…' : 'Catálogo indisponível'}
+                  </option>
+                  {opcoesRecursos.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {`${rotuloRecurso(item.tipo)} · ${item.titulo}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              {recursosAtuais.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Nenhum recurso digital neste plano. Use o seletor acima para anexar itens do catálogo.
+                </p>
+              )}
+              {recursosAtuais.map((recurso, idx) => (
+                <div key={recurso.id || idx} className="flex items-start gap-2">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary shrink-0 mt-2">
+                    {iconeRecurso(recurso.tipo)}
+                  </span>
+                  <div className="flex-1 min-w-0 bg-input border border-border rounded-lg px-3 py-2">
+                    <div className="flex items-start justify-between gap-2">
+                      {recurso.url ? (
+                        <a
+                          href={recurso.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm font-semibold text-foreground underline-offset-2 hover:underline hover:text-primary break-words"
+                        >
+                          {recurso.titulo}
+                        </a>
+                      ) : (
+                        <span className="text-sm font-semibold text-foreground break-words">{recurso.titulo}</span>
+                      )}
+                      <button
+                        onClick={() => handleEditPlanFieldChange('recursos_digitais', recursosAtuais.filter((_, i) => i !== idx))}
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer shrink-0"
+                      >
+                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
+                      </button>
+                    </div>
+                    {recurso.descricao && (
+                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{recurso.descricao}</p>
+                    )}
+                    {recurso.dica_professor && (
+                      <p className="text-[11px] italic text-muted-foreground mt-1">Dica para o professor: {recurso.dica_professor}</p>
+                    )}
+                    {recurso.dica_aluno && (
+                      <p className="text-[11px] italic text-muted-foreground mt-1">Dica para o aluno: {recurso.dica_aluno}</p>
+                    )}
+                    {recurso.fonte && (
+                      <p className="text-[10px] text-muted-foreground mt-1">Fonte: {recurso.fonte}</p>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

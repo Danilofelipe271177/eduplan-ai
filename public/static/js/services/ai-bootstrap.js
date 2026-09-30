@@ -6,6 +6,15 @@ const bridge = {
   factory: null,
   capabilities: null,
   version: AI_VERSION,
+  getTelemetry() {
+    try {
+      if (bridge.factory && typeof bridge.factory.getTelemetry === 'function') {
+        return bridge.factory.getTelemetry();
+      }
+    } catch (err) {
+    }
+    return null;
+  },
 };
 
 root.__EduPlanAI__ = bridge;

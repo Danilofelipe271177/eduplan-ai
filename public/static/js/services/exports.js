@@ -1,6 +1,84 @@
 // EduPlan AI — Export Service Functions
 // Depends on global: normalizePlanData, showNotification, html2pdf, XLSX
 
+// ── RECURSOS DIGITAIS DO PLANO (catálogo enriquecido) ──
+window.escapeExportHtml = function escapeExportHtml(valor) {
+  if (valor === null || valor === undefined) return '';
+  return String(valor)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+};
+
+window.recursosDigitaisDoExport = function recursosDigitaisDoExport(plano) {
+  const recursos = plano && plano.recursos_digitais;
+  if (Array.isArray(recursos)) {
+    const diretos = recursos.filter(r => r && typeof r === 'object');
+    if (diretos.length > 0) return diretos;
+  }
+  if (typeof window.recursosDigitaisDoPlano === 'function') {
+    try {
+      const resolvidos = window.recursosDigitaisDoPlano(plano);
+      if (Array.isArray(resolvidos) && resolvidos.length > 0) return resolvidos;
+    } catch (err) {
+      return [];
+    }
+  }
+  return [];
+};
+
+window.conservaRecursosDigitais = function conservaRecursosDigitais(plano, planoOriginal) {
+  if (!plano || !planoOriginal) return plano;
+  if (Array.isArray(plano.recursos_digitais)) return plano;
+  const recursos = window.recursosDigitaisDoExport(planoOriginal);
+  if (recursos.length > 0) plano.recursos_digitais = recursos;
+  return plano;
+};
+
+window.blocoRecursosAlunoHtml = function blocoRecursosAlunoHtml(plano) {
+  const recursos = window.recursosDigitaisDoExport(plano);
+  if (!recursos.length) return '';
+  const esc = window.escapeExportHtml;
+  const itens = recursos.map(r => `
+      <p style="margin: 0 0 4pt 0; font-size: 10pt;">
+        <strong>${esc(r.titulo || r.id || 'Recurso')}</strong>${r.url ? ` — <a href="${esc(r.url)}" style="color: #166534;">${esc(r.url)}</a>` : ''}
+        ${r.dica_aluno ? `<br/><span style="font-size: 9.5pt; color: #166534;">${esc(r.dica_aluno)}</span>` : ''}
+      </p>`).join('');
+  return `
+    <div style="background-color: #f0fdf4; border: 1pt solid #bbf7d0; border-radius: 6pt; padding: 6pt 10pt; margin-top: 10pt;">
+      <p style="margin: 0 0 4pt 0; font-size: 11pt; font-weight: bold; color: #14532d;">Recursos para acompanhar a aula</p>${itens}
+    </div>`;
+};
+
+window.blocoRecursosProfessorHtml = function blocoRecursosProfessorHtml(plano) {
+  const recursos = window.recursosDigitaisDoExport(plano);
+  if (!recursos.length) return '';
+  const esc = window.escapeExportHtml;
+  const itens = recursos.map(r => `
+      <p style="margin: 0 0 5pt 0; font-size: 10pt;">
+        <strong>${esc(r.titulo || r.id || 'Recurso')}</strong>${r.tipo ? ` <span style="font-size: 8.5pt; color: #6d28d9;">[${esc(r.tipo)}]</span>` : ''}
+        ${r.url ? `<br/><a href="${esc(r.url)}" style="color: #5b21b6;">${esc(r.url)}</a>` : ''}
+        ${r.dica_professor ? `<br/><span style="color: #4c1d95;">${esc(r.dica_professor)}</span>` : ''}
+      </p>`).join('');
+  return `
+    <div style="background-color: #f5f3ff; border: 1pt solid #ddd6fe; border-radius: 6pt; padding: 6pt 10pt; margin-top: 10pt;">
+      <p style="margin: 0 0 4pt 0; font-size: 11pt; font-weight: bold; color: #4c1d95;">Recursos e ferramentas sugeridas</p>${itens}
+    </div>`;
+};
+
+window.baixarDocHtmlLocal = function baixarDocHtmlLocal(htmlContent, filename) {
+  const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword;charset=utf-8' });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
+};
+
 // ── RESOLUÇÃO DE COMPONENTE/SÉRIE (cabeçalho de impressão e exportação) ──
 window.cestaDoPlano = function cestaDoPlano(plano) {
   const fontes = [plano.habilidades, plano.skills, plano.skill_codes, plano.habilidades_bncc_selecionadas, plano.basket];
@@ -140,7 +218,10 @@ window.exportPlanToA4PDF = async function(planToExport) {
 window.exportPlanToDocx = async function(planToExport) {
   const rawPlan = planToExport || window.activePlanView;
   const pool = (window.allLocalSkills && window.allLocalSkills.length > 0) ? window.allLocalSkills : (window._bncc_skills_cache || []);
-  const plan = window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan;
+  const plan = window.conservaRecursosDigitais(
+    window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan,
+    rawPlan
+  );
 
   const filenameTema = (plan.tema || 'plano_aula')
     .replace(/[/\\?%*:|"<> ]+/g, '_')
@@ -203,6 +284,32 @@ window.exportPlanToDocx = async function(planToExport) {
     const equivocos = Array.isArray(plan.equivocos_comuns) ? plan.equivocos_comuns : [];
     const atividades = Array.isArray(plan.atividades) ? plan.atividades : [];
     const avaliacao = plan.avaliacao || {};
+    const recursos = window.recursosDigitaisDoExport(plan);
+    // Numeração contínua: sem a seção 4 (recursos vazios), a Preparação Prévia
+    // assume o nº 4 e as seções seguintes recuam uma casa.
+    const temRecursos = recursos.length > 0;
+    const numSec = (comRecursos, semRecursos) => (temRecursos ? comRecursos : semRecursos);
+
+    const preparacaoHtml = `<h2>${numSec(5, 4)}. Preparação Prévia</h2>
+            <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 8pt;">
+              <tr><td><ul style="margin: 0; padding-left: 14pt; font-size: 9.5pt;">${preparacao.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul></td></tr>
+            </table>`;
+
+    const recursosHtml = `<h2>4. Recursos Digitais &amp; Sugestões</h2>
+            ${recursos.map(r => `
+        <table style="background-color: #f8fafc; border: 1pt solid #cbd5e1; border-radius: 6pt; margin-bottom: 6pt; padding: 6pt 8pt;">
+          <tr>
+            <td>
+              <p style="margin: 0 0 2pt 0; font-size: 10pt; font-weight: bold; color: #1e1b4b;">${r.url ? `<a href="${escapeHtml(r.url)}" style="color: #1d4ed8; text-decoration: none;">${escapeHtml(r.titulo || r.id || 'Recurso')}</a>` : escapeHtml(r.titulo || r.id || 'Recurso')}${r.tipo ? ` <span style="background-color: #eef2ff; border: 1pt solid #c7d2fe; border-radius: 8pt; padding: 0 6pt; font-size: 8pt; font-weight: bold; color: #3730a3; text-transform: uppercase;">${escapeHtml(r.tipo)}</span>` : ''}</p>
+              ${r.url ? `<p style="margin: 0 0 2pt 0; font-size: 8.5pt; color: #64748b; font-family: Consolas, monospace; word-break: break-all;">${escapeHtml(r.url)}</p>` : ''}
+              ${r.descricao ? `<p style="margin: 0 0 2pt 0; font-size: 9.5pt; color: #334155; text-align: justify;">${escapeHtml(r.descricao)}</p>` : ''}
+              ${r.fonte ? `<p style="margin: 0 0 2pt 0; font-size: 8.5pt; color: #64748b;">Fonte: ${escapeHtml(r.fonte)}</p>` : ''}
+              ${r.dica_professor ? `<p style="margin: 0 0 2pt 0; font-size: 9pt; color: #1e3a8a;"><strong>Dica para o professor:</strong> ${escapeHtml(r.dica_professor)}</p>` : ''}
+              ${r.dica_aluno ? `<p style="margin: 0; font-size: 9pt; color: #065f46;"><strong>Dica para o aluno:</strong> ${escapeHtml(r.dica_aluno)}</p>` : ''}
+            </td>
+          </tr>
+        </table>
+      `).join('')}`;
 
     const htmlContent = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
@@ -283,17 +390,16 @@ window.exportPlanToDocx = async function(planToExport) {
             </table>
           </td>
           <td style="width: 48%; vertical-align: top; padding-left: 2%;">
-            <h2>4. Preparação Prévia</h2>
-            <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 8pt;">
-              <tr><td><ul style="margin: 0; padding-left: 14pt; font-size: 9.5pt;">${preparacao.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul></td></tr>
-            </table>
+            ${recursos.length > 0 ? recursosHtml : preparacaoHtml}
           </td>
         </tr>
       </table>
     </div>
 
+    ${recursos.length > 0 ? `<div class="avoid-break">${preparacaoHtml}</div>` : ''}
+
     <div class="avoid-break">
-      <h2>5. Equívocos Comuns &amp; Estratégias Pedagógicas</h2>
+      <h2>${numSec(6, 5)}. Equívocos Comuns &amp; Estratégias Pedagógicas</h2>
       ${equivocos.map(eq => `
         <table style="background-color: #fffdf5; border-left: 3pt solid #d97706; border: 1pt solid #fef3c7; border-left-width: 3pt; border-radius: 4pt; margin-bottom: 6pt; padding: 6pt 8pt;">
           <tr>
@@ -309,7 +415,7 @@ window.exportPlanToDocx = async function(planToExport) {
     </div>
 
     <div>
-      <h2>6. Sequência Didática (Atividades)</h2>
+      <h2>${numSec(7, 6)}. Sequência Didática (Atividades)</h2>
       ${atividades.map((atv, idx) => `
         <div class="avoid-break" style="margin-bottom: 8pt;">
           <table style="border: 1pt solid #cbd5e1; border-top: 2.5pt solid #312e81; border-radius: 6pt; padding: 8pt 10pt; margin-bottom: 4pt;">
@@ -328,7 +434,7 @@ window.exportPlanToDocx = async function(planToExport) {
     </div>
 
     <div class="avoid-break">
-      <h2>7. Avaliação da Aprendizagem &amp; Ticket de Saída</h2>
+      <h2>${numSec(8, 7)}. Avaliação da Aprendizagem &amp; Ticket de Saída</h2>
       <table style="background-color: #f5f3ff; border: 1.5pt solid #c4b5fd; border-radius: 6pt; padding: 8pt 10pt;">
         <tr>
           <td>
@@ -387,7 +493,10 @@ window.exportPlanToDocx = async function(planToExport) {
 window.exportStudentWorksheetDocx = async function(planToExport) {
   const rawPlan = planToExport || window.activePlanView;
   const pool = (window.allLocalSkills && window.allLocalSkills.length > 0) ? window.allLocalSkills : (window._bncc_skills_cache || []);
-  const plan = window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan;
+  const plan = window.conservaRecursosDigitais(
+    window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan,
+    rawPlan
+  );
 
   const filenameTema = (plan.tema || 'ficha_aluno')
     .replace(/[/\\?%*:|"<> ]+/g, '_')
@@ -421,7 +530,26 @@ window.exportStudentWorksheetDocx = async function(planToExport) {
     window.showNotification && window.showNotification('Download da Ficha do Aluno (.docx) concluído!');
   } catch (err) {
     console.warn('Erro ao exportar Ficha do Aluno:', err);
-    window.showNotification && window.showNotification('Não foi possível gerar a Ficha do Aluno pelo servidor.');
+    const esc = window.escapeExportHtml;
+    const tema = esc(plan.tema || 'Ficha de Atividades');
+    const atividades = Array.isArray(plan.atividades) ? plan.atividades : [];
+    const atividadesHtml = atividades.map((atv, idx) => `
+      <p style="margin: 10pt 0 2pt 0; font-size: 11pt; font-weight: bold; color: #14532d;">${idx + 1}. ${esc(atv.titulo || `Atividade ${idx + 1}`)}</p>
+      ${atv.descricao ? `<p style="margin: 0 0 4pt 0; font-size: 10pt; text-align: justify;">${esc(atv.descricao)}</p>` : ''}
+      <p style="margin: 0; font-size: 10pt; color: #9ca3af;">................................................................................................................</p>`).join('');
+    const htmlContent = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>${tema}</title></head>
+<body style="font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a;">
+  <div style="background-color: #14532d; color: #ffffff; padding: 10pt 14pt;">
+    <p style="margin: 0; font-size: 13pt; font-weight: bold;">FICHA DE ATIVIDADES DO ALUNO</p>
+    <p style="margin: 2pt 0 0 0; font-size: 10.5pt; color: #dcfce7;">${tema}</p>
+  </div>
+  <p style="margin: 10pt 0;"><strong>Nome:</strong> ______________________&nbsp;&nbsp;<strong>Turma:</strong> __________&nbsp;&nbsp;<strong>Data:</strong> ___/___/_____</p>
+  ${atividadesHtml}
+  ${window.blocoRecursosAlunoHtml(plan)}
+</body></html>`;
+    window.baixarDocHtmlLocal(htmlContent, `ficha_aluno_${filenameTema}.doc`);
+    window.showNotification && window.showNotification('Servidor indisponível: Ficha do Aluno gerada localmente.');
   }
 };
 
@@ -429,7 +557,10 @@ window.exportStudentWorksheetDocx = async function(planToExport) {
 window.exportTeacherGuideDocx = async function(planToExport) {
   const rawPlan = planToExport || window.activePlanView;
   const pool = (window.allLocalSkills && window.allLocalSkills.length > 0) ? window.allLocalSkills : (window._bncc_skills_cache || []);
-  const plan = window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan;
+  const plan = window.conservaRecursosDigitais(
+    window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan,
+    rawPlan
+  );
 
   const filenameTema = (plan.tema || 'roteiro_professor')
     .replace(/[/\\?%*:|"<> ]+/g, '_')
@@ -463,7 +594,27 @@ window.exportTeacherGuideDocx = async function(planToExport) {
     window.showNotification && window.showNotification('Download do Roteiro do Professor (.docx) concluído!');
   } catch (err) {
     console.warn('Erro ao exportar Roteiro do Professor:', err);
-    window.showNotification && window.showNotification('Não foi possível gerar o Roteiro do Professor pelo servidor.');
+    const esc = window.escapeExportHtml;
+    const tema = esc(plan.tema || 'Roteiro do Professor');
+    const materiais = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : [];
+    const atividades = Array.isArray(plan.atividades) ? plan.atividades : [];
+    const atividadesHtml = atividades.map((atv, idx) => `
+      <p style="margin: 8pt 0 2pt 0; font-size: 11pt; font-weight: bold; color: #4c1d95;">Momento ${idx + 1}: ${esc(atv.titulo || `Atividade ${idx + 1}`)}</p>
+      ${atv.descricao ? `<p style="margin: 0 0 4pt 0; font-size: 10pt; text-align: justify;">${esc(atv.descricao)}</p>` : ''}`).join('');
+    const htmlContent = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>${tema}</title></head>
+<body style="font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #0f172a;">
+  <div style="background-color: #4c1d95; color: #ffffff; padding: 10pt 14pt;">
+    <p style="margin: 0; font-size: 13pt; font-weight: bold;">ROTEIRO DO PROFESSOR</p>
+    <p style="margin: 2pt 0 0 0; font-size: 10.5pt; color: #ede9fe;">${tema}</p>
+  </div>
+  ${plan.visao_geral ? `<p style="margin: 10pt 0; font-size: 10pt; text-align: justify;">${esc(plan.visao_geral)}</p>` : ''}
+  ${materiais.length > 0 ? `<p style="margin: 6pt 0;"><strong>Materiais Necessários:</strong> ${materiais.map(m => esc(m)).join(', ')}</p>` : ''}
+  ${atividadesHtml}
+  ${window.blocoRecursosProfessorHtml(plan)}
+</body></html>`;
+    window.baixarDocHtmlLocal(htmlContent, `roteiro_professor_${filenameTema}.doc`);
+    window.showNotification && window.showNotification('Servidor indisponível: Roteiro do Professor gerado localmente.');
   }
 };
 

@@ -199,6 +199,70 @@ window.LessonPlan = function LessonPlan({
                   </ul>
                 </section>
 
+                {/* ── RECURSOS DIGITAIS & SUGESTÕES ── */}
+                {(() => {
+                  const recursos = Array.isArray(plan.recursos_digitais) ? plan.recursos_digitais : [];
+                  if (recursos.length === 0) return null;
+                  const icone = { video: 'youtube', app: 'apps', ferramenta: 'build', dica: 'lightbulb' };
+                  const rotulos = { video: 'Vídeo', app: 'App', ferramenta: 'Ferramenta', dica: 'Dica' };
+                  return (
+                    <section className="mb-6 page-break-inside-avoid">
+                      <h2 className="text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2">
+                        <span aria-hidden="true" className="material-symbols-outlined text-primary text-[18px]">devices</span>
+                        <span>Recursos Digitais &amp; Sugestões</span>
+                      </h2>
+                      <div className="space-y-2.5">
+                        {recursos.map((recurso, i) => (
+                          <div key={recurso.id || i} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90">
+                            <div className="flex items-start gap-2.5">
+                              <span aria-hidden="true" className="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">
+                                {icone[recurso.tipo] || 'link'}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {recurso.url ? (
+                                    <a
+                                      href={recurso.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-sm font-bold text-slate-900 underline-offset-2 hover:underline hover:text-primary break-words"
+                                    >
+                                      {recurso.titulo}
+                                    </a>
+                                  ) : (
+                                    <span className="text-sm font-bold text-slate-900 break-words">{recurso.titulo}</span>
+                                  )}
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full border border-slate-200 bg-white text-[10px] font-bold uppercase tracking-wide text-slate-600">
+                                    {rotulos[recurso.tipo] || recurso.tipo}
+                                  </span>
+                                </div>
+                                {recurso.descricao && (
+                                  <p className="text-xs sm:text-sm text-slate-800 leading-relaxed mt-1">
+                                    {recurso.descricao}
+                                  </p>
+                                )}
+                                {recurso.dica_professor && (
+                                  <p className="text-[11px] text-slate-600 italic mt-1.5">
+                                    Dica para o professor: {recurso.dica_professor}
+                                  </p>
+                                )}
+                                {recurso.dica_aluno && (
+                                  <p className="text-[11px] text-slate-600 italic mt-1">
+                                    Dica para o aluno: {recurso.dica_aluno}
+                                  </p>
+                                )}
+                                {recurso.fonte && (
+                                  <p className="text-[10px] text-slate-500 mt-1.5">Fonte: {recurso.fonte}</p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })()}
+
                 {/* ── PREPARAÇÃO NECESSÁRIA ── */}
                 <section className="mb-6 page-break-inside-avoid">
                   <h2 className="text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2">

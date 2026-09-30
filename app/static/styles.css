@@ -37,14 +37,16 @@
   --chart-3: #f7b928;
   --chart-4: #17bf63;
   --chart-5: #e0245e;
-  --sidebar: #f7f8f8;
+  --sidebar: #f5f7ff;
   --sidebar-foreground: #0f1419;
   --sidebar-primary: #1e9df1;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #E3ECF6;
-  --sidebar-accent-foreground: #1e9df1;
-  --sidebar-border: #e1e8ed;
+  --sidebar-accent: rgba(30, 157, 241, 0.10);
+  --sidebar-accent-foreground: #1565c0;
+  --sidebar-border: rgba(30, 157, 241, 0.12);
   --sidebar-ring: #1da1f2;
+  --sidebar-glow: rgba(30, 157, 241, 0.18);
+  --sidebar-item-active-bar: #1e9df1;
 
   /* ── rgb triplets (Tailwind <alpha-value>) ── */
   --rgb-background: 255 255 255;
@@ -78,7 +80,7 @@
   --rgb-secondary-container: 239 243 244;
   --rgb-on-secondary: 255 255 255;
   --rgb-on-secondary-container: 15 20 25;
-  --rgb-sidebar: 247 248 248;
+  --rgb-sidebar: 245 247 255;
 
   /* ── aliases legados (Material / Stitch) ── */
   --canvas-warm: #ffffff;
@@ -147,14 +149,16 @@
   --border: #242628;
   --input: #22303c;
   --ring: #1da1f2;
-  --sidebar: #17181c;
+  --sidebar: #0d1117;
   --sidebar-foreground: #d9d9d9;
   --sidebar-primary: #1da1f2;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #061622;
-  --sidebar-accent-foreground: #1c9cf0;
-  --sidebar-border: #38444d;
+  --sidebar-accent: rgba(29, 161, 242, 0.12);
+  --sidebar-accent-foreground: #58c8ff;
+  --sidebar-border: rgba(255,255,255,0.06);
   --sidebar-ring: #1da1f2;
+  --sidebar-glow: rgba(29, 161, 242, 0.20);
+  --sidebar-item-active-bar: #1da1f2;
 
   /* ── rgb triplets (dark) ── */
   --rgb-background: 0 0 0;
@@ -188,7 +192,7 @@
   --rgb-secondary-container: 47 51 54;
   --rgb-on-secondary: 15 20 25;
   --rgb-on-secondary-container: 231 233 234;
-  --rgb-sidebar: 23 24 28;
+  --rgb-sidebar: 13 17 23;
 
   /* ── aliases legados (dark) ── */
   --canvas-warm: #000000;
@@ -980,4 +984,402 @@ button:not(:disabled):active,
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* ============================================================
+   SIDEBAR MODERNA — classes utilitárias
+   ============================================================ */
 
+/* CTA gradient button */
+.sidebar-cta-btn {
+  background: linear-gradient(135deg, #1e9df1 0%, #3525cd 100%);
+  box-shadow: 0 4px 16px rgba(30, 157, 241, 0.35);
+  transition: box-shadow 0.2s ease, transform 0.15s ease, filter 0.15s ease;
+}
+.sidebar-cta-btn:hover {
+  box-shadow: 0 6px 24px rgba(30, 157, 241, 0.50);
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.sidebar-cta-btn:active {
+  transform: translateY(0px) !important;
+  box-shadow: 0 2px 8px rgba(30, 157, 241, 0.30) !important;
+  filter: brightness(0.96) !important;
+}
+
+/* Nav item base */
+.sidebar-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--foreground);
+  transition: background 0.15s ease, color 0.15s ease;
+  text-align: left;
+}
+/* Left accent bar */
+.sidebar-nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) scaleY(0);
+  width: 3px;
+  height: 55%;
+  border-radius: 0 3px 3px 0;
+  background: var(--sidebar-item-active-bar);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sidebar-nav-item.active::before {
+  transform: translateY(-50%) scaleY(1);
+}
+.sidebar-nav-item.active {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  font-weight: 700;
+}
+.sidebar-nav-item:not(.active):hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+.dark .sidebar-nav-item:not(.active):hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Pulsing status dot */
+@keyframes sidebar-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(0.82); }
+}
+.status-dot-pulse {
+  animation: sidebar-pulse-dot 2.2s ease-in-out infinite;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00b87a;
+  flex-shrink: 0;
+}
+
+/* Badge modernizado */
+.sidebar-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.sidebar-badge.active {
+  background: var(--sidebar-item-active-bar);
+  color: #fff;
+}
+.sidebar-badge.inactive {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--muted-foreground);
+}
+.dark .sidebar-badge.inactive {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255,255,255,0.5);
+}
+
+/* Logo zone com elevação sutil */
+.sidebar-logo-zone {
+  padding: 10px 8px 12px;
+  border-radius: 14px;
+  background: rgba(30, 157, 241, 0.05);
+  margin-bottom: 2px;
+}
+.dark .sidebar-logo-zone {
+  background: rgba(29, 161, 242, 0.07);
+}
+
+/* Section label */
+.sidebar-section-label {
+  padding: 8px 14px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  opacity: 0.7;
+}
+
+/* User row no footer */
+.sidebar-user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: default;
+  transition: background 0.15s ease;
+}
+.sidebar-user-row:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+.dark .sidebar-user-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ============================================================
+   SUGESTÕES RÁPIDAS (QUICK PEDAGOGICAL SUGGESTIONS) — STITCH THEME
+   Cores semânticas dedicadas, micro-interações de hover & active
+   ============================================================ */
+.quick-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+  width: 100%;
+}
+.quick-chip:hover {
+  transform: translateY(-1.5px);
+}
+.quick-chip:active {
+  transform: translateY(0);
+}
+.quick-chip .chip-icon {
+  font-size: 15px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+.quick-chip:hover .chip-icon {
+  transform: scale(1.18);
+}
+
+/* 1. Sustentabilidade (Emerald/Eco) */
+.quick-chip-sustentabilidade {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+.dark .quick-chip-sustentabilidade {
+  background: rgba(6, 78, 59, 0.35);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+.quick-chip-sustentabilidade:hover {
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.22);
+  border-color: #34d399;
+}
+.quick-chip-sustentabilidade.active {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4) !important;
+}
+
+/* 2. Fake News & Mídia (Teal/Cyan Shield) */
+.quick-chip-fake_news {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: #0f766e;
+}
+.dark .quick-chip-fake_news {
+  background: rgba(19, 78, 74, 0.35);
+  border-color: rgba(20, 184, 166, 0.35);
+  color: #5eead4;
+}
+.quick-chip-fake_news:hover {
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.22);
+  border-color: #2dd4bf;
+}
+.quick-chip-fake_news.active {
+  background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%) !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.4) !important;
+}
+
+/* 3. Pensamento Computacional (Indigo/Code) */
+.quick-chip-pensamento_computacional {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+.dark .quick-chip-pensamento_computacional {
+  background: rgba(49, 46, 129, 0.35);
+  border-color: rgba(99, 102, 241, 0.35);
+  color: #a5b4fc;
+}
+.quick-chip-pensamento_computacional:hover {
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.22);
+  border-color: #818cf8;
+}
+.quick-chip-pensamento_computacional.active {
+  background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%) !important;
+  border-color: #4338ca !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4) !important;
+}
+
+/* 4. Educação Financeira (Amber/Gold Piggy) */
+.quick-chip-educacao_financeira {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+.dark .quick-chip-educacao_financeira {
+  background: rgba(120, 53, 15, 0.35);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fde68a;
+}
+.quick-chip-educacao_financeira:hover {
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+  border-color: #fbbf24;
+}
+.quick-chip-educacao_financeira.active {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  border-color: #d97706 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.4) !important;
+}
+
+/* 5. Frações & Proporções (Fuchsia/Donut) */
+.quick-chip-fracoes {
+  background: #fdf4ff;
+  border-color: #f5d0fe;
+  color: #a21caf;
+}
+.dark .quick-chip-fracoes {
+  background: rgba(112, 26, 117, 0.35);
+  border-color: rgba(217, 70, 239, 0.35);
+  color: #f0abfc;
+}
+.quick-chip-fracoes:hover {
+  box-shadow: 0 4px 12px rgba(217, 70, 239, 0.22);
+  border-color: #e879f9;
+}
+.quick-chip-fracoes.active {
+  background: linear-gradient(135deg, #d946ef 0%, #a21caf 100%) !important;
+  border-color: #a21caf !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(217, 70, 239, 0.4) !important;
+}
+
+/* 6. Inteligência Artificial (Violet/Psychology) */
+.quick-chip-ia {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #6d28d9;
+}
+.dark .quick-chip-ia {
+  background: rgba(76, 29, 149, 0.35);
+  border-color: rgba(139, 92, 246, 0.35);
+  color: #c4b5fd;
+}
+.quick-chip-ia:hover {
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25);
+  border-color: #a78bfa;
+}
+.quick-chip-ia.active {
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important;
+  border-color: #6d28d9 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4) !important;
+}
+
+/* 7. Mudanças Climáticas (Orange/Coral Climate) */
+.quick-chip-mudancas_climaticas {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #c2410c;
+}
+.dark .quick-chip-mudancas_climaticas {
+  background: rgba(124, 45, 18, 0.35);
+  border-color: rgba(249, 115, 22, 0.35);
+  color: #fdba74;
+}
+.quick-chip-mudancas_climaticas:hover {
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.22);
+  border-color: #fb923c;
+}
+.quick-chip-mudancas_climaticas.active {
+  background: linear-gradient(135deg, #f97316 0%, #c2410c 100%) !important;
+  border-color: #c2410c !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4) !important;
+}
+
+/* 8. Argumentação & Debate (Blue/Voice) */
+.quick-chip-argumentacao {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+.dark .quick-chip-argumentacao {
+  background: rgba(30, 58, 138, 0.35);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #93c5fd;
+}
+.quick-chip-argumentacao:hover {
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.22);
+  border-color: #60a5fa;
+}
+.quick-chip-argumentacao.active {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4) !important;
+}
+
+/* 9. Geometria Espacial (Cyan/3D AR) */
+.quick-chip-geometria {
+  background: #ecfeff;
+  border-color: #a5f3fc;
+  color: #0e7490;
+}
+.dark .quick-chip-geometria {
+  background: rgba(22, 78, 99, 0.35);
+  border-color: rgba(6, 182, 212, 0.35);
+  color: #67e8f9;
+}
+.quick-chip-geometria:hover {
+  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.22);
+  border-color: #22d3ee;
+}
+.quick-chip-geometria.active {
+  background: linear-gradient(135deg, #06b6d4 0%, #0e7490 100%) !important;
+  border-color: #0e7490 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(6, 182, 212, 0.4) !important;
+}
+
+/* 10. Genética & Evolução (Rose/Biotech) */
+.quick-chip-genetica {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #be123c;
+}
+.dark .quick-chip-genetica {
+  background: rgba(136, 19, 55, 0.35);
+  border-color: rgba(244, 63, 94, 0.35);
+  color: #fda4af;
+}
+.quick-chip-genetica:hover {
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.22);
+  border-color: #fb7185;
+}
+.quick-chip-genetica.active {
+  background: linear-gradient(135deg, #f43f5e 0%, #be123c 100%) !important;
+  border-color: #be123c !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(244, 63, 94, 0.4) !important;
+}

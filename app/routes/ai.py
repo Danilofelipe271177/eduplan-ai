@@ -362,6 +362,11 @@ async def generate_lesson_plan(req: GeneratePlanRequest):
         if e2 and "avaliacao" not in plan:
             plan["avaliacao"] = e2.get("instrumento_avaliativo", {})
 
+        # Recursos digitais já é top-level (garantido em _post_process_plan);
+        # sobrevive ao flatten e é sempre um array (possivelmente vazio).
+        if not isinstance(plan.get("recursos_digitais"), list):
+            plan["recursos_digitais"] = []
+
         return {
             "status": "success",
             "ai_engine": ai_engine,

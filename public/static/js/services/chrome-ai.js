@@ -27,6 +27,85 @@
     return Math.round(nowMs() - start);
   }
 
+  // ── Contadores internos (getStats/resetStats) — métricas puras, sem mudança de comportamento ---
+
+  function newLatency() {
+    return { count: 0, sum: 0, min: null, max: null, last: 0 };
+  }
+
+  const stats = {
+    createCalls: 0,
+    createFailures: 0,
+    createOptionShapes: {},
+    promptCalls: 0,
+    promptStreamingCalls: 0,
+    promptSimpleCalls: 0,
+    detectCapabilitiesCalls: 0,
+    constraintFailures: 0,
+    probes: { availability: 0, params: 0, capabilities: 0 },
+    createLatency: newLatency(),
+    promptLatency: newLatency(),
+    detectLatency: newLatency(),
+  };
+
+  function recordLatency(bucket, ms) {
+    const value = Math.max(0, Math.round(ms));
+    bucket.count += 1;
+    bucket.sum += value;
+    if (bucket.min === null || value < bucket.min) bucket.min = value;
+    if (bucket.max === null || value > bucket.max) bucket.max = value;
+    bucket.last = value;
+  }
+
+  function snapshotLatency(bucket) {
+    if (!bucket.count) return { count: 0, min: 0, avg: 0, max: 0, last: 0 };
+    return {
+      count: bucket.count,
+      min: bucket.min,
+      avg: Math.round(bucket.sum / bucket.count),
+      max: bucket.max,
+      last: bucket.last,
+    };
+  }
+
+  function describeOptionShape(options) {
+    if (!options || typeof options !== 'object') return 'empty';
+    const keys = Object.keys(options).filter((key) => key !== 'monitor').sort();
+    return keys.length ? keys.join('+') : 'empty';
+  }
+
+  function getStats() {
+    return {
+      createCalls: stats.createCalls,
+      createFailures: stats.createFailures,
+      createOptionShapes: Object.assign({}, stats.createOptionShapes),
+      promptCalls: stats.promptCalls,
+      promptStreamingCalls: stats.promptStreamingCalls,
+      promptSimpleCalls: stats.promptSimpleCalls,
+      detectCapabilitiesCalls: stats.detectCapabilitiesCalls,
+      constraintFailures: stats.constraintFailures,
+      probes: Object.assign({}, stats.probes),
+      create: snapshotLatency(stats.createLatency),
+      prompt: snapshotLatency(stats.promptLatency),
+      detectCapabilities: snapshotLatency(stats.detectLatency),
+    };
+  }
+
+  function resetStats() {
+    stats.createCalls = 0;
+    stats.createFailures = 0;
+    stats.createOptionShapes = {};
+    stats.promptCalls = 0;
+    stats.promptStreamingCalls = 0;
+    stats.promptSimpleCalls = 0;
+    stats.detectCapabilitiesCalls = 0;
+    stats.constraintFailures = 0;
+    stats.probes = { availability: 0, params: 0, capabilities: 0 };
+    stats.createLatency = newLatency();
+    stats.promptLatency = newLatency();
+    stats.detectLatency = newLatency();
+  }
+
   function toModernAvailability(value) {
     if (value === 'readily') return 'available';
     if (value === 'after-download') return 'downloadable';
@@ -65,6 +144,7 @@
   }
 
   async function probeAvailability(api) {
+    stats.probes.availability += 1;
     let raw = null;
     let params = null;
     if (api && typeof api.availability === 'function') {
@@ -75,6 +155,7 @@
       }
     }
     if ((raw === null || raw === undefined) && api && typeof api.capabilities === 'function') {
+      stats.probes.capabilities += 1;
       try {
         const cap = await api.capabilities();
         if (cap && typeof cap === 'object') {
@@ -93,6 +174,7 @@
 
   async function loadParams(api) {
     if (!api) return null;
+    stats.probes.params += 1;
     if (typeof api.params === 'function') {
       try {
         const params = await api.params();
@@ -101,6 +183,7 @@
       }
     }
     if (typeof api.capabilities === 'function') {
+      stats.probes.capabilities += 1;
       try {
         const cap = await api.capabilities();
         if (cap && typeof cap === 'object') return cap;
@@ -113,6 +196,7 @@
   async function probeSideApi(name) {
     const api = getApi(name);
     if (!api) return { supported: false, availability: 'unavailable' };
+    stats.probes.availability += 1;
     let raw = null;
     if (typeof api.availability === 'function') {
       try {
@@ -162,6 +246,8 @@
   }
 
   async function detectCapabilities() {
+    stats.detectCapabilitiesCalls += 1;
+    const start = nowMs();
     try {
       const hardware = detectHardware();
       const promptApi = getPromptApi();
@@ -200,6 +286,8 @@
       return unavailableCapabilities(
         `Erro ao detectar Chrome AI: ${err && err.message ? err.message : String(err)}`
       );
+    } finally {
+      recordLatency(stats.detectLatency, elapsed(start));
     }
   }
 
@@ -329,9 +417,17 @@
     let lastError = null;
     for (const options of attempts) {
       if (typeof monitor === 'function') options.monitor = monitor;
+      const shape = describeOptionShape(options);
+      stats.createCalls += 1;
+      stats.createOptionShapes[shape] = (stats.createOptionShapes[shape] || 0) + 1;
+      const start = nowMs();
       try {
-        return await api.create(options);
+        const session = await api.create(options);
+        recordLatency(stats.createLatency, elapsed(start));
+        return session;
       } catch (err) {
+        stats.createFailures += 1;
+        if (options && options.responseConstraint) stats.constraintFailures += 1;
         lastError = err;
       }
     }
@@ -339,44 +435,63 @@
   }
 
   async function runPrompt(session, promptText, constraint, onProgress) {
-    if (typeof session.promptStreaming === 'function') {
-      let stream;
-      if (constraint) {
-        try {
-          stream = await session.promptStreaming(promptText, { responseConstraint: constraint });
-        } catch (err) {
+    const start = nowMs();
+    try {
+      if (typeof session.promptStreaming === 'function') {
+        let stream;
+        if (constraint) {
+          try {
+            stats.promptStreamingCalls += 1;
+            stats.promptCalls += 1;
+            stream = await session.promptStreaming(promptText, { responseConstraint: constraint });
+          } catch (err) {
+            stats.constraintFailures += 1;
+            stats.promptStreamingCalls += 1;
+            stats.promptCalls += 1;
+            stream = await session.promptStreaming(promptText);
+          }
+        } else {
+          stats.promptStreamingCalls += 1;
+          stats.promptCalls += 1;
           stream = await session.promptStreaming(promptText);
         }
-      } else {
-        stream = await session.promptStreaming(promptText);
-      }
-      let fullText = '';
-      for await (const chunk of stream) {
-        fullText += chunk === null || chunk === undefined ? '' : chunk;
-        if (typeof onProgress === 'function') {
-          onProgress({ type: 'stream', chunk, fullText });
+        let fullText = '';
+        for await (const chunk of stream) {
+          fullText += chunk === null || chunk === undefined ? '' : chunk;
+          if (typeof onProgress === 'function') {
+            onProgress({ type: 'stream', chunk, fullText });
+          }
         }
+        return fullText;
       }
-      return fullText;
-    }
-    if (typeof session.prompt === 'function') {
-      let output;
-      if (constraint) {
-        try {
-          output = await session.prompt(promptText, { responseConstraint: constraint });
-        } catch (err) {
+      if (typeof session.prompt === 'function') {
+        let output;
+        if (constraint) {
+          try {
+            stats.promptSimpleCalls += 1;
+            stats.promptCalls += 1;
+            output = await session.prompt(promptText, { responseConstraint: constraint });
+          } catch (err) {
+            stats.constraintFailures += 1;
+            stats.promptSimpleCalls += 1;
+            stats.promptCalls += 1;
+            output = await session.prompt(promptText);
+          }
+        } else {
+          stats.promptSimpleCalls += 1;
+          stats.promptCalls += 1;
           output = await session.prompt(promptText);
         }
-      } else {
-        output = await session.prompt(promptText);
+        const text = output === null || output === undefined ? '' : String(output);
+        if (typeof onProgress === 'function') {
+          onProgress({ type: 'stream', chunk: text, fullText: text });
+        }
+        return text;
       }
-      const text = output === null || output === undefined ? '' : String(output);
-      if (typeof onProgress === 'function') {
-        onProgress({ type: 'stream', chunk: text, fullText: text });
-      }
-      return text;
+      throw new Error('Sessão criada não possui método prompt() ou promptStreaming().');
+    } finally {
+      recordLatency(stats.promptLatency, elapsed(start));
     }
-    throw new Error('Sessão criada não possui método prompt() ou promptStreaming().');
   }
 
   function closeQuietly(target) {
@@ -746,6 +861,8 @@
     translateText,
     isReady,
     getEduPlanAI,
+    getStats,
+    resetStats,
     onProgress: subscribeProgress,
   };
 

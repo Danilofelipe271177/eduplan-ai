@@ -1,4 +1,4 @@
-﻿window.SecondBrain = function SecondBrain(props) {
+window.SecondBrain = function SecondBrain(props) {
   const {
     currentView, setCurrentView,
     classesList, setClassesList,
@@ -213,7 +213,7 @@
                         setActiveGraphNode(null);
                         setGraphFilterType('all');
                       }}
-                      className="bg-card rounded-2xl border border-border hover:border-primary/50 p-5 sm:p-6 shadow-xs hover:shadow-card hover:-translate-y-1 transition-all duration-300 space-y-4 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
+                      className="notebook-spiral bg-card border border-border hover:border-primary/50 p-5 sm:p-6 shadow-xs hover:shadow-card hover:-translate-y-1 transition-all duration-300 space-y-4 flex flex-col justify-between cursor-pointer group overflow-hidden"
                     >
                       {/* Top Accent Line on Hover */}
                       <div className="absolute top-0 left-0 right-0 h-0.5 bg-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>

@@ -553,6 +553,13 @@ function App() {
       });
   }, []);
 
+  // Carregar Catálogo de Recursos Digitais (cache em window.__RECURSOS_CATALOG)
+  useEffect(() => {
+    if (window.RecursosSelector && typeof window.RecursosSelector.loadRecursosCatalog === 'function') {
+      window.RecursosSelector.loadRecursosCatalog();
+    }
+  }, []);
+
   // Carregar e Filtrar Habilidades no Explorer
   const fetchSkills = useCallback(async () => {
     setLoadingSkills(true);
@@ -998,6 +1005,20 @@ function App() {
       const serieComponenteFinal = (scBackend && norm(scComponente) === norm(disciplinaFinal))
         ? scBackend
         : `${serieFinal}: ${disciplinaFinal}`;
+      const recursosDigitais = (() => {
+        const seletor = window.RecursosSelector || {};
+        const resolvidos = (typeof window.recursosDigitaisDoPlano === 'function')
+          ? window.recursosDigitaisDoPlano(planData)
+          : [];
+        if (resolvidos.length > 0) return resolvidos;
+        if (typeof seletor.selectRecursos !== 'function') return [];
+        return seletor.selectRecursos({
+          disciplina: disciplinaFinal,
+          serie: serieFinal,
+          habilidades: basket,
+          tema: temaFinal
+        }, 5) || [];
+      })();
       const newPlanObj = {
         id: `plan-${Date.now()}`, class_id: novoPlanoForm.class_id || null, class_name: novoPlanoForm.class_name || null,
         turmaDescricao: turmaDescricao || '',
@@ -1018,7 +1039,8 @@ function App() {
         habilidades: basket.map(code => {
           const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
           return { codigo: code, descricao: found?.habilidade || found?.descricao || `Desenvolver competencias curriculares essenciais associadas ao codigo ${code}.` };
-        })
+        }),
+        recursos_digitais: recursosDigitais
       };
       setSavedPlans(prev => [newPlanObj, ...prev]);
       setActivePlanView(newPlanObj);

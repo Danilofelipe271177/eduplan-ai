@@ -15,7 +15,43 @@ import { ChromeAIProvider } from './chrome-ai-provider.js';
 
 const PROVIDER_SETTINGS_KEY = 'eduplan_ai_settings';
 const LEGACY_PREF_KEY = 'eduplan_ai_pref_local';
+const TELEMETRY_STORAGE_KEY = 'eduplan_ai_telemetry';
+const TELEMETRY_MAX_SAMPLES = 100; // bound do histórico em memória
+const TELEMETRY_WINDOW = 20; // janela deslizante de p50/p95 e persistência
 const VALID_PREFERENCES = ['auto', 'chrome', AIProviderName.LOCAL, AIProviderName.CLOUD];
+
+// ── Helpers de medição (adição pura de métricas, sem mudança de comportamento) ---
+
+function nowMs() {
+  return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
+function toMs(value) {
+  if (typeof value !== 'number' || !isFinite(value) || value < 0) return null;
+  return Math.round(value);
+}
+
+function boundedPush(list, value, max) {
+  list.push(value);
+  if (list.length > max) list.splice(0, list.length - max);
+}
+
+function average(values) {
+  if (!values || !values.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < values.length; i += 1) sum += values[i];
+  return sum / values.length;
+}
+
+function percentile(values, p) {
+  if (!values || !values.length) return 0;
+  const sorted = values.slice().sort((a, b) => a - b);
+  const rank = Math.ceil((p / 100) * sorted.length);
+  const index = Math.min(sorted.length - 1, Math.max(0, rank - 1));
+  return Math.round(sorted[index]);
+}
 
 // Provedor padrão — Chrome AI (Gemini Nano) tem prioridade máxima
 const CHROME_AI_CHAIN_DEFAULT = 'chrome';
@@ -62,7 +98,89 @@ export class AIFactory {
       avgLatencyMs: 0,
       decisionHistory: this.decisionHistory,
       provider: this._providerPreference,
+      totalOperations: 0,
+      durations: [],
+      providerDurations: {},
+      lastOperation: null,
     };
+    this._loadTelemetry();
+  }
+
+  // ── Persistência da telemetria (resumo pequeno, 1 write por operação) ──
+
+  _loadTelemetry() {
+    let parsed = null;
+    try {
+      const raw = localStorage.getItem(TELEMETRY_STORAGE_KEY);
+      if (!raw) return;
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      return;
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+
+    const t = this._telemetry;
+    const counters = [
+      'totalSessions',
+      'localSessions',
+      'cloudSessions',
+      'chromeSessions',
+      'hardwareIncompatibleSessions',
+      'totalOperations',
+    ];
+    for (const key of counters) {
+      const value = toMs(parsed[key]);
+      if (value !== null) t[key] = value;
+    }
+
+    if (Array.isArray(parsed.durations)) {
+      t.durations = parsed.durations.map(toMs).filter((v) => v !== null).slice(-TELEMETRY_MAX_SAMPLES);
+    }
+    if (parsed.providerDurations && typeof parsed.providerDurations === 'object') {
+      for (const provider of Object.keys(parsed.providerDurations)) {
+        const list = parsed.providerDurations[provider];
+        if (!Array.isArray(list)) continue;
+        t.providerDurations[provider] = list.map(toMs).filter((v) => v !== null).slice(-TELEMETRY_MAX_SAMPLES);
+      }
+    }
+    if (parsed.lastOperation && typeof parsed.lastOperation === 'object') {
+      const op = parsed.lastOperation;
+      const operation = {
+        method: typeof op.method === 'string' ? op.method : null,
+        provider: typeof op.provider === 'string' ? op.provider : null,
+        ms: toMs(op.ms) || 0,
+        ok: op.ok !== false,
+        at: typeof op.at === 'number' && isFinite(op.at) ? op.at : 0,
+      };
+      if (op.error) operation.error = String(op.error);
+      t.lastOperation = operation;
+    }
+    t.avgLatencyMs = average(t.durations);
+  }
+
+  _persistTelemetry() {
+    try {
+      const t = this._telemetry;
+      const payload = {
+        v: 1,
+        at: Date.now(),
+        totalSessions: t.totalSessions || 0,
+        localSessions: t.localSessions || 0,
+        cloudSessions: t.cloudSessions || 0,
+        chromeSessions: t.chromeSessions || 0,
+        hardwareIncompatibleSessions: t.hardwareIncompatibleSessions || 0,
+        totalOperations: t.totalOperations || 0,
+        durations: (t.durations || []).slice(-TELEMETRY_WINDOW),
+        providerDurations: {},
+        lastOperation: t.lastOperation,
+      };
+      for (const provider of Object.keys(t.providerDurations || {})) {
+        payload.providerDurations[provider] = (t.providerDurations[provider] || []).slice(-TELEMETRY_WINDOW);
+      }
+      localStorage.setItem(TELEMETRY_STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+      // persistência é opcional — nunca deve quebrar a geração
+    }
   }
 
   // ── Persistência de preferência (localStorage['eduplan_ai_settings']) ──
@@ -185,27 +303,62 @@ export class AIFactory {
   }
 
   async _withFallback(method, params) {
+    const start = nowMs();
     const chain = await this._resolveProviders();
     if (!chain.length) {
+      this.recordSessionResult({
+        method,
+        provider: null,
+        ms: nowMs() - start,
+        ok: false,
+        error: 'Nenhum provedor de IA disponível para a operação solicitada.',
+      });
       throw new Error('Nenhum provedor de IA disponível para a operação solicitada.');
     }
 
     const failures = [];
-    for (const entry of chain) {
+    for (let i = 0; i < chain.length; i += 1) {
+      const entry = chain[i];
+      const providerStart = nowMs();
       try {
         if (typeof entry.instance[method] !== 'function') {
           throw new Error(`Provedor ${entry.name} não implementa ${method}().`);
         }
         const result = await entry.instance[method](params);
         await this._finishProviderChoice(entry.name, entry.instance);
+        this.recordSessionResult({
+          method,
+          provider: entry.name,
+          ms: nowMs() - start,
+          providerMs: nowMs() - providerStart,
+          ok: true,
+        });
         return result;
       } catch (err) {
-        failures.push(`${entry.name}: ${err && err.message ? err.message : err}`);
+        const message = err && err.message ? err.message : String(err);
+        failures.push(`${entry.name}: ${message}`);
+        this.recordSessionResult({
+          method,
+          provider: entry.name,
+          ms: nowMs() - start,
+          providerMs: nowMs() - providerStart,
+          ok: false,
+          error: message,
+          final: false,
+        });
         console.warn(`AIFactory: ${method} falhou no provedor "${entry.name}":`, err);
       }
     }
 
-    throw new Error(`${method} falhou em todos os provedores — ${failures.join(' | ')}`);
+    const error = new Error(`${method} falhou em todos os provedores — ${failures.join(' | ')}`);
+    this.recordSessionResult({
+      method,
+      provider: chain[chain.length - 1].name,
+      ms: nowMs() - start,
+      ok: false,
+      error: error.message,
+    });
+    throw error;
   }
 
   async generateObjectives(params) {
@@ -297,7 +450,10 @@ export class AIFactory {
     if (instance && instance.getTelemetry) {
       try {
         const tel = instance.getTelemetry();
-        this._telemetry.avgLatencyMs = tel.avgLatency || this._telemetry.avgLatencyMs;
+        // Só adota a média do provider quando a factory ainda não tem amostras próprias
+        if (tel && typeof tel.avgLatency === 'number' && !(this._telemetry.durations || []).length) {
+          this._telemetry.avgLatencyMs = tel.avgLatency;
+        }
       } catch (e) {
       }
     }
@@ -315,24 +471,42 @@ export class AIFactory {
   // ── Processar resultado de uma sessão (para telemetria local) ---
 
   recordSessionResult(result) {
-    if (!result) return;
+    if (!result || typeof result !== 'object') return;
 
-    this._telemetry.totalSessions = this._telemetry.totalSessions || 0;
-    this._telemetry.localSessions = this._telemetry.localSessions || 0;
+    const t = this._telemetry;
+    const isAttempt = result.final === false;
+    const ms = toMs(result.ms !== undefined ? result.ms : result.latencyMs);
+    const providerMs = result.providerMs !== undefined ? toMs(result.providerMs) : null;
+    const provider = typeof result.provider === 'string' ? result.provider : null;
+    const ok = result.ok !== false;
 
-    if (result.session && result.session.name === 'local') {
-      this._telemetry.localSessions++;
+    if (!isAttempt) {
+      t.totalOperations = (t.totalOperations || 0) + 1;
+      if (ms !== null) boundedPush(t.durations, ms, TELEMETRY_MAX_SAMPLES);
+      t.avgLatencyMs = average(t.durations);
+      const operation = {
+        method: typeof result.method === 'string' ? result.method : null,
+        provider,
+        ms: ms === null ? 0 : ms,
+        ok,
+        at: Date.now(),
+      };
+      if (!ok && result.error) operation.error = String(result.error);
+      t.lastOperation = operation;
+      this._persistTelemetry();
     }
-    if (result.fallbackReason === 'hardware_incompatible') {
-      this._telemetry.hardwareIncompatibleSessions++;
+
+    if (provider && providerMs !== null) {
+      const list = t.providerDurations[provider] || (t.providerDurations[provider] = []);
+      boundedPush(list, providerMs, TELEMETRY_MAX_SAMPLES);
     }
 
-    // Atualizar latência média
-    const latencies = this._telemetry.avgLatencyMs
-      ? [this._telemetry.avgLatencyMs, result.latencyMs || 0]
-      : [result.latencyMs || 0];
-    this._telemetry.avgLatencyMs =
-      latencies.reduce((a, b) => a + b, 0) / latencies.length;
+    // Compat com o registro legado de sessão (session/fallbackReason)
+    t.totalSessions = t.totalSessions || 0;
+    t.localSessions = t.localSessions || 0;
+    t.hardwareIncompatibleSessions = t.hardwareIncompatibleSessions || 0;
+    if (result.session && result.session.name === 'local') t.localSessions++;
+    if (result.fallbackReason === 'hardware_incompatible') t.hardwareIncompatibleSessions++;
   }
 
   // ── Getter para telemetria/estatísticas ---
@@ -342,6 +516,13 @@ export class AIFactory {
     const total = t.totalSessions || 1; // evitar divisão por zero
     const localPct = Math.round((t.localSessions / total) * 100);
     const cloudPct = Math.round((t.cloudSessions / total) * 100);
+    const durations = t.durations || [];
+    const sample = durations.slice(-TELEMETRY_WINDOW);
+    const avgPorProvider = {};
+    for (const provider of ['chrome', 'cloud', 'local']) {
+      const list = (t.providerDurations && t.providerDurations[provider]) || [];
+      avgPorProvider[provider] = Math.round(average(list));
+    }
     return {
       localUsage: localPct,
       cloudUsage: cloudPct,
@@ -350,6 +531,16 @@ export class AIFactory {
       totalSessions: t.totalSessions,
       hardwareIncompatibleSessions: t.hardwareIncompatibleSessions,
       decisionHistory: t.decisionHistory || [],
+      chromeSessions: t.chromeSessions || 0,
+      cloudSessions: t.cloudSessions || 0,
+      localSessions: t.localSessions || 0,
+      avgLatencyMs: Math.round(t.avgLatencyMs || 0),
+      avgLatencyMsPorProvider: avgPorProvider,
+      p50: percentile(sample, 50),
+      p95: percentile(sample, 95),
+      totalOperations: t.totalOperations || 0,
+      durations: durations.slice(0),
+      lastOperation: t.lastOperation ? Object.assign({}, t.lastOperation) : null,
     };
   }
 

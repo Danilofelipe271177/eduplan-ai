@@ -15,6 +15,12 @@
 
 import AIProvider, { AIProviderName } from './ai-provider.js';
 
+function nowMs() {
+  return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
 export class CloudAI extends AIProvider {
   constructor(options = {}) {
     super();
@@ -22,6 +28,23 @@ export class CloudAI extends AIProvider {
     this._preferredProvider = options.preferredProvider || 'auto'; // 'gemini' | 'groq' | 'ollama' | 'auto'
     this._apiBase = '/api/ai';
     this._authHeader = {}; // Será preenchido dinamicamente com JWT
+    this._telemetry = { sessions: 0, durations: [] };
+  }
+
+  _recordSession(ms) {
+    if (!this._telemetry) this._telemetry = { sessions: 0, durations: [] };
+    const value = Math.max(0, Math.round(ms || 0));
+    this._telemetry.sessions += 1;
+    this._telemetry.durations.push(value);
+    if (this._telemetry.durations.length > 100) this._telemetry.durations.shift();
+  }
+
+  getTelemetry() {
+    const t = this._telemetry || { sessions: 0, durations: [] };
+    const durations = Array.isArray(t.durations) ? t.durations : [];
+    const avg = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+    const rounded = Math.round(avg);
+    return { sessions: t.sessions || 0, avgLatencyMs: rounded, avgLatency: rounded };
   }
 
   // ── Cycle: checkAvailability ──
@@ -59,6 +82,7 @@ export class CloudAI extends AIProvider {
   async generateObjectives(params) {
     const provider = this._selectProvider();
     const endpoint = `/${provider}/generate-objectives`;
+    const start = nowMs();
 
     try {
       const res = await fetch(`${this._apiBase}${endpoint}`, {
@@ -82,6 +106,8 @@ export class CloudAI extends AIProvider {
     } catch (err) {
       console.error(`CloudAI generateObjectives (${provider}) error:`, err);
       throw err;
+    } finally {
+      this._recordSession(nowMs() - start);
     }
   }
 
@@ -90,6 +116,7 @@ export class CloudAI extends AIProvider {
   async generateLessonPlan(params) {
     const provider = this._selectProvider();
     const endpoint = `/${provider}/generate-lesson-plan`;
+    const start = nowMs();
 
     try {
       const res = await fetch(`${this._apiBase}${endpoint}`, {
@@ -113,6 +140,8 @@ export class CloudAI extends AIProvider {
     } catch (err) {
       console.error(`CloudAI generateLessonPlan (${provider}) error:`, err);
       throw err;
+    } finally {
+      this._recordSession(nowMs() - start);
     }
   }
 
@@ -121,6 +150,7 @@ export class CloudAI extends AIProvider {
   async generateMaterial(params) {
     const provider = this._selectProvider();
     const endpoint = `/${provider}/generate-material`;
+    const start = nowMs();
 
     try {
       const res = await fetch(`${this._apiBase}${endpoint}`, {
@@ -144,6 +174,8 @@ export class CloudAI extends AIProvider {
     } catch (err) {
       console.error(`CloudAI generateMaterial (${provider}) error:`, err);
       throw err;
+    } finally {
+      this._recordSession(nowMs() - start);
     }
   }
 
@@ -152,6 +184,7 @@ export class CloudAI extends AIProvider {
   async refineField(params) {
     const provider = this._selectProvider();
     const endpoint = `/${provider}/refine-field`;
+    const start = nowMs();
 
     try {
       const res = await fetch(`${this._apiBase}${endpoint}`, {
@@ -175,12 +208,15 @@ export class CloudAI extends AIProvider {
     } catch (err) {
       console.error(`CloudAI refineField (${provider}) error:`, err);
       throw err;
+    } finally {
+      this._recordSession(nowMs() - start);
     }
   }
 
   // ── Cycle: uploadContext ──
 
   async uploadContext(formData) {
+    const start = nowMs();
     try {
       const res = await fetch('/api/ai/upload-context', {
         method: 'POST',
@@ -210,6 +246,8 @@ export class CloudAI extends AIProvider {
     } catch (err) {
       console.error('CloudAI uploadContext error:', err);
       throw err;
+    } finally {
+      this._recordSession(nowMs() - start);
     }
   }
 

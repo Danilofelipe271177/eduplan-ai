@@ -16,15 +16,15 @@ window.PEDAGOGICAL_CONCEPT_GRAPH = {
 };
 
 window.QUICK_PEDAGOGICAL_SUGGESTIONS = [
-  { id: 'sustentabilidade', label: 'Sustentabilidade', query: 'Sustentabilidade', icon: 'eco' },
-  { id: 'fake_news', label: 'Fake News & Mídia', query: 'Fake News', icon: 'fact_check' },
-  { id: 'pensamento_computacional', label: 'Pensamento Computacional', query: 'Pensamento Computacional', icon: 'terminal' },
-  { id: 'educacao_financeira', label: 'Educação Financeira', query: 'Educação Financeira', icon: 'payments' },
-  { id: 'fracoes', label: 'Frações & Proporções', query: 'Frações', icon: 'pie_chart' },
-  { id: 'ia', label: 'Inteligência Artificial', query: 'Inteligência Artificial', icon: 'smart_toy' },
-  { id: 'mudancas_climaticas', label: 'Mudanças Climáticas', query: 'Mudanças Climáticas', icon: 'thermostat' },
-  { id: 'argumentacao', label: 'Argumentação & Debate', query: 'Argumentação', icon: 'forum' },
-  { id: 'geometria', label: 'Geometria Espacial', query: 'Geometria', icon: 'shapes' },
+  { id: 'sustentabilidade', label: 'Sustentabilidade', query: 'Sustentabilidade', icon: 'forest' },
+  { id: 'fake_news', label: 'Fake News & Mídia', query: 'Fake News', icon: 'verified_user' },
+  { id: 'pensamento_computacional', label: 'Pensamento Computacional', query: 'Pensamento Computacional', icon: 'code_blocks' },
+  { id: 'educacao_financeira', label: 'Educação Financeira', query: 'Educação Financeira', icon: 'savings' },
+  { id: 'fracoes', label: 'Frações & Proporções', query: 'Frações', icon: 'donut_large' },
+  { id: 'ia', label: 'Inteligência Artificial', query: 'Inteligência Artificial', icon: 'psychology' },
+  { id: 'mudancas_climaticas', label: 'Mudanças Climáticas', query: 'Mudanças Climáticas', icon: 'device_thermostat' },
+  { id: 'argumentacao', label: 'Argumentação & Debate', query: 'Argumentação', icon: 'record_voice_over' },
+  { id: 'geometria', label: 'Geometria Espacial', query: 'Geometria', icon: 'view_in_ar' },
   { id: 'genetica', label: 'Genética & Evolução', query: 'Genética', icon: 'biotech' }
 ];
 

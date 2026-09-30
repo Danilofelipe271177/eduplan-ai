@@ -167,6 +167,7 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     objetivos = plan_data.get('objetivos') or []
     habilidades = plan_data.get('skills') or plan_data.get('habilidades') or []
     materiais = plan_data.get('materiais_necessarios') or []
+    recursos = plan_data.get('recursos_digitais') or []
     preparacao = plan_data.get('preparacao_necessaria') or []
     equivocos = plan_data.get('equivocos_comuns') or []
     atividades = plan_data.get('atividades') or []
@@ -248,6 +249,60 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
             
             r_d = row_cells[1].paragraphs[0].add_run(c_desc)
             r_d.font.size = Pt(9.5)
+
+    if recursos:
+        _add_section_heading(doc, 'Recursos Digitais & Sugestões')
+        for r in recursos:
+            if not isinstance(r, dict):
+                r = {'titulo': str(r)}
+            titulo = r.get('titulo') or r.get('id') or 'Recurso'
+            tipo = str(r.get('tipo') or '').strip()
+            url = str(r.get('url') or '').strip()
+            descricao = str(r.get('descricao') or '').strip()
+            dica_prof = str(r.get('dica_professor') or '').strip()
+            dica_aluno = str(r.get('dica_aluno') or '').strip()
+
+            p_recurso = doc.add_paragraph()
+            p_recurso.paragraph_format.space_before = Pt(6)
+            p_recurso.paragraph_format.space_after = Pt(1)
+            r_titulo = p_recurso.add_run(str(titulo))
+            r_titulo.font.bold = True
+            r_titulo.font.size = Pt(10.5)
+            r_titulo.font.color.rgb = RGBColor(55, 48, 163)
+            if tipo:
+                r_tipo = p_recurso.add_run(f'  [{tipo}]')
+                r_tipo.font.size = Pt(9)
+                r_tipo.font.color.rgb = RGBColor(100, 116, 139)
+            if url:
+                p_url = doc.add_paragraph()
+                p_url.paragraph_format.space_after = Pt(1)
+                r_url = p_url.add_run(url)
+                r_url.font.size = Pt(9)
+                r_url.font.color.rgb = RGBColor(37, 99, 235)
+            if descricao:
+                p_desc = doc.add_paragraph()
+                p_desc.paragraph_format.line_spacing = 1.15
+                p_desc.paragraph_format.space_after = Pt(1)
+                r_desc = p_desc.add_run(descricao)
+                r_desc.font.size = Pt(9.5)
+            if dica_prof:
+                p_dp = doc.add_paragraph()
+                p_dp.paragraph_format.space_after = Pt(1)
+                r_dpl = p_dp.add_run('Dica para o professor: ')
+                r_dpl.font.bold = True
+                r_dpl.font.size = Pt(9)
+                r_dpl.font.color.rgb = RGBColor(30, 58, 138)
+                r_dpt = p_dp.add_run(dica_prof)
+                r_dpt.font.size = Pt(9)
+            if dica_aluno:
+                p_da = doc.add_paragraph()
+                p_da.paragraph_format.space_after = Pt(1)
+                r_dal = p_da.add_run('Dica para o aluno: ')
+                r_dal.font.bold = True
+                r_dal.font.size = Pt(9)
+                r_dal.font.color.rgb = RGBColor(6, 95, 70)
+                r_dat = p_da.add_run(dica_aluno)
+                r_dat.font.size = Pt(9)
 
     if atividades:
         _add_section_heading(doc, 'Momentos Pedagógicos & Sequência Didática')
@@ -379,6 +434,35 @@ def generate_student_worksheet_docx(plan_data: Dict[str, Any]) -> io.BytesIO:
             p_dot.paragraph_format.line_spacing = 1.5
             p_dot.paragraph_format.space_after = Pt(8)
 
+    recursos = plan_data.get('recursos_digitais') or []
+    if recursos:
+        _add_section_heading(doc, 'Recursos para acompanhar a aula', hex_color='14532D')
+        for r in recursos:
+            if not isinstance(r, dict):
+                r = {'titulo': str(r)}
+            titulo = r.get('titulo') or r.get('id') or 'Recurso'
+            url = str(r.get('url') or '').strip()
+            dica_aluno = str(r.get('dica_aluno') or '').strip()
+
+            p_recurso = doc.add_paragraph()
+            p_recurso.paragraph_format.space_after = Pt(1)
+            r_titulo = p_recurso.add_run(f'• {titulo}')
+            r_titulo.font.bold = True
+            r_titulo.font.size = Pt(11)
+            if url:
+                r_url = p_recurso.add_run(f' — {url}')
+                r_url.font.size = Pt(10)
+                r_url.font.color.rgb = RGBColor(22, 101, 52)
+            if dica_aluno:
+                p_dica = doc.add_paragraph()
+                p_dica.paragraph_format.left_indent = Cm(0.5)
+                p_dica.paragraph_format.space_after = Pt(4)
+                r_dica_label = p_dica.add_run('Dica: ')
+                r_dica_label.font.bold = True
+                r_dica_label.font.size = Pt(10)
+                r_dica_texto = p_dica.add_run(dica_aluno)
+                r_dica_texto.font.size = Pt(10)
+
     # Self-evaluation section
     doc.add_paragraph()
     _add_section_heading(doc, 'Autoavaliação', hex_color='14532D')
@@ -434,6 +518,41 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
         p_mat = doc.add_paragraph()
         p_mat.add_run("Materiais Necessários: ").font.bold = True
         p_mat.add_run(", ".join(materiais))
+
+    recursos = plan_data.get('recursos_digitais') or []
+    if recursos:
+        _add_section_heading(doc, 'Recursos e Ferramentas Sugeridas', hex_color='4C1D95')
+        for r in recursos:
+            if not isinstance(r, dict):
+                r = {'titulo': str(r)}
+            titulo = r.get('titulo') or r.get('id') or 'Recurso'
+            tipo = str(r.get('tipo') or '').strip()
+            url = str(r.get('url') or '').strip()
+            dica_prof = str(r.get('dica_professor') or '').strip()
+
+            p_recurso = doc.add_paragraph()
+            p_recurso.paragraph_format.space_after = Pt(1)
+            r_titulo = p_recurso.add_run(f'• {titulo}')
+            r_titulo.font.bold = True
+            r_titulo.font.size = Pt(10.5)
+            if tipo:
+                r_tipo = p_recurso.add_run(f'  [{tipo}]')
+                r_tipo.font.size = Pt(9)
+                r_tipo.font.color.rgb = RGBColor(109, 40, 217)
+            if url:
+                r_url = p_recurso.add_run(f' — {url}')
+                r_url.font.size = Pt(9.5)
+                r_url.font.color.rgb = RGBColor(91, 33, 182)
+            if dica_prof:
+                p_dica = doc.add_paragraph()
+                p_dica.paragraph_format.left_indent = Cm(0.5)
+                p_dica.paragraph_format.space_after = Pt(4)
+                r_dica_label = p_dica.add_run('Dica para o professor: ')
+                r_dica_label.font.bold = True
+                r_dica_label.font.size = Pt(9.5)
+                r_dica_label.font.color.rgb = RGBColor(76, 29, 149)
+                r_dica_texto = p_dica.add_run(dica_prof)
+                r_dica_texto.font.size = Pt(9.5)
 
     doc.add_paragraph()
 

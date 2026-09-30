@@ -25,6 +25,7 @@ env/
 babel.min.js
 test_*.js
 test_*.py
+test_output.txt
 check_syntax.py
 find_paren.py
 active_tunnel_url.txt

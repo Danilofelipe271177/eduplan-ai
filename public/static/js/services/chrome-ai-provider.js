@@ -35,6 +35,12 @@ function notSupported(message) {
   return err;
 }
 
+function nowMs() {
+  return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
 function looksLikeRefusal(text) {
   if (typeof text !== 'string') return true;
   const value = text.trim().toLowerCase();
@@ -207,9 +213,26 @@ export class ChromeAIProvider extends AIProvider {
     super();
     this.name = 'chrome';
     this.aiEngine = CHROME_AI_ENGINE;
+    this._telemetry = { sessions: 0, durations: [] };
     this._systemPrompt =
       options.systemPrompt ||
       'Você é um assistente pedagógico especializado em planejamento de aulas alinhado à BNCC e Diretrizes do RN. Sempre responda em português do Brasil, sem textos introdutórios ou explicações fora do formato solicitado.';
+  }
+
+  _recordSession(ms) {
+    if (!this._telemetry) this._telemetry = { sessions: 0, durations: [] };
+    const value = Math.max(0, Math.round(ms || 0));
+    this._telemetry.sessions += 1;
+    this._telemetry.durations.push(value);
+    if (this._telemetry.durations.length > 100) this._telemetry.durations.shift();
+  }
+
+  getTelemetry() {
+    const t = this._telemetry || { sessions: 0, durations: [] };
+    const durations = Array.isArray(t.durations) ? t.durations : [];
+    const avg = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+    const rounded = Math.round(avg);
+    return { sessions: t.sessions || 0, avgLatencyMs: rounded, avgLatency: rounded };
   }
 
   async checkAvailability() {
@@ -255,17 +278,22 @@ export class ChromeAIProvider extends AIProvider {
     if (!chrome || typeof chrome.generateWithChromeAI !== 'function') {
       throw new Error('window.ChromeAI.generateWithChromeAI indisponível neste navegador.');
     }
-    const onProgress = (progress) => this._triggerProgress(progress);
-    if (schema) {
-      try {
-        return await chrome.generateWithChromeAI(promptText, this._systemPrompt, onProgress, {
-          responseConstraint: schema,
-        });
-      } catch (err) {
-        console.warn('ChromeAI: responseConstraint falhou, repetindo sem constraint:', firstError(err));
+    const start = nowMs();
+    try {
+      const onProgress = (progress) => this._triggerProgress(progress);
+      if (schema) {
+        try {
+          return await chrome.generateWithChromeAI(promptText, this._systemPrompt, onProgress, {
+            responseConstraint: schema,
+          });
+        } catch (err) {
+          console.warn('ChromeAI: responseConstraint falhou, repetindo sem constraint:', firstError(err));
+        }
       }
+      return await chrome.generateWithChromeAI(promptText, this._systemPrompt, onProgress);
+    } finally {
+      this._recordSession(nowMs() - start);
     }
-    return await chrome.generateWithChromeAI(promptText, this._systemPrompt, onProgress);
   }
 
   async generateObjectives(params = {}) {
@@ -335,11 +363,14 @@ export class ChromeAIProvider extends AIProvider {
     ].join('\n');
 
     const onProgress = (progress) => this._triggerProgress(progress);
+    const start = nowMs();
     let raw;
     try {
       raw = await chrome.generateWithChromeAI(prompt, this._systemPrompt, onProgress);
     } catch (err) {
       throw new Error(`Falha ao refinar campo com Gemini Nano: ${firstError(err)}`);
+    } finally {
+      this._recordSession(nowMs() - start);
     }
 
     const refined = this._extractRefinedValue(raw, currentValue);
@@ -445,6 +476,23 @@ export class ChromeAIProvider extends AIProvider {
       .map((item, index) => normalizeObjective(item, index, params))
       .filter(Boolean);
 
+    const recursos_digitais_ids = asArray(plan.recursos_digitais_ids)
+      .filter((id) => typeof id === 'string' && id.trim() !== '');
+    let recursos_digitais = asArray(plan.recursos_digitais).filter(
+      (item) => item && typeof item === 'object' && typeof item.url === 'string' && typeof item.titulo === 'string'
+    );
+    if (recursos_digitais.length === 0 && recursos_digitais_ids.length > 0) {
+      const seletor = typeof window !== 'undefined' ? window.RecursosSelector : null;
+      if (seletor && typeof seletor.resolveRecursosIds === 'function') {
+        try {
+          const resolvidos = seletor.resolveRecursosIds(recursos_digitais_ids);
+          if (Array.isArray(resolvidos) && resolvidos.length > 0) recursos_digitais = resolvidos;
+        } catch (err) {
+          recursos_digitais = [];
+        }
+      }
+    }
+
     const skillCodes = Array.isArray(params.skill_codes) ? params.skill_codes : [];
     const habilidades = (Array.isArray(plan.habilidades) && plan.habilidades.length
       ? plan.habilidades
@@ -480,6 +528,8 @@ export class ChromeAIProvider extends AIProvider {
       equivocos_comuns: plan.equivocos_comuns || plan.equivocos || [],
       habilidades,
       skill_codes: skillCodes,
+      recursos_digitais,
+      recursos_digitais_ids,
       ai_engine: this.aiEngine,
       generated_at: nowIso,
     };

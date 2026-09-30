@@ -160,6 +160,11 @@ export const LESSON_PLAN_SCHEMA = {
       maximum: 6,
       description: 'Nível da Taxonomia de Bloom dominante na aula',
     },
+    recursos_digitais_ids: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Ids do catálogo /static/recursos_catalog.json sugeridos para a aula (máx. 5)',
+    },
   },
   required: [
     'title',

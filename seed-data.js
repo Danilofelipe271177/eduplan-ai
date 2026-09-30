@@ -169,6 +169,50 @@ window.INITIAL_RECENT_PLANS = [
       tarefa: 'Ticket de Saída: Explique como as condições geográficas e naturais do RN impulsionaram sua economia e aponte um desafio socioambiental a ser superado.',
       resposta_exemplar: 'O relevo e o clima semiárido com alta insolação explicam tanto a irregularidade hídrica das bacias do Piranhas-Açu e Apodi quanto a elevada evaporação propícia para o sal marinho na Costa Branca. Os ventos alísios constantes viabilizam a liderança em energia eólica. O desafio é assegurar que esses empreendimentos beneficiem diretamente as populações locais, minimizando impactos na Caatinga e em comunidades rurais.'
     },
+    recursos_digitais: [
+      {
+        id: "yt-geografia-desenvolvimento-sustentavel",
+        tipo: "video",
+        titulo: "Desenvolvimento sustentável e meio ambiente",
+        url: "https://www.youtube.com/watch?v=BrPo3_szBP8",
+        fonte: "YouTube — Brasil Escola Oficial",
+        descricao: "Aula sobre desenvolvimento sustentável, consumo e impactos ambientais da produção.",
+        dica_professor: "Assista aos 8 minutos iniciais e proponha soluções para um problema ambiental do bairro (15 min).",
+        dica_aluno: "Anote um exemplo de consumo consciente citado no vídeo e um que você pratica.",
+        disciplina: "Geografia",
+        serie_faixa: ["anos_finais"],
+        habilidades: ["EF07GE06"],
+        tags: ["ambiente", "sustentabilidade", "consumo"]
+      },
+      {
+        id: "fer-geografia-openstreetmap",
+        tipo: "ferramenta",
+        titulo: "OpenStreetMap: mapa colaborativo para a aula",
+        url: "https://www.openstreetmap.org/",
+        fonte: "OpenStreetMap",
+        descricao: "Mapa mundial colaborativo e gratuito no qual qualquer pessoa consulta e sugere correções.",
+        dica_professor: "Compare o mapa comercial com o colaborativo e discuta quem produz o conhecimento geográfico (10 min).",
+        dica_aluno: "Procure a sua rua e desenhe um croqui com os três pontos mais importantes do bairro.",
+        disciplina: "Geografia",
+        serie_faixa: ["anos_finais"],
+        habilidades: ["EF07GE09"],
+        tags: ["mapa", "cartografia", "colaborativo"]
+      },
+      {
+        id: "yt-geografia-demografia-populacao",
+        tipo: "video",
+        titulo: "Demografia: como a população cresce e se distribui",
+        url: "https://www.youtube.com/watch?v=v0l4W4IfroY",
+        fonte: "YouTube — Brasil Escola Oficial",
+        descricao: "Aula sobre crescimento populacional, perfil etário e distribuição da população.",
+        dica_professor: "Assista 8 minutos e leia em seguida a pirâmide etária do Rio Grande do Norte com a turma (12 min).",
+        dica_aluno: "Explique com suas palavras o que significa crescimento vegetativo.",
+        disciplina: "Geografia",
+        serie_faixa: ["anos_finais"],
+        habilidades: ["EF08GE03"],
+        tags: ["demografia", "populacao", "crescimento"]
+      }
+    ],
     sugestao_ia: 'Utilize o Google Earth para sobrevoar virtualmente as salinas de Macau e os aerogeradores do Mato Grande para enriquecer o letramento cartográfico digital.'
   },
   {
@@ -218,6 +262,50 @@ window.INITIAL_RECENT_PLANS = [
         'Autoavaliação (Ticket de Saída): Os alunos preencherão um pequeno cartão respondendo: "Uma coisa nova que aprendi hoje" e "Uma dúvida que ainda tenho".'
       ]
     },
+    recursos_digitais: [
+      {
+        id: "fer-ciencias-google-earth",
+        tipo: "ferramenta",
+        titulo: "Google Earth: explorar o planeta",
+        url: "https://earth.google.com/web/",
+        fonte: "Google Earth",
+        descricao: "Navegação 3D pelo planeta com imagens de satélite, terrenos e camadas geográficas para investigação escolar.",
+        dica_professor: "Escolha um bioma brasileiro e peça que a turma descreva relevo, vegetação e água em 15 minutos de exploração.",
+        dica_aluno: "Encontre o rio mais perto da sua cidade e observe como ele atravessa o território.",
+        disciplina: "Ciências",
+        serie_faixa: ["anos_finais"],
+        habilidades: ["EF06CI11", "EF07CI07"],
+        tags: ["planeta terra", "geociências"]
+      },
+      {
+        id: "app-ciencias-phet",
+        tipo: "app",
+        titulo: "PhET: simulações interativas de Ciências",
+        url: "https://phet.colorado.edu/pt_BR/",
+        fonte: "PhET Interactive Simulations (Universidade do Colorado)",
+        descricao: "Coleção gratuita de simulações de física, química e biologia em português, que respondem a mudanças feitas pelo estudante.",
+        dica_professor: "Escolha a simulação de circuitos, projete a tela e peça previsões antes de cada ajuste (15 minutos).",
+        dica_aluno: "Mude uma variável por vez e descreva o que aconteceu com o resultado.",
+        disciplina: "Ciências",
+        serie_faixa: ["anos_iniciais", "anos_finais"],
+        habilidades: ["EF08CI02", "EF09CI01"],
+        tags: ["simulações", "ciências"]
+      },
+      {
+        id: "dic-ciencias-experimento-seguro",
+        tipo: "dica",
+        titulo: "Experimentos caseiros com segurança",
+        url: "",
+        fonte: "Curadoria EduPlan",
+        descricao: "Dica para conduzir experimentos simples em casa ou na escola avaliando riscos e materiais antes de começar.",
+        dica_professor: "Peça que os grupos escrevam os riscos e os cuidados de cada experiência antes da execução, em 10 minutos de planejamento.",
+        dica_aluno: "Peça a um adulto para acompanhar o experimento e confirme os cuidados antes de começar.",
+        disciplina: "Ciências",
+        serie_faixa: ["anos_iniciais", "anos_finais"],
+        habilidades: ["EF02CI03"],
+        tags: ["segurança", "experimento"]
+      }
+    ],
     sugestao_ia: 'Que tal adicionar uma atividade prática de construção de terrários para ilustrar um microecossistema na próxima aula?'
   },
   {
@@ -259,6 +347,50 @@ window.INITIAL_RECENT_PLANS = [
         'Interação colaborativa nos exercícios em duplas.'
       ]
     },
+    recursos_digitais: [
+      {
+        id: "yt-matematica-fracoes-introducao",
+        tipo: "video",
+        titulo: "Frações: parte de um todo na reta numérica",
+        url: "https://www.youtube.com/watch?v=SdunkWgD6v8",
+        fonte: "YouTube — Professora Vilma Ribeiro",
+        descricao: "A professora Vilma Ribeiro explica o que são frações e como localizá-las na reta numérica, com exemplos simples e linguagem acessível.",
+        dica_professor: "Assista aos 3 primeiros minutos, pause e peça que a turma represente 1/2 e 1/4 com folhas divididas; retome o vídeo em seguida (cerca de 10 minutos no total).",
+        dica_aluno: "Desenhe cada fração do vídeo no caderno antes de conferir a resposta.",
+        disciplina: "Matemática",
+        serie_faixa: ["anos_iniciais", "anos_finais"],
+        habilidades: ["EF04MA09", "EF05MA03"],
+        tags: ["frações", "números racionais"]
+      },
+      {
+        id: "fer-matematica-polypad",
+        tipo: "ferramenta",
+        titulo: "Polypad: manipulativos virtuais de frações",
+        url: "https://mathigon.org/polypad",
+        fonte: "Mathigon",
+        descricao: "Bancada de manipulativos virtuais com frações, polígonos, moedas e malhas para investigação matemática.",
+        dica_professor: "Proponha um desafio de equivalência de frações com as fichas e reserve 15 minutos para a turma registrar descobertas.",
+        dica_aluno: "Monte a fração do enunciado com as fichas e procure outra forma de representar o mesmo valor.",
+        disciplina: "Matemática",
+        serie_faixa: ["anos_iniciais", "anos_finais"],
+        habilidades: ["EF05MA03", "EF05MA04"],
+        tags: ["frações", "manipulativos"]
+      },
+      {
+        id: "dic-matematica-fracoes-na-cozinha",
+        tipo: "dica",
+        titulo: "Frações na cozinha: meia xícara e um quarto",
+        url: "",
+        fonte: "Curadoria EduPlan",
+        descricao: "Dica para medir ingredientes e comparar frações usando medidas de cozinha como referência concreta.",
+        dica_professor: "Leve medidas de xícara e uma receita simples e reserve 20 minutos para as turmas montarem e compararem as frações.",
+        dica_aluno: "Encontre na sua casa um objeto dividido em partes iguais e escreva a fração que representa cada parte.",
+        disciplina: "Matemática",
+        serie_faixa: ["anos_iniciais"],
+        habilidades: ["EF04MA09"],
+        tags: ["frações", "cotidiano"]
+      }
+    ],
     sugestao_ia: 'Utilize blocos de montar (Lego) para representar visualmente frações equivalentes de forma tátil.'
   },
   {
@@ -301,6 +433,36 @@ window.INITIAL_RECENT_PLANS = [
         'Argumentação crítica na comparação entre revoluções industriais e digitais.'
       ]
     },
+    recursos_digitais: [
+      {
+        id: "fer-historia-timeline-js",
+        tipo: "ferramenta",
+        titulo: "Timeline JS: linhas do tempo interativas",
+        url: "https://timeline.knightlab.com/",
+        fonte: "Timeline JS (Knight Lab)",
+        descricao: "Ferramenta gratuita que transforma uma planilha em linha do tempo interativa com imagens e links.",
+        dica_professor: "Cada grupo monta uma linha do tempo da Colônia à República e publica o link no mural digital (20 min).",
+        dica_aluno: "Ordene os fatos da linha do tempo e acrescente uma imagem representativa para cada período.",
+        disciplina: "História",
+        serie_faixa: ["anos_finais"],
+        habilidades: ["EF06HI01"],
+        tags: ["timeline", "historia", "ferramenta"]
+      },
+      {
+        id: "app-historia-kahoot",
+        tipo: "app",
+        titulo: "Kahoot: quiz sobre República e cidadania",
+        url: "https://kahoot.com/",
+        fonte: "Kahoot!",
+        descricao: "Plataforma de quizzes ao vivo em que os alunos respondem pelo celular e disputam um placar.",
+        dica_professor: "Monte oito questões sobre a República Velha e faça uma rodada de revisão de 10 minutos antes da prova.",
+        dica_aluno: "Responda ao quiz e anote a pergunta em que você mais errou para estudar depois.",
+        disciplina: "História",
+        serie_faixa: ["anos_finais"],
+        habilidades: ["EF09HI01"],
+        tags: ["quiz", "revisao", "republica"]
+      }
+    ],
     sugestao_ia: 'Proponha uma roda de conversa conectando a automação histórica com a Inteligência Artificial atual.'
   }
 ];

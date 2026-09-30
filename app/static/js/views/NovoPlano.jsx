@@ -1056,6 +1056,22 @@ window.NovoPlano = function NovoPlano({
               </div>
             </div>
 
+            {/* Caixa 3: Recursos que deseja utilizar na aula (opcional) */}
+            <div>
+              <label className="text-sm font-bold text-foreground mb-2 block">
+                Recursos que deseja utilizar na aula (opcional)
+              </label>
+              <div className="rounded-xl border border-border bg-card p-3.5">
+                <textarea
+                  value={novoPlanoForm.recursos || ''}
+                  onChange={e => setNovoPlanoForm({ ...novoPlanoForm, recursos: e.target.value })}
+                  rows={3}
+                  className="w-full bg-transparent border-0 text-foreground text-sm leading-relaxed focus:ring-0 focus:outline-none resize-y placeholder:text-muted-foreground"
+                  placeholder="Ex: projetor, laboratório de informática, cartazes, aplicativos de simuladores, vídeos curtos"
+                />
+              </div>
+            </div>
+
             {/* Botão Final: Gerar Plano de Aula com IA */}
             <div className="pt-4 flex justify-end">
               <button 

@@ -20,6 +20,25 @@ window.deriveComponente = function deriveComponente(basket, pool) {
   return '';
 };
 
+window.recursosDigitaisDoPlano = function recursosDigitaisDoPlano(plan) {
+  const ehValido = (item) => item && typeof item === 'object'
+    && typeof item.url === 'string' && typeof item.titulo === 'string' && item.titulo.trim() !== '';
+  const diretos = (plan && Array.isArray(plan.recursos_digitais))
+    ? plan.recursos_digitais.filter(ehValido)
+    : [];
+  if (diretos.length > 0) return diretos;
+  const ids = (plan && Array.isArray(plan.recursos_digitais_ids)) ? plan.recursos_digitais_ids : [];
+  if (ids.length > 0 && window.RecursosSelector && typeof window.RecursosSelector.resolveRecursosIds === 'function') {
+    try {
+      const resolvidos = window.RecursosSelector.resolveRecursosIds(ids);
+      if (Array.isArray(resolvidos) && resolvidos.length > 0) return resolvidos;
+    } catch (err) {
+      return [];
+    }
+  }
+  return [];
+};
+
 window.normalizePlanData = function normalizePlanData(plan, skillsPool = []) {
   const pool = (Array.isArray(skillsPool) && skillsPool.length > 0) ? skillsPool : (window._bncc_skills_cache || []);
 
@@ -102,6 +121,7 @@ window.normalizePlanData = function normalizePlanData(plan, skillsPool = []) {
       },
       habilidades: [],
       recursos: materiaisNeutros,
+      recursos_digitais: [],
       objetivos: [
         'Analisar criticamente os principais aspectos do tema proposto.',
         `Investigar fontes e evidências relacionando causas e consequências em ${disciplinaNeutra}.`
@@ -254,6 +274,7 @@ window.normalizePlanData = function normalizePlanData(plan, skillsPool = []) {
     avaliacao,
     habilidades,
     recursos: materiais_necessarios,
+    recursos_digitais: window.recursosDigitaisDoPlano(plan),
     objetivos: plan.objectives || plan.objetivos || [
       `Analisar criticamente os principais aspectos de ${tema}.`,
       `Investigar fontes e evidências relacionando causas e consequências em ${disciplina}.`

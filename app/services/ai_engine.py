@@ -23,6 +23,11 @@ from bncc_mcp.source_guard import (
     build_official_source_block,
     validate_plan_text,
 )
+from app.services.recursos_catalog import (
+    build_prompt_block,
+    resolve_ids,
+    select_recursos,
+)
 
 logger = logging.getLogger("eduplan-ai.ai-engine")
 
@@ -498,10 +503,19 @@ def _build_fallback_plan(
     """Gera plano de aula fallback determinístico quando IA falha."""
     all_habilidades_bncc = [f"{s.get('codigo', 'N/A')}: {s.get('habilidade', '')}" for s in skills_data]
     primary_code = skills_data[0].get("codigo", "N/A") if skills_data else "N/A"
+    # Recursos digitais: seleção determinística do catálogo (nunca URLs escritas).
+    recursos_digitais = select_recursos(
+        disciplina=component,
+        serie=target_grade,
+        habilidades=[s.get("codigo", "") for s in skills_data],
+        tema=f"{thematic_unit} {knowledge_obj}",
+        limit=5,
+    )
     return {
         "serie_componente": f"{target_grade}: {component}",
         "title": f"{thematic_unit}: {knowledge_obj}",
         "habilidades_bncc_selecionadas": [s.get('codigo', '') for s in skills_data],
+        "recursos_digitais": recursos_digitais,
         "estagio_1_resultados_desejados": {
             "competencias_gerais_bncc": ["Competência relacionada ao pensamento crítico."],
             "habilidades_bncc": all_habilidades_bncc,
@@ -558,6 +572,7 @@ def _build_fallback_plan(
                 "Fichas de estudo de caso e roteiro investigativo em grupos.",
                 "Folhas de registro individual para o Ticket de Saída."
             ],
+            "recursos_digitais_ids": [r.get("id", "") for r in recursos_digitais],
             "preparacao_necessaria": [
                 "Organizar a sala em ilhas colaborativas de 4 a 5 estudantes.",
                 "Disponibilizar os recursos e materiais de apoio impressos ou digitais."
@@ -726,6 +741,87 @@ def _enforce_component_guard(ai_generated: dict, skills_data: list,
         )
 
 
+def _collect_recursos_ids(plan: dict) -> List[str]:
+    """Coleta os IDs de recursos digitais declarados pela IA (nunca URLs)."""
+    ids: List[str] = []
+
+    def _add(raw):
+        if isinstance(raw, str):
+            rid = raw.strip()
+            if rid:
+                ids.append(rid)
+        elif isinstance(raw, dict):
+            # Objeto vindo da IA: só o id é aproveitável — a URL é sempre a do
+            # catálogo, resolvida por resolve_ids.
+            rid = str(raw.get("id") or "").strip()
+            if rid:
+                ids.append(rid)
+        elif isinstance(raw, (list, tuple, set)):
+            for item in raw:
+                _add(item)
+
+    e3 = plan.get("estagio_3_plano_aprendizagem")
+    if isinstance(e3, dict):
+        _add(e3.get("recursos_digitais_ids"))
+    _add(plan.get("recursos_digitais_ids"))
+    _add(plan.get("recursos_digitais"))
+    return ids
+
+
+def _recursos_context(plan: dict, skills_data: list,
+                      target_grade: Optional[str] = None) -> tuple:
+    """(disciplina, serie, habilidades, tema) do plano p/ o seletor determinístico."""
+    primary = skills_data[0] if skills_data else {}
+    disciplina = str(
+        primary.get("componente") or primary.get("area") or plan.get("disciplina") or ""
+    ).strip()
+
+    serie = str(target_grade or plan.get("serie") or plan.get("serie_componente") or "").strip()
+    if not target_grade and ":" in serie:
+        serie = serie.split(":", 1)[0].strip()
+
+    codes: List[str] = []
+
+    def _add_codes(source):
+        if not isinstance(source, (list, tuple)):
+            return
+        for value in source:
+            code = str(value).strip().upper()
+            if code and code not in codes:
+                codes.append(code)
+
+    _add_codes(plan.get("habilidades_bncc_selecionadas"))
+    _add_codes(plan.get("skill_codes"))
+    _add_codes([s.get("codigo") for s in skills_data])
+
+    tema = str(plan.get("title") or plan.get("tema") or "").strip()
+    return disciplina, serie, codes, tema
+
+
+def _apply_recursos_digitais(plan: dict, skills_data: list,
+                             target_grade: Optional[str] = None) -> None:
+    """Normaliza `recursos_digitais` do plano: só IDs do catálogo viram objetos.
+
+    IDs alucinados são descartados; sem nenhum válido, o seletor
+    determinístico preenche a partir dos dados do próprio plano. O campo
+    existe sempre (array — possivelmente vazio se o catálogo estiver vazio).
+    """
+    resolved = resolve_ids(_collect_recursos_ids(plan))
+    if not resolved:
+        disciplina, serie, habilidades, tema = _recursos_context(
+            plan, skills_data, target_grade=target_grade
+        )
+        resolved = select_recursos(disciplina, serie, habilidades, tema, limit=5)
+    plan["recursos_digitais"] = resolved
+
+    ids_validos = [str(r.get("id") or "") for r in resolved]
+    e3 = plan.get("estagio_3_plano_aprendizagem")
+    if isinstance(e3, dict) and "recursos_digitais_ids" in e3:
+        e3["recursos_digitais_ids"] = list(ids_validos)
+    if "recursos_digitais_ids" in plan:
+        plan["recursos_digitais_ids"] = list(ids_validos)
+
+
 def _post_process_plan(ai_generated: dict, skills_data: list,
                        target_grade: Optional[str] = None) -> dict:
     """Processamento pós-geração: extrai campos aninhados e valida alinhamento.
@@ -810,6 +906,9 @@ def _post_process_plan(ai_generated: dict, skills_data: list,
         ai_generated["_missing_skills"] = alignment_report["missing_codes"]
 
     _enforce_component_guard(ai_generated, skills_data, target_grade=target_grade)
+
+    # Recursos digitais: IDs da IA expandidos pelo catálogo (URLs nunca vêm da IA).
+    _apply_recursos_digitais(ai_generated, skills_data, target_grade=target_grade)
 
     return ai_generated
 
@@ -971,6 +1070,24 @@ def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, durati
     # Guarda anti-alucinação estilo bncc.dev: única fonte = habilidades autorizadas
     source_block = build_official_source_block(skills_data)
 
+    # Catálogo de recursos digitais: o prompt lista IDs; a IA só devolve IDs.
+    tema_hint = " ".join(
+        t for t in (custom_instructions, primary_skill.get("objeto_conhecimento")) if t
+    )
+    recursos_block = build_prompt_block(
+        disciplina=primary_skill.get("componente") or primary_skill.get("area") or "",
+        serie=target_grade,
+        habilidades=[str(s.get("codigo") or "").strip() for s in skills_data],
+        tema=tema_hint,
+        max_chars=3000,
+        max_items=12,
+    )
+    recursos_section = f"\n\n{recursos_block}" if recursos_block else ""
+    recursos_note = (
+        '\n(obs: "recursos_digitais_ids" é opcional — use APENAS IDs do bloco de '
+        "RECURSOS DIGITAIS DISPONÍVEIS; NUNCA escreva URLs; sem bloco, use []).)"
+    )
+
     prompt = f"""Você é um especialista em planejamento pedagógico brasileiro (Design Instrucional Contemporâneo) e BNCC.
 Gere um PLANO DE AULA COMPLETO E PROFUNDO usando o Backward Design de Wiggins & McTighe, em JSON válido:
 
@@ -981,7 +1098,7 @@ Gere um PLANO DE AULA COMPLETO E PROFUNDO usando o Backward Design de Wiggins & 
 
 ### Habilidades BNCC:
 {skills_block}
-
+{recursos_section}
 ### Parâmetros:
 - Nível: {target_grade}
 - Duração: {duration}
@@ -1045,6 +1162,7 @@ Gere um PLANO DE AULA COMPLETO E PROFUNDO usando o Backward Design de Wiggins & 
   "estagio_3_plano_aprendizagem": {{
     "visao_geral": "Parágrafo detalhado com as tensões conceituais e objetivos.",
     "materiais_necessarios": ["Item 1", "Item 2"],
+    "recursos_digitais_ids": ["id1", "id2"],
     "preparacao_necessaria": ["Ação 1", "Ação 2"],
     "equivocos_comuns": [
       {{"equivoco": "Erro conceitual comum", "onde_abordar": "Atividade 1", "estrategias": "Estratégia docente"}}
@@ -1066,7 +1184,7 @@ Gere um PLANO DE AULA COMPLETO E PROFUNDO usando o Backward Design de Wiggins & 
       }}
     ]
   }}
-}}
+}}{recursos_note}
 Retorne APENAS o JSON puro."""
     return prompt
 
@@ -1086,6 +1204,24 @@ def _build_lesson_plan_prompt_simple(skills_data: List[dict], target_grade: str,
 
     source_block = build_official_source_block(skills_data)
 
+    # Versão curta do catálogo: prompt de modelos pequenos tem budget apertado.
+    tema_hint = " ".join(
+        t for t in (custom_instructions, primary_skill.get("objeto_conhecimento")) if t
+    )
+    recursos_block = build_prompt_block(
+        disciplina=componente,
+        serie=target_grade,
+        habilidades=[str(s.get("codigo") or "").strip() for s in skills_data],
+        tema=tema_hint,
+        max_chars=1200,
+        max_items=6,
+    )
+    recursos_section = f"\n{recursos_block}" if recursos_block else ""
+    recursos_note = (
+        '\n(obs: "recursos_digitais_ids" é opcional — use APENAS IDs do bloco de '
+        "RECURSOS DIGITAIS; NUNCA escreva URLs; sem bloco, use []).)"
+    )
+
     prompt = f"""Gere um plano de aula BNCC em JSON. Responda APENAS com o JSON puro.
 
 {SOURCE_GUARD_INSTRUCTION}
@@ -1098,7 +1234,7 @@ Duracao: {duration}
 Metodologia: {methodology}
 Nivel da Taxonomia de Bloom escolhido pelo usuario: {bloom_info['nome']} (Nível {bloom_info['nivel']} — verbos: {bloom_info['verbos']}). Priorize esse nível em objetivos, atividades e avaliação.
 Instrucoes: {safe_instructions or "Aprofundamento curatorial"}
-
+{recursos_section}
 Estrutura JSON obrigatoria:
 {{
   "serie_componente": "{target_grade}: {componente}",
@@ -1124,6 +1260,7 @@ Estrutura JSON obrigatoria:
   "estagio_3_plano_aprendizagem": {{
     "visao_geral": "Sequencia didatica sobre {skill_code} para {target_grade} usando {methodology}.",
     "materiais_necessarios": ["Material basico", "Folhas de atividade"],
+    "recursos_digitais_ids": ["id1", "id2"],
     "preparacao_necessaria": ["Preparar material", "Organizar sala"],
     "equivocos_comuns": [{{"equivoco": "Erro comum", "onde_abordar": "Atividade 1", "estrategias": "Estrategia de correcao"}}],
     "atividades": [
@@ -1132,7 +1269,7 @@ Estrutura JSON obrigatoria:
       {{"titulo": "Atividade 3: Sintese", "momento_whereto": "Rethink", "duracao_estimada": "10 min", "visao_geral": "Sintese e reflexao", "descricao": "Fechamento reflexivo", "diferenciacao": "Multiplas formas de expressao"}}
     ]
   }}
-}}
+}}{recursos_note}
 Retorne APENAS o JSON puro."""
     return prompt
 
