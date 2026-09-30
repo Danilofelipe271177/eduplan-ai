@@ -99,6 +99,7 @@ window.EditPlan = function EditPlan({
 
   const [catalogoRecursos, setCatalogoRecursos] = React.useState([]);
   const [novoRecursoId, setNovoRecursoId] = React.useState('');
+  const [buscaRecurso, setBuscaRecurso] = React.useState('');
 
   React.useEffect(() => {
     let ativo = true;
@@ -124,17 +125,40 @@ window.EditPlan = function EditPlan({
       .filter(Boolean);
     const daDisciplina = acervo.filter((item) => item && normTexto(item.disciplina) === normTexto(disciplina));
     const seletor = typeof window.RecursosSelector !== 'undefined' ? window.RecursosSelector : null;
-    const base = (daDisciplina.length > 0 || !seletor || typeof seletor.selectRecursos !== 'function')
-      ? daDisciplina
-      : seletor.selectRecursos({
+    const ranqueados = (seletor && typeof seletor.selectRecursos === 'function')
+      ? seletor.selectRecursos({
           disciplina,
           serie: editPlanData.serie || '',
           habilidades: editPlanData.habilidades || editPlanData.skill_codes || [],
           tema: editPlanData.tema || ''
-        }, acervo.length);
-    return (Array.isArray(base) ? base : [])
+        }, acervo.length)
+      : [];
+    const disponiveis = (Array.isArray(ranqueados) ? ranqueados : [])
       .filter((item) => item && item.id && usados.indexOf(item.id) === -1);
+    if (disponiveis.length > 0) return disponiveis;
+    return daDisciplina.filter((item) => item && item.id && usados.indexOf(item.id) === -1);
   }, [catalogoRecursos, editPlanData]);
+
+  const opcoesVisiveis = React.useMemo(() => {
+    const normalizar = (valor) => {
+      if (typeof window.normKey === 'function') return window.normKey(valor);
+      if (valor === null || valor === undefined) return '';
+      return String(valor)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    };
+    const termo = normalizar(buscaRecurso).trim();
+    if (!termo) return opcoesRecursos;
+    return opcoesRecursos.filter((item) => {
+      if (!item) return false;
+      const tags = Array.isArray(item.tags) ? item.tags.join(' ') : '';
+      const texto = `${item.titulo || ''} ${item.descricao || ''} ${tags} ${item.tipo || ''} ${item.fonte || ''}`;
+      return normalizar(texto).indexOf(termo) !== -1;
+    });
+  }, [opcoesRecursos, buscaRecurso]);
 
   const iconeRecurso = (tipo) => ({ video: 'youtube', app: 'apps', ferramenta: 'build', dica: 'lightbulb' }[tipo] || 'link');
   const rotuloRecurso = (tipo) => ({ video: 'Vídeo', app: 'App', ferramenta: 'Ferramenta', dica: 'Dica' }[tipo] || 'Recurso');
@@ -350,7 +374,15 @@ window.EditPlan = function EditPlan({
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px]">devices</span>
                 Recursos Digitais &amp; Sugestões
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <input
+                  type="search"
+                  value={buscaRecurso}
+                  onChange={(e) => setBuscaRecurso(e.target.value)}
+                  placeholder="Buscar recurso…"
+                  aria-label="Buscar recurso no catálogo"
+                  className="bg-input border border-border rounded-full px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring w-[170px]"
+                />
                 <span className="px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary flex items-center gap-1 select-none">
                   <span aria-hidden="true" className="material-symbols-outlined text-[14px]">add</span>
                   Adicionar
@@ -362,9 +394,11 @@ window.EditPlan = function EditPlan({
                   className="bg-input border border-border rounded-full px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer max-w-[280px]"
                 >
                   <option value="">
-                    {opcoesRecursos.length > 0 ? 'Selecione um recurso…' : 'Catálogo indisponível'}
+                    {opcoesVisiveis.length > 0
+                      ? 'Selecione um recurso…'
+                      : (opcoesRecursos.length > 0 ? 'Nenhum recurso encontrado' : 'Catálogo indisponível')}
                   </option>
-                  {opcoesRecursos.map((item) => (
+                  {opcoesVisiveis.map((item) => (
                     <option key={item.id} value={item.id}>
                       {`${rotuloRecurso(item.tipo)} · ${item.titulo}`}
                     </option>

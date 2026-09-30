@@ -1017,7 +1017,7 @@ function App() {
           serie: serieFinal,
           habilidades: basket,
           tema: temaFinal
-        }, 5) || [];
+        }, 8) || [];
       })();
       const newPlanObj = {
         id: `plan-${Date.now()}`, class_id: novoPlanoForm.class_id || null, class_name: novoPlanoForm.class_name || null,

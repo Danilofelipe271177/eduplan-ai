@@ -35,6 +35,7 @@ const LEGACY_SCRIPTS = [
   '/static/js/services/chrome-ai.js',
   '/static/js/services/api.js',
   '/static/js/services/exports.js',
+  '/static/js/services/recursos-selector.js',
 ];
 
 function loadScript(src, type = 'text/javascript') {

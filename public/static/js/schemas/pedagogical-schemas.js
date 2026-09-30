@@ -163,7 +163,8 @@ export const LESSON_PLAN_SCHEMA = {
     recursos_digitais_ids: {
       type: 'array',
       items: { type: 'string' },
-      description: 'Ids do catálogo /static/recursos_catalog.json sugeridos para a aula (máx. 5)',
+      maxItems: 8,
+      description: 'Ids do catálogo /static/recursos_catalog.json sugeridos para a aula (máx. 8)',
     },
   },
   required: [

@@ -1,4 +1,4 @@
-# Plano — Ampliar "Recursos Digitais & Sugestões"
+﻿# Plano — Ampliar "Recursos Digitais & Sugestões"
 
 **Data:** 2026-09-30 | **Workspace:** BNCC (EduPlan AI)
 **Escopo:** aumentar quantidade/variedade/qualidade dos recursos digitais sugeridos nos planos de aula.
@@ -20,11 +20,11 @@
 | Onda | Agente | Trabalho | Status |
 |---|---|---|---|
 | 0 | orquestrador | commit baseline seletivo + este plano | ✅ |
-| 1 | `contract-backend` | enum de disciplinas (17), faixa `educacao_infantil`, aliases (`Arte`/`Artes`, ciências naturais), scoring base | ⬜ |
-| 2 | `curador-ciencias`, `curador-humanas`, `curador-linguas`, `curador-stem` | 4 fragmentos novos em `data/recursos_fragments/` (~200 itens) | ⬜ |
-| 3 | `ai-backend` | limite 5→8 (prompt, fallback, `_apply_recursos_digitais`), anti-empate, mix de tipos | ⬜ |
-| 3 | `frontend-ui` | `selectRecursos` 5→8, dropdown do editor por ranking, schema `maxItems: 8`, espelhos `app/static`↔`public/static`, bump `?v=`/`sw.js` | ⬜ |
-| 4 | `qa-relatorio` | testes novos, suíte completa, `RELATORIO_RECURSOS_DIGITAIS.md` | ⬜ |
+| 1 | `contract-backend` | enum de disciplinas (17), faixa `educacao_infantil`, aliases (`Arte`/`Artes`, ciências naturais), scoring base | ✅ |
+| 2 | `curador-ciencias`, `curador-humanas`, `curador-linguas`, `curador-stem` | 4 fragmentos novos em `data/recursos_fragments/` (~200 itens) | ✅ |
+| 3 | `ai-backend` | limite 5→8 (prompt, fallback, `_apply_recursos_digitais`), anti-empate, mix de tipos | ✅ |
+| 3 | `frontend-ui` | `selectRecursos` 5→8, dropdown do editor por ranking, schema `maxItems: 8`, espelhos `app/static`↔`public/static`, bump `?v=`/`sw.js` | ✅ |
+| 4 | `qa-relatorio` | testes novos, suíte completa, `RELATORIO_RECURSOS_DIGITAIS.md` | ✅ |
 
 ## Regras da curadoria (Onda 2)
 

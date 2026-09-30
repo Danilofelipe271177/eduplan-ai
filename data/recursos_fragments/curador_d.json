@@ -1,0 +1,1037 @@
+{
+  "version": 1,
+  "recursos": [
+    {
+      "id": "yt-historia-era-vargas",
+      "tipo": "video",
+      "titulo": "A Era Vargas e suas contradições",
+      "url": "https://www.youtube.com/watch?v=zceO27bnIcg",
+      "fonte": "YouTube — Canal Futura",
+      "descricao": "Aula do 9º ano sobre a chegada de Getúlio Vargas ao poder, o Estado Novo e as contradições do período.",
+      "dica_professor": "Assista aos 10 minutos iniciais e interrompa para levantar hipóteses da turma sobre o que foi o Estado Novo (10 min).",
+      "dica_aluno": "Anote dois avanços e duas restrições citados no vídeo e discuta qual deles pesou mais na época.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF09HI01", "EF09HI02", "EF09HI06"],
+      "tags": [
+        "vargas",
+        "republica",
+        "brasil"
+      ]
+    },
+    {
+      "id": "yt-historia-guerra-fria",
+      "tipo": "video",
+      "titulo": "A Guerra Fria: um mundo dividido em dois blocos",
+      "url": "https://www.youtube.com/watch?v=v58IWm_lx1M",
+      "fonte": "YouTube — Canal Futura",
+      "descricao": "Aula para o 9º ano sobre a disputa entre EUA e URSS, a divisão do mundo em blocos e as principais crises da Guerra Fria.",
+      "dica_professor": "Pare no minuto 8 e peça que duplas montem uma linha do tempo das crises apresentadas no vídeo (12 min).",
+      "dica_aluno": "Relacione cada potência aos seus aliados e escreva um motivo provável para cada aliança.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF09HI28", "EF09HI10", "EF09GE19"],
+      "tags": [
+        "guerra-fria",
+        "blocos",
+        "politica"
+      ]
+    },
+    {
+      "id": "yt-historia-grecia-antiga",
+      "tipo": "video",
+      "titulo": "Grécia Antiga: a pólis e a democracia ateniense",
+      "url": "https://www.youtube.com/watch?v=mnVYE_Q_u3c",
+      "fonte": "YouTube — Hoje é dia de História",
+      "descricao": "Introdução à Grécia Antiga com foco na formação da pólis, na vida política ateniense e no conceito de cidadania.",
+      "dica_professor": "Antes do vídeo, pergunte o que a turma entende por democracia e confronte com a explicação do vídeo (10 min).",
+      "dica_aluno": "Liste três diferenças entre o cidadão ateniense e o cidadão brasileiro de hoje.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06HI10", "EF06HI09", "EF06HI12"],
+      "tags": [
+        "grecia-antiga",
+        "polis",
+        "democracia"
+      ]
+    },
+    {
+      "id": "yt-historia-comercio-triangular",
+      "tipo": "video",
+      "titulo": "Tráfico negreiro e comércio triangular",
+      "url": "https://www.youtube.com/watch?v=5tyZwyLz-Q4",
+      "fonte": "YouTube — A História em Minutos",
+      "descricao": "Vídeo curto sobre o comércio triangular entre Europa, África e América e a escravização de africanos.",
+      "dica_professor": "Rode o vídeo (5 min) e desenhe com a turma o triângulo no quadro, anotando as mercadorias de cada trecho.",
+      "dica_aluno": "Explique com suas palavras por que esse comércio era lucrativo e quem era afetado por ele.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF07HI16", "EF08HI19", "EF07HI15"],
+      "tags": [
+        "trafico-negreiro",
+        "escravidao",
+        "comercio"
+      ]
+    },
+    {
+      "id": "yt-historia-republica-cafe-com-leite",
+      "tipo": "video",
+      "titulo": "República do Café com Leite e a política das oligarquias",
+      "url": "https://www.youtube.com/watch?v=SR70mB0PHUY",
+      "fonte": "YouTube — Profa Anelize",
+      "descricao": "Aula sobre a troca de poder entre São Paulo e Minas Gerais, as eleições e a exclusão política da República Velha.",
+      "dica_professor": "Assista aos primeiros 10 minutos e compare com um mapa dos estados produtores de café (10 min).",
+      "dica_aluno": "Defina oligarquia com base no vídeo e cite dois exemplos apresentados pela professora.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF09HI02", "EF09HI01", "EF09HI05"],
+      "tags": [
+        "republica-velha",
+        "oligarquia",
+        "politica"
+      ]
+    },
+    {
+      "id": "fer-historia-cpdoc",
+      "tipo": "ferramenta",
+      "titulo": "CPDOC/FGV: acervo digital de história contemporânea",
+      "url": "https://cpdoc.fgv.br/",
+      "fonte": "CPDOC/FGV",
+      "descricao": "Acervo com coleções temáticas, dossiês e fontes sobre Vargas, Juscelino, a ditadura militar e a redemocratização.",
+      "dica_professor": "Escolha uma coleção temática do período que está sendo trabalhado e monte uma aula de análise de fontes em duplas (20 min).",
+      "dica_aluno": "Localize um documento do período estudado e escreva de quem é a voz nessa fonte.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF09HI17", "EF06HI02", "EF07HI10"],
+      "tags": [
+        "fontes",
+        "acervo",
+        "dossie"
+      ]
+    },
+    {
+      "id": "fer-historia-arquivo-nacional",
+      "tipo": "ferramenta",
+      "titulo": "Arquivo Nacional: pesquisar documentos oficiais",
+      "url": "https://www.gov.br/arquivonacional",
+      "fonte": "Arquivo Nacional",
+      "descricao": "Portal com coleções digitais de documentos públicos, imagens, mapas e pesquisas prontas sobre a história do Brasil.",
+      "dica_professor": "Selecione antes três documentos do período estudado e projete-os para a turma comparar versões do mesmo fato (15 min).",
+      "dica_aluno": "Escolha um documento do acervo e responda: para quem ele foi feito e por quê?",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF06HI02", "EF07HI10"],
+      "tags": [
+        "arquivo",
+        "documentos",
+        "pesquisa"
+      ]
+    },
+    {
+      "id": "fer-historia-wayback-machine",
+      "tipo": "ferramenta",
+      "titulo": "Wayback Machine: acompanhar a web ao longo do tempo",
+      "url": "https://web.archive.org/",
+      "fonte": "Internet Archive",
+      "descricao": "Arquivo de páginas da web que permite comparar a mesma notícia ou instituição em datas diferentes.",
+      "dica_professor": "Compare a home de um portal de notícias em duas datas próximas ao fato estudado para discutir memória digital (15 min).",
+      "dica_aluno": "Compare duas versões de um mesmo site e aponte o que mudou na manchete e no destaque.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [
+        "EF09HI24"
+      ],
+      "tags": [
+        "memoria-digital",
+        "fontes",
+        "internet"
+      ]
+    },
+    {
+      "id": "app-historia-educaplay",
+      "tipo": "app",
+      "titulo": "Educaplay: jogos de história criados por professores",
+      "url": "https://www.educaplay.com/",
+      "fonte": "Educaplay",
+      "descricao": "Plataforma com quizzes, cruzilhas e atividades interativas de história criadas e compartilhadas por professores.",
+      "dica_professor": "Publique um conjunto de cinco atividades sobre o período estudado e reserve 15 minutos no fim da aula para a turma jogar.",
+      "dica_aluno": "Jogue duas atividades indicadas pelo professor e anote as questões em que você errou.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06HI01", "EF06HI02"],
+      "tags": [
+        "quiz",
+        "jogos",
+        "revisao"
+      ]
+    },
+    {
+      "id": "app-historia-sporcle",
+      "tipo": "app",
+      "titulo": "Sporcle: quizzes de história para revisão rápida",
+      "url": "https://www.sporcle.com/",
+      "fonte": "Sporcle",
+      "descricao": "Portal de quizzes com listas de datas, personalidades e eventos da história mundial para revisão em aula.",
+      "dica_professor": "Selecione quizzes compatíveis com o nível da turma e faça uma rodada coletiva projetada no fim da aula (10 min).",
+      "dica_aluno": "Tente o mesmo quiz antes e depois da revisão e compare suas pontuações.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [
+        "EF09HI10"
+      ],
+      "tags": [
+        "quiz",
+        "revisao",
+        "historia-mundial"
+      ]
+    },
+    {
+      "id": "dic-historia-anacronismo",
+      "tipo": "dica",
+      "titulo": "Caça ao anacronismo: o que não existia no passado?",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Atividade em que a turma identifica objetos, ideias ou hábitos impossíveis em uma cena ou texto do passado.",
+      "dica_professor": "Projete uma cena histórica e peça que cada dupla aponte três anacronismos possíveis em 5 minutos.",
+      "dica_aluno": "Escolha uma cena do vídeo ou do livro e explique por que um elemento ali seria impossível na época.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06HI01", "EF06HI02"],
+      "tags": [
+        "anacronismo",
+        "tempo-historico",
+        "exercicio"
+      ]
+    },
+    {
+      "id": "dic-historia-arquivo-de-familia",
+      "tipo": "dica",
+      "titulo": "Arquivo de família: a história da minha casa",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Crianças e famílias trazem fotos, objetos e histórias antigas para montar um pequeno arquivo da turma.",
+      "dica_professor": "Peça uma foto antiga de cada família e montem com as crianças um mural cronológico da turma (2 aulas).",
+      "dica_aluno": "Conte para a turma uma história de antes de você nascer, apoiada na foto que trouxe de casa.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "educacao_infantil",
+        "anos_iniciais"
+      ],
+      "habilidades": ["EI03ET06", "EF02HI08", "EF01HI02"],
+      "tags": [
+        "memoria",
+        "familia",
+        "fonte"
+      ]
+    },
+    {
+      "id": "dic-historia-noticia-de-epoca",
+      "tipo": "dica",
+      "titulo": "Notícia de época: escrever o passado como um jornal",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Produção de um jornal do período estudado, com manchete, foto e artigo redigidos a partir das fontes trabalhadas.",
+      "dica_professor": "Distribua papéis (editor, repórteres, diagramação) e entregue a edição ao final da sequência de aulas.",
+      "dica_aluno": "Escreva uma manchete e um parágrafo usando apenas fatos presentes nas fontes da aula.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF06HI02", "EF06HI01", "EF07HI10"],
+      "tags": [
+        "escrita",
+        "jornal",
+        "producao"
+      ]
+    },
+    {
+      "id": "dic-historia-memoria-oral",
+      "tipo": "dica",
+      "titulo": "Memória oral: entrevistar quem viveu o período",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Roteiro para entrevistar familiares ou moradores da comunidade e registrar relatos como fonte histórica.",
+      "dica_professor": "Elabore com a turma cinco perguntas neutras e grave as entrevistas em áudio fora da aula.",
+      "dica_aluno": "Apresente o relato gravado e diga o que ele confirma ou contradiz no livro didático.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF07HI10", "EF06HI02"],
+      "tags": [
+        "memoria-oral",
+        "entrevista",
+        "fonte"
+      ]
+    },
+    {
+      "id": "dic-historia-museu-da-classe",
+      "tipo": "dica",
+      "titulo": "Museu da classe: objetos que contam histórias",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "A turma seleciona objetos antigos, produz fichas descritivas e monta uma exposição no espaço da escola.",
+      "dica_professor": "Organize grupos de curadoria e peça fichas com material, época aproximada e uso original do objeto.",
+      "dica_aluno": "Escolha um objeto de casa, descreva-o e escreva a história que ele pode contar sobre a sua família.",
+      "disciplina": "História",
+      "serie_faixa": [
+        "anos_iniciais",
+        "anos_finais"
+      ],
+      "habilidades": ["EF05HI10", "EF03HI04", "EF02HI09"],
+      "tags": [
+        "patrimonio",
+        "museu",
+        "exposicao"
+      ]
+    },
+    {
+      "id": "yt-geografia-climas-do-brasil",
+      "tipo": "video",
+      "titulo": "Os climas do Brasil: tempo e clima explicados",
+      "url": "https://www.youtube.com/watch?v=TSjjq8xyGEs",
+      "fonte": "YouTube — Aula Paraná",
+      "descricao": "Aula sobre a classificação dos climas brasileiros, com atenção ao tempo atmosférico, à vegetação e à distribuição espacial.",
+      "dica_professor": "Assista aos 10 minutos iniciais e solicite que a turma associe cada clima a um estado conhecido (10 min).",
+      "dica_aluno": "Monte um quadro comparando dois climas do Brasil: temperatura, chuva e vegetação.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF06GE05", "EF06GE03"],
+      "tags": [
+        "clima",
+        "tempo-atmosferico",
+        "brasil"
+      ]
+    },
+    {
+      "id": "yt-geografia-blocos-economicos",
+      "tipo": "video",
+      "titulo": "Blocos econômicos: como o mundo se organiza",
+      "url": "https://www.youtube.com/watch?v=xMf6h6EdEAA",
+      "fonte": "YouTube — Aula Paraná",
+      "descricao": "Aula sobre União Europeia, Mercosul, ACS e outros blocos e sua influência no comércio e na integração mundial.",
+      "dica_professor": "Pare após a explicação de cada bloco e peça que a turma localize os países membros no mapa (10 min).",
+      "dica_aluno": "Escolha dois blocos e compare população, moeda e principais produtos negociados.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF09GE05", "EF09GE19", "EF08GE12"],
+      "tags": [
+        "blocos-economicos",
+        "comercio",
+        "integracao"
+      ]
+    },
+    {
+      "id": "yt-geografia-fronteiras-agropecuarias",
+      "tipo": "video",
+      "titulo": "Fronteiras agropecuárias brasileiras",
+      "url": "https://www.youtube.com/watch?v=QMpbhPqIihk",
+      "fonte": "YouTube — Canal Futura",
+      "descricao": "Expansão da fronteira agrícola para a Amazônia e o Cerrado e seus impactos ambientais, econômicos e sociais.",
+      "dica_professor": "Assista ao vídeo completo e elabore com a turma um quadro de prós e contras da expansão (10 min).",
+      "dica_aluno": "Explique o que é fronteira agrícola e aponte uma consequência ambiental citada no vídeo.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [
+        "EF09GE13"
+      ],
+      "tags": [
+        "fronteira-agricola",
+        "agronegocio",
+        "amazonia"
+      ]
+    },
+    {
+      "id": "yt-geografia-geopolitica",
+      "tipo": "video",
+      "titulo": "O que é Geopolítica?",
+      "url": "https://www.youtube.com/watch?v=lPkdPsIJ91A",
+      "fonte": "YouTube — Brio Educação",
+      "descricao": "Introdução ao conceito de geopolítica, relacionando poder, território e disputas pelo controle do espaço.",
+      "dica_professor": "Assista aos primeiros 8 minutos e traga um caso atual de disputa territorial para debate (15 min).",
+      "dica_aluno": "Defina geopolítica com suas palavras e relacione as ideias de território e poder.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF08GE05", "EF08HI06", "EF09GE08"],
+      "tags": [
+        "geopolitica",
+        "territorio",
+        "poder"
+      ]
+    },
+    {
+      "id": "yt-geografia-formacao-territorio-brasileiro",
+      "tipo": "video",
+      "titulo": "Formação e evolução do território brasileiro",
+      "url": "https://www.youtube.com/watch?v=pDcWG093PrM",
+      "fonte": "YouTube — Top Aulas",
+      "descricao": "Como o Brasil conquistou o território atual: Tordesilhas, capitanias, bandeiras, guerras e tratados de fronteira.",
+      "dica_professor": "Assista aos 12 minutos finais e compare os mapas históricos com um mapa atual da América do Sul (12 min).",
+      "dica_aluno": "Liste três momentos em que as fronteiras do Brasil mudaram e o tratado correspondente.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF07GE02", "EF07GE07", "EF06GE06"],
+      "tags": [
+        "territorio",
+        "fronteiras",
+        "mapas"
+      ]
+    },
+    {
+      "id": "fer-geografia-worldmapper",
+      "tipo": "ferramenta",
+      "titulo": "Worldmapper: mapas temáticos do mundo inteiro",
+      "url": "https://www.worldmapper.org/",
+      "fonte": "Worldmapper",
+      "descricao": "Coleção de cartogramas que distorce o tamanho dos países conforme o dado analisado, como população, riqueza e saúde.",
+      "dica_professor": "Escolha três cartogramas do tema da aula e peça que a turma descreva o que vê antes de ler o título (10 min).",
+      "dica_aluno": "Compare dois cartogramas e explique qual país cresce e o que isso indica.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF08GE19", "EF09GE14", "EF07GE09"],
+      "tags": [
+        "cartograma",
+        "mapa-tematico",
+        "mundo"
+      ]
+    },
+    {
+      "id": "fer-geografia-geonames",
+      "tipo": "ferramenta",
+      "titulo": "GeoNames: base de dados de lugares do mundo",
+      "url": "https://www.geonames.org/",
+      "fonte": "GeoNames",
+      "descricao": "Base geográfica aberta com coordenadas, população e dados de cidades e localidades de todos os países.",
+      "dica_professor": "Cada grupo pesquisa cinco cidades brasileiras e registra coordenadas, altitude e população em uma tabela (15 min).",
+      "dica_aluno": "Compare a latitude de duas cidades e relate o que muda no relevo e no clima de cada uma.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [
+        "EF07GE09"
+      ],
+      "tags": [
+        "geodados",
+        "coordenadas",
+        "localizacao"
+      ]
+    },
+    {
+      "id": "fer-geografia-mapbiomas",
+      "tipo": "ferramenta",
+      "titulo": "MapBiomas: mudança de cobertura e uso da terra",
+      "url": "https://mapbiomas.org/",
+      "fonte": "MapBiomas",
+      "descricao": "Plataforma brasileira com mapas anuais de desmatamento, pastagem, lavoura e vegetação nativa de 1985 a hoje.",
+      "dica_professor": "Selecione o estado da turma e compare o primeiro e o último ano da série para discutir as mudanças (15 min).",
+      "dica_aluno": "Registre duas mudanças de cobertura observadas no seu município e escreva prováveis causas.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF06GE11", "EF06GE07", "EF09GE14"],
+      "tags": [
+        "cobertura-vegetal",
+        "desmatamento",
+        "mapas"
+      ]
+    },
+    {
+      "id": "fer-geografia-nasa-worldview",
+      "tipo": "ferramenta",
+      "titulo": "NASA Worldview: imagens de satélite do planeta",
+      "url": "https://worldview.earthdata.nasa.gov/",
+      "fonte": "NASA Earthdata",
+      "descricao": "Visualizador de imagens de satélite que mostra nuvens, queimadas, chuvas e vegetação em tempo quase real.",
+      "dica_professor": "Abra a camada de queimadas do dia e compare com a estação do ano para discutir a sazonalidade (10 min).",
+      "dica_aluno": "Observe a cobertura de nuvens sobre o Brasil hoje e relacione com o tempo na sua cidade.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF06GE03", "EF07GE09"],
+      "tags": [
+        "satelite",
+        "sensoriamento",
+        "tempo"
+      ]
+    },
+    {
+      "id": "fer-geografia-global-forest-watch",
+      "tipo": "ferramenta",
+      "titulo": "Global Forest Watch: desmatamento monitorado em tempo real",
+      "url": "https://globalforestwatch.org/",
+      "fonte": "Global Forest Watch",
+      "descricao": "Plataforma de monitoramento de florestas com alertas de desmatamento, cobertura vegetal e históricos por região.",
+      "dica_professor": "Escolha um alerta recente no Brasil e conduza uma investigação guiada sobre causas e atores envolvidos (20 min).",
+      "dica_aluno": "Localize um alerta perto da sua região e escreva uma hipótese para o que aconteceu ali.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [
+        "EF09GE12"
+      ],
+      "tags": [
+        "desmatamento",
+        "monitoramento",
+        "floresta"
+      ]
+    },
+    {
+      "id": "fer-geografia-ibge-cidades",
+      "tipo": "ferramenta",
+      "titulo": "IBGE: dados oficiais de população e território",
+      "url": "https://www.ibge.gov.br/",
+      "fonte": "IBGE",
+      "descricao": "Portal oficial com censo, população, PIB e mapas do Brasil, fonte primária para pesquisas escolares.",
+      "dica_professor": "Cada grupo escolhe um município e levanta população, área e densidade para um quadro comparativo (20 min).",
+      "dica_aluno": "Compare a população e a área de dois municípios e calcule qual deles é mais denso.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF07GE10", "EF09GE14", "EF08GE03"],
+      "tags": [
+        "dados",
+        "ibge",
+        "estatistica"
+      ]
+    },
+    {
+      "id": "app-geografia-geoguessr",
+      "tipo": "app",
+      "titulo": "GeoGuessr: localizar-se no mundo por imagens de rua",
+      "url": "https://www.geoguessr.com/",
+      "fonte": "GeoGuessr",
+      "descricao": "Jogo de geolocalização em que o jogador descobre onde a imagem foi tirada usando pistas do território.",
+      "dica_professor": "Use no modo turma projetado: a turma sugere pistas (vegetação, placas, relevo) antes de cada chute (15 min).",
+      "dica_aluno": "Anote três pistas visuais que você usou para deduzir o país em cada rodada.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [
+        "EF06GE08"
+      ],
+      "tags": [
+        "mapa",
+        "localizacao",
+        "jogo"
+      ]
+    },
+    {
+      "id": "dic-geografia-relacoes-espaciais",
+      "tipo": "dica",
+      "titulo": "Brincadeiras de espaço: dentro, fora, em cima, embaixo",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Sequência de brincadeiras orientadas para relacionar posições espaciais no pátio e na sala de aula.",
+      "dica_professor": "Organize percursos com comandos espaciais, como passar por dentro do aro e ficar embaixo da mesa (15 min).",
+      "dica_aluno": "Siga o percurso indicado pela professora e desenhe depois o caminho que você fez.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "educacao_infantil"
+      ],
+      "habilidades": ["EI02ET04", "EI02CG02", "EI01ET04"],
+      "tags": [
+        "espaco",
+        "orientacao",
+        "brincadeira"
+      ]
+    },
+    {
+      "id": "dic-geografia-paisagens-ontem-e-hoje",
+      "tipo": "dica",
+      "titulo": "Paisagens de ontem e de hoje no meu município",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Comparação entre fotografias antigas e atuais do mesmo lugar para identificar transformações da paisagem.",
+      "dica_professor": "Reúna fotos antigas do município e projete-as ao lado das atuais, pedindo que a turma liste as mudanças (15 min).",
+      "dica_aluno": "Escolha um lugar do bairro e escreva três mudanças observadas e o que as explica.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF06GE01", "EF06GE06", "EF06GE07"],
+      "tags": [
+        "paisagem",
+        "municipio",
+        "transformacao"
+      ]
+    },
+    {
+      "id": "dic-geografia-caminho-da-agua",
+      "tipo": "dica",
+      "titulo": "O caminho da água: da bacia ao registro em casa",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Investigação do abastecimento de água do bairro, da bacia envolvida e dos hábitos de consumo da própria turma.",
+      "dica_professor": "Mapeie com a turma de onde vem a água da escola e registre o consumo diário em um gráfico (2 aulas).",
+      "dica_aluno": "Anote quantos litros de água você usou hoje e sugira duas formas de reduzir o consumo.",
+      "disciplina": "Geografia",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06GE12", "EF06GE04", "EF08GE15"],
+      "tags": [
+        "agua",
+        "bacia-hidrografica",
+        "consumo"
+      ]
+    },
+    {
+      "id": "yt-filosofia-senso-comum",
+      "tipo": "video",
+      "titulo": "Senso comum x Filosofia: qual é a diferença?",
+      "url": "https://www.youtube.com/watch?v=XsPEnXfF4c8",
+      "fonte": "YouTube — Ernani Silva — Curso Enem Gratuito",
+      "descricao": "Aula curta sobre a passagem do senso comum para o pensamento filosófico e a atitude crítica diante das ideias.",
+      "dica_professor": "Assista aos 5 minutos iniciais e proponha exemplos cotidianos de afirmações do senso comum (10 min).",
+      "dica_aluno": "Escolha uma frase do senso comum e faça duas perguntas que coloquem essa frase em dúvida.",
+      "disciplina": "Filosofia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "senso-comum",
+        "criticidade",
+        "filosofia"
+      ]
+    },
+    {
+      "id": "yt-filosofia-alegoria-da-caverna",
+      "tipo": "video",
+      "titulo": "A alegoria da caverna de Platão em resumo",
+      "url": "https://www.youtube.com/watch?v=bzC8tUiA--o",
+      "fonte": "YouTube — A Filosofia Explica",
+      "descricao": "Explicação da alegoria da caverna e de suas implicações sobre conhecimento, realidade e educação.",
+      "dica_professor": "Assista sem comentários e, ao final, peça que a turma relate o que entendeu antes da explicação (10 min).",
+      "dica_aluno": "Relate a alegoria com suas palavras e diga o que cada elemento da cena representa.",
+      "disciplina": "Filosofia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "platao",
+        "alegoria",
+        "conhecimento"
+      ]
+    },
+    {
+      "id": "yt-filosofia-etica-das-virtudes",
+      "tipo": "video",
+      "titulo": "Aristóteles e a ética das virtudes",
+      "url": "https://www.youtube.com/watch?v=RqDAFAo5XCk",
+      "fonte": "YouTube — Filosofia Total — Prof. Anderson",
+      "descricao": "Aula sobre virtude, hábito e justa medida na ética aristotélica, com base na Ética a Nicômaco.",
+      "dica_professor": "Pare no momento do justo meio e peça que a turma classifique exemplos de coragem entre excesso e falta (15 min).",
+      "dica_aluno": "Escolha uma virtude e descreva o que seriam excesso e falta dela em uma situação real.",
+      "disciplina": "Filosofia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "aristoteles",
+        "virtude",
+        "etica"
+      ]
+    },
+    {
+      "id": "yt-filosofia-etica-do-dever",
+      "tipo": "video",
+      "titulo": "Immanuel Kant: a ética do dever",
+      "url": "https://www.youtube.com/watch?v=BRwMm3ls7o8",
+      "fonte": "YouTube — Filosofia Sem Rodeios — Prof. Bruno Rodrigues",
+      "descricao": "Aula sobre deontologia, imperativo categórico e a diferença entre agir por dever e agir por inclinação.",
+      "dica_professor": "Apresente um dilema simples antes do vídeo e peça que a turma decida antes e depois da aula (20 min).",
+      "dica_aluno": "Explique a diferença entre agir por dever e agir por interesse usando um exemplo da sua rotina.",
+      "disciplina": "Filosofia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "kant",
+        "deontologia",
+        "dever"
+      ]
+    },
+    {
+      "id": "fer-filosofia-stanford-encyclopedia",
+      "tipo": "ferramenta",
+      "titulo": "Stanford Encyclopedia of Philosophy: referência confiável",
+      "url": "https://plato.stanford.edu/",
+      "fonte": "Stanford Encyclopedia of Philosophy",
+      "descricao": "Enciclopédia acadêmica com verbetes revisados sobre filósofos, correntes e temas éticos, políticos e sociais.",
+      "dica_professor": "Use verbetes introdutórios como leitura de apoio e peça um resumo de dez linhas por dupla (20 min).",
+      "dica_aluno": "Leia o verbete do filósofo da semana e anote três ideias centrais com suas próprias palavras.",
+      "disciplina": "Filosofia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "referencia",
+        "pesquisa",
+        "verbete"
+      ]
+    },
+    {
+      "id": "app-filosofia-kialo",
+      "tipo": "app",
+      "titulo": "Kialo: debate argumentado com prós e contras",
+      "url": "https://www.kialo.com/",
+      "fonte": "Kialo",
+      "descricao": "Plataforma de debate em que uma afirmação é discutida com argumentos a favor e contra organizados em árvore.",
+      "dica_professor": "Crie uma afirmação ética da aula e atribua argumentos a favor e contra para cada grupo construir (20 min).",
+      "dica_aluno": "Apresente um argumento a favor e outro contra a afirmação do professor, cada um com justificativa.",
+      "disciplina": "Filosofia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "debate",
+        "argumentacao",
+        "etica"
+      ]
+    },
+    {
+      "id": "dic-filosofia-debate-de-dilemas",
+      "tipo": "dica",
+      "titulo": "Debate de dilemas morais em sala de aula",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Rodada de debate com dilemas do cotidiano para treinar argumentação e análise de princípios éticos.",
+      "dica_professor": "Apresente um dilema, divida a turma em defesa e acusação e registre os argumentos no quadro (25 min).",
+      "dica_aluno": "Defenda a posição que lhe foi sorteada, mesmo que você discorde, e justifique com um princípio ético.",
+      "disciplina": "Filosofia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "dilema",
+        "debate",
+        "argumentacao"
+      ]
+    },
+    {
+      "id": "yt-sociologia-socializacao",
+      "tipo": "video",
+      "titulo": "Processo de socialização: como nos tornamos seres sociais",
+      "url": "https://www.youtube.com/watch?v=L5_Em9DkMgc",
+      "fonte": "YouTube — Brasil Escola Oficial",
+      "descricao": "Aula sobre socialização primária e secundária, agentes de socialização e formação do indivíduo na sociedade.",
+      "dica_professor": "Assista aos 8 minutos iniciais e liste com a turma os agentes de socialização presentes na sala (10 min).",
+      "dica_aluno": "Liste três agentes de socialização da sua vida e diga o que cada um ensinou a você.",
+      "disciplina": "Sociologia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "socializacao",
+        "instituicoes",
+        "individuo"
+      ]
+    },
+    {
+      "id": "yt-sociologia-desigualdade-social",
+      "tipo": "video",
+      "titulo": "Desigualdade social: causas e consequências",
+      "url": "https://www.youtube.com/watch?v=2W9HYYK_Jjk",
+      "fonte": "YouTube — Brasil Escola Oficial",
+      "descricao": "Aula sobre estratificação, renda e exclusão, com dados e exemplos da desigualdade social no Brasil.",
+      "dica_professor": "Assista ao vídeo e confronte-o com a leitura de um gráfico de renda do IBGE em aula seguinte (15 min).",
+      "dica_aluno": "Explique por que a desigualdade social não se resume à diferença de salário entre as pessoas.",
+      "disciplina": "Sociologia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "desigualdade",
+        "estratificacao",
+        "renda"
+      ]
+    },
+    {
+      "id": "fer-sociologia-atlas-desenvolvimento-humano",
+      "tipo": "ferramenta",
+      "titulo": "Atlas do Desenvolvimento Humano no Brasil",
+      "url": "https://atlas.fgv.br/",
+      "fonte": "Atlas FGV/PNUD",
+      "descricao": "Mapas e rankings de IDH municipal para investigar desigualdades regionais e municipais no Brasil.",
+      "dica_professor": "Cada grupo compara o IDH de dois municípios do estado e levanta hipóteses para as diferenças (20 min).",
+      "dica_aluno": "Localize seu município no ranking e escreva dois indicadores que explicam a posição dele.",
+      "disciplina": "Sociologia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "idh",
+        "mapas",
+        "desigualdade"
+      ]
+    },
+    {
+      "id": "app-sociologia-padlet",
+      "tipo": "app",
+      "titulo": "Padlet: mural colaborativo de conceitos sociológicos",
+      "url": "https://padlet.com/",
+      "fonte": "Padlet",
+      "descricao": "Quadro digital em que a turma organiza imagens, definições e exemplos de conceitos em colunas compartilhadas.",
+      "dica_professor": "Crie um mural com uma coluna por conceito e peça que cada grupo contribua com exemplos reais (15 min).",
+      "dica_aluno": "Publique um exemplo real para cada conceito da aula e comente a contribuição de um colega.",
+      "disciplina": "Sociologia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "mural",
+        "colaborativo",
+        "conceitos"
+      ]
+    },
+    {
+      "id": "dic-sociologia-mapa-da-desigualdade",
+      "tipo": "dica",
+      "titulo": "Mapa da desigualdade do próprio bairro",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Levantamento de campo sobre renda, transporte e serviços no bairro para visualizar a desigualdade local.",
+      "dica_professor": "Organize um roteiro de observação em grupos e confronte os achados com dados do IBGE ao final (2 aulas).",
+      "dica_aluno": "Registre três diferenças percebidas entre duas ruas do bairro e uma possível causa social de cada uma.",
+      "disciplina": "Sociologia",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": [],
+      "tags": [
+        "desigualdade",
+        "campo",
+        "bairro"
+      ]
+    },
+    {
+      "id": "yt-ensino-religioso-festas-religiosas",
+      "tipo": "video",
+      "titulo": "Festas religiosas no Brasil: origem e símbolos",
+      "url": "https://www.youtube.com/watch?v=LA2dypEadfc",
+      "fonte": "YouTube — Ensino Religioso com a Profa Tati",
+      "descricao": "Aula sobre celebrações religiosas brasileiras, suas origens e os símbolos de cada tradição.",
+      "dica_professor": "Assista aos 10 minutos iniciais e peça que a turma relate festas conhecidas da própria cidade (10 min).",
+      "dica_aluno": "Escolha uma festa citada no vídeo e identifique tradição, data e símbolos envolvidos.",
+      "disciplina": "Ensino Religioso",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06ER07", "EF06ER06", "EF06ER08"],
+      "tags": [
+        "festas",
+        "ritos",
+        "simbolos"
+      ]
+    },
+    {
+      "id": "yt-ensino-religioso-budismo",
+      "tipo": "video",
+      "titulo": "História das religiões: o budismo",
+      "url": "https://www.youtube.com/watch?v=AzUCqzsKymM",
+      "fonte": "YouTube — Canal História e Tu",
+      "descricao": "Aula sobre Sidarta Gautama, os princípios do budismo e a relação entre budismo e filosofia de vida.",
+      "dica_professor": "Assista aos 10 minutos iniciais e compare as quatro nobres verdades com outros ensinamentos já estudados (15 min).",
+      "dica_aluno": "Resuma as quatro nobres verdades e aponte um princípio que possa ser aplicado ao seu dia.",
+      "disciplina": "Ensino Religioso",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF06ER02", "EF07ER06", "EF06ER01"],
+      "tags": [
+        "budismo",
+        "religioes",
+        "filosofia"
+      ]
+    },
+    {
+      "id": "fer-ensino-religioso-constituicao-e-leis",
+      "tipo": "ferramenta",
+      "titulo": "Planalto: Constituição e leis sobre liberdade de consciência",
+      "url": "https://www.planalto.gov.br/",
+      "fonte": "Presidência da República — Planalto",
+      "descricao": "Portal oficial com a Constituição e as leis do país, incluindo liberdade de consciência e a obrigatoriedade do ensino religioso.",
+      "dica_professor": "Projete o art. 210 da Constituição e discuta com a turma o que ele estabelece sobre o ensino religioso (20 min).",
+      "dica_aluno": "Localize no texto constitucional o trecho que garante a liberdade de crença e copie-o no caderno.",
+      "disciplina": "Ensino Religioso",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF07ER08", "EF08ER06", "EF08ER05"],
+      "tags": [
+        "constituicao",
+        "liberdade-de-crenca",
+        "laicidade"
+      ]
+    },
+    {
+      "id": "app-ensino-religioso-h5p",
+      "tipo": "app",
+      "titulo": "H5P: interativos sobre tradições e textos religiosos",
+      "url": "https://h5p.org/",
+      "fonte": "H5P",
+      "descricao": "Ferramenta para criar perguntas, atividades de arrastar e soltar e vídeos interativos sobre tradições religiosas.",
+      "dica_professor": "Monte um conjunto interativo com imagens de símbolos e suas tradições e compartilhe o link com a turma (20 min).",
+      "dica_aluno": "Complete o interativo do professor e anote os símbolos que você ainda confundia.",
+      "disciplina": "Ensino Religioso",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06ER06", "EF06ER08", "EF06ER05"],
+      "tags": [
+        "interativo",
+        "midias",
+        "simbolos"
+      ]
+    },
+    {
+      "id": "dic-ensino-religioso-tradicoes-de-familia",
+      "tipo": "dica",
+      "titulo": "Roda: festas e tradições das nossas famílias",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Crianças contam quais festas e tradições suas famílias celebram, valorizando a diversidade de modos de vida.",
+      "dica_professor": "Prepare um cesto com imagens de festas diversas e conduza a conversa em roda com as crianças (15 min).",
+      "dica_aluno": "Mostre uma imagem da festa da sua família e conte como vocês celebram juntos.",
+      "disciplina": "Ensino Religioso",
+      "serie_faixa": [
+        "educacao_infantil"
+      ],
+      "habilidades": ["EI03EO06", "EI02EF06", "EI03TS01"],
+      "tags": [
+        "festas",
+        "familia",
+        "diversidade"
+      ]
+    },
+    {
+      "id": "dic-ensino-religioso-convivencia-respeitosa",
+      "tipo": "dica",
+      "titulo": "Convivência respeitosa: brincar com quem é diferente",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Brincadeiras e histórias para exercitar o respeito mútuo e o acolhimento das diferenças na turma da Educação Infantil.",
+      "dica_professor": "Leia uma história sobre diversidade e conduza um diálogo sobre conflitos comuns no pátio (15 min).",
+      "dica_aluno": "Combine com a turma duas regras de brincadeira que façam todos se sentirem bem.",
+      "disciplina": "Ensino Religioso",
+      "serie_faixa": [
+        "educacao_infantil"
+      ],
+      "habilidades": ["EI03EO07", "EI02EO06", "EI02EO05"],
+      "tags": [
+        "convivencia",
+        "respeito",
+        "brincadeira"
+      ]
+    },
+    {
+      "id": "dic-ensino-religioso-entrevista-familiar",
+      "tipo": "dica",
+      "titulo": "Entrevista familiar: crenças que nos formam",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Os alunos entrevistam familiares sobre crenças e valores que orientam as escolhas do dia a dia.",
+      "dica_professor": "Elabore com a turma três perguntas respeitosas e devolva um resumo da entrevista à família (2 aulas).",
+      "dica_aluno": "Apresente o que a entrevista mostrou sobre as crenças da sua família e o que você concorda.",
+      "disciplina": "Ensino Religioso",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF08ER01", "EF09ER07", "EF07ER05"],
+      "tags": [
+        "entrevista",
+        "crencas",
+        "familia"
+      ]
+    },
+    {
+      "id": "dic-ensino-religioso-debate-laicidade",
+      "tipo": "dica",
+      "titulo": "Debate: convivência religiosa e espaço público",
+      "url": "",
+      "fonte": "Dica pedagógica — Curador D",
+      "descricao": "Debate sobre convivência entre religiões e não religiosos, laicidade e respeito na esfera pública.",
+      "dica_professor": "Organize grupos com posições distintas e registre os argumentos no quadro para o fechamento coletivo (30 min).",
+      "dica_aluno": "Escreva uma proposta de convivência respeitosa para a escola considerando os argumentos do debate.",
+      "disciplina": "Ensino Religioso",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF09ER06", "EF07ER05", "EF08ER05"],
+      "tags": [
+        "laicidade",
+        "convivencia",
+        "debate"
+      ]
+    }
+  ]
+}

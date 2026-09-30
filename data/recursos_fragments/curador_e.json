@@ -1,0 +1,1015 @@
+{
+  "version": 1,
+  "recursos": [
+    {
+      "id": "yt-lingua-portuguesa-generos-textuais-enem",
+      "tipo": "video",
+      "titulo": "Gêneros textuais: os cinco grupos e como caem no Enem",
+      "url": "https://www.youtube.com/watch?v=qNDreTc3w0s",
+      "fonte": "YouTube - Toda Matéria",
+      "descricao": "Aula sobre os cinco grupos de gêneros textuais (narrativo, descritivo, argumentativo, expositivo e injuntivo), com exemplos de jornal, cardápio e anúncio e ligação direta com questões do Enem.",
+      "dica_professor": "Assista aos cinco primeiros minutos com a turma, pause e peça um exemplo de gênero textual do cotidiano para cada grupo; feche em 20 minutos retomando os cinco grupos no quadro.",
+      "dica_aluno": "Anote um exemplo próprio para cada um dos cinco grupos textuais.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP01", "EM13LP02", "EM13LP54", "EM13LP49"],
+      "tags": [
+        "gêneros textuais",
+        "enem",
+        "leitura"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-dissertacao-argumentativa",
+      "tipo": "video",
+      "titulo": "Dissertação argumentativa: aprofundar ideias além do senso comum",
+      "url": "https://www.youtube.com/watch?v=jN1PzHGxom0",
+      "fonte": "YouTube - Professor Noslen",
+      "descricao": "Explica o que significa dissertar, a estrutura de tese e argumentos e a revisão dos critérios de avaliação, preparando o aluno para a produção do texto dissertativo-argumentativo.",
+      "dica_professor": "Peça que a turma assista e sublinhe as três etapas do texto; na aula seguinte, cada aluno escreve apenas a introdução de um tema sorteado em duas aulas de 50 minutos.",
+      "dica_aluno": "Escreva sua tese em uma frase antes de começar o texto.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP05", "EM13LP15", "EM13LP12", "EM13LP02"],
+      "tags": [
+        "redação",
+        "argumentação",
+        "estrutura textual"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-redacao-parte-a-parte",
+      "tipo": "video",
+      "titulo": "Como elaborar cada parte da redação: início, meio e fim",
+      "url": "https://www.youtube.com/watch?v=MeKHJVPNV30",
+      "fonte": "YouTube - Professor Noslen",
+      "descricao": "Passo a passo das três partes do texto dissertativo, com orientações sobre tamanho dos parágrafos, uso de conectivos e escolha do título.",
+      "dica_professor": "Use o trecho dos conectivos para montar um banco de operadores argumentativos no quadro antes da produção textual, registrando a função de cada um.",
+      "dica_aluno": "Monte sua lista de conectivos e use pelo menos três no próximo texto.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP15", "EM13LP08", "EM13LP02", "EM13LP07"],
+      "tags": [
+        "redação",
+        "conectivos",
+        "parágrafos"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-proposta-intervencao",
+      "tipo": "video",
+      "titulo": "Aulão de redação: os cinco elementos da proposta de intervenção",
+      "url": "https://www.youtube.com/watch?v=0wuGPwRi4Oo",
+      "fonte": "YouTube - Curso Enem Gratuito",
+      "descricao": "Aula detalhada sobre agente, ação, modo, efeito e detalhamento, com exemplos de propostas avaliadas e um modelo pronto para adaptação em sala.",
+      "dica_professor": "Projete apenas os exemplos de proposta e peça que a turma identifique os cinco elementos em cada um antes de escrever a própria.",
+      "dica_aluno": "Confira se a sua proposta tem os cinco elementos antes de entregar.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP05", "EM13LP04", "EM13LP27", "EM13LP12"],
+      "tags": [
+        "redação",
+        "proposta de intervenção",
+        "enem"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-concordancia-impessoais",
+      "tipo": "video",
+      "titulo": "Concordância verbal: verbos impessoais e pronomes de tratamento",
+      "url": "https://www.youtube.com/watch?v=iZ7Ryffdoc0",
+      "fonte": "YouTube - Professor Noslen",
+      "descricao": "Regra dos verbos haver, fazer e ser em construções sem sujeito, além de pronomes de tratamento e do pronome se apassivador, com exemplos de prova.",
+      "dica_professor": "Interrompa o vídeo a cada exemplo e peça que a turma copie a frase correta no caderno; retome depois com dez questões do banco da escola.",
+      "dica_aluno": "Grave no caderno a regra do verbo haver com sentido de existir: ele fica no singular.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP09", "EM13LP08", "EM13LP15", "EM13LP07"],
+      "tags": [
+        "concordância verbal",
+        "gramática",
+        "norma-padrão"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-videoaula-dissertativo",
+      "tipo": "video",
+      "titulo": "Videoaula: características do texto dissertativo-argumentativo",
+      "url": "https://brasilescola.uol.com.br/videos/texto-dissertativo-argumentativo.htm",
+      "fonte": "Brasil Escola",
+      "descricao": "Vídeo curto da Brasil Escola sobre a estrutura do gênero mais cobrado em vestibulares, com exemplos e diferença entre dissertar e narrar.",
+      "dica_professor": "Use como abertura da sequência de redação e pause para comparar com um texto narrativo que a turma já leu.",
+      "dica_aluno": "Liste as três partes do gênero e uma característica de cada uma.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP05", "EM13LP15", "EM13LP02"],
+      "tags": [
+        "dissertação",
+        "vestibular",
+        "produção textual"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-videoaula-concordancia",
+      "tipo": "video",
+      "titulo": "Videoaula: regra geral de concordância verbal",
+      "url": "https://brasilescola.uol.com.br/videos/concordancia-verbal.htm",
+      "fonte": "Brasil Escola",
+      "descricao": "Aula objetiva sobre a relação entre sujeito e verbo, cobrindo os casos em que a proximidade entre os termos pode induzir o falante ao erro.",
+      "dica_professor": "Assista em dupla e peça que cada grupo crie duas frases com sujeito posposto e as corrija em seguida para a turma.",
+      "dica_aluno": "Destaque o sujeito de cada frase antes de decidir o número do verbo.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP09", "EM13LP15", "EM13LP08"],
+      "tags": [
+        "concordância verbal",
+        "sintaxe",
+        "aula"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-estrategias-interpretacao",
+      "tipo": "video",
+      "titulo": "Interpretação de texto: sete estratégias de leitura crítica",
+      "url": "https://www.youtube.com/watch?v=OxTNN-IKcEQ",
+      "fonte": "YouTube - Português sem Enrolação",
+      "descricao": "Apresenta inferência, leitura crítica, análise de títulos e estruturas textuais, com exercícios comentados ao final da aula.",
+      "dica_professor": "Rode apenas a parte das estratégias e depois aplique uma questão de prova comentada em grupo, pedindo que cada aluno justifique a alternativa.",
+      "dica_aluno": "Antes de responder, releia o enunciado e sublinhe a palavra-chave do comando.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP28", "EM13LP12", "EM13LP01", "EM13LP02"],
+      "tags": [
+        "interpretação de texto",
+        "leitura",
+        "prova"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-generos-textuais-letcia",
+      "tipo": "video",
+      "titulo": "Tipos e gêneros textuais: o que cada um serve para fazer",
+      "url": "https://www.youtube.com/watch?v=keri15mSleA",
+      "fonte": "YouTube - Português com Letícia",
+      "descricao": "Aula com exemplos do cotidiano (receita, resenha, manual) que diferencia tipologia e gênero e explica a finalidade social de cada texto.",
+      "dica_professor": "Use na transição do 9º ano para o Ensino Médio: peça que a turma classifique três textos reais antes e depois da aula.",
+      "dica_aluno": "Para cada texto que você ler, diga em voz alta qual é a finalidade social dele.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF06LP05", "EM13LP01", "EM13LP54", "EF06LP02"],
+      "tags": [
+        "gêneros textuais",
+        "tipologia",
+        "leitura"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-contacao-varal",
+      "tipo": "video",
+      "titulo": "Contação de histórias: A família que morou dentro de um sapato",
+      "url": "https://www.youtube.com/watch?v=kYugGvOTib8",
+      "fonte": "YouTube - Varal de Histórias",
+      "descricao": "Contação ilustrada de nove minutos, com entonação marcada e pausas para pergunta, ideal para a escuta compartilhada na Educação Infantil.",
+      "dica_professor": "Pare a cada cena e pergunte quem são os personagens e o que aconteceu; depois peça que as crianças recontem em coro.",
+      "dica_aluno": "Conte para a turma qual foi o momento favorito da história.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "educacao_infantil"
+      ],
+      "habilidades": ["EI02EF03", "EI02EF04", "EI01EF08", "EI02EF08"],
+      "tags": [
+        "contação de histórias",
+        "escuta",
+        "narrativa"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-alfabetizacao-som-inicial",
+      "tipo": "video",
+      "titulo": "Casinha da letra A: som inicial e consciência fonológica",
+      "url": "https://www.youtube.com/watch?v=IxhPuvwJ-TM",
+      "fonte": "YouTube - ALFABRINCA",
+      "descricao": "Vídeo curto em que as crianças identificam palavras que começam com o som de A, com repetição em voz alta e apoio visual.",
+      "dica_professor": "Assista duas vezes: na primeira a turma só assiste, na segunda repete os nomes; feche com caixinhas de objetos que iniciam com A.",
+      "dica_aluno": "Repita cada palavra em voz alta e diga qual som começa o nome.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "educacao_infantil"
+      ],
+      "habilidades": ["EI02EF02", "EI03EF09", "EI02EF09", "EI03EF03"],
+      "tags": [
+        "alfabetização",
+        "consciência fonológica",
+        "som inicial"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-playlist-historias-infantis",
+      "tipo": "video",
+      "titulo": "Playlist de histórias infantis para a rotina de escuta",
+      "url": "https://www.youtube.com/playlist?list=PL2KWXFbsvk-cZgW9czd329FdZjXe6CXmz",
+      "fonte": "YouTube - Histórias Infantis Educativas",
+      "descricao": "Coleção de contos infantis curtos que serve de acervo para a rotina de escuta de histórias, na Educação Infantil e nos anos iniciais.",
+      "dica_professor": "Escolha uma história por semana e mantenha sempre o mesmo cantinho de escuta; ao final, peça o reconto com apoio de imagens.",
+      "dica_aluno": "Escolha uma história da lista e reconte para a família no fim de semana.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "educacao_infantil",
+        "anos_iniciais"
+      ],
+      "habilidades": ["EI01EF03", "EF01LP26", "EI02EF05", "EF01LP25"],
+      "tags": [
+        "histórias infantis",
+        "escuta",
+        "playlist"
+      ]
+    },
+    {
+      "id": "yt-lingua-portuguesa-9ano-leitura-interpretacao",
+      "tipo": "video",
+      "titulo": "Aula de 9º ano: ler, compreender e interpretar textos",
+      "url": "https://www.youtube.com/watch?v=58TY_wmiUdI",
+      "fonte": "YouTube - 9º Ano EF (CMSP)",
+      "descricao": "Registro de aula real sobre a diferença entre decodificar, compreender e interpretar, com leitura compartilhada de um conto clássico.",
+      "dica_professor": "Use o trecho inicial para retomar a diferença entre compreender e interpretar e depois aplique a leitura do conto com a sua turma.",
+      "dica_aluno": "Faça uma pergunta sobre o que o texto deixa implícito, não só sobre o que está escrito.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF89LP33", "EF08LP02"],
+      "tags": [
+        "interpretação de texto",
+        "leitura",
+        "aula"
+      ]
+    },
+    {
+      "id": "app-lingua-portuguesa-teded",
+      "tipo": "app",
+      "titulo": "TEDEd: videoaulas curtas com perguntas para discussão",
+      "url": "https://ed.ted.com/",
+      "fonte": "TEDEd",
+      "descricao": "Biblioteca de aulas animadas com plano de aula e perguntas de debate, útil para analisar argumentação e efeitos de sentido em discursos.",
+      "dica_professor": "Busque uma aula sobre o tema da semana, projete e discuta duas perguntas sugeridas antes de pedir a produção textual.",
+      "dica_aluno": "Assista a uma aula e anote o argumento central em uma frase.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP16", "EM13LP05", "EM13LP35", "EM13LP45"],
+      "tags": [
+        "oralidade",
+        "argumentação",
+        "vídeo"
+      ]
+    },
+    {
+      "id": "app-lingua-portuguesa-educaplay",
+      "tipo": "app",
+      "titulo": "EducaPlay: jogos para revisar concordância e pontuação",
+      "url": "https://www.educaplay.com/",
+      "fonte": "EducaPlay",
+      "descricao": "Plataforma com jogos educativos prontos (cruzadas, achar a palavra, caça-palavras) para revisar concordância, pontuação e vocabulário.",
+      "dica_professor": "Crie um jogo de dez questões sobre a revisão da aula e combine que só acessa quem acertar sete questões dentro do tempo.",
+      "dica_aluno": "Faça o jogo duas vezes e compare seu placar para ver o que ainda precisa estudar.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF07LP06", "EM13LP09", "EF07LP10", "EF08LP04"],
+      "tags": [
+        "jogos",
+        "gramática",
+        "revisão"
+      ]
+    },
+    {
+      "id": "app-lingua-portuguesa-lyricstraining",
+      "tipo": "app",
+      "titulo": "LyricsTraining: canções em português para escuta e vocabulário",
+      "url": "https://www.lyricstraining.com/",
+      "fonte": "LyricsTraining",
+      "descricao": "Jogo em que o aluno completa a letra das músicas enquanto ouve, treinando escuta, ditado e vocabulário em português.",
+      "dica_professor": "Escolha uma canção compatível com o tema da aula e trabalhe antes as palavras difíceis; depois deixe a turma jogar em duplas.",
+      "dica_aluno": "Comece no modo fácil e repita a mesma música até completar 90% da letra.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP06", "EM13LP16", "EM13LP53", "EM13LP21"],
+      "tags": [
+        "música",
+        "escuta",
+        "vocabulário"
+      ]
+    },
+    {
+      "id": "app-lingua-portuguesa-khan-academy",
+      "tipo": "app",
+      "titulo": "Khan Academy: exercícios de língua portuguesa por ano",
+      "url": "https://pt.khanacademy.org/",
+      "fonte": "Khan Academy",
+      "descricao": "Trilhas e exercícios automáticos de língua portuguesa organizados por ano escolar, com feedback imediato e progressão individual.",
+      "dica_professor": "Indique uma trilha curta como tarefa de fixação e use o relatório de acertos para planejar a aula seguinte de revisão.",
+      "dica_aluno": "Responda a dez exercícios por dia e refaça os que você errou até acertar.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_iniciais",
+        "anos_finais"
+      ],
+      "habilidades": ["EF04LP06", "EF08LP04", "EF06LP11", "EF07LP10"],
+      "tags": [
+        "exercícios",
+        "gramática",
+        "autoestudo"
+      ]
+    },
+    {
+      "id": "app-lingua-portuguesa-mentimeter",
+      "tipo": "app",
+      "titulo": "Mentimeter: enquetes e nuvem de palavras para abrir a aula",
+      "url": "https://www.mentimeter.com/",
+      "fonte": "Mentimeter",
+      "descricao": "Ferramenta de enquetes e nuvens de palavras ao vivo que dá voz a toda a turma no início da aula e organiza as ideias coletivamente.",
+      "dica_professor": "Abra a aula com uma pergunta disparada pelo celular dos alunos e projete as respostas para definir o tema da discussão.",
+      "dica_aluno": "Responda a enquete em uma frase e tente acrescentar um argumento que ninguém citou.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP16", "EM13LP20", "EM13LP33", "EM13LP35"],
+      "tags": [
+        "oralidade",
+        "brainstorming",
+        "participação"
+      ]
+    },
+    {
+      "id": "fer-lingua-portuguesa-wikipedia-curadoria",
+      "tipo": "ferramenta",
+      "titulo": "Wikipédia: checagem de fontes na pesquisa escolar",
+      "url": "https://pt.wikipedia.org/",
+      "fonte": "Wikipédia",
+      "descricao": "Enciclopédia colaborativa usada como ponto de partida de pesquisa, cuja história de edição ensina a checar informação, data e fonte de cada afirmação.",
+      "dica_professor": "Peça que a turma compare o verbete com uma fonte oficial e registre as diferenças; use o histórico de edição de um artigo como exemplo.",
+      "dica_aluno": "Nunca copie direto: abra o verbete, marque a fonte citada e confirme em outro lugar antes de usar.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP12", "EM13LP39", "EM13LP30", "EM13LP32"],
+      "tags": [
+        "pesquisa",
+        "fontes",
+        "checagem"
+      ]
+    },
+    {
+      "id": "fer-lingua-portuguesa-classroomscreen",
+      "tipo": "ferramenta",
+      "titulo": "Classroomscreen: temporizador e sorteio para rodas de oralidade",
+      "url": "https://classroomscreen.com/",
+      "fonte": "Classroomscreen",
+      "descricao": "Painel com temporizador, sorteio de nomes, caixa de perguntas e símbolos de áudio para organizar rodas de conversa e apresentações orais.",
+      "dica_professor": "Use o sorteio para definir a ordem das falas e o temporizador de dois minutos por apresentação, mantendo a turma atenta.",
+      "dica_aluno": "Reserve um minuto para conectar sua fala à do colega que falou antes de você.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP16", "EM13LP35", "EM13LP47"],
+      "tags": [
+        "oralidade",
+        "gestão de sala",
+        "apresentação"
+      ]
+    },
+    {
+      "id": "fer-lingua-portuguesa-storyboardthat",
+      "tipo": "ferramenta",
+      "titulo": "Storyboard That: sequência narrativa em quadrinhos",
+      "url": "https://www.storyboardthat.com/",
+      "fonte": "Storyboard That",
+      "descricao": "Criador de histórias em quadrinhos com cenas e personagens prontos, que ajuda a planejar a sequência de eventos antes de escrever a narrativa.",
+      "dica_professor": "Peça primeiro o roteiro em quadrinhos da história e só depois a versão escrita, comparando início, meio e fim nos dois.",
+      "dica_aluno": "Monte três cenas da sua história antes de escrever o texto inteiro.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_iniciais",
+        "anos_finais"
+      ],
+      "habilidades": ["EF01LP26", "EF02LP27", "EF02LP28", "EF02LP17"],
+      "tags": [
+        "narrativa",
+        "quadrinhos",
+        "planejamento"
+      ]
+    },
+    {
+      "id": "fer-lingua-portuguesa-aulete",
+      "tipo": "ferramenta",
+      "titulo": "Aulete: dicionário de verbos e sinônimos para a produção textual",
+      "url": "https://www.aulete.com.br/",
+      "fonte": "Aulete Digital",
+      "descricao": "Dicionário online com conjugação de verbos, sinônimos e exemplos de uso, consultado durante a reescrita para enriquecer vocabulário e corrigir regência.",
+      "dica_professor": "Monte a etapa de reescrita em três passos: procurar um verbo fraco, escolher sinônimo no Aulete e reler a frase inteira em voz alta.",
+      "dica_aluno": "Troque pelo menos três palavras repetidas do seu texto por sinônimos encontrados no dicionário.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF08LP04", "EF09LP04", "EF07LP12", "EF07LP13"],
+      "tags": [
+        "dicionário",
+        "vocabulário",
+        "reescrita"
+      ]
+    },
+    {
+      "id": "fer-lingua-portuguesa-wordart",
+      "tipo": "ferramenta",
+      "titulo": "WordArt: nuvem de palavras para organizar ideias do texto",
+      "url": "https://www.wordart.com/",
+      "fonte": "WordArt",
+      "descricao": "Gerador de nuvens de palavras que transforma a lista de ideias do planejamento em imagem, deixando visíveis os temas recorrentes da turma.",
+      "dica_professor": "Antes de escrever, cada grupo envia suas palavras-chave e você projeta a nuvem coletiva para definir o ângulo do texto argumentativo.",
+      "dica_aluno": "Use sua nuvem de palavras como plano e garanta que todas elas apareçam no texto final.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_iniciais",
+        "anos_finais"
+      ],
+      "habilidades": ["EF04LP21", "EF09LP03", "EF05LP18", "EF03LP22"],
+      "tags": [
+        "planejamento",
+        "vocabulário",
+        "escrita"
+      ]
+    },
+    {
+      "id": "fer-lingua-portuguesa-smore",
+      "tipo": "ferramenta",
+      "titulo": "Smore: cartaz digital para divulgar a produção da turma",
+      "url": "https://www.smore.com/",
+      "fonte": "Smore",
+      "descricao": "Editor de cartazes e boletins digitais para publicar textos, reportagens e zines da turma com imagens, links e formatação cuidada.",
+      "dica_professor": "Finalize a sequência de produção com a publicação do texto em cartaz digital e compartilhe o link com as famílias.",
+      "dica_aluno": "Revise o texto final uma última vez antes de publicar: é o que vai ser lido fora da escola.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP19", "EM13LP15", "EM13LP18", "EM13LP44"],
+      "tags": [
+        "multimodal",
+        "publicação",
+        "escrita"
+      ]
+    },
+    {
+      "id": "dic-lingua-portuguesa-contacao-historias",
+      "tipo": "dica",
+      "titulo": "Contação de histórias com perguntas antes, durante e depois",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Rotina de escuta em que a professora lê com entonação e interrompe três vezes: antes para prever, durante para observar, depois para recontar em grupo.",
+      "dica_professor": "Use o mesmo cantinho da sala e sempre três perguntas, uma para cada momento da leitura, registradas em cartaz.",
+      "dica_aluno": "Depois da história, diga o que você achou que ia acontecer e o que aconteceu de verdade.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "educacao_infantil",
+        "anos_iniciais"
+      ],
+      "habilidades": ["EI02EF03", "EF01LP26", "EI02EF04", "EI03EF04"],
+      "tags": [
+        "contação de histórias",
+        "escuta",
+        "perguntas"
+      ]
+    },
+    {
+      "id": "dic-lingua-portuguesa-perguntas-sobre-a-historia",
+      "tipo": "dica",
+      "titulo": "Quem, onde, quando: perguntas para fixar a história ouvida",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Sequência de perguntas de quem, onde, quando e por que feitas logo após a escuta, para que as crianças recuperem personagens, cenário e ordem dos acontecimentos.",
+      "dica_professor": "Faça a pergunta de ordem primeiro (o que veio antes e depois) e só depois as perguntas de detalhe, sempre com apoio de imagens.",
+      "dica_aluno": "Responda apontando a imagem da história que mostra o que aconteceu.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "educacao_infantil"
+      ],
+      "habilidades": ["EI02EF04", "EI03EF04", "EI02EF08"],
+      "tags": [
+        "perguntas",
+        "escuta",
+        "narrativa"
+      ]
+    },
+    {
+      "id": "dic-lingua-portuguesa-operadores-argumentativos",
+      "tipo": "dica",
+      "titulo": "Operadores argumentativos do 7º ano à redação do EM",
+      "url": "https://mundoeducacao.uol.com.br/redacao/texto-dissertativo-argumentativo.htm",
+      "fonte": "Mundo Educação",
+      "descricao": "Organização de conectivos por função (oposição, causa, conclusão) em um quadro que acompanha o aluno do primeiro parágrafo argumentativo até a redação.",
+      "dica_professor": "Mantenha o quadro de operadores na parede e marque com uma cor diferente cada função usada nas produções dos alunos.",
+      "dica_aluno": "Sublinhe com uma cor os conectivos de causa e com outra os de oposição no seu último texto.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_finais",
+        "ensino_medio"
+      ],
+      "habilidades": ["EF07LP14", "EM13LP05", "EF08LP03", "EF09LP03"],
+      "tags": [
+        "conectivos",
+        "argumentação",
+        "redação"
+      ]
+    },
+    {
+      "id": "dic-lingua-portuguesa-revisao-entre-pares",
+      "tipo": "dica",
+      "titulo": "Revisão entre pares: duas rodas de crítica para a redação",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Método em que a turma troca os textos e faz uma rodada só de elogio e outra só de uma sugestão, usando uma lista de checagem compartilhada.",
+      "dica_professor": "Entregue uma lista com três critérios (tese clara, argumento explicado, norma-padrão) e limite cada rodada a dez minutos.",
+      "dica_aluno": "Escreva um elogo e apenas uma sugestão concreta para o texto do colega.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP15", "EM13LP05", "EM13LP02"],
+      "tags": [
+        "reescrita",
+        "avaliação",
+        "redação"
+      ]
+    },
+    {
+      "id": "dic-lingua-portuguesa-debate-replica",
+      "tipo": "dica",
+      "titulo": "Debate com réplica e tréplica para treinar a oralidade no EM",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Dinâmica de quatro tempos (fala, réplica, tréplica e fechamento) com um tempo cronometrado por participação, para discutir um tema controverso da atualidade.",
+      "dica_professor": "Registre no quadro a fala de cada grupo em uma coluna e na coluna ao lado o contra-argumento, mostrando a evolução da discussão.",
+      "dica_aluno": "Antes de responder, repita a ideia do colega com suas palavras para provar que você ouviu.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP16", "EM13LP25", "EM13LP35", "EM13LP05"],
+      "tags": [
+        "debate",
+        "oralidade",
+        "argumentação"
+      ]
+    },
+    {
+      "id": "dic-lingua-portuguesa-banco-de-palavras",
+      "tipo": "dica",
+      "titulo": "Banco de palavras na parede para ampliar o vocabulário",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Mural de palavras novas descobertas na leitura, organizado por cores por tema ou por letra, usado como repertório coletivo na hora de escrever.",
+      "dica_professor": "Cada semana a turma escolhe cinco palavras do mural e usa três delas em uma frase de produção escrita.",
+      "dica_aluno": "Traga uma palavra nova que você encontrou fora da escola e explique o que ela significa.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "educacao_infantil",
+        "anos_iniciais"
+      ],
+      "habilidades": ["EI03EF09", "EF01LP09", "EF01LP02", "EI02EF09"],
+      "tags": [
+        "vocabulário",
+        "escrita",
+        "rotina"
+      ]
+    },
+    {
+      "id": "dic-lingua-portuguesa-diario-de-leitura",
+      "tipo": "dica",
+      "titulo": "Diário de leitura: três linhas depois de cada história",
+      "url": "https://www.todamateria.com.br/literatura/",
+      "fonte": "Toda Matéria",
+      "descricao": "Registro escrito mínimo e constante em que o aluno anota título, o que mais gostou e o que ficou em dúvida, criando hábito de leitura e escrita ao mesmo tempo.",
+      "dica_professor": "Aceite o registro em forma de desenho com legenda nos anos iniciais e exija a frase completa a partir do terceiro ano.",
+      "dica_aluno": "Escreva sempre as três linhas: qual é o livro, qual foi o melhor momento e qual é sua dúvida.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_iniciais",
+        "anos_finais"
+      ],
+      "habilidades": ["EF02LP26", "EF35LP01", "EF03LP12", "EF03LP13"],
+      "tags": [
+        "leitura",
+        "escrita",
+        "hábito"
+      ]
+    },
+    {
+      "id": "dic-lingua-portuguesa-figuras-de-linguagem",
+      "tipo": "dica",
+      "titulo": "Caça às figuras de linguagem em poemas e músicas",
+      "url": "https://www.todamateria.com.br/figuras-de-linguagem/",
+      "fonte": "Toda Matéria",
+      "descricao": "Atividade em que a turma procura metáforas, comparações e personificações em letras de música e poemas, justificando o efeito de sentido criado.",
+      "dica_professor": "Escolha uma letra da semana e peça que cada grupo encontre e explique uma figura; depois compare com o artigo de apoio.",
+      "dica_aluno": "Encontre uma figura de linguagem em uma música que você ouve e escreva o que ela muda no sentido da frase.",
+      "disciplina": "Língua Portuguesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF08LP17", "EF08LP18", "EF08LP19"],
+      "tags": [
+        "figuras de linguagem",
+        "poesia",
+        "leitura"
+      ]
+    },
+    {
+      "id": "yt-lingua-inglesa-vocabulario-corpo-familia",
+      "tipo": "video",
+      "titulo": "Vocabulário em inglês: corpo, família e sentimentos",
+      "url": "https://www.youtube.com/watch?v=hFIGwwE1uAM",
+      "fonte": "YouTube - Rock 'N Learn",
+      "descricao": "Vídeo com canção e repetição em voz alta para aprender partes do corpo, membros da família e sentimentos em inglês, com pronúncia destacada na tela.",
+      "dica_professor": "Assista trechos curtos e interrompa para que a turma aponte no próprio corpo ou repita em duplas antes de seguir para o próximo grupo de palavras.",
+      "dica_aluno": "Repita todas as palavras em voz alta junto com o vídeo e grave a sua própria pronúncia.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06LI17", "EF06LI18", "EF06LI02", "EF06LI05"],
+      "tags": [
+        "vocabulário",
+        "escuta",
+        "pronúncia"
+      ]
+    },
+    {
+      "id": "yt-lingua-inglesa-aula-iniciantes-mumu",
+      "tipo": "video",
+      "titulo": "Aula de inglês para iniciantes: alfabeto, números e saudações",
+      "url": "https://www.youtube.com/watch?v=4w7cS9CL9QE",
+      "fonte": "YouTube - Amigo Mumu",
+      "descricao": "Aula infantil de inglês que apresenta alfabeto, números do um ao dez e saudações do dia a dia, com repetição e apoio visual colorido.",
+      "dica_professor": "Use como primeira aula da unidade: pare para a turma repetir cada saudação e simule um diálogo rápido de bom dia e boa noite.",
+      "dica_aluno": "Cumprimente alguém em inglês hoje usando a expressão que você aprendeu na aula.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06LI01", "EF06LI16", "EF06LI05", "EF06LI17"],
+      "tags": [
+        "saudações",
+        "alfabeto",
+        "iniciantes"
+      ]
+    },
+    {
+      "id": "yt-lingua-inglesa-bbc-6-minute-english",
+      "tipo": "video",
+      "titulo": "6 Minute English: debate curto em inglês com vocabulário",
+      "url": "https://www.bbc.co.uk/learningenglish/english/features/6-minute-english",
+      "fonte": "BBC Learning English",
+      "descricao": "Série da BBC com episódios de seis minutos sobre temas atuais, apresentada em formato de conversa, com transcrição e lista de vocabulário.",
+      "dica_professor": "Escolha um episódio relacionado ao conteúdo de outra disciplina e peça que os alunos anotem duas informações e uma opinião ouvida.",
+      "dica_aluno": "Anote três palavras novas do episódio e diga se o apresentador apresenta fato ou opinião.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF09LI03", "EF09LI06", "EF08LI03", "EF06LI09"],
+      "tags": [
+        "escuta",
+        "debate",
+        "vocabulário"
+      ]
+    },
+    {
+      "id": "yt-lingua-inglesa-bbc-english-we-speak",
+      "tipo": "video",
+      "titulo": "The English We Speak: expressões idiomáticas em três minutos",
+      "url": "https://www.bbc.co.uk/learningenglish/english/features/the-english-we-speak",
+      "fonte": "BBC Learning English",
+      "descricao": "Áudios curtos da BBC que explicam expressões idiomáticas do inglês cotidiano em diálogos rápidos, com transcrição completa de cada episódio.",
+      "dica_professor": "Escute o diálogo sem legenda, tente descobrir o sentido pelo contexto e só depois revele a explicação da expressão.",
+      "dica_aluno": "Crie uma frase nova usando a expressão do episódio do dia.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF07LI17", "EF06LI16", "EF06LI03", "EF08LI19"],
+      "tags": [
+        "expressões",
+        "vocabulário",
+        "escuta"
+      ]
+    },
+    {
+      "id": "app-lingua-inglesa-duolingo",
+      "tipo": "app",
+      "titulo": "Duolingo: trilha diária de lições com repetição espaçada",
+      "url": "https://duolingo.com/",
+      "fonte": "Duolingo",
+      "descricao": "Aplicativo com lições curtas de vocabulário, gramática e escuta, sequência de níveis e revisão espaçada para estudo diário pelo celular.",
+      "dica_professor": "Combine uma meta semanal mínima de lições e use o relatório da turma apenas para celebrar a constância, nunca para competir notas.",
+      "dica_aluno": "Faça uma lição por dia e repita a revisão até zerar o coração dourado da seção de erros.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06LI11", "EF07LI15", "EF06LI19", "EF06LI17"],
+      "tags": [
+        "idiomas",
+        "gamificação",
+        "estudo diário"
+      ]
+    },
+    {
+      "id": "app-lingua-inglesa-busuu",
+      "tipo": "app",
+      "titulo": "Busuu: prática de conversação com correção de falantes nativos",
+      "url": "https://www.busuu.com/pt",
+      "fonte": "Busuu",
+      "descricao": "Plataforma com exercícios de conversação, gravação de áudio e correção feita por falantes nativos da comunidade, com trilha de níveis por competência.",
+      "dica_professor": "Peça que cada aluno grave uma apresentação pessoal curta e responda a gravação de um colega da comunidade dentro da semana.",
+      "dica_aluno": "Grave sua resposta falada duas vezes e compare as duas antes de enviar.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06LI01", "EF06LI06", "EF06LI05", "EF07LI02"],
+      "tags": [
+        "conversação",
+        "oralidade",
+        "idiomas"
+      ]
+    },
+    {
+      "id": "app-lingua-inglesa-readtheory",
+      "tipo": "app",
+      "titulo": "Read Theory: compreensão leitora em inglês no nível do aluno",
+      "url": "https://www.readtheory.org/",
+      "fonte": "Read Theory",
+      "descricao": "Exercícios de leitura em inglês que se ajustam automaticamente ao nível do estudante, com questões de compreensão e progresso registrado.",
+      "dica_professor": "Use uma vez por semana como aquecimento de dez minutos e acompanhe o nível da turma ao longo do bimestre.",
+      "dica_aluno": "Leia o texto inteiro antes de olhar as questões e marque a frase que comprova sua resposta.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF07LI07", "EF07LI09", "EF06LI09", "EF07LI06"],
+      "tags": [
+        "leitura",
+        "exercícios",
+        "adaptativo"
+      ]
+    },
+    {
+      "id": "app-lingua-inglesa-commonlit",
+      "tipo": "app",
+      "titulo": "CommonLit: textos em inglês com questões de inferência e debate",
+      "url": "https://www.commonlit.org/",
+      "fonte": "CommonLit",
+      "descricao": "Biblioteca gratuita de textos em inglês por nível, com questões de compreensão, inferência e perguntas abertas que preparam a discussão em sala.",
+      "dica_professor": "Selecione um texto curto, projete a pergunta aberta e faça a turma defender a resposta com uma frase do texto.",
+      "dica_aluno": "Responda à pergunta aberta citando pelo menos um trecho do texto em inglês.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF08LI05", "EF09LI06", "EF07LI06", "EF06LI07"],
+      "tags": [
+        "leitura",
+        "inferência",
+        "debate"
+      ]
+    },
+    {
+      "id": "fer-lingua-inglesa-linguee",
+      "tipo": "ferramenta",
+      "titulo": "Linguee: dicionário contextual com frases de exemplo",
+      "url": "https://www.linguee.com.br/",
+      "fonte": "Linguee",
+      "descricao": "Dicionário bilíngue que mostra a palavra em frases inteiras reais, ajudando a perceber uso, colocação e equivalência entre português e inglês.",
+      "dica_professor": "Peça que o aluno procure um verbo em vez de uma frase pronta e compare três exemplos antes de escolher a tradução.",
+      "dica_aluno": "Copie uma frase de exemplo inteira e não só a palavra isolada.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06LI10", "EF06LI11", "EF06LI03", "EF06LI17"],
+      "tags": [
+        "dicionário",
+        "tradução",
+        "vocabulário"
+      ]
+    },
+    {
+      "id": "fer-lingua-inglesa-elllo",
+      "tipo": "ferramenta",
+      "titulo": "ellLO: entrevistas e diálogos autênticos com transcrição",
+      "url": "https://elllo.org/",
+      "fonte": "ellLO.org",
+      "descricao": "Biblioteca de áudios com entrevistas e conversas de falantes de diferentes sotaques, com transcrição e quiz de compreensão para cada áudio.",
+      "dica_professor": "Escolha um áudio de um minuto, deixe os alunos ouvirem duas vezes e só então mostre a transcrição para conferir o que entenderam.",
+      "dica_aluno": "Escolha um áudio curto do nível básico e responda ao quiz sem olhar a transcrição.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF07LI03", "EF07LI04", "EF08LI03", "EF06LI09"],
+      "tags": [
+        "escuta",
+        "entrevista",
+        "transcrição"
+      ]
+    },
+    {
+      "id": "dic-lingua-inglesa-cognatas-primeiro-contato",
+      "tipo": "dica",
+      "titulo": "Cognatas: primeiro contato com um texto em inglês",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Estratégia em que o aluno sublinha palavras parecidas com o português antes de qualquer tradução, usando o conhecimento da língua materna para chegar ao sentido global.",
+      "dica_professor": "Deixe cinco minutos só para essa varredura e proiba o dicionário nessa primeira leitura; depois peça o sentido geral em português.",
+      "dica_aluno": "Sublinhe as palavras parecidas com o português e tente adivinhar o assunto do texto só com elas.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06LI04", "EF06LI08", "EF07LI06", "EF06LI09"],
+      "tags": [
+        "leitura",
+        "estratégia",
+        "cognatas"
+      ]
+    },
+    {
+      "id": "dic-lingua-inglesa-estacao-de-conversacao",
+      "tipo": "dica",
+      "titulo": "Estação de conversação: cinco minutos de inglês todo dia",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Rotina diária de fala em duplas com um repertório fixo de frases do dia, cronometrada, para vencer a inibição e criar fluência gradual.",
+      "dica_professor": "Use frases simples ligadas ao calendário da aula e troque o par toda semana para variar os interlocutores.",
+      "dica_aluno": "Fale com seu par por cinco minutos só em inglês usando as frases do quadro.",
+      "disciplina": "Língua Inglesa",
+      "serie_faixa": [
+        "anos_finais"
+      ],
+      "habilidades": ["EF06LI01", "EF07LI01", "EF06LI05", "EF06LI19"],
+      "tags": [
+        "oralidade",
+        "rotina",
+        "conversação"
+      ]
+    },
+    {
+      "id": "yt-lingua-espanhola-aula-iniciantes",
+      "tipo": "video",
+      "titulo": "Espanhol do zero: aula completa para quem está começando",
+      "url": "https://www.youtube.com/watch?v=c7_Lgnn0VxU",
+      "fonte": "YouTube - Tu Curso de Español",
+      "descricao": "Aula inicial em espanhol explicada para lusófonos, com apresentação de sons, saludações básicas e primeira estrutura de frase, em ritmo lento.",
+      "dica_professor": "Use como abertura da disciplina e pause para comparar a pronúncia do espanhol com a do português a cada palavra nova.",
+      "dica_aluno": "Escreva três frases suas usando o vocabulário da aula e leia em voz alta para o colega.",
+      "disciplina": "Língua Espanhola",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP16", "EM13LP45"],
+      "tags": [
+        "espanhol",
+        "iniciantes",
+        "aula"
+      ]
+    },
+    {
+      "id": "yt-lingua-espanhola-saludos",
+      "tipo": "video",
+      "titulo": "Saludos y despedidas: saudações e despedidas em espanhol",
+      "url": "https://www.youtube.com/watch?v=rjcq8ywQghw",
+      "fonte": "YouTube - Tu Curso de Español",
+      "descricao": "Explicação das formas de cumprimentar e se despedir em espanhol, com diferenças de formalidade e situações de uso do dia a dia.",
+      "dica_professor": "Após o vídeo, monte um circuito em que cada aluno cumprimenta o colega com a forma formal e depois com a informal.",
+      "dica_aluno": "Guarde as quatro formas mais usadas e cumprimente alguém em espanhol na próxima aula.",
+      "disciplina": "Língua Espanhola",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP16"],
+      "tags": [
+        "espanhol",
+        "saudações",
+        "vocabulário"
+      ]
+    },
+    {
+      "id": "app-lingua-espanhola-spanishdict",
+      "tipo": "app",
+      "titulo": "SpanishDict: dicionário, conjugação e exemplos em espanhol",
+      "url": "https://www.spanishdict.com/",
+      "fonte": "SpanishDict",
+      "descricao": "Dicionário e conjugador de verbos em espanhol com exemplos de frases, exercícios de gramática e pronúncia falada de cada palavra.",
+      "dica_professor": "Peça que o aluno conjugue o verbo no tempo pedido e copie uma frase de exemplo completa, e não apenas a tradução.",
+      "dica_aluno": "Antes de traduzir, procure a palavra no dicionário e leia duas frases de exemplo.",
+      "disciplina": "Língua Espanhola",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP09", "EM13LP18"],
+      "tags": [
+        "espanhol",
+        "dicionário",
+        "conjugação"
+      ]
+    },
+    {
+      "id": "fer-lingua-espanhola-cvc-cervantes",
+      "tipo": "ferramenta",
+      "titulo": "Centro Virtual Cervantes: recursos e atividades de espanhol",
+      "url": "https://cvc.cervantes.es/",
+      "fonte": "Instituto Cervantes",
+      "descricao": "Portal do Instituto Cervantes com atividades, corpus de textos, dicionários e materiais didáticos de espanhol organizados por nível e por competência.",
+      "dica_professor": "Escolha uma atividade do nível da turma para uso em laboratório e guarde o corpus de textos para projetos de pesquisa.",
+      "dica_aluno": "Use o dicionário do portal para checar o sentido de uma palavra antes de perguntar ao professor.",
+      "disciplina": "Língua Espanhola",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP18", "EM13LP11"],
+      "tags": [
+        "espanhol",
+        "recursos",
+        "ensino"
+      ]
+    },
+    {
+      "id": "dic-lingua-espanhola-falsos-amigos",
+      "tipo": "dica",
+      "titulo": "Falsos amigos: o português que engana no espanhol",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Listagem comparativa de palavras iguais ou parecidas entre português e espanhol que mudam de sentido, criando uma lista de alerta usada na produção escrita.",
+      "dica_professor": "Monte o quadro com os dez falsos amigos mais comuns e faça a turma corrigir frases que os usaram de forma errada.",
+      "dica_aluno": "Antes de usar uma palavra parecida com o português, confira o sentido no dicionário de espanhol.",
+      "disciplina": "Língua Espanhola",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP06"],
+      "tags": [
+        "espanhol",
+        "vocabulário",
+        "falsos amigos"
+      ]
+    },
+    {
+      "id": "dic-lingua-espanhola-rotina-de-escuta",
+      "tipo": "dica",
+      "titulo": "Escuta diária de dez minutos em espanhol",
+      "url": "",
+      "fonte": "Curadoria EduPlan",
+      "descricao": "Rotina curta e constante de escuta de áudios autênticos, com uma pergunta simples de compreensão ao final e registro do que foi entendido.",
+      "dica_professor": "Comece com áudios de um minuto sem transcrição e libere a transcrição apenas na segunda escuta da semana.",
+      "dica_aluno": "Escreva em uma linha o que você entendeu da escuta de hoje, mesmo que seja pouco.",
+      "disciplina": "Língua Espanhola",
+      "serie_faixa": [
+        "ensino_medio"
+      ],
+      "habilidades": ["EM13LP01", "EM13LP46"],
+      "tags": [
+        "espanhol",
+        "escuta",
+        "rotina"
+      ]
+    }
+  ]
+}

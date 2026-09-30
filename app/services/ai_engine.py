@@ -509,7 +509,7 @@ def _build_fallback_plan(
         serie=target_grade,
         habilidades=[s.get("codigo", "") for s in skills_data],
         tema=f"{thematic_unit} {knowledge_obj}",
-        limit=5,
+        limit=8,
     )
     return {
         "serie_componente": f"{target_grade}: {component}",
@@ -811,7 +811,7 @@ def _apply_recursos_digitais(plan: dict, skills_data: list,
         disciplina, serie, habilidades, tema = _recursos_context(
             plan, skills_data, target_grade=target_grade
         )
-        resolved = select_recursos(disciplina, serie, habilidades, tema, limit=5)
+        resolved = select_recursos(disciplina, serie, habilidades, tema, limit=8)
     plan["recursos_digitais"] = resolved
 
     ids_validos = [str(r.get("id") or "") for r in resolved]
@@ -1079,13 +1079,14 @@ def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, durati
         serie=target_grade,
         habilidades=[str(s.get("codigo") or "").strip() for s in skills_data],
         tema=tema_hint,
-        max_chars=3000,
-        max_items=12,
+        max_chars=4500,
+        max_items=16,
     )
     recursos_section = f"\n\n{recursos_block}" if recursos_block else ""
     recursos_note = (
-        '\n(obs: "recursos_digitais_ids" é opcional — use APENAS IDs do bloco de '
-        "RECURSOS DIGITAIS DISPONÍVEIS; NUNCA escreva URLs; sem bloco, use []).)"
+        '\n(obs: "recursos_digitais_ids" é OBRIGATÓRIO quando o bloco RECURSOS '
+        "DIGITAIS DISPONÍVEIS existir: selecione entre 3 e 8 IDs — use APENAS IDs "
+        "do bloco; NUNCA escreva URLs; use [] apenas se o bloco não existir).)"
     )
 
     prompt = f"""Você é um especialista em planejamento pedagógico brasileiro (Design Instrucional Contemporâneo) e BNCC.
@@ -1162,7 +1163,7 @@ Gere um PLANO DE AULA COMPLETO E PROFUNDO usando o Backward Design de Wiggins & 
   "estagio_3_plano_aprendizagem": {{
     "visao_geral": "Parágrafo detalhado com as tensões conceituais e objetivos.",
     "materiais_necessarios": ["Item 1", "Item 2"],
-    "recursos_digitais_ids": ["id1", "id2"],
+    "recursos_digitais_ids": ["id1", "id2", "id3"],
     "preparacao_necessaria": ["Ação 1", "Ação 2"],
     "equivocos_comuns": [
       {{"equivoco": "Erro conceitual comum", "onde_abordar": "Atividade 1", "estrategias": "Estratégia docente"}}
@@ -1213,13 +1214,14 @@ def _build_lesson_plan_prompt_simple(skills_data: List[dict], target_grade: str,
         serie=target_grade,
         habilidades=[str(s.get("codigo") or "").strip() for s in skills_data],
         tema=tema_hint,
-        max_chars=1200,
-        max_items=6,
+        max_chars=1800,
+        max_items=10,
     )
     recursos_section = f"\n{recursos_block}" if recursos_block else ""
     recursos_note = (
-        '\n(obs: "recursos_digitais_ids" é opcional — use APENAS IDs do bloco de '
-        "RECURSOS DIGITAIS; NUNCA escreva URLs; sem bloco, use []).)"
+        '\n(obs: "recursos_digitais_ids" é OBRIGATÓRIO quando o bloco RECURSOS '
+        "DIGITAIS existir: selecione entre 3 e 8 IDs — use APENAS IDs do bloco; "
+        "NUNCA escreva URLs; use [] apenas se o bloco não existir).)"
     )
 
     prompt = f"""Gere um plano de aula BNCC em JSON. Responda APENAS com o JSON puro.
@@ -1260,7 +1262,7 @@ Estrutura JSON obrigatoria:
   "estagio_3_plano_aprendizagem": {{
     "visao_geral": "Sequencia didatica sobre {skill_code} para {target_grade} usando {methodology}.",
     "materiais_necessarios": ["Material basico", "Folhas de atividade"],
-    "recursos_digitais_ids": ["id1", "id2"],
+    "recursos_digitais_ids": ["id1", "id2", "id3"],
     "preparacao_necessaria": ["Preparar material", "Organizar sala"],
     "equivocos_comuns": [{{"equivoco": "Erro comum", "onde_abordar": "Atividade 1", "estrategias": "Estrategia de correcao"}}],
     "atividades": [

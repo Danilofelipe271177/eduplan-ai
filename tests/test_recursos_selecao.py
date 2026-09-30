@@ -227,8 +227,12 @@ def test_prompts_de_plano_incluem_bloco_e_campo_de_ids():
 
     for prompt in (full, simples):
         assert "### RECURSOS DIGITAIS DISPONÍVEIS" in prompt
-        assert '"recursos_digitais_ids": ["id1", "id2"]' in prompt
+        assert '"recursos_digitais_ids": ["id1", "id2", "id3"]' in prompt
         assert "NUNCA escreva URLs" in prompt
+        assert "selecione entre 3 e 8 IDs" in prompt
+        assert "OBRIGATÓRIO" in prompt
+        assert "use [] apenas se o bloco não existir" in prompt
+        assert '"recursos_digitais_ids" é opcional' not in prompt
 
 
 # ============================================================================
@@ -403,3 +407,128 @@ def test_gerar_plano_offline_preenche_recursos_por_fallback(
         url = item.get("url", "")
         assert url == "" or url.startswith("https://")
         assert url in _catalogo_urls()
+
+
+# ============================================================================
+# 6. Faixa 3-8, mix de tipos e desempate estável variável
+# ============================================================================
+
+@pytest.fixture
+def catalogo_tres_tipos(monkeypatch, tmp_path):
+    """Catálogo sintético: topo do ranking só com vídeos (apps e dicas abaixo)."""
+    recursos = []
+    for i in range(6):
+        recursos.append({
+            "id": f"vid-{i}", "tipo": "video", "titulo": f"Vídeo {i}",
+            "descricao": "Vídeo de frações", "url": f"https://exemplo.com/v{i}",
+            "disciplina": "Matemática", "serie_faixa": ["anos_finais"],
+            "habilidades": [MAT], "tags": ["frações"],
+        })
+    for i in range(4):
+        recursos.append({
+            "id": f"app-{i}", "tipo": "app" if i % 2 == 0 else "ferramenta",
+            "titulo": f"App {i}", "descricao": "App de frações",
+            "url": f"https://exemplo.com/a{i}", "disciplina": "Matemática",
+            "serie_faixa": ["anos_finais"], "habilidades": [], "tags": [],
+        })
+    for i in range(4):
+        recursos.append({
+            "id": f"dica-{i}", "tipo": "dica", "titulo": f"Dica {i}",
+            "descricao": "Dica de estudo", "url": "",
+            "disciplina": "Língua Portuguesa", "serie_faixa": ["anos_finais"],
+            "habilidades": [], "tags": ["estudo"],
+        })
+    alvo = tmp_path / "recursos_catalog.json"
+    alvo.write_text(json.dumps({"version": 1, "recursos": recursos}), encoding="utf-8")
+    monkeypatch.setattr(rc, "CATALOG_PATH", alvo)
+    reload_catalog()
+    yield
+    rc.CATALOG_PATH = ORIGINAL_CATALOG_PATH
+    reload_catalog()
+
+
+@pytest.fixture
+def catalogo_sem_dicas(monkeypatch, tmp_path):
+    """Catálogo real filtrado: nenhum item do tipo `dica` (mix não pode inventar)."""
+    base = [r for r in load_catalog()["recursos"] if r.get("tipo") != "dica"]
+    alvo = tmp_path / "recursos_catalog.json"
+    alvo.write_text(json.dumps({"version": 1, "recursos": base}, ensure_ascii=False),
+                    encoding="utf-8")
+    monkeypatch.setattr(rc, "CATALOG_PATH", alvo)
+    reload_catalog()
+    yield
+    rc.CATALOG_PATH = ORIGINAL_CATALOG_PATH
+    reload_catalog()
+
+
+def test_select_recursos_limit_8_devolve_ate_8_sem_repetir():
+    """`limit=8` (novo teto dos fallbacks) devolve até 8, sem ID repetido."""
+    selecao = select_recursos("Matemática", SERIE, [MAT], "frações", limit=8)
+    ids = _ids(selecao)
+
+    assert 0 < len(ids) <= 8
+    assert len(ids) == len(set(ids)), f"IDs duplicados: {ids}"
+    assert set(ids) <= _catalogo_ids()
+    assert len(select_recursos("Matemática", SERIE, [MAT], "frações", limit=1)) <= 1
+
+    maior = _ids(select_recursos("Matemática", SERIE, [MAT], "frações", limit=16))
+    assert 0 < len(maior) <= 16
+    assert len(maior) == len(set(maior))
+
+
+def test_select_recursos_garante_mix_de_tipos(catalogo_tres_tipos):
+    """Com candidatos dos 3 tipos: >=1 video, >=1 app/ferramenta e >=1 dica."""
+    for limit in (3, 5, 8):
+        selecao = select_recursos("Matemática", SERIE, [MAT], "frações", limit=limit)
+        ids = _ids(selecao)
+        tipos = {r["tipo"] for r in selecao}
+        scores = [
+            rc._score_recurso(r, disciplina_norm="matematica", faixas={"anos_finais"},
+                              habilidades={MAT}, tema_words={"fracoes"})
+            for r in selecao
+        ]
+
+        assert len(ids) == limit, f"limit={limit}: {ids}"
+        assert len(ids) == len(set(ids)), f"IDs duplicados: {ids}"
+        assert "video" in tipos, tipos
+        assert tipos & {"app", "ferramenta"}, tipos
+        assert "dica" in tipos, tipos
+        assert ids[0].startswith("vid-"), f"item de maior score derrubado: {ids}"
+        assert scores == sorted(scores, reverse=True), f"fora de ordem: {scores}"
+
+
+def test_select_recursos_mix_nao_inventa_tipo_ausente(catalogo_sem_dicas):
+    """Sem candidatos de um tipo, o mix não inventa nem encolhe o resultado."""
+    selecao = select_recursos("Matemática", SERIE, [MAT], "frações", limit=5)
+    tipos = {r["tipo"] for r in selecao}
+
+    assert len(selecao) == 5, f"esperava 5 itens, veio {len(selecao)}"
+    assert "video" in tipos, tipos
+    assert tipos & {"app", "ferramenta"}, tipos
+    assert "dica" not in tipos, tipos
+
+
+def test_select_recursos_deterministico_e_varia_entre_consultas():
+    """Mesma consulta -> mesma ordem; consulta diferente -> desempate diferente."""
+    def consulta(tema):
+        return _ids(select_recursos("Matemática", SERIE, [], tema, limit=1000))
+
+    primeira = consulta("")
+    segunda = consulta("")
+    outra = consulta("zzzz")
+
+    assert len(primeira) > 10, "esperava vários candidatos empatados"
+    assert primeira == segunda, "mesma consulta deve devolver sempre a mesma ordem"
+    assert primeira != outra, "consulta diferente deve variar o desempate dos empates"
+    assert set(primeira) == set(outra), "a variação muda só a ordem, não o conjunto"
+
+
+def test_header_do_bloco_pede_de_3_a_8_ids():
+    block = build_prompt_block("Matemática", SERIE, [MAT], "", max_chars=4500,
+                               max_items=16)
+
+    assert "Selecione de 3 a 8 IDs" in block
+    assert "0 a 5" not in block
+    assert "NUNCA invente URLs" in block
+    assert "APENAS estes IDs" in block
+    assert block.startswith("### RECURSOS DIGITAIS DISPONÍVEIS")

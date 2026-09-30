@@ -1,5 +1,5 @@
-// Service Worker do EduPlan AI PWA v1.7.0 (login visível + purga de cache antigo)
-const CACHE_NAME = 'eduplan-pwa-v1.7.0';
+// Service Worker do EduPlan AI PWA v1.8.0 (login visível + purga de cache antigo)
+const CACHE_NAME = 'eduplan-pwa-v1.8.0';
 const BNCC_DATA_CACHE = 'eduplan-bncc-data-v2';
 
 // Assets fundamentais para funcionamento offline do App Shell
@@ -29,7 +29,7 @@ const CDN_ASSETS = [
 ];
 
 function offlineFallback() {
-  return new Response('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Offline</title></head><body style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'Open Sans',sans-serif;margin:0;background:#ffffff"><div style="text-align:center;padding:24px"><h1 style="font-size:1.5rem;color:#0f1419">Sem conexão</h1><p style="color:#536471;margin-top:8px">Verifique sua rede e tente novamente.</p><br><button onclick="location.reload()" style="padding:12px 24px;background:#1e9df1;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:1rem">Tentar novamente</button></div></body></html>', {
+  return new Response('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Offline</title></head><body style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:Open Sans,sans-serif;margin:0;background:#ffffff"><div style="text-align:center;padding:24px"><h1 style="font-size:1.5rem;color:#0f1419">Sem conexão</h1><p style="color:#536471;margin-top:8px">Verifique sua rede e tente novamente.</p><br><button onclick="location.reload()" style="padding:12px 24px;background:#1e9df1;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:1rem">Tentar novamente</button></div></body></html>', {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8' }
   });

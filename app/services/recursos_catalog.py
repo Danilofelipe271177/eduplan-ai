@@ -11,6 +11,7 @@ ou duplicados são descartados; se a IA não retornar nada válido,
 Somente stdlib. Import não tem efeitos colaterais: o JSON é lido na primeira
 chamada (cache) e `reload_catalog()` força a releitura (útil em testes).
 """
+import hashlib
 import json
 import logging
 import re
@@ -25,6 +26,7 @@ CATALOG_PATH = Path(__file__).resolve().parents[1] / "static" / "recursos_catalo
 # Pesos do ranking determinístico (ver `select_recursos`).
 SCORE_HABILIDADE = 3
 SCORE_DISCIPLINA = 2
+SCORE_DISCIPLINA_ALIAS = 1
 SCORE_SERIE = 1
 SCORE_TEMA = 1
 
@@ -32,7 +34,7 @@ _DESC_MAX_CHARS = 110
 
 _HEADER = (
     "### RECURSOS DIGITAIS DISPONÍVEIS (catálogo oficial verificado)\n"
-    'Selecione de 0 a 5 IDs em "recursos_digitais_ids" '
+    'Selecione de 3 a 8 IDs em "recursos_digitais_ids" '
     "(NUNCA invente URLs; use APENAS estes IDs):\n"
 )
 
@@ -59,6 +61,31 @@ def _norm(value: Any) -> str:
     text = unicodedata.normalize("NFD", str(value or ""))
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
     return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+# Grupos de alias disciplina x área do conhecimento (relação simétrica).
+_ALIAS_GROUPS = (
+    ("arte", ("artes",)),
+    ("ciencias", ("ciencias da natureza", "fisica", "quimica", "biologia")),
+    ("matematica e suas tecnologias", ("matematica",)),
+    ("linguagens e suas tecnologias",
+     ("lingua portuguesa", "lingua inglesa", "lingua espanhola", "arte")),
+    ("ciencias humanas e sociais aplicadas",
+     ("historia", "geografia", "filosofia", "sociologia")),
+)
+
+
+def _build_aliases() -> Dict[str, set]:
+    """Mapa simétrico nome -> alias (todos normalizados por `_norm`)."""
+    aliases: Dict[str, set] = {}
+    for chave, membros in _ALIAS_GROUPS:
+        grupo = {_norm(chave)} | {_norm(m) for m in membros}
+        for nome in grupo:
+            aliases.setdefault(nome, set()).update(grupo - {nome})
+    return aliases
+
+
+_ALIASES = _build_aliases()
 
 
 def _read_catalog() -> Dict[str, Any]:
@@ -118,13 +145,17 @@ def _entries() -> List[Dict[str, Any]]:
 # "9º", "9ª", "9 ano", "1ª série" (o acento já saiu em _norm).
 _YEAR_RE = re.compile(r"(\d{1,2})(?:\s*(?:º|ª|°)|\s+(?:ano|serie|series))")
 _EM_ABBREV_RE = re.compile(r"(?:^|[^a-z0-9])em(?:[^a-z0-9]|$)")
+_EI_ABBREV_RE = re.compile(r"(?:^|[^a-z0-9])ei(?:[^a-z0-9]|$)")
 
 
 def _serie_faixas(serie: Any) -> set:
-    """Mapeia a série do plano para as faixas do catálogo (anos_iniciais/finais, ensino_medio)."""
+    """Mapeia a série do plano para as faixas do catálogo (educacao_infantil, anos_iniciais/finais, ensino_medio)."""
     text = _norm(serie)
     if not text:
         return set()
+    # "Educação Infantil", "infantil", código "EI"
+    if "infantil" in text or _EI_ABBREV_RE.search(text):
+        return {"educacao_infantil"}
     # "Ensino Médio", "1º-3º EM", "1ª Série (EM)"
     if "ensino medio" in text or _EM_ABBREV_RE.search(text):
         return {"ensino_medio"}
@@ -180,21 +211,20 @@ def _tema_words(tema: Any) -> set:
 # Seleção determinística
 # ----------------------------------------------------------------------------
 
-def _disciplina_match(value: Any, disciplina_norm: str) -> bool:
-    """Disciplina do plano x do recurso (caixa/acentos insensitive).
+def _disciplina_pontos(value: Any, disciplina_norm: str) -> int:
+    """Pontos da disciplina do plano x do recurso (caixa/acentos insensitive).
 
-    Aceita variações comuns do componente: "Matemática e suas Tecnologias"
-    casa com "Matemática" (substring em fronteira de palavra, mínimo 5 chars).
+    Exato vale `SCORE_DISCIPLINA`; alias de área/componente (ex.: "Ciências"
+    x "Física", "Arte" x "Artes") vale `SCORE_DISCIPLINA_ALIAS`; sem relação, 0.
     """
     got = _norm(value)
     if not got or not disciplina_norm:
-        return False
+        return 0
     if got == disciplina_norm:
-        return True
-    menor, maior = sorted((got, disciplina_norm), key=len)
-    if len(menor) < 5:
-        return False
-    return re.search(r"(?<!\w)" + re.escape(menor) + r"(?!\w)", maior) is not None
+        return SCORE_DISCIPLINA
+    if got in _ALIASES.get(disciplina_norm, ()) or disciplina_norm in _ALIASES.get(got, ()):
+        return SCORE_DISCIPLINA_ALIAS
+    return 0
 
 
 def _score_recurso(recurso: Dict[str, Any], *, disciplina_norm: str,
@@ -209,8 +239,7 @@ def _score_recurso(recurso: Dict[str, Any], *, disciplina_norm: str,
         }
         score += SCORE_HABILIDADE * len(habilidades & do_recurso)
 
-    if disciplina_norm and _disciplina_match(recurso.get("disciplina"), disciplina_norm):
-        score += SCORE_DISCIPLINA
+    score += _disciplina_pontos(recurso.get("disciplina"), disciplina_norm)
 
     if faixas and faixas & set(recurso.get("serie_faixa") or []):
         score += SCORE_SERIE
@@ -222,15 +251,87 @@ def _score_recurso(recurso: Dict[str, Any], *, disciplina_norm: str,
     return score
 
 
+def _hash_desempate(disciplina: Any, serie: Any, tema: Any, item_id: str) -> str:
+    """SHA-1 estável do desempate: mesma consulta -> mesma ordem; consulta diferente, outra ordem."""
+    chave = f"{disciplina or ''}|{serie or ''}|{tema or ''}|{item_id}"
+    return hashlib.sha1(chave.encode("utf-8")).hexdigest()
+
+
+# Grupos de tipo exigidos no mix (nome -> tipos do catálogo que os satisfazem).
+_MIX_TIPOS = (
+    ("video", ("video",)),
+    ("app/ferramenta", ("app", "ferramenta")),
+    ("dica", ("dica",)),
+)
+
+
+def _tipo_de(recurso: Dict[str, Any]) -> str:
+    return _norm(recurso.get("tipo"))
+
+
+def _garantir_mix(selecao: List[Dict[str, Any]], candidatos: List[Dict[str, Any]],
+                  limit: int) -> List[Dict[str, Any]]:
+    """Garante mix de tipos (video, app/ferramenta e dica) no resultado final.
+
+    `selecao` é a lista parcial na ordem do ranking e `candidatos` são os
+    candidatos com score > 0 na mesma ordem. Só inclui tipo quando existe
+    candidato adequado; nunca derruba o item de maior score, nunca repete ID
+    e nunca encolhe o resultado abaixo de `limit` quando há candidatos
+    suficientes. Determinístico (mesma entrada -> mesmo saída).
+    """
+    if int(limit) < 3 or not selecao or not candidatos:
+        return selecao
+
+    posicao = {str(r.get("id") or ""): i for i, r in enumerate(candidatos)}
+
+    def cobertura(itens: List[Dict[str, Any]]) -> set:
+        tipos = {_tipo_de(r) for r in itens}
+        return {nome for nome, grupo in _MIX_TIPOS if tipos & set(grupo)}
+
+    for _nome, grupo in _MIX_TIPOS:
+        alvo = set(grupo)
+        if {_tipo_de(r) for r in selecao} & alvo:
+            continue
+        atuais = {str(r.get("id") or "") for r in selecao}
+        novo = next(
+            (c for c in candidatos
+             if _tipo_de(c) in alvo and str(c.get("id") or "") not in atuais),
+            None,
+        )
+        if novo is None:
+            continue
+        if len(selecao) < int(limit):
+            selecao.append(dict(novo))
+            continue
+        # Sem espaço: remove o pior ranqueado que preserve a cobertura atual.
+        cobertos = cobertura(selecao)
+        ordem = sorted(selecao, key=lambda r: posicao.get(str(r.get("id") or ""), 10 ** 9))
+        removivel = None
+        for item in reversed(ordem[1:]):  # nunca o de maior score (ordem[0])
+            restantes = [x for x in selecao if x is not item]
+            if restantes and cobertura(restantes) == cobertos:
+                removivel = item
+                break
+        if removivel is None:
+            continue
+        selecao[:] = [x for x in selecao if x is not removivel] + [dict(novo)]
+
+    selecao.sort(key=lambda r: posicao.get(str(r.get("id") or ""), 10 ** 9))
+    return selecao
+
+
 def select_recursos(disciplina: Any = "", serie: Any = "",
                     habilidades: Any = None, tema: Any = "",
                     limit: int = 6) -> List[Dict[str, Any]]:
-    """Ranking determinístico de recursos para o plano (score desc, id asc).
+    """Ranking determinístico de recursos para o plano (score desc, desempate estável).
 
     +3 por habilidade do plano presente no recurso; +2 se a disciplina casa
-    (caixa/acentos insensitive); +1 se a série cai na `serie_faixa`; +1 por
-    palavra-chave do tema em tags/título/descrição. Score 0 só é descartado
-    quando existem candidatos com score > 0 (nunca retorna vazio se há itens).
+    exatamente (+1 quando casa por alias de área, ex.: "Ciências" x "Física");
+    +1 se a série cai na `serie_faixa`; +1 por palavra-chave do tema em
+    tags/título/descrição. Score 0 só é descartado quando existem candidatos
+    com score > 0 (nunca retorna vazio se há itens). Empates usam hash SHA-1
+    da consulta (determinístico e variável entre consultas) e, com `limit >= 3`,
+    o mix de tipos é garantido por `_garantir_mix`.
     """
     entries = _entries()
     if not entries or limit is None or int(limit) <= 0:
@@ -252,11 +353,16 @@ def select_recursos(disciplina: Any = "", serie: Any = "",
          str(r.get("id") or ""), r)
         for r in entries
     ]
-    scored.sort(key=lambda item: (-item[0], item[1]))
+    scored.sort(key=lambda item: (-item[0],
+                                  _hash_desempate(disciplina, serie, tema, item[1])))
 
     # Descarta neutros só quando há positivos; sempre há algo se o catálogo tem itens.
-    chosen = [item for item in scored if item[0] > 0] or scored
-    return [dict(item[2]) for item in chosen[: int(limit)]]
+    positivos = [item for item in scored if item[0] > 0]
+    chosen = positivos or scored
+    selecao = [dict(item[2]) for item in chosen[: int(limit)]]
+    if positivos:
+        selecao = _garantir_mix(selecao, [item[2] for item in positivos], int(limit))
+    return selecao
 
 
 def resolve_ids(ids: Any) -> List[Dict[str, Any]]:
@@ -302,7 +408,7 @@ def _truncate(value: Any, max_chars: int = _DESC_MAX_CHARS) -> str:
 
 def build_prompt_block(disciplina: Any = "", serie: Any = "",
                        habilidades: Any = None, tema: Any = "",
-                       max_chars: int = 3000, max_items: int = 12) -> str:
+                       max_chars: int = 4500, max_items: int = 16) -> str:
     """Bloco compacto do prompt com os IDs candidatos (catálogo vazio → "")."""
     recursos = select_recursos(disciplina, serie, habilidades, tema, limit=max_items)
     if not recursos:

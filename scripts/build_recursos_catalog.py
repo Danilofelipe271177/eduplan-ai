@@ -44,13 +44,22 @@ DISCIPLINAS = (
     "Matemática",
     "Língua Portuguesa",
     "Ciências",
+    "Ciências da Natureza",
     "História",
     "Geografia",
     "Computação",
-    "Artes",
+    "Arte",
     "Educação Física",
+    "Língua Inglesa",
+    "Língua Espanhola",
+    "Física",
+    "Química",
+    "Biologia",
+    "Filosofia",
+    "Sociologia",
+    "Ensino Religioso",
 )
-SERIES = ("anos_iniciais", "anos_finais", "ensino_medio")
+SERIES = ("anos_iniciais", "anos_finais", "ensino_medio", "educacao_infantil")
 ID_PREFIX = {"video": "yt-", "app": "app-", "ferramenta": "fer-", "dica": "dic-"}
 HABILIDADE_RE = re.compile(
     r"^(EF|EI|EM)\d{2}[A-Z]{2}\d{2}[A-Z]?$|^[A-Z]{2}\d{2}[A-Z]{2}\d{2}$"
