@@ -52,13 +52,49 @@ window.linhaAuditoriaHabilidades = function linhaAuditoriaHabilidades(plan, pool
 };
 
 // ── EXPORTAR PLANO PARA PDF A4 ──
-window.exportPlanToA4PDF = function(planToExport) {
+// Primário: PDF vetorial gerado pelo backend (reportlab) em /api/export/pdf.
+// Fallback: foto do DOM #a4-plan-sheet via html2pdf (offline / backend fora do ar).
+window.exportPlanToA4PDF = async function(planToExport) {
   const plan = planToExport || window.activePlanView;
+  if (!plan) { window.print(); return; }
   if (planToExport && planToExport.id !== (window.activePlanView && window.activePlanView.id)) {
     window.setActivePlanView && window.setActivePlanView(planToExport);
     window.setCurrentView && window.setCurrentView('lesson_plan');
   }
-  window.showNotification && window.showNotification('Gerando arquivo PDF A4 profissional com alta resolução...');
+
+  const pool = (window.allLocalSkills && window.allLocalSkills.length > 0) ? window.allLocalSkills : (window._bncc_skills_cache || []);
+  const normalizado = window.normalizePlanData ? window.normalizePlanData(plan, pool) : plan;
+  const plano = window.conservaRecursosDigitais ? window.conservaRecursosDigitais(normalizado, plan) : normalizado;
+  const tema = String(plano.tema || plano.title || 'bncc').replace(/[/\\?%*:|"<> ]+/g, '_').toLowerCase().trim() || 'bncc';
+  const filename = `plano_aula_${tema}.pdf`;
+
+  window.showNotification && window.showNotification('Gerando PDF A4 vetorial (reportlab)...');
+  try {
+    const response = await fetch('/api/export/pdf', {
+      method: 'POST',
+      headers: window.EduAuth ? window.EduAuth.headers({ 'Content-Type': 'application/json' }) : { 'Content-Type': 'application/json' },
+      body: JSON.stringify(plano),
+    });
+    if (response.status === 401) window.dispatchEvent(new CustomEvent('eduplan:unauthorized'));
+    const ctype = (response.headers && response.headers.get('content-type')) || '';
+    if (!response.ok || ctype.indexOf('pdf') === -1) throw new Error(`Serviço de PDF retornou status ${response.status}`);
+    const blob = await response.blob();
+    if (!blob || !blob.size) throw new Error('PDF vazio');
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+    window.showNotification && window.showNotification('Download do PDF do Plano concluído com sucesso!');
+    return;
+  } catch (apiErr) {
+    console.warn('Backend /api/export/pdf indisponível. Fallback html2pdf (foto do DOM):', apiErr);
+    window.showNotification && window.showNotification('Servidor indisponível: gerando PDF localmente...');
+  }
+
   setTimeout(() => {
     const element = document.getElementById('a4-plan-sheet');
     if (!element) {
@@ -68,7 +104,7 @@ window.exportPlanToA4PDF = function(planToExport) {
     if (window.html2pdf) {
       const opt = {
         margin: [8, 8, 8, 8],
-        filename: `plano_aula_${(plan?.tema || 'bncc').replace(/[/\\?%*:|"<>]/g, '_').toLowerCase()}.pdf`,
+        filename,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: {
           scale: 2.5,

@@ -16,9 +16,10 @@ Camadas verificadas em cada caso:
  3. DOCX — generate_docx_plan -> texto extraído: cabeçalho
     "Série/Componente: ..." + linha de auditoria no formato exato
     "Habilidades: <códigos> — <componente>" (U+2014, separador ", ").
- 4. PDF/tela — string que iria para o DOM. O PDF A4 é html2pdf(#a4-plan-sheet)
-    (app.jsx:1031-1052), ou seja, o PDF é uma foto do DOM: não abrimos
-    navegador, montamos aqui a MESMA string que LessonPlan.jsx:105-150 renderiza
+ 4. PDF/tela — o PDF A4 oficial agora é gerado no backend (reportlab,
+    POST /api/export/pdf) com o MESMO cabeçalho; o html2pdf do DOM
+    (#a4-plan-sheet) ficou como fallback offline. Aqui conferimos a string que
+    LessonPlan.jsx:105-150 renderiza na tela e nesse fallback
     (resolveSerieComponente / resolveComponenteDoPlano / linhaAuditoriaHabilidades).
 
 Modos de geração:
@@ -100,6 +101,13 @@ def _texto_docx(buffer) -> str:
 
     percorrer(doc.tables)
     return "\n".join(partes)
+
+
+def _texto_pdf(content: bytes) -> str:
+    """Texto pesquisável do PDF reportlab (todas as páginas)."""
+    from pypdf import PdfReader
+    reader = PdfReader(io.BytesIO(content))
+    return "\n".join(page.extract_text() or "" for page in reader.pages)
 
 
 def _linha_serie_componente(texto: str) -> str:
@@ -580,7 +588,7 @@ def test_matriz_e2e_componente(caso, client, monkeypatch, clean_rate_limiter, ca
     if set(codigos) <= CESTA_SEM_HISTORIA and _norm(esperado_salvo) != _norm(HISTORIA):
         assert HISTORIA not in texto
 
-    # ---- Camada 4: string do DOM (o PDF é html2pdf deste mesmo DOM) ---------
+    # ---- Camada 4: string da tela/fallback (o PDF oficial é reportlab) ------
     # LessonPlan.jsx:8-10 lê o plano salvo bruto...
     assert _resolve_componente_do_plano(salvo, pool) == esperado_salvo
     # ...e LessonPlan.jsx:105 normaliza antes de renderizar o cabeçalho.
@@ -650,7 +658,7 @@ def test_regressao_cesta_ciencias_form_historia(client, monkeypatch,
     assert HISTORIA not in texto
     assert "EF09HI01" not in texto
 
-    # Camada 4 — string do DOM (PDF é html2pdf deste DOM)
+    # Camada 4 — string da tela/fallback (o PDF oficial é o reportlab abaixo)
     serie_comp_tela = _resolve_serie_componente_js(normalizado, pool)
     componente_tela = _resolve_componente_do_plano(normalizado, pool)
     auditoria_tela = _linha_auditoria_js(normalizado, pool)
@@ -667,6 +675,16 @@ def test_regressao_cesta_ciencias_form_historia(client, monkeypatch,
     assert f"Série/Componente: {serie}: {esperado}" in texto_rota
     assert f"Habilidades: {CI7} — {esperado}" in texto_rota
     assert HISTORIA not in texto_rota
+
+    # ...e o PDF oficial (reportlab) repete exatamente o mesmo cabeçalho.
+    resp_pdf = client.post("/api/export/pdf", json=salvo)
+    assert resp_pdf.status_code == 200, resp_pdf.text
+    assert resp_pdf.content[:5] == b"%PDF-"
+    texto_pdf = _texto_pdf(resp_pdf.content)
+    assert f"Série/Componente: {serie}: {esperado}" in texto_pdf
+    assert f"Habilidades: {CI7} — {esperado}" in texto_pdf
+    assert HISTORIA not in texto_pdf
+    assert "EF09HI01" not in texto_pdf
 
 
 def test_regressao_plano_sem_serie_componente_nem_disciplina():

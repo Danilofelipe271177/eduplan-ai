@@ -12,6 +12,17 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 
+from app.services.plan_fields import (
+    COMPONENTE_NEUTRO as _COMPONENTE_NEUTRO,
+    as_list as _as_list,
+    audit_line_skills as _audit_line_skills,
+    derive_componente as _derive_componente,
+    normalize_rubrica as _normalize_rubrica,
+    plan_skills as _plan_skills,
+    resolve_serie_componente as _resolve_serie_componente,
+    skill_codes as _skill_codes,
+)
+
 
 def _set_cell_bg(cell, hex_color: str):
     tcPr = cell._tc.get_or_add_tcPr()
@@ -82,35 +93,6 @@ def _setup_docx_a4(doc, font_size: float = 10.5):
     normal_style.paragraph_format.space_after = Pt(4)
 
 
-def _normalize_rubrica(rubrica: dict) -> dict:
-    """Normaliza shapes reais: {rubrica:{rubrica:{dimensoes}}} / dimensao->criterio."""
-    if not isinstance(rubrica, dict):
-        return {}
-    r = dict(rubrica)
-    # Desembrulha {rubrica: {...}} aninhado
-    while isinstance(r.get("rubrica"), dict) and ("criterios" in r.get("rubrica", {}) or "dimensoes" in r.get("rubrica", {})):
-        r = r["rubrica"]
-    dims = r.get("dimensoes") or []
-    if dims and not r.get("criterios"):
-        crits = []
-        for d in dims:
-            if isinstance(d, dict):
-                crits.append({
-                    "criterio": d.get("criterio") or d.get("dimensao") or "",
-                    "peso": d.get("peso", ""),
-                    "em_desenvolvimento": d.get("em_desenvolvimento", ""),
-                    "basico": d.get("basico", ""),
-                    "proficiente": d.get("proficiente", ""),
-                    "avancado": d.get("avancado", ""),
-                })
-        r["criterios"] = crits
-    # Normaliza chave dimensao -> criterio em path criterios
-    for c in r.get("criterios", []) or []:
-        if isinstance(c, dict) and not c.get("criterio") and c.get("dimensao"):
-            c["criterio"] = c["dimensao"]
-    return r
-
-
 def _render_rubric_table(doc, rubrica: dict, heading_color: str = '4C1D95'):
     """Renderiza tabela de rubrica analítica no documento."""
     rubrica = _normalize_rubrica(rubrica or {})
@@ -166,121 +148,6 @@ def _render_rubric_table(doc, rubrica: dict, heading_color: str = '4C1D95'):
                 _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
                 if cell.paragraphs and cell.paragraphs[0].runs:
                     cell.paragraphs[0].runs[0].font.size = Pt(9)
-
-
-_COMPONENTE_NEUTRO = 'Componente Curricular'
-_SKILL_COMPONENT_INDEX: Optional[Dict[str, str]] = None
-
-
-def _skill_component_index() -> Dict[str, str]:
-    """Índice código -> componente do acervo oficial de skills (carregado uma vez)."""
-    global _SKILL_COMPONENT_INDEX
-    if _SKILL_COMPONENT_INDEX is None:
-        index: Dict[str, str] = {}
-        try:
-            from bncc_mcp.server import REGISTROS
-            for codigo, rec in REGISTROS.items():
-                if not isinstance(rec, dict):
-                    continue
-                componente = str(rec.get('componente') or rec.get('area') or '').strip()
-                if codigo and componente:
-                    index[str(codigo).strip()] = componente
-        except Exception:
-            index = {}
-        _SKILL_COMPONENT_INDEX = index
-    return _SKILL_COMPONENT_INDEX
-
-
-def _plan_skills(plan_data: Dict[str, Any]) -> list:
-    """Cesta de skills do plano (códigos ou dicts), em qualquer um dos formatos aceitos.
-
-    Mesma ordem de fontes do `cestaDoPlano` de exports.js:
-    habilidades > skills > skill_codes > habilidades_bncc_selecionadas > basket.
-    """
-    skills = (plan_data.get('habilidades') or plan_data.get('skills')
-              or plan_data.get('skill_codes') or plan_data.get('habilidades_bncc_selecionadas')
-              or plan_data.get('basket') or [])
-    if isinstance(skills, (list, tuple)):
-        return list(skills)
-    if isinstance(skills, str):
-        return [skills]
-    return []
-
-
-def _skill_codes(skills: list) -> list:
-    """Códigos das skills da cesta, na ordem e sem repetir."""
-    codigos: list = []
-    for h in skills:
-        if isinstance(h, dict):
-            codigo = h.get('codigo') or h.get('código') or h.get('code')
-        else:
-            codigo = h
-        codigo = str(codigo or '').strip()
-        if codigo and codigo not in codigos:
-            codigos.append(codigo)
-    return codigos
-
-
-def _componente_from_serie_componente(serie_componente: Any) -> str:
-    """Componente embutido em 'Série: Componente' ('' quando não há separador)."""
-    texto = str(serie_componente or '').strip()
-    if ':' not in texto:
-        return ''
-    return texto[texto.rfind(':') + 1:].strip()
-
-
-def _componente_from_skills(skills: list) -> str:
-    """Componente da 1ª skill: campo próprio da skill ou lookup no acervo oficial."""
-    index = None
-    for h in skills:
-        codigo = ''
-        if isinstance(h, dict):
-            proprio = str(h.get('componente') or h.get('area') or h.get('disciplina') or '').strip()
-            if proprio:
-                return proprio
-            codigo = str(h.get('codigo') or h.get('código') or h.get('code') or '').strip()
-        else:
-            codigo = str(h or '').strip()
-        if not codigo:
-            continue
-        if index is None:
-            index = _skill_component_index()
-        achado = index.get(codigo)
-        if achado:
-            return achado
-    return ''
-
-
-def _derive_componente(plan_data: Dict[str, Any]) -> str:
-    """Componente curricular: disciplina > componente embutido > skills > neutro."""
-    for campo in ('disciplina', 'componente', 'area'):
-        valor = str(plan_data.get(campo) or '').strip()
-        if valor:
-            return valor
-    embutido = _componente_from_serie_componente(plan_data.get('serie_componente'))
-    if embutido:
-        return embutido
-    return _componente_from_skills(_plan_skills(plan_data)) or _COMPONENTE_NEUTRO
-
-
-def _resolve_serie_componente(plan_data: Dict[str, Any]) -> str:
-    """Série/Componente do cabeçalho: nunca vazio, nunca ' - ', nunca componente fixo."""
-    serie_comp = str(plan_data.get('serie_componente') or '').strip()
-    if serie_comp:
-        return serie_comp
-    componente = _derive_componente(plan_data)
-    serie = str(plan_data.get('serie') or plan_data.get('ano') or '').strip()
-    if serie and componente:
-        return f'{serie} - {componente}'.strip(' -')
-    return (serie or componente or _COMPONENTE_NEUTRO).strip(' -') or _COMPONENTE_NEUTRO
-
-
-def _audit_line_skills(plan_data: Dict[str, Any], componente: str) -> str:
-    """Linha curta de conferência: códigos + componente (vazia sem skills)."""
-    codigos = _skill_codes(_plan_skills(plan_data))
-    if not codigos:
-        return ''
-    return f'Habilidades: {", ".join(codigos)} — {componente}'
 
 
 def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
@@ -713,17 +580,6 @@ def _add_material_footer(doc):
     run.font.size = Pt(8.5)
     run.font.italic = True
     run.font.color.rgb = RGBColor(113, 128, 150)
-
-
-def _as_list(value) -> list:
-    """Normaliza valor para lista (aceita None, string única ou lista)."""
-    if value is None:
-        return []
-    if isinstance(value, str):
-        return [value] if value.strip() else []
-    if isinstance(value, (list, tuple)):
-        return list(value)
-    return [value]
 
 
 def _render_exercises_docx(doc, data: Dict[str, Any]):

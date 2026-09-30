@@ -9,9 +9,10 @@
  *  4. PDF/tela         -> AQUI: as mesmas strings que LessonPlan.jsx:105-150 manda
  *                         para o DOM (resolveSerieComponente /
  *                         resolveComponenteDoPlano / linhaAuditoriaHabilidades).
- *                         O PDF A4 é html2pdf(#a4-plan-sheet) — app.jsx:1031-1052 —,
- *                         ou seja, uma foto do DOM: não abrimos navegador, então
- *                         travamos a string que o DOM exibiria.
+ *                         O PDF A4 oficial agora vem do backend (reportlab,
+ *                         POST /api/export/pdf) com esse mesmo cabeçalho; o
+ *                         html2pdf(#a4-plan-sheet) ficou como fallback offline,
+ *                         então travamos a string que o DOM/fallback exibiria.
  *
  * Nenhum arquivo de produção é alterado por estes testes.
  */
@@ -245,7 +246,7 @@ describe('E2E componente — camada 2 (objeto salvo -> normalizePlanData) e cama
     // em qualquer modo/condição o componente derivado da 1ª skill nunca é trocado
     expect(window.deriveComponente(caso.cesta, SKILLS)).toBe(esperadoApi);
 
-    // --- Camada 4: strings que vão para o DOM (PDF = html2pdf deste DOM) ----
+    // --- Camada 4: strings da tela/fallback (PDF oficial = reportlab) ------
     // LessonPlan.jsx:8-10 (plano salvo bruto)
     expect(window.resolveComponenteDoPlano(salvo, SKILLS)).toBe(esperadoSalvo);
     // LessonPlan.jsx:105 (plano normalizado) -> :106-110

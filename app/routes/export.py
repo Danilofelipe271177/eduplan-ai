@@ -11,6 +11,7 @@ from app.services.docx_generator import (
     generate_teacher_guide_docx,
     generate_material_docx
 )
+from app.services.pdf_generator import generate_pdf_plan
 from app.core.rate_limiter import rate_limit
 from app.core.auth import require_auth
 
@@ -23,11 +24,11 @@ saved_plans: List[Dict[str, Any]] = []
 saved_materials: List[Dict[str, Any]] = []
 
 
-def _safe_filename(prefix: str, plan_id: str) -> str:
+def _safe_filename(prefix: str, plan_id: str, ext: str = "docx") -> str:
     """L1: sanitiza filename do Content-Disposition (CRLF/strip de controles)."""
     import re
     clean = re.sub(r'[\r\n"\';\\\\/]+', "_", str(plan_id or "BNCC"))[:40] or "BNCC"
-    return f"{prefix}_{clean}.docx"
+    return f"{prefix}_{clean}.{ext}"
 
 
 def _bound_nested(value: Any, depth: int = 0) -> None:
@@ -147,6 +148,22 @@ def export_docx(plan: ExportPlanRequest):
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}")
+
+@router.post("/api/export/pdf", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
+def export_pdf(plan: ExportPlanRequest):
+    """PDF A4 vetorial do plano de aula (reportlab) — substitui o html2pdf."""
+    try:
+        plan_dict = plan.to_plan_dict()
+        buffer = generate_pdf_plan(plan_dict)
+        filename = _safe_filename("Plano_de_Aula", plan_dict.get('id', 'BNCC'), ext="pdf")
+        return Response(
+            content=buffer.getvalue(),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar PDF: {e}")
+
 
 @router.post("/api/export/docx/student-worksheet", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def export_student_worksheet(plan: ExportPlanRequest):
