@@ -158,9 +158,23 @@ window.SecondBrain = function SecondBrain(props) {
   };
 
   const openGraph = (cls) => {
+    if (typeof document !== 'undefined') {
+      openGraph._trigger = document.activeElement;
+      document.body.style.overflow = 'hidden';
+    }
     setSelectedGraphClass(cls);
     setActiveGraphNode(null);
     setGraphFilterType('all');
+  };
+
+  const closeGraph = () => {
+    setSelectedGraphClass(null);
+    setActiveGraphNode(null);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+      const t = openGraph._trigger;
+      if (t && t.focus) { try { t.focus(); } catch (_) {} }
+    }
   };
 
   const srOnlyStyle = {
@@ -605,6 +619,8 @@ window.SecondBrain = function SecondBrain(props) {
             {/* ============================================================================ */}
             {selectedGraphClass && (() => {
               const cls = selectedGraphClass;
+              const clsIdx = Math.max(0, (classesList || []).findIndex((c) => c && c.id === cls.id));
+              const clsCover = `nb-cover-${(clsIdx % 6) + 1}`;
               
               // ============================================================
               // 1. EXTRAÇÃO DE NÓS & ARESTAS FOCADOS NA TURMA COM TEXTOS COMPLETOS
@@ -623,7 +639,7 @@ window.SecondBrain = function SecondBrain(props) {
                 fullTitle: cls.name,
                 desc: `Núcleo somático cerebral da turma com ${cls.students_count || 25} estudantes no ${cls.grade}. Central de sinapses curriculares, inteligência adaptativa DUA e memória pedagógica.`,
                 icon: 'psychology',
-                color: '#1e9df1',
+                color: '#1c9cf0',
                 bgGradient: 'from-primary to-[#1c9cf0]',
                 badge: `${cls.students_count || 25} ALUNOS`,
                 x: 450,
@@ -632,78 +648,53 @@ window.SecondBrain = function SecondBrain(props) {
                 floatOffset: 0
               });
 
-              // 2. Habilidades da BNCC com Rótulos Completos Multilinha
-              const defaultSkills = (cls.taught_skills && cls.taught_skills.length > 0)
-                ? cls.taught_skills
+              // 2. Habilidades da BNCC derivadas da turma (até 6, leque no arco superior)
+              const taughtSkills = (cls.taught_skills && cls.taught_skills.length > 0)
+                ? cls.taught_skills.slice(0, 6)
                 : ['EF07CI08', 'EF07CI07'];
+              const BNCC_TONE = '#1c9cf0';
+              const bnccPos = (idx, total) => {
+                if (total === 1) return { x: 450, y: 130 };
+                if (total === 2) return idx === 0 ? { x: 450, y: 130 } : { x: 230, y: 280 };
+                const ang = (-150 + (idx * 120) / Math.max(total - 1, 1)) * Math.PI / 180;
+                return { x: Math.round(450 + 205 * Math.cos(ang)), y: Math.round(280 + 150 * Math.sin(ang)) };
+              };
+              const bnccMeta = (skill) => {
+                if (skill === 'EF07CI08') return { line2: 'Dinâmica dos Ecossistemas', title: `${skill} - Dinâmica dos Ecossistemas`, desc: 'Avaliar como os impactos provocados por catástrofes naturais ou ações humanas alteram a dinâmica de ecossistemas e a biodiversidade.' };
+                if (skill === 'EF07CI07') return { line2: 'Ecossistemas Brasileiros', title: `${skill} - Ecossistemas Brasileiros`, desc: 'Caracterizar os principais ecossistemas brasileiros quanto à paisagem, à quantidade de água, ao tipo de solo e à temperatura.' };
+                return { line2: 'Habilidade Mobilizada', title: `${skill} - Habilidade Mobilizada`, desc: `Habilidade mobilizada e trabalhada no planejamento curricular da disciplina de ${cls.subject}.` };
+              };
 
-              // Nó Topo: Primeira Habilidade BNCC
-              nodes.push({
-                id: `bncc-${defaultSkills[0]}`,
-                type: 'bncc',
-                code: defaultSkills[0],
-                titleLines: [
-                  defaultSkills[0],
-                  defaultSkills[0] === 'EF07CI08' ? 'Dinâmica dos Ecossistemas' : 'Habilidade Mobilizada'
-                ],
-                title: `${defaultSkills[0]} - Dinâmica dos Ecossistemas`,
-                subtitle: 'Sinapse Curricular BNCC',
-                desc: defaultSkills[0] === 'EF07CI08' 
-                  ? 'Avaliar como os impactos provocados por catástrofes naturais ou ações humanas alteram a dinâmica de ecossistemas e a biodiversidade.'
-                  : `Habilidade mobilizada e trabalhada no planejamento curricular da disciplina de ${cls.subject}.`,
-                icon: 'biotech',
-                color: '#38bdf8',
-                badge: `BNCC (${cls.subject})`,
-                x: 450,
-                y: 130,
-                radius: 34,
-                floatOffset: 0.8
-              });
+              taughtSkills.forEach((skill, si) => {
+                const meta = bnccMeta(skill);
+                const pos = bnccPos(si, taughtSkills.length);
+                nodes.push({
+                  id: `bncc-${skill}`,
+                  type: 'bncc',
+                  code: skill,
+                  titleLines: [skill, meta.line2],
+                  title: meta.title,
+                  subtitle: 'Sinapse Curricular BNCC',
+                  desc: meta.desc,
+                  icon: 'biotech',
+                  color: BNCC_TONE,
+                  badge: `BNCC (${cls.subject})`,
+                  x: pos.x,
+                  y: pos.y,
+                  radius: 34,
+                  floatOffset: 0.8 + si * 0.4
+                });
 
-              edges.push({
-                id: 'edge-root-bncc1',
-                source: 'root',
-                target: `bncc-${defaultSkills[0]}`,
-                color: '#38bdf8',
-                gradientId: 'grad-root-bncc1',
-                type: 'bncc',
-                curvature: -15,
-                pulseSpeed: 1.5
-              });
-
-              // Nó Esquerda: Segunda Habilidade BNCC
-              const secondSkill = defaultSkills[1] || 'EF07CI07';
-              nodes.push({
-                id: `bncc-${secondSkill}`,
-                type: 'bncc',
-                code: secondSkill,
-                titleLines: [
-                  secondSkill,
-                  secondSkill === 'EF07CI07' ? 'Ecossistemas Brasileiros' : 'Habilidade Estruturante'
-                ],
-                title: `${secondSkill} - Ecossistemas Brasileiros`,
-                subtitle: 'Sinapse Curricular BNCC',
-                desc: secondSkill === 'EF07CI07'
-                  ? 'Caracterizar os principais ecossistemas brasileiros quanto à paisagem, à quantidade de água, ao tipo de solo e à temperatura.'
-                  : `Habilidade estruturante de ${cls.subject} integrada com práticas investigativas.`,
-                icon: 'biotech',
-                color: '#38bdf8',
-                badge: `BNCC (${cls.subject})`,
-                x: 230,
-                y: 280,
-                radius: 34,
-                floatOffset: 1.2
-              });
-
-              edges.push({
-                id: 'edge-root-bncc2',
-                source: 'root',
-                target: `bncc-${secondSkill}`,
-                color: '#38bdf8',
-                gradientId: 'grad-root-bncc2',
-                type: 'bncc',
-                curvature: 20,
-                pulseSpeed: 1.7
+                edges.push({
+                  id: `edge-root-bncc-${si}`,
+                  source: 'root',
+                  target: `bncc-${skill}`,
+                  color: BNCC_TONE,
+                  gradientId: si < 2 ? `grad-root-bncc${si + 1}` : 'grad-root-bncc1',
+                  type: 'bncc',
+                  curvature: si % 2 === 0 ? -15 : 20,
+                  pulseSpeed: 1.5 + si * 0.1
+                });
               });
 
               // 3. Nó Direita: Cultura Maker (Metodologia Ativa)
@@ -718,7 +709,7 @@ window.SecondBrain = function SecondBrain(props) {
                 subtitle: 'Sinapse Metodológica',
                 desc: 'Construção tangível de artefatos, experimentação científica e formulação de hipóteses com materiais manipuláveis.',
                 icon: 'bolt',
-                color: '#fbbf24',
+                color: '#f7b928',
                 badge: 'Metodologia Ativa',
                 x: 670,
                 y: 250,
@@ -730,7 +721,7 @@ window.SecondBrain = function SecondBrain(props) {
                 id: 'edge-root-maker',
                 source: 'root',
                 target: 'mth-maker',
-                color: '#fbbf24',
+                color: '#f7b928',
                 gradientId: 'grad-root-maker',
                 type: 'methodology',
                 curvature: -22,
@@ -749,7 +740,7 @@ window.SecondBrain = function SecondBrain(props) {
                 subtitle: 'Sinapse DUA / AEE',
                 desc: 'Múltiplos meios de engajamento através de dinâmicas lúdicas, desafios em níveis e reforço cooperativo adaptativo.',
                 icon: 'accessibility_new',
-                color: '#34d399',
+                color: '#00b87a',
                 badge: 'Inclusão DUA',
                 x: 640,
                 y: 430,
@@ -761,7 +752,7 @@ window.SecondBrain = function SecondBrain(props) {
                 id: 'edge-root-gamificacao',
                 source: 'root',
                 target: 'dua-gamificacao',
-                color: '#34d399',
+                color: '#00b87a',
                 gradientId: 'grad-root-dua',
                 type: 'dua',
                 curvature: 25,
@@ -773,7 +764,7 @@ window.SecondBrain = function SecondBrain(props) {
                 id: 'cross-maker-dua',
                 source: 'mth-maker',
                 target: 'dua-gamificacao',
-                color: '#1e9df1',
+                color: '#1c9cf0',
                 gradientId: 'grad-cross',
                 type: 'cross',
                 curvature: 28,
@@ -783,7 +774,7 @@ window.SecondBrain = function SecondBrain(props) {
               // 6. Injeta Notas e Subnotas Personalizadas da Turma
               const classNotes = customGraphNotes.filter(n => n.classId === cls.id || (!n.classId && cls.id === 'turma-7c'));
               classNotes.forEach((note, idx) => {
-                const noteColor = note.type === 'subnote' ? '#f472b6' : (note.type === 'concept' ? '#fbbf24' : '#f8fafc');
+                const noteColor = note.type === 'subnote' ? '#ff6b8a' : (note.type === 'concept' ? '#a78bfa' : '#f8fafc');
                 const noteIcon = note.type === 'subnote' ? 'psychology' : (note.type === 'concept' ? 'tag' : 'sticky_note_2');
                 const noteBadge = note.type === 'subnote' ? 'Subnota / Insight IA' : (note.type === 'concept' ? 'Conceito IA' : 'Nota de Campo');
                 
@@ -856,32 +847,37 @@ window.SecondBrain = function SecondBrain(props) {
               ];
 
               return (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/92 animate-fade-in select-none">
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/92 animate-fade-in select-none"
+                  onKeyDown={(e) => { if (e.key === 'Escape') closeGraph(); }}
+                >
                   <div
                     role="dialog"
                     aria-modal="true"
-                    aria-label={`Rede neural curricular da turma ${cls.name}`}
-                    className="bg-[#050814] border border-[#1e9df1]/40 rounded-3xl max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden text-white relative"
+                    aria-labelledby="nb-graph-title"
+                    tabIndex={-1}
+                    ref={(el) => { if (el) el.focus(); }}
+                    className={`nb-graph-modal notebook-spiral ${clsCover} rounded-3xl max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden relative`}
                   >
                     
                     {/* ============================================================ */}
                     {/* TOP HEADER: TURMA & FILTROS POR PÍLULAS */}
                     {/* ============================================================ */}
-                    <div className="bg-[#0a101f] p-4 sm:p-5 px-6 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 relative overflow-hidden">
+                    <div className={`nb-modal__cover nb-graph-cover ${clsCover} flex-col sm:flex-row justify-between gap-4 shrink-0 border-b border-white/10`}>
                       <div className="relative z-10 flex items-center gap-3">
                         <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white relative">
-                          <span aria-hidden="true" className="material-symbols-outlined text-[24px] text-[#1e9df1]">psychology</span>
+                          <span aria-hidden="true" className="material-symbols-outlined text-[24px] text-white">psychology</span>
                         </div>
                         <div>
                           <div className="flex items-center gap-2 mb-0.5">
-                            <span className="text-xs font-bold text-sky-300 uppercase tracking-wider">
+                            <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
                               REDE NEURAL DE APRENDIZAGEM •
                             </span>
                             <span className="px-2 py-0.5 rounded-full bg-white/10 text-white text-xs font-semibold border border-white/15">
                               {cls.subject} • {cls.shift}
                             </span>
                           </div>
-                          <h2 className="font-extrabold text-xl sm:text-2xl text-white tracking-tight">
+                          <h2 id="nb-graph-title" className="font-extrabold text-xl sm:text-2xl text-white tracking-tight">
                             {cls.name}
                           </h2>
                         </div>
@@ -889,10 +885,13 @@ window.SecondBrain = function SecondBrain(props) {
 
                       {/* Filtros em Pílulas & Botão Fechar (Direita) */}
                       <div className="relative z-10 flex items-center gap-2 flex-wrap">
-                        <div className="bg-slate-900/80 p-1 rounded-2xl border border-white/15 flex items-center gap-1 shadow-inner">
+                        <div role="tablist" aria-label="Filtrar nós do grafo" className="bg-slate-900/80 p-1 rounded-2xl border border-white/15 flex items-center gap-1 shadow-inner">
                           <button
                             onClick={() => setGraphFilterType('all')}
-                            className={`px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                            role="tab"
+                            aria-selected={graphFilterType === 'all'}
+                            aria-label={`Mostrar todos os nós, ${nodes.length} itens`}
+                            className={`nb-graph-filter px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                               graphFilterType === 'all' ? 'bg-primary text-primary-foreground shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
@@ -901,50 +900,60 @@ window.SecondBrain = function SecondBrain(props) {
                           </button>
                           <button
                             onClick={() => setGraphFilterType('bncc')}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            role="tab"
+                            aria-selected={graphFilterType === 'bncc'}
+                            aria-label={`Filtrar por BNCC, ${nodes.filter((n) => n.type === 'bncc').length} itens`}
+                            className={`nb-graph-filter px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
                               graphFilterType === 'bncc' ? 'bg-sky-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
-                            <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-                            <span>BNCC (2)</span>
+                            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-sky-400"></span>
+                            <span>BNCC ({nodes.filter((n) => n.type === 'bncc').length})</span>
                           </button>
                           <button
                             onClick={() => setGraphFilterType('dua')}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            role="tab"
+                            aria-selected={graphFilterType === 'dua'}
+                            aria-label={`Filtrar por DUA, ${nodes.filter((n) => n.type === 'dua').length} itens`}
+                            className={`nb-graph-filter px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
                               graphFilterType === 'dua' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
-                            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            <span>DUA (1)</span>
+                            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span>DUA ({nodes.filter((n) => n.type === 'dua').length})</span>
                           </button>
                           <button
                             onClick={() => setGraphFilterType('methodology')}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            role="tab"
+                            aria-selected={graphFilterType === 'methodology'}
+                            aria-label={`Filtrar por métodos, ${nodes.filter((n) => n.type === 'methodology').length} itens`}
+                            className={`nb-graph-filter px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
                               graphFilterType === 'methodology' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
-                            <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                            <span>Métodos (1)</span>
+                            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span>Métodos ({nodes.filter((n) => n.type === 'methodology').length})</span>
                           </button>
                           <button
                             onClick={() => setGraphFilterType('notes')}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            role="tab"
+                            aria-selected={graphFilterType === 'notes'}
+                            aria-label={`Filtrar por notas, ${classNotes.length} itens`}
+                            className={`nb-graph-filter px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
                               graphFilterType === 'notes' ? 'bg-[#e0245e] text-white shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
-                            <span className="w-2 h-2 rounded-full bg-pink-400"></span>
+                            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-pink-400"></span>
                             <span>Notas ({classNotes.length})</span>
                           </button>
                         </div>
 
                         {/* Botão Fechar Redondo */}
                         <button
-                          onClick={() => {
-                            setSelectedGraphClass(null);
-                            setActiveGraphNode(null);
-                          }}
-                          className="w-9 h-9 rounded-2xl bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 border border-sky-400/30 flex items-center justify-center transition cursor-pointer"
+                          onClick={closeGraph}
+                          className="nb-modal__close"
                           title="Fechar"
+                          aria-label="Fechar grafo"
                         >
                           <span aria-hidden="true" className="material-symbols-outlined text-[18px]">close</span>
                         </button>
@@ -958,7 +967,7 @@ window.SecondBrain = function SecondBrain(props) {
                       
                       {/* CANVAS DA REDE NEURAL (INTERATIVO COM MOUSE: DRAG NÓS + PAN + PARALLAX) */}
                       <div 
-                        className={`flex-1 bg-[#050814] relative overflow-hidden flex items-center justify-center p-2 ${
+                        className={`nb-graph-canvas flex-1 bg-[#050814] relative overflow-hidden flex items-center justify-center p-2 ${
                           graphDraggingNodeId ? 'cursor-grabbing' : (isPanningGraph ? 'cursor-grabbing' : 'cursor-crosshair')
                         }`}
                         onMouseDown={(e) => {
@@ -1064,28 +1073,28 @@ window.SecondBrain = function SecondBrain(props) {
 
                             {/* Gradientes Lineares Dinâmicos dos Axônios */}
                             <linearGradient id="grad-root-bncc1" x1="0%" y1="100%" x2="0%" y2="0%">
-                              <stop offset="0%" stopColor="#1e9df1" stopOpacity="0.95" />
-                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="100%" stopColor="#1c9cf0" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-bncc2" x1="100%" y1="50%" x2="0%" y2="50%">
-                              <stop offset="0%" stopColor="#1e9df1" stopOpacity="0.95" />
-                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="100%" stopColor="#1c9cf0" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-maker" x1="0%" y1="50%" x2="100%" y2="50%">
-                              <stop offset="0%" stopColor="#1e9df1" stopOpacity="0.95" />
-                              <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="100%" stopColor="#f7b928" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-dua" x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#1e9df1" stopOpacity="0.95" />
-                              <stop offset="100%" stopColor="#34d399" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="100%" stopColor="#00b87a" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-cross" x1="50%" y1="0%" x2="50%" y2="100%">
-                              <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.85" />
-                              <stop offset="100%" stopColor="#34d399" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#f7b928" stopOpacity="0.85" />
+                              <stop offset="100%" stopColor="#00b87a" stopOpacity="0.95" />
                             </linearGradient>
                           </defs>
 
@@ -1583,28 +1592,43 @@ window.SecondBrain = function SecondBrain(props) {
 
                               {/* 2. Sinapse BNCC */}
                               <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-sky-500 shadow-[0_0_8px_#38bdf8] border border-sky-300"></div>
+                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-sky-500 shadow-[0_0_8px_#1c9cf0] border border-sky-300"></div>
                                 <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Sinapse BNCC</span>
-                                  <span className="text-xs text-slate-500">Habilidades e competências mobilizadas</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-slate-200 font-semibold text-xs">Sinapse BNCC</span>
+                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-sky-950 text-sky-300 font-mono">
+                                      {nodes.filter((n) => n.type === 'bncc').length}
+                                    </span>
+                                  </div>
+                                  <span className="text-xs nb-graph-dim text-slate-500">Habilidades e competências mobilizadas</span>
                                 </div>
                               </div>
 
                               {/* 3. Metodologia Ativa */}
                               <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-amber-500 shadow-[0_0_8px_#fbbf24] border border-amber-300"></div>
+                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-amber-500 shadow-[0_0_8px_#f7b928] border border-amber-300"></div>
                                 <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Metodologia Ativa</span>
-                                  <span className="text-xs text-slate-500">Práticas Maker, Projetos e Desafios</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-slate-200 font-semibold text-xs">Metodologia Ativa</span>
+                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-amber-950 text-amber-300 font-mono">
+                                      {nodes.filter((n) => n.type === 'methodology').length}
+                                    </span>
+                                  </div>
+                                  <span className="text-xs nb-graph-dim text-slate-500">Práticas Maker, Projetos e Desafios</span>
                                 </div>
                               </div>
 
                               {/* 4. Inclusão DUA / AEE */}
                               <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-emerald-500 shadow-[0_0_8px_#34d399] border border-emerald-300"></div>
+                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-emerald-500 shadow-[0_0_8px_#00b87a] border border-emerald-300"></div>
                                 <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Inclusão DUA / AEE</span>
-                                  <span className="text-xs text-slate-500">Acessibilidade e engajamento adaptativo</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-slate-200 font-semibold text-xs">Inclusão DUA / AEE</span>
+                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-emerald-950 text-emerald-300 font-mono">
+                                      {nodes.filter((n) => n.type === 'dua').length}
+                                    </span>
+                                  </div>
+                                  <span className="text-xs nb-graph-dim text-slate-500">Acessibilidade e engajamento adaptativo</span>
                                 </div>
                               </div>
 
@@ -1678,7 +1702,7 @@ window.SecondBrain = function SecondBrain(props) {
                                 skill_codes: skillFocus,
                                 classroom_description: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${activeNodeData.title}`
                               });
-                              setSelectedGraphClass(null);
+                              closeGraph();
                               setCurrentView('novo_plano');
                             }}
                             className="w-full py-3 px-4 bg-primary hover:brightness-110 text-primary-foreground rounded-full text-xs sm:text-sm font-bold transition shadow-xl flex items-center justify-center gap-2 cursor-pointer hover:shadow-[#1e9df1]/30"
@@ -1696,7 +1720,7 @@ window.SecondBrain = function SecondBrain(props) {
                                 theme: `Aula sobre ${activeNodeData.title}`,
                                 bncc_codes: activeNodeData.type === 'bncc' ? activeNodeData.code : (cls.taught_skills || []).join(', ')
                               });
-                              setSelectedGraphClass(null);
+                              closeGraph();
                               setIsNewJournalModalOpen(true);
                             }}
                             className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-2xl text-xs font-semibold transition border border-slate-800 flex items-center justify-center gap-1.5 cursor-pointer"
