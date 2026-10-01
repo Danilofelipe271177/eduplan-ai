@@ -2257,6 +2257,62 @@ button:not(:disabled):active,
   color: #aab4c0;
 }
 
+/* ── Sinapse Neon Vibrante (Grafo SecondBrain) ──
+   Fallback CSS puro: funciona mesmo sem window.Motion.
+   Dots SMIL via <animateMotion> ganham glow via .syn-dot. */
+@keyframes syn-dot-glow {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 1; }
+}
+@keyframes syn-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes syn-halo {
+  0% { transform: scale(0.85); opacity: 0.7; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+@keyframes syn-soma-ring {
+  0% { transform: scale(0.7); opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@keyframes syn-enter {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+.syn-dot {
+  animation: syn-dot-glow 1.1s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.syn-float {
+  animation: syn-breathe 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.syn-halo, .syn-soma-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: syn-halo 2.4s ease-out infinite;
+  pointer-events: none;
+}
+.syn-soma-ring { animation-name: syn-soma-ring; }
+.syn-enter {
+  animation: syn-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.syn-edge-active { filter: drop-shadow(0 0 6px currentColor); }
+/* Cards da grade que abrem o grafo: lift + glow neon no hover */
+.nb-card--graph-hover { transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease; }
+.nb-card--graph-hover:hover {
+  transform: translateY(-4px);
+  border-color: var(--brand-solid);
+  box-shadow: 0 0 18px rgba(30, 157, 241, 0.35);
+}
+.nb-card--graph-hover:hover .nb-btn-graph {
+  filter: brightness(1.1);
+  box-shadow: 0 0 12px rgba(30, 157, 241, 0.5);
+}
+
 /* legado migrado — .notebook-spiral agora é o sistema background-image acima (§4.2); sem border-left */
 .notebook-spiral { border-left: none; }
 
@@ -2265,4 +2321,6 @@ button:not(:disabled):active,
   .nb-card:hover, .nb-card.is-hovered { transform: none; }
   .nb-stagger > * { animation-delay: 0ms !important; }
   .nb-panel, .animate-fade-in, .animate-slide-up { animation: none !important; }
+  .syn-dot, .syn-float, .syn-halo, .syn-soma-ring, .syn-enter { animation: none !important; }
+  .nb-card--graph-hover:hover { transform: none; box-shadow: none; }
 }

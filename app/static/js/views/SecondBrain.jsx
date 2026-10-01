@@ -250,17 +250,17 @@ window.SecondBrain = function SecondBrain(props) {
               {secondBrainTab === 'turmas' && (
                 <div role="tabpanel" id="sb-panel-turmas" aria-labelledby="sb-tab-turmas" tabIndex={0} className="nb-panel nb-panel--turmas">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 nb-stagger">
-                    {classesList.map((cls, i) => (
-                      <article
-                        key={cls.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => openGraph(cls)}
-                        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openGraph(cls))}
-                        className={`nb-card nb-card--capa nb-cover-${(i % 6) + 1} notebook-spiral`}
-                        style={{ '--index': i }}
-                        aria-label={`Caderno ${cls.name} — ${cls.subject}`}
-                      >
+{classesList.map((cls, i) => (
+                        <article
+                          key={cls.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => openGraph(cls)}
+                          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openGraph(cls))}
+                          className={`nb-card nb-card--capa nb-cover-${(i % 6) + 1} notebook-spiral nb-card--graph-hover`}
+                          style={{ '--index': i, '--i': i }}
+                          aria-label={`Caderno ${cls.name} — ${cls.subject}`}
+                        >
                         <header className="nb-card__capa">
                           <p className="nb-card__capa-eyebrow">{cls.subject} • {cls.shift}</p>
                           <h3 className="nb-card__capa-title">
@@ -1089,6 +1089,7 @@ window.SecondBrain = function SecondBrain(props) {
                               return (
                                 <g key={edge.id} className="axon-branch">
                                   <path
+                                    id={`axon-${edge.id}`}
                                     d={pathD}
                                     fill="none"
                                     stroke={strokeColor}
@@ -1096,7 +1097,26 @@ window.SecondBrain = function SecondBrain(props) {
                                     strokeWidth={isHighlighted ? 3 : 2}
                                     strokeDasharray={edge.type === 'cross' ? '6 4' : undefined}
                                     strokeLinecap="round"
+                                    className={isHighlighted ? 'syn-edge-active' : undefined}
+                                    style={isHighlighted ? { color: edge.color } : undefined}
                                   />
+                                  {/* Pulso sináptico neon: dot viaja ao longo do axônio (SMIL, sem lib).
+                                      dur reaproveita edge.pulseSpeed com aceleração 0.8x para modo vibrante. */}
+                                  <circle
+                                    className="syn-dot"
+                                    r={edge.type === 'cross' ? 3.5 : 4.5}
+                                    fill="#ffffff"
+                                    stroke={edge.color}
+                                    strokeWidth="2"
+                                    style={{ color: edge.color }}
+                                  >
+                                    <animateMotion
+                                      dur={`${((edge.pulseSpeed || 1.8) * 0.8).toFixed(2)}s`}
+                                      repeatCount="indefinite"
+                                    >
+                                      <mpath href={`#axon-${edge.id}`} />
+                                    </animateMotion>
+                                  </circle>
                                 </g>
                               );
                             })}
@@ -1123,6 +1143,7 @@ window.SecondBrain = function SecondBrain(props) {
                                 >
                                   {isSelected && (
                                     <circle
+                                      className="syn-halo"
                                       r={n.radius + 7}
                                       fill="none"
                                       stroke={n.color}
@@ -1130,13 +1151,14 @@ window.SecondBrain = function SecondBrain(props) {
                                     />
                                   )}
 
+                                  <g className="syn-float" style={{ animationDelay: `${n.floatOffset || 0}s` }}>
                                   {/* Membrana do Nó (ficha clara) */}
                                   <circle
                                     r={n.radius}
                                     fill="#ffffff"
                                     stroke={n.color}
                                     strokeWidth={isSelected || isDragging ? 3 : 2}
-                                    className="transition-all duration-200 group-hover:scale-105"
+                                    className="transition-all duration-200 group-hover:scale-105 syn-float"
                                   />
 
                                   {/* Ícone */}
@@ -1206,22 +1228,25 @@ window.SecondBrain = function SecondBrain(props) {
                                 className="cursor-grab active:cursor-grabbing group"
                               >
                                 {isSelected && (
-                                  <circle
-                                    r={nodes[0].radius + 8}
-                                    fill="none"
-                                    stroke="#1565c0"
-                                    strokeWidth="3"
-                                  />
+                                  <g>
+                                    <circle
+                                      className="syn-halo"
+                                      r={nodes[0].radius + 7}
+                                      fill="none"
+                                      stroke="#1565c0"
+                                      strokeWidth="3"
+                                    />
+                                    <circle
+                                      r={nodes[0].radius}
+                                      fill="#ffffff"
+                                      stroke="#1565c0"
+                                      strokeWidth="3.2"
+                                      className="transition-all duration-200 group-hover:scale-105 syn-float"
+                                    />
+                                  </g>
                                 )}
 
-                                {/* Membrana Principal da Turma (ficha clara) */}
-                                <circle
-                                  r={nodes[0].radius}
-                                  fill="#ffffff"
-                                  stroke="#1565c0"
-                                  strokeWidth="3.2"
-                                  className="transition-all duration-200 group-hover:scale-105"
-                                />
+                                {/* Ícone Cérebro */}
 
                                 {/* Ícone Cérebro */}
                                 <text
