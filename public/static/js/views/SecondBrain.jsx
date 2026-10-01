@@ -122,6 +122,59 @@ window.SecondBrain = function SecondBrain(props) {
     );
   };
 
+  const NB_TABS = [
+    { key: 'turmas', id: 'sb-tab-turmas', panel: 'sb-panel-turmas',
+      icon: 'groups', label: 'Turmas', count: classesList.length },
+    { key: 'diario', id: 'sb-tab-diario', panel: 'sb-panel-diario',
+      icon: 'auto_stories', label: 'Diário', count: journalEntries.length },
+    { key: 'cobertura', id: 'sb-tab-cobertura', panel: 'sb-panel-cobertura',
+      icon: 'analytics', label: 'Cobertura BNCC', count: null }
+  ];
+
+  const KPI_LIST = [
+    { label: 'Matriz Total', value: '1.739', unit: 'habilidades', foot: '1.447 Fund. • 192 Médio • 100 Inf.' },
+    { label: 'BNCC Geral', value: '1.580', unit: 'habilidades', foot: '✓ Base Nacional Comum' },
+    { label: 'BNCC Computação', value: '110', unit: 'habilidades', foot: '43 Pens. • 31 Cult. • 27 Mundo' },
+    { label: 'Diretrizes do RN', value: '49', unit: 'SEEC/RN', foot: '49 Fund.' },
+    { label: 'Mapa de Foco', value: '396', unit: 'prioritárias', foot: '✓ Instituto Reúna' }
+  ];
+
+  const onTabKeyDown = (e) => {
+    const order = NB_TABS.map(t => t.key);
+    const i = order.indexOf(secondBrainTab);
+    let next = null;
+    if (e.key === 'ArrowRight') next = order[(i + 1) % order.length];
+    else if (e.key === 'ArrowLeft') next = order[(i - 1 + order.length) % order.length];
+    else if (e.key === 'Home') next = order[0];
+    else if (e.key === 'End') next = order[order.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    setSecondBrainTab(next);
+    const el = document.getElementById(`sb-tab-${next}`);
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  };
+
+  const openGraph = (cls) => {
+    setSelectedGraphClass(cls);
+    setActiveGraphNode(null);
+    setGraphFilterType('all');
+  };
+
+  const srOnlyStyle = {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    padding: 0,
+    margin: -1,
+    overflow: 'hidden',
+    clip: 'rect(0, 0, 0, 0)',
+    whiteSpace: 'nowrap',
+    border: 0
+  };
+
   return (
           <div key="second-brain-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
             
@@ -135,7 +188,7 @@ window.SecondBrain = function SecondBrain(props) {
               actions={<>
                 <button
                   onClick={() => setIsNewClassModalOpen(true)}
-                  className="bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-full transition-all border border-white/40 flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                  className="bg-card text-card-foreground hover:bg-muted font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-full transition-all border border-border flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span aria-hidden="true" className="material-symbols-outlined text-[18px]">groups</span>
                   <span>+ Nova Turma</span>
@@ -151,536 +204,401 @@ window.SecondBrain = function SecondBrain(props) {
             />
 
             {/* Navegação por Abas do Segundo Cérebro */}
-            <div role="tablist" aria-label="Seções do Caderno Pedagógico" className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
-              <button
-                role="tab"
-                id="sb-tab-turmas"
-                aria-selected={secondBrainTab === 'turmas'}
-                aria-controls="sb-panel-turmas"
-                onClick={() => setSecondBrainTab('turmas')}
-                className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                  secondBrainTab === 'turmas'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'bg-background text-muted-foreground hover:bg-muted border border-border'
-                }`}
+            <div className="nb-book">
+              <div
+                role="tablist"
+                aria-label="Seções do Caderno Pedagógico"
+                className="nb-tablist"
+                onKeyDown={onTabKeyDown}
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">groups</span>
-                <span>Minhas Turmas ({classesList.length})</span>
-              </button>
-
-              <button
-                role="tab"
-                id="sb-tab-diario"
-                aria-selected={secondBrainTab === 'diario'}
-                aria-controls="sb-panel-diario"
-                onClick={() => setSecondBrainTab('diario')}
-                className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                  secondBrainTab === 'diario'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'bg-background text-muted-foreground hover:bg-muted border border-border'
-                }`}
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">auto_stories</span>
-                <span>Diário de Bordo &amp; Reflexões ({journalEntries.length})</span>
-              </button>
-
-              <button
-                role="tab"
-                id="sb-tab-cobertura"
-                aria-selected={secondBrainTab === 'cobertura'}
-                aria-controls="sb-panel-cobertura"
-                onClick={() => setSecondBrainTab('cobertura')}
-                className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                  secondBrainTab === 'cobertura'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'bg-background text-muted-foreground hover:bg-muted border border-border'
-                }`}
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">analytics</span>
-                <span>Mapa de Cobertura BNCC</span>
-              </button>
-            </div>
-
-            {/* ABA 1: MINHAS TURMAS */}
-            {secondBrainTab === 'turmas' && (
-              <div role="tabpanel" id="sb-panel-turmas" aria-labelledby="sb-tab-turmas" tabIndex={0} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {classesList.map((cls) => (
-                    <div
-                      key={cls.id}
-                      onClick={() => {
-                        setSelectedGraphClass(cls);
-                        setActiveGraphNode(null);
-                        setGraphFilterType('all');
-                      }}
-                      className="notebook-spiral bg-card border border-border hover:border-primary/50 p-5 sm:p-6 shadow-xs hover:shadow-card hover:-translate-y-1 transition-all duration-300 space-y-4 flex flex-col justify-between cursor-pointer group overflow-hidden"
-                    >
-                      {/* Top Accent Line on Hover */}
-                      <div className="absolute top-0 left-0 right-0 h-0.5 bg-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-xs font-bold text-primary uppercase tracking-wider block">
-                                {cls.subject} • {cls.shift}
-                              </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent text-primary text-xs font-bold border border-border">
-                                <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                                <span>Grafo Ativo</span>
-                              </span>
-                            </div>
-                            <h3 className="font-bold text-lg text-foreground group-hover:text-primary transition-colors flex items-center gap-1.5">
-                              <span>{cls.name}</span>
-                              <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all">arrow_forward</span>
-                            </h3>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">{cls.grade}</p>
-                          </div>
-                          <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold shrink-0">
-                            {cls.students_count} alunos
-                          </span>
-                        </div>
-
-                        {cls.aee_notes && (
-                          <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl p-3 text-xs text-emerald-800 dark:text-emerald-300 space-y-1">
-                            <div className="font-bold flex items-center gap-1.5">
-                              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">accessibility_new</span>
-                              <span>Inclusão &amp; DUA:</span>
-                            </div>
-                            <p className="leading-relaxed">{cls.aee_notes}</p>
-                          </div>
-                        )}
-
-                        {cls.pedagogical_style && (
-                          <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                            <span className="font-bold block text-slate-700 dark:text-slate-200">Abordagem Didática:</span>
-                            <p className="leading-relaxed">{cls.pedagogical_style}</p>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-                        <span className="text-xs text-slate-500 flex items-center gap-1 min-w-0 truncate">
-                          <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-primary shrink-0">hub</span>
-                          <span className="truncate">{cls.taught_skills ? `${cls.taught_skills.length} habilidades conectadas` : 'Sem registros'}</span>
-                        </span>
-                        
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedGraphClass(cls);
-                              setActiveGraphNode(null);
-                              setGraphFilterType('all');
-                            }}
-                            className="h-8 px-3 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/80 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 shadow-2xs hover:shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
-                            title="Ver Grafo Cognitivo e Conexões Curriculares"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-sky-600 dark:text-sky-400">hub</span>
-                            <span>Grafo</span>
-                          </button>
-
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setNovoPlanoForm({
-                                ...novoPlanoForm,
-                                class_id: cls.id,
-                                class_name: cls.name,
-                                serie: cls.grade,
-                                disciplina: cls.subject,
-                                classroom_description: `Turma: ${cls.name} (${cls.students_count || 25} alunos, turno ${cls.shift || 'Matutino'}). Requisitos DUA e Perfil: ${cls.aee_notes || ''} | Estilo Didático: ${cls.pedagogical_style || ''}`
-                              });
-                              setCurrentView('novo_plano');
-                            }}
-                            className="h-8 px-3 rounded-full bg-accent text-primary border border-border hover:bg-accent/70 shadow-2xs hover:shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
-                            title="Criar Plano de Aula com IA para esta Turma"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">auto_awesome</span>
-                            <span>Planejar Aula</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {NB_TABS.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    id={t.id}
+                    aria-selected={secondBrainTab === t.key}
+                    aria-controls={t.panel}
+                    tabIndex={secondBrainTab === t.key ? 0 : -1}
+                    onClick={() => setSecondBrainTab(t.key)}
+                    className="nb-tab"
+                  >
+                    <span aria-hidden="true" className="material-symbols-outlined nb-tab__icon">{t.icon}</span>
+                    <span className="nb-tab__label">{t.label}</span>
+                    {t.count !== null && (
+                      <span className="nb-tab__count" aria-label={`${t.count} registros`}>{t.count}</span>
+                    )}
+                  </button>
+                ))}
               </div>
-            )}
 
-            {/* ABA 2: DIÁRIO DE BORDO & REFLEXÕES PÓS-AULA */}
-            {secondBrainTab === 'diario' && (
-              <div role="tabpanel" id="sb-panel-diario" aria-labelledby="sb-tab-diario" tabIndex={0} className="space-y-6">
-                <div className="space-y-4">
-                  {journalEntries.map((j) => (
-                    <div key={j.id} className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-                        <div>
-                          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-accent text-primary rounded-full text-xs font-bold mb-1">
-                            <span>{j.class_name}</span>
-                            <span>•</span>
-                            <span>{j.date}</span>
-                          </div>
-                          <h3 className="font-bold text-lg text-foreground">
-                            {j.theme}
+              {/* ABA 1: MINHAS TURMAS */}
+              {secondBrainTab === 'turmas' && (
+                <div role="tabpanel" id="sb-panel-turmas" aria-labelledby="sb-tab-turmas" tabIndex={0} className="nb-panel nb-panel--turmas">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 nb-stagger">
+                    {classesList.map((cls, i) => (
+                      <article
+                        key={cls.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openGraph(cls)}
+                        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openGraph(cls))}
+                        className={`nb-card nb-card--capa nb-cover-${(i % 6) + 1} notebook-spiral`}
+                        style={{ '--index': i }}
+                        aria-label={`Caderno ${cls.name} — ${cls.subject}`}
+                      >
+                        <header className="nb-card__capa">
+                          <p className="nb-card__capa-eyebrow">{cls.subject} • {cls.shift}</p>
+                          <h3 className="nb-card__capa-title">
+                            <span className="nb-title-t">{cls.name}</span>
+                            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_forward</span>
                           </h3>
-                        </div>
+                        </header>
+                        <div className="nb-card__body">
+                          <div className="nb-paper">
+                          <div className="nb-head">
+                            <div className="nb-meta">
+                              <div className="nb-meta-l">
+                                <span className="nb-badge"><span className="nb-dot" aria-hidden="true"></span>Grafo Ativo</span>
+                              </div>
+                              <span className="nb-count">{cls.students_count} alunos</span>
+                            </div>
+                            <p className="nb-grade">{cls.grade}</p>
+                          </div>
 
-                        <div className="flex items-center gap-1 text-amber-500">
-                          {Array.from({ length: j.rating || 5 }).map((_, i) => (
-                            <span key={i} className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                          ))}
+                          {cls.aee_notes && (
+                            <div className="nb-block nb-dua">
+                              <p className="nb-block-h">
+                                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">accessibility_new</span>
+                                <span>Inclusão &amp; DUA:</span>
+                              </p>
+                              <p className="nb-block-p">{cls.aee_notes}</p>
+                            </div>
+                          )}
+
+                          {cls.pedagogical_style && (
+                            <div className="nb-block nb-style">
+                              <p className="nb-block-h">Abordagem Didática:</p>
+                              <p className="nb-block-p">{cls.pedagogical_style}</p>
+                            </div>
+                          )}
+
+                          <div className="nb-foot">
+                            <span className="nb-skills">
+                              <span aria-hidden="true" className="material-symbols-outlined text-[14px] ic">hub</span>
+                              <span className="nb-skills-t">{cls.taught_skills ? `${cls.taught_skills.length} habilidades conectadas` : 'Sem registros'}</span>
+                            </span>
+
+                            <div className="nb-actions">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openGraph(cls);
+                                }}
+                                className="nb-btn nb-btn-graph"
+                                title="Ver Grafo Cognitivo e Conexões Curriculares"
+                              >
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">hub</span>
+                                <span>Grafo</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setNovoPlanoForm({
+                                    ...novoPlanoForm,
+                                    class_id: cls.id,
+                                    class_name: cls.name,
+                                    serie: cls.grade,
+                                    disciplina: cls.subject,
+                                    classroom_description: `Turma: ${cls.name} (${cls.students_count || 25} alunos, turno ${cls.shift || 'Matutino'}). Requisitos DUA e Perfil: ${cls.aee_notes || ''} | Estilo Didático: ${cls.pedagogical_style || ''}`
+                                  });
+                                  setCurrentView('novo_plano');
+                                }}
+                                className="nb-btn nb-btn-plan"
+                                title="Criar Plano de Aula com IA para esta Turma"
+                              >
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">auto_awesome</span>
+                                <span>Planejar Aula</span>
+                              </button>
+                            </div>
+                          </div>
+                          </div>
                         </div>
-                      </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ABA 2: DIÁRIO DE BORDO & REFLEXÕES PÓS-AULA */}
+              {secondBrainTab === 'diario' && (
+                <div role="tabpanel" id="sb-panel-diario" aria-labelledby="sb-tab-diario" tabIndex={0} className="nb-panel nb-panel--diario nb-stagger">
+                  {journalEntries.length === 0 && (
+                    <div className="nb-empty" role="status">
+                      <span aria-hidden="true" className="material-symbols-outlined nb-empty-ic">auto_stories</span>
+                      <p className="nb-empty-t">Nenhuma reflexão registrada</p>
+                      <p className="nb-empty-p">Registre a primeira pós-aula para montar o diário de bordo.</p>
+                      <button
+                        type="button"
+                        onClick={() => setIsNewJournalModalOpen(true)}
+                        className="nb-btn nb-btn-plan"
+                      >
+                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">edit_note</span>
+                        <span>Diário de Bordo</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {journalEntries.map((j, i) => (
+                    <article key={j.id} className="nb-entry" style={{ '--index': i }}>
+                      <header className="nb-entry__head">
+                        <span className="nb-entry__stamp">{j.class_name} / {j.date}</span>
+                        <span
+                          className="nb-entry__rating"
+                          role="img"
+                          aria-label={`Avaliação da aula: ${j.rating || 5} de 5`}
+                        >
+                          {Array.from({ length: j.rating || 5 }).map((_, k) => (
+                            <span
+                              key={k}
+                              aria-hidden="true"
+                              className="material-symbols-outlined material-symbols-fill nb-entry__star"
+                            >star</span>
+                          ))}
+                        </span>
+                        <h3 className="nb-entry__title">{j.theme}</h3>
+                      </header>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl p-4 text-xs space-y-1.5">
-                          <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 text-sm">
+                        <div className="nb-note nb-note--good">
+                          <div className="nb-note__label">
                             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">thumb_up</span>
-                            <span>O que funcionou muito bem:</span>
+                            <span>O que funcionou muito bem</span>
                           </div>
-                          <p className="text-emerald-900 dark:text-emerald-200 leading-relaxed">{j.what_worked}</p>
+                          <p>{j.what_worked}</p>
                         </div>
 
-                        <div className="bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 rounded-xl p-4 text-xs space-y-1.5">
-                          <div className="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-sm">
+                        <div className="nb-note nb-note--improve">
+                          <div className="nb-note__label">
                             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">psychology</span>
-                            <span>Oportunidades de melhoria para a próxima aula:</span>
+                            <span>O que ajustar na próxima aula</span>
                           </div>
-                          <p className="text-amber-900 dark:text-amber-200 leading-relaxed">{j.what_to_improve}</p>
+                          <p>{j.what_to_improve}</p>
                         </div>
                       </div>
 
                       {j.bncc_codes && j.bncc_codes.length > 0 && (
                         <div className="flex items-center gap-2 pt-2">
-                          <span className="text-xs font-semibold text-slate-500">Habilidades Mobilizadas:</span>
+                          <span className="text-xs font-semibold text-slate-500">Habilidades mobilizadas:</span>
                           <div className="flex flex-wrap gap-1.5">
                             {j.bncc_codes.map((c, idx) => (
-                              <span key={idx} className="px-2 py-0.5 bg-muted text-primary rounded text-xs font-mono font-bold">
-                                {c}
-                              </span>
+                              <span key={idx} className="badge-code">{c}</span>
                             ))}
                           </div>
                         </div>
                       )}
-                    </div>
+                    </article>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* ABA 3: MAPA DE COBERTURA CURRICULAR BNCC & ESTATÍSTICAS CURRICULARES */}
-            {secondBrainTab === 'cobertura' && (
-              <div role="tabpanel" id="sb-panel-cobertura" aria-labelledby="sb-tab-cobertura" tabIndex={0} className="space-y-6">
+              {/* ABA 3: MAPA DE COBERTURA CURRICULAR BNCC & ESTATÍSTICAS CURRICULARES */}
+              {secondBrainTab === 'cobertura' && (
+                <div role="tabpanel" id="sb-panel-cobertura" aria-labelledby="sb-tab-cobertura" tabIndex={0} className="nb-panel nb-panel--cobertura space-y-6">
 
-                {/* PAINEL DE KPIs ESTATÍSTICOS (PANDAS DATA ENGINE) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                  
-                  {/* KPI 1: MATRIZ CURRICULAR TOTAL */}
-                  <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-primary">
-                        Matriz Total
-                      </span>
-                      <div className="w-7 h-7 rounded-lg bg-accent text-primary flex items-center justify-center">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">account_tree</span>
+                  {/* PAINEL DE KPIs ESTATÍSTICOS (PANDAS DATA ENGINE) */}
+                  <div className="nb-tape nb-stagger">
+                    {KPI_LIST.map((k, i) => (
+                      <div key={k.label} className="nb-kpi" style={{ '--index': i }}>
+                        <span className="nb-kpi__label">{k.label}</span>
+                        <span className="nb-kpi__value">{k.value} <small>{k.unit}</small></span>
+                        <span className="nb-kpi__foot">{k.foot}</span>
                       </div>
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-foreground">1.739</span>
-                      <span className="text-xs font-semibold text-slate-500">habilidades</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-                      <span>1.447 Fund.</span>
-                      <span>•</span>
-                      <span>192 Médio</span>
-                      <span>•</span>
-                      <span>100 Inf.</span>
-                    </div>
+                    ))}
                   </div>
 
-                  {/* KPI 2: BNCC GERAL */}
-                  <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-primary">
-                        BNCC Geral
-                      </span>
-                      <div className="w-7 h-7 rounded-lg bg-accent text-primary flex items-center justify-center">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">menu_book</span>
-                      </div>
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-foreground">1.580</span>
-                      <span className="text-xs font-semibold text-slate-500">habilidades</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 flex items-center gap-1">
-                      <span className="text-blue-500 font-bold">✓</span>
-                      <span>Base Nacional Comum</span>
-                    </div>
-                  </div>
-
-                  {/* KPI 3: BNCC COMPUTAÇÃO */}
-                  <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-primary">
-                        BNCC Computação
-                      </span>
-                      <div className="w-7 h-7 rounded-lg bg-accent text-primary flex items-center justify-center">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">terminal</span>
-                      </div>
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-foreground">110</span>
-                      <span className="text-xs font-semibold text-slate-500">habilidades</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-                      <span>43 Pens.</span>
-                      <span>•</span>
-                      <span>31 Cult.</span>
-                      <span>•</span>
-                      <span>27 Mundo</span>
-                    </div>
-                  </div>
-
-                  {/* KPI 4: DIRETRIZES DO RN (SEEC/RN - CURRÍCULO POTIGUAR) */}
-                  <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                        <span>Diretrizes do RN</span>
-                      </span>
-                      <div className="w-7 h-7 rounded-lg bg-accent text-primary flex items-center justify-center font-bold">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">assured_workload</span>
-                      </div>
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-foreground">49</span>
-                      <span className="text-xs font-semibold text-slate-500">SEEC/RN</span>
-                    </div>
-                    <div className="pt-2 border-t border-amber-100 dark:border-amber-900/60 flex items-center justify-between text-xs text-amber-700 dark:text-amber-400 font-medium">
-                      <span>49 Fund.</span>
-                    </div>
-                  </div>
-
-                  {/* KPI 5: MAPA DE FOCO (INSTITUTO REÚNA) */}
-                  <div className="p-4 rounded-2xl bg-card border border-border shadow-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                        <span>Mapa de Foco</span>
-                      </span>
-                      <div className="w-7 h-7 rounded-lg bg-accent text-primary flex items-center justify-center">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">crisis_alert</span>
-                      </div>
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-foreground">396</span>
-                      <span className="text-xs font-semibold text-slate-500">prioritárias</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 flex items-center gap-1">
-                      <span className="text-emerald-500 font-bold">✓</span>
-                      <span>Instituto Reúna</span>
-                    </div>
-                  </div>
-
-                </div>
-
-                {/* PAINEL DE PROGRESSÃO CURRICULAR POR TURMA */}
-                <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
-                    <div>
-                      <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-                        <span aria-hidden="true" className="material-symbols-outlined text-primary">monitoring</span>
-                        <span>Painel de Progressão Curricular por Turma</span>
-                      </h3>
-                      <p className="text-xs text-slate-500">Cálculo proporcional exato com base nas habilidades oficiais da disciplina e ano letivo 2026.</p>
-                    </div>
-                    <span className="px-3 py-1 bg-accent text-primary font-bold rounded-full text-xs self-start sm:self-auto">
-                      Ano Letivo 2026
-                    </span>
-                  </div>
-
+                  {/* PAINEL DE PROGRESSÃO CURRICULAR POR TURMA */}
                   <div className="space-y-6">
-                    {(() => {
-                      const getStatsByDimension = (cls) => {
-                        const gradeStr = (cls.grade || cls.name || '').toLowerCase();
-                        const subjectStr = (cls.subject || '').trim().toLowerCase();
-                        const yearMatch = gradeStr.match(/([1-9])\s*º?/);
-                        const yearDigit = yearMatch ? yearMatch[1] : '7';
-                        const formattedCodePrefix = `0${yearDigit}`;
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                      <div>
+                        <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
+                          <span aria-hidden="true" className="material-symbols-outlined text-primary">monitoring</span>
+                          <span>Painel de Progressão Curricular por Turma</span>
+                        </h3>
+                        <p className="text-xs text-slate-500">Cálculo proporcional exato com base nas habilidades oficiais da disciplina e ano letivo 2026.</p>
+                      </div>
+                      <span className="px-3 py-1 bg-accent text-primary font-bold rounded-full text-xs self-start sm:self-auto">
+                        Ano Letivo 2026
+                      </span>
+                    </div>
 
-                        // Totais da Matriz
-                        let totalBncc = 16;
-                        let totalComp = 11;
-                        let totalRn = 1;
+                    <div className="space-y-6 nb-stagger">
+                      {(() => {
+                        const getStatsByDimension = (cls) => {
+                          const gradeStr = (cls.grade || cls.name || '').toLowerCase();
+                          const subjectStr = (cls.subject || '').trim().toLowerCase();
+                          const yearMatch = gradeStr.match(/([1-9])\s*º?/);
+                          const yearDigit = yearMatch ? yearMatch[1] : '7';
+                          const formattedCodePrefix = `0${yearDigit}`;
 
-                        if (subjectStr.includes('ciência')) {
-                          totalBncc = yearDigit === '7' ? 16 : yearDigit === '8' ? 16 : yearDigit === '9' ? 17 : yearDigit === '6' ? 14 : 16;
-                          totalRn = 0;
-                        } else if (subjectStr.includes('geografia')) {
-                          totalBncc = yearDigit === '8' ? 24 : yearDigit === '7' ? 12 : yearDigit === '9' ? 18 : yearDigit === '6' ? 13 : 24;
-                          totalRn = yearDigit === '8' ? 1 : 0;
-                        } else if (subjectStr.includes('história') || subjectStr.includes('historia')) {
-                          totalBncc = yearDigit === '9' ? 36 : yearDigit === '8' ? 27 : yearDigit === '7' ? 17 : yearDigit === '6' ? 19 : 36;
-                          totalRn = yearDigit === '8' ? 1 : 0;
-                        } else if (subjectStr.includes('matemática') || subjectStr.includes('matematica')) {
-                          totalBncc = yearDigit === '7' ? 37 : yearDigit === '8' ? 27 : yearDigit === '9' ? 23 : yearDigit === '6' ? 34 : 27;
-                          totalRn = 0;
-                        } else if (subjectStr.includes('portuguesa') || subjectStr.includes('português')) {
-                          totalBncc = yearDigit === '7' ? 14 : yearDigit === '8' ? 53 : yearDigit === '9' ? 12 : yearDigit === '6' ? 106 : 16;
-                          totalRn = 0;
-                        }
+                          // Totais da Matriz
+                          let totalBncc = 16;
+                          let totalComp = 11;
+                          let totalRn = 1;
 
-                        // Computação por ano CNE 2022
-                        totalComp = yearDigit === '6' ? 23 : yearDigit === '7' ? 12 : yearDigit === '8' ? 11 : yearDigit === '9' ? 11 : 10;
+                          if (subjectStr.includes('ciência')) {
+                            totalBncc = yearDigit === '7' ? 16 : yearDigit === '8' ? 16 : yearDigit === '9' ? 17 : yearDigit === '6' ? 14 : 16;
+                            totalRn = 0;
+                          } else if (subjectStr.includes('geografia')) {
+                            totalBncc = yearDigit === '8' ? 24 : yearDigit === '7' ? 12 : yearDigit === '9' ? 18 : yearDigit === '6' ? 13 : 24;
+                            totalRn = yearDigit === '8' ? 1 : 0;
+                          } else if (subjectStr.includes('história') || subjectStr.includes('historia')) {
+                            totalBncc = yearDigit === '9' ? 36 : yearDigit === '8' ? 27 : yearDigit === '7' ? 17 : yearDigit === '6' ? 19 : 36;
+                            totalRn = yearDigit === '8' ? 1 : 0;
+                          } else if (subjectStr.includes('matemática') || subjectStr.includes('matematica')) {
+                            totalBncc = yearDigit === '7' ? 37 : yearDigit === '8' ? 27 : yearDigit === '9' ? 23 : yearDigit === '6' ? 34 : 27;
+                            totalRn = 0;
+                          } else if (subjectStr.includes('portuguesa') || subjectStr.includes('português')) {
+                            totalBncc = yearDigit === '7' ? 14 : yearDigit === '8' ? 53 : yearDigit === '9' ? 12 : yearDigit === '6' ? 106 : 16;
+                            totalRn = 0;
+                          }
 
-                        // Se a disciplina for sem Diretriz específica do RN, considera o total de diretrizes do segmento ou 1
-                        if (totalRn === 0) totalRn = 1;
+                          // Computação por ano CNE 2022
+                          totalComp = yearDigit === '6' ? 23 : yearDigit === '7' ? 12 : yearDigit === '8' ? 11 : yearDigit === '9' ? 11 : 10;
 
-                        // Contagem das habilidades trabalhadas na turma
-                        const taught = cls.taught_skills || [];
-                        const taughtBncc = taught.filter(c => !c.startsWith('RN-') && !c.includes('CO') && !c.startsWith('RN-COMP')).length;
-                        const taughtComp = taught.filter(c => c.includes('CO') || c.startsWith('RN-COMP')).length;
-                        const taughtRn = taught.filter(c => c.startsWith('RN-')).length;
+                          // Se a disciplina for sem Diretriz específica do RN, considera o total de diretrizes do segmento ou 1
+                          if (totalRn === 0) totalRn = 1;
 
-                        // Percentuais
-                        const pctBncc = Math.min(100, (taughtBncc / totalBncc) * 100);
-                        const pctComp = Math.min(100, (taughtComp / totalComp) * 100);
-                        const pctRn = Math.min(100, (taughtRn / totalRn) * 100);
+                          // Contagem das habilidades trabalhadas na turma
+                          const taught = cls.taught_skills || [];
+                          const taughtBncc = taught.filter(c => !c.startsWith('RN-') && !c.includes('CO') && !c.startsWith('RN-COMP')).length;
+                          const taughtComp = taught.filter(c => c.includes('CO') || c.startsWith('RN-COMP')).length;
+                          const taughtRn = taught.filter(c => c.startsWith('RN-')).length;
 
-                        return {
-                          totalBncc,
-                          totalComp,
-                          totalRn,
-                          taughtBncc,
-                          taughtComp,
-                          taughtRn,
-                          pctBncc,
-                          pctComp,
-                          pctRn
+                          // Percentuais
+                          const pctBncc = Math.min(100, (taughtBncc / totalBncc) * 100);
+                          const pctComp = Math.min(100, (taughtComp / totalComp) * 100);
+                          const pctRn = Math.min(100, (taughtRn / totalRn) * 100);
+
+                          return {
+                            totalBncc,
+                            totalComp,
+                            totalRn,
+                            taughtBncc,
+                            taughtComp,
+                            taughtRn,
+                            pctBncc,
+                            pctComp,
+                            pctRn
+                          };
                         };
-                      };
 
-                      return classesList.map((cls) => {
-                        const stats = getStatsByDimension(cls);
+                        return classesList.map((cls, i) => {
+                          const stats = getStatsByDimension(cls);
 
-                        return (
-                          <div key={cls.id} className="p-5 bg-muted/60 rounded-2xl space-y-4 border border-border hover:border-primary/50 transition shadow-2xs">
-                            
-                            {/* CABEÇALHO DO CARD DA TURMA */}
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/50 dark:border-slate-700/50 pb-3">
-                              <span className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">school</span>
-                                <span>{cls.name} ({cls.subject})</span>
-                              </span>
-                              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
-                                {cls.taught_skills?.length || 0} habilidades trabalhadas no total
-                              </span>
-                            </div>
+                          return (
+                            <div key={cls.id} className="nb-page nb-stagger" style={{ '--index': i }}>
+                              <div className="nb-page__ruler" aria-hidden="true" />
+                              <div className="nb-page__body">
 
-                            {/* AS 3 BARRAS DE CONTROLE DE PERCENTUAL CURRICULAR */}
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
-                              
-                              {/* 1. BARRA BNCC GERAL */}
-                              <div className="p-3.5 rounded-xl bg-card border border-border space-y-2">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                                    <span>1. BNCC Geral</span>
+                                {/* CABEÇALHO DO CARD DA TURMA */}
+                                <header className="nb-page__head">
+                                  <span className="nb-page__title">
+                                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">school</span>
+                                    <span>{cls.name} ({cls.subject})</span>
                                   </span>
-                                  <span className="font-extrabold text-blue-600 dark:text-blue-400">
-                                    {stats.pctBncc.toFixed(1)}%
+                                  <span className="badge-focus">
+                                    {cls.taught_skills?.length || 0} habilidades no total
                                   </span>
+                                </header>
+
+                                {/* AS 3 BARRAS DE CONTROLE DE PERCENTUAL CURRICULAR */}
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
+
+                                  {/* 1. MEDIDOR BNCC GERAL */}
+                                  <div className="nb-meter" data-tone="bncc">
+                                    <div className="nb-meter__head">
+                                      <span>1. BNCC Geral</span>
+                                      <strong>{stats.pctBncc.toFixed(1)}%</strong>
+                                    </div>
+                                    <div className="nb-meter__track">
+                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctBncc / 100 }} />
+                                    </div>
+                                    <div className="nb-meter__foot">
+                                      <span>{stats.taughtBncc} de {stats.totalBncc} registradas</span>
+                                      <span>{Math.max(0, stats.totalBncc - stats.taughtBncc)} restantes</span>
+                                    </div>
+                                  </div>
+
+                                  {/* 2. MEDIDOR BNCC COMPUTAÇÃO */}
+                                  <div className="nb-meter" data-tone="comp">
+                                    <div className="nb-meter__head">
+                                      <span>2. BNCC Computação</span>
+                                      <strong>{stats.pctComp.toFixed(1)}%</strong>
+                                    </div>
+                                    <div className="nb-meter__track">
+                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctComp / 100 }} />
+                                    </div>
+                                    <div className="nb-meter__foot">
+                                      <span>{stats.taughtComp} de {stats.totalComp} registradas</span>
+                                      <span>{Math.max(0, stats.totalComp - stats.taughtComp)} restantes</span>
+                                    </div>
+                                  </div>
+
+                                  {/* 3. MEDIDOR DIRETRIZES DO RN */}
+                                  <div className="nb-meter" data-tone="rn">
+                                    <div className="nb-meter__head">
+                                      <span>3. Diretrizes do RN</span>
+                                      <strong>{stats.pctRn.toFixed(1)}%</strong>
+                                    </div>
+                                    <div className="nb-meter__track">
+                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctRn / 100 }} />
+                                    </div>
+                                    <div className="nb-meter__foot">
+                                      <span>{stats.taughtRn} de {stats.totalRn} registradas</span>
+                                      <span>{Math.max(0, stats.totalRn - stats.taughtRn)} restantes</span>
+                                    </div>
+                                  </div>
+
                                 </div>
-                                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-                                  <div 
-                                    className="bg-blue-600 h-2 rounded-full transition-all duration-500" 
-                                    style={{ width: `${Math.max(4, stats.pctBncc)}%` }}
-                                  ></div>
+
+                                {/* LISTA DE BADGES DAS HABILIDADES TRABALHADAS */}
+                                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
+                                  <span className="text-xs font-bold text-slate-500 mr-1">Habilidades Conectadas:</span>
+                                  {(cls.taught_skills || []).map((code) => {
+                                    const isRN = code.startsWith('RN-');
+                                    const isComp = code.includes('CO') || code.startsWith('RN-COMP');
+
+                                    const badgeStyle = isRN
+                                      ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                                      : isComp
+                                      ? 'bg-accent border-border text-primary'
+                                      : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300';
+
+                                    return (
+                                      <span key={code} className={`px-2.5 py-0.5 border rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 ${badgeStyle}`}>
+                                        {isRN && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">account_balance</span>}
+                                        {isComp && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">computer</span>}
+                                        {!isRN && !isComp && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">menu_book</span>}
+                                        <span>{code}</span>
+                                      </span>
+                                    );
+                                  })}
                                 </div>
-                                <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                                  <span>{stats.taughtBncc} de {stats.totalBncc} registradas</span>
-                                  <span>{Math.max(0, stats.totalBncc - stats.taughtBncc)} restantes</span>
-                                </div>
+
                               </div>
-
-                              {/* 2. BARRA BNCC COMPUTAÇÃO */}
-                              <div className="p-3.5 rounded-xl bg-card border border-border space-y-2">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-primary"></span>
-                                    <span>2. BNCC Computação</span>
-                                  </span>
-                                  <span className="font-extrabold text-primary">
-                                    {stats.pctComp.toFixed(1)}%
-                                  </span>
-                                </div>
-                                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-                                  <div 
-                                    className="bg-primary h-2 rounded-full transition-all duration-500" 
-                                    style={{ width: `${Math.max(4, stats.pctComp)}%` }}
-                                  ></div>
-                                </div>
-                                <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                                  <span>{stats.taughtComp} de {stats.totalComp} registradas</span>
-                                  <span>{Math.max(0, stats.totalComp - stats.taughtComp)} restantes</span>
-                                </div>
-                              </div>
-
-                              {/* 3. BARRA DIRETRIZES DO RN */}
-                              <div className="p-3.5 rounded-xl bg-card border border-border space-y-2">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                                    <span>3. Diretrizes do RN</span>
-                                  </span>
-                                  <span className="font-extrabold text-amber-600 dark:text-amber-400">
-                                    {stats.pctRn.toFixed(1)}%
-                                  </span>
-                                </div>
-                                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-                                  <div 
-                                    className="bg-amber-500 h-2 rounded-full transition-all duration-500" 
-                                    style={{ width: `${Math.max(4, stats.pctRn)}%` }}
-                                  ></div>
-                                </div>
-                                <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                                  <span>{stats.taughtRn} de {stats.totalRn} registradas</span>
-                                  <span>{Math.max(0, stats.totalRn - stats.taughtRn)} restantes</span>
-                                </div>
-                              </div>
-
                             </div>
-
-                            {/* LISTA DE BADGES DAS HABILIDADES TRABALHADAS */}
-                            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
-                              <span className="text-xs font-bold text-slate-500 mr-1">Habilidades Conectadas:</span>
-                              {(cls.taught_skills || []).map((code) => {
-                                const isRN = code.startsWith('RN-');
-                                const isComp = code.includes('CO') || code.startsWith('RN-COMP');
-                                
-                                const badgeStyle = isRN
-                                  ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300'
-                                  : isComp
-                                  ? 'bg-accent border-border text-primary'
-                                  : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300';
-
-                                return (
-                                  <span key={code} className={`px-2.5 py-0.5 border rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 ${badgeStyle}`}>
-                                    {isRN && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">account_balance</span>}
-                                    {isComp && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">computer</span>}
-                                    {!isRN && !isComp && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">menu_book</span>}
-                                    <span>{code}</span>
-                                  </span>
-                                );
-                              })}
-                            </div>
-
-                          </div>
-                        );
-                      });
-                    })()}
+                          );
+                        });
+                      })()}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* ============================================================================ */}
             {/* MODAL IMERSIVO: REDE NEURAL BIOLÓGICA & CONEXÕES CURRICULARES DA TURMA */}
@@ -939,7 +857,12 @@ window.SecondBrain = function SecondBrain(props) {
 
               return (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/92 animate-fade-in select-none">
-                  <div className="bg-[#050814] border border-[#1e9df1]/40 rounded-3xl max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden text-white relative">
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Rede neural curricular da turma ${cls.name}`}
+                    className="bg-[#050814] border border-[#1e9df1]/40 rounded-3xl max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden text-white relative"
+                  >
                     
                     {/* ============================================================ */}
                     {/* TOP HEADER: TURMA & FILTROS POR PÍLULAS */}
@@ -1959,17 +1882,33 @@ window.SecondBrain = function SecondBrain(props) {
 
             {/* MODAL: NOVA TURMA */}
             {isNewClassModalOpen && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-                <div className="bg-card rounded-2xl max-w-lg w-full p-6 shadow-card border border-border space-y-5">
-                  <div className="flex items-center justify-between pb-3 border-b border-border">
-                    <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-                      <span aria-hidden="true" className="material-symbols-outlined text-primary">groups</span>
-                      <span>Cadastrar Nova Turma</span>
-                    </h3>
-                    <button onClick={() => setIsNewClassModalOpen(false)} className="text-slate-500 hover:text-slate-600 cursor-pointer">
-                      <span aria-hidden="true" className="material-symbols-outlined">close</span>
-                    </button>
+              <window.ModalBase
+                onClose={() => setIsNewClassModalOpen(false)}
+                labelledBy="sb-modal-turma-title"
+                describedBy="sb-modal-turma-desc"
+                size="lg"
+                panelClassName="nb-modal"
+              >
+                <div className="nb-modal__cover nb-modal__cover--turma">
+                  <span aria-hidden="true" className="material-symbols-outlined nb-modal__cover-icon">groups</span>
+                  <div className="nb-modal__cover-text">
+                    <p className="nb-modal__eyebrow">Caderno Pedagógico</p>
+                    <h3 id="sb-modal-turma-title" className="nb-modal__title">Cadastrar Nova Turma</h3>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsNewClassModalOpen(false)}
+                    className="nb-modal__close"
+                    aria-label="Fechar diálogo"
+                  >
+                    <span aria-hidden="true" className="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+
+                <div className="nb-modal__body">
+                  <p id="sb-modal-turma-desc" className="sr-only" style={srOnlyStyle}>
+                    Formulário de cadastro de turma com identificação, componente curricular, turno e observações de inclusão.
+                  </p>
 
                   <form onSubmit={(e) => {
                     e.preventDefault();
@@ -2058,35 +1997,51 @@ window.SecondBrain = function SecondBrain(props) {
                       <button
                         type="button"
                         onClick={() => setIsNewClassModalOpen(false)}
-                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+                        className="nb-btn-ghost"
                       >
                         Cancelar
                       </button>
                       <button
                         type="submit"
-                        className="px-5 py-2.5 rounded-full bg-primary hover:brightness-110 text-primary-foreground font-bold text-xs shadow-xs"
+                        className="btn-stitch-primary nb-btn-tall"
                       >
                         Salvar Turma
                       </button>
                     </div>
                   </form>
                 </div>
-              </div>
+              </window.ModalBase>
             )}
 
             {/* MODAL: NOVO DIÁRIO DE BORDO */}
             {isNewJournalModalOpen && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-                <div className="bg-card rounded-2xl max-w-lg w-full p-6 shadow-card border border-border space-y-5">
-                  <div className="flex items-center justify-between pb-3 border-b border-border">
-                    <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-                      <span aria-hidden="true" className="material-symbols-outlined text-primary">auto_stories</span>
-                      <span>Registrar Reflexão Pós-Aula</span>
-                    </h3>
-                    <button onClick={() => setIsNewJournalModalOpen(false)} className="text-slate-500 hover:text-slate-600 cursor-pointer">
-                      <span aria-hidden="true" className="material-symbols-outlined">close</span>
-                    </button>
+              <window.ModalBase
+                onClose={() => setIsNewJournalModalOpen(false)}
+                labelledBy="sb-modal-diario-title"
+                describedBy="sb-modal-diario-desc"
+                size="lg"
+                panelClassName="nb-modal"
+              >
+                <div className="nb-modal__cover nb-modal__cover--diario">
+                  <span aria-hidden="true" className="material-symbols-outlined nb-modal__cover-icon">auto_stories</span>
+                  <div className="nb-modal__cover-text">
+                    <p className="nb-modal__eyebrow">Caderno Pedagógico</p>
+                    <h3 id="sb-modal-diario-title" className="nb-modal__title">Registrar Reflexão Pós-Aula</h3>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsNewJournalModalOpen(false)}
+                    className="nb-modal__close"
+                    aria-label="Fechar diálogo"
+                  >
+                    <span aria-hidden="true" className="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+
+                <div className="nb-modal__body">
+                  <p id="sb-modal-diario-desc" className="sr-only" style={srOnlyStyle}>
+                    Formulário de registro pós-aula com turma, tema da aula, o que funcionou, o que ajustar, avaliação e habilidades mobilizadas.
+                  </p>
 
                   <form onSubmit={(e) => {
                     e.preventDefault();
@@ -2291,20 +2246,20 @@ window.SecondBrain = function SecondBrain(props) {
                       <button
                         type="button"
                         onClick={() => setIsNewJournalModalOpen(false)}
-                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+                        className="nb-btn-ghost"
                       >
                         Cancelar
                       </button>
                       <button
                         type="submit"
-                        className="px-5 py-2.5 rounded-full bg-primary hover:brightness-110 text-primary-foreground font-bold text-xs shadow-xs"
+                        className="btn-stitch-primary nb-btn-tall"
                       >
                         Salvar Reflexão
                       </button>
                     </div>
                   </form>
                 </div>
-              </div>
+              </window.ModalBase>
             )}
 
           </div>

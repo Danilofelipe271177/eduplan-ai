@@ -56,7 +56,7 @@ window.VIEW_SCRIPTS = {
   'novo_plano': './static/js/views/NovoPlano.jsx?v=6.1',
   'edit_plan': './static/js/views/EditPlan.jsx?v=5.0',
   'lesson_plan': './static/js/views/LessonPlan.jsx?v=5.0',
-  'second_brain': './static/js/views/SecondBrain.jsx?v=5.0',
+  'second_brain': './static/js/views/SecondBrain.jsx?v=7.0',
   'explorer': null, // Loaded eagerly (common view)
   'saved_plans': './static/js/views/SavedPlans.jsx?v=5.0',
   'rubrica': null, // Component is always loaded
