@@ -2220,8 +2220,8 @@ button:not(:disabled):active,
 }
 
 /* ════════════════════════════════════════════════════════════
-   GRAFO HÍBRIDO — moldura caderno clara + canvas escuro (equipe Grafo A/B/C)
-   Moldura segue DESIGN_CADERNO.md; canvas preserva #050814 + dot-grid.
+   GRAFO MINIMALISTA — moldura caderno clara + canvas papel (V1 Stitch Prancheta)
+   Sem glow/fótons/radar/partículas; aresta única 2px; nós ficha clara.
    ════════════════════════════════════════════════════════════ */
 .nb-graph-modal.nb-graph-modal {
   background-color: var(--bg-surface);
@@ -2231,12 +2231,16 @@ button:not(:disabled):active,
 .nb-graph-cover {
   background-image: var(--nb-cover-bg);
 }
-/* ilha escura do canvas dentro da moldura clara */
+/* ilha de papel do canvas dentro da moldura clara */
 .nb-graph-canvas.nb-graph-canvas {
   margin: 12px;
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  background-color: #050814;
+  background-color: #fbfaf6;
+  background-image:
+    repeating-linear-gradient(to bottom,
+      transparent 0 calc(var(--nb-rule-step) - 1px),
+      var(--nb-rule) calc(var(--nb-rule-step) - 1px) var(--nb-rule-step));
   overflow: hidden;
 }
 /* filtros do grafo: alvo de toque 44px + etiqueta de índice */

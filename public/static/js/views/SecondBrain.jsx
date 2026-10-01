@@ -832,20 +832,6 @@ window.SecondBrain = function SecondBrain(props) {
 
               const activeNodeData = activeGraphNode || nodes[0];
 
-              // Micropartículas cósmicas de fundo com 3 camadas
-              const gliaParticles = [
-                { x: 120, y: 90, r: 1.8, color: '#38bdf8', opacity: 0.35, depth: 1 },
-                { x: 260, y: 70, r: 1.5, color: '#1e9df1', opacity: 0.4, depth: 2 },
-                { x: 740, y: 110, r: 2.2, color: '#fbbf24', opacity: 0.35, depth: 1.5 },
-                { x: 810, y: 220, r: 1.4, color: '#34d399', opacity: 0.3, depth: 0.8 },
-                { x: 790, y: 440, r: 1.8, color: '#e0245e', opacity: 0.35, depth: 2 },
-                { x: 670, y: 500, r: 1.3, color: '#38bdf8', opacity: 0.3, depth: 1.2 },
-                { x: 210, y: 480, r: 2.0, color: '#34d399', opacity: 0.4, depth: 1.8 },
-                { x: 100, y: 350, r: 1.6, color: '#1e9df1', opacity: 0.35, depth: 1 },
-                { x: 380, y: 40, r: 2.4, color: '#38bdf8', opacity: 0.3, depth: 2.2 },
-                { x: 520, y: 520, r: 1.7, color: '#38bdf8', opacity: 0.35, depth: 1.4 }
-              ];
-
               return (
                 <div
                   className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/92 animate-fade-in select-none"
@@ -967,7 +953,7 @@ window.SecondBrain = function SecondBrain(props) {
                       
                       {/* CANVAS DA REDE NEURAL (INTERATIVO COM MOUSE: DRAG NÓS + PAN + PARALLAX) */}
                       <div 
-                        className={`nb-graph-canvas flex-1 bg-[#050814] relative overflow-hidden flex items-center justify-center p-2 ${
+                        className={`nb-graph-canvas flex-1 bg-[#fbfaf6] relative overflow-hidden flex items-center justify-center p-2 ${
                           graphDraggingNodeId ? 'cursor-grabbing' : (isPanningGraph ? 'cursor-grabbing' : 'cursor-crosshair')
                         }`}
                         onMouseDown={(e) => {
@@ -975,8 +961,6 @@ window.SecondBrain = function SecondBrain(props) {
                           setPanStartCoords({ x: e.clientX, y: e.clientY });
                         }}
                         onMouseMove={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          
                           // 1. Drag do Nó Selecionado
                           if (graphDraggingNodeId) {
                             const svgElem = e.currentTarget.querySelector('svg');
@@ -1004,14 +988,6 @@ window.SecondBrain = function SecondBrain(props) {
                             setPanStartCoords({ x: e.clientX, y: e.clientY });
                             return;
                           }
-
-                          // 3. Parallax Suave com Amortecimento Cósmico
-                          const centerX = rect.left + rect.width / 2;
-                          const centerY = rect.top + rect.height / 2;
-                          setGraphMouseParallax({
-                            x: (e.clientX - centerX) * 0.035,
-                            y: (e.clientY - centerY) * 0.035
-                          });
                         }}
                         onMouseUp={() => {
                           setGraphDraggingNodeId(null);
@@ -1020,7 +996,6 @@ window.SecondBrain = function SecondBrain(props) {
                         onMouseLeave={() => {
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
-                          setGraphMouseParallax({ x: 0, y: 0 });
                         }}
                         onWheel={(e) => {
                           e.preventDefault();
@@ -1034,34 +1009,15 @@ window.SecondBrain = function SecondBrain(props) {
                           viewBox="0 0 900 560"
                           className="w-full h-full max-h-[630px] select-none"
                           style={{ 
-                            transform: `translate(${graphPanOffset.x + graphMouseParallax.x}px, ${graphPanOffset.y + graphMouseParallax.y}px) scale(${graphZoom})`, 
+                            transform: `translate(${graphPanOffset.x}px, ${graphPanOffset.y}px) scale(${graphZoom})`, 
                             transition: isPanningGraph || graphDraggingNodeId ? 'none' : 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)' 
                           }}
                         >
                           <defs>
-                            {/* Grade de Pontos Estelares Modernos */}
+                            {/* Grade pontilhada clara do papel */}
                             <pattern id="modern-dot-grid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
-                              <circle cx="14" cy="14" r="1.1" fill="#38bdf8" fillOpacity="0.16" />
+                              <circle cx="14" cy="14" r="1.1" fill="#1565c0" fillOpacity="0.10" />
                             </pattern>
-
-                            {/* Filtro Glow de Alta Intensidade */}
-                            <filter id="neural-glow" x="-50%" y="-50%" width="200%" height="200%">
-                              <feGaussianBlur stdDeviation="5" result="blur" />
-                              <feMerge>
-                                <feMergeNode in="blur" />
-                                <feMergeNode in="blur" />
-                                <feMergeNode in="SourceGraphic" />
-                              </feMerge>
-                            </filter>
-
-                            {/* Filtro Feixe Neon Intenso */}
-                            <filter id="neon-beam-glow" x="-30%" y="-30%" width="160%" height="160%">
-                              <feGaussianBlur stdDeviation="3.5" result="blur" />
-                              <feMerge>
-                                <feMergeNode in="blur" />
-                                <feMergeNode in="SourceGraphic" />
-                              </feMerge>
-                            </filter>
 
                             <filter id="soft-glow" x="-20%" y="-20%" width="140%" height="140%">
                               <feGaussianBlur stdDeviation="2.5" result="blur" />
@@ -1098,43 +1054,12 @@ window.SecondBrain = function SecondBrain(props) {
                             </linearGradient>
                           </defs>
 
-                          {/* Fundo com Grade Dotted de Alta Precisão */}
+                          {/* Fundo papel pautado claro + margem vermelha */}
+                          <rect width="100%" height="100%" fill="#fbfaf6" className="pointer-events-none" />
                           <rect width="100%" height="100%" fill="url(#modern-dot-grid)" className="pointer-events-none" />
+                          <line x1="47" y1="0" x2="47" y2="560" stroke="rgba(244, 33, 46, 0.55)" strokeWidth="1" className="pointer-events-none" />
 
-                          {/* Anéis Orbitais Concêntricos de Radar Estelar */}
-                          <g className="orbital-radars pointer-events-none opacity-20">
-                            <circle cx="450" cy="280" r="110" fill="none" stroke="#1e9df1" strokeWidth="1" strokeDasharray="3 6" />
-                            <circle cx="450" cy="280" r="190" fill="none" stroke="#38bdf8" strokeWidth="1" strokeDasharray="4 8" />
-                            <circle cx="450" cy="280" r="280" fill="none" stroke="#00b87a" strokeWidth="0.8" strokeDasharray="2 10" />
-                          </g>
-
-                          {/* 0. Micropartículas Cósmicas com Profundidade Parallax */}
-                          <g className="glia-network opacity-45 pointer-events-none">
-                            {gliaParticles.map((pt, i) => (
-                              <circle
-                                key={i}
-                                cx={pt.x + (i % 2 === 0 ? graphMouseParallax.x * (pt.depth || 1) : -graphMouseParallax.x * (pt.depth || 1))}
-                                cy={pt.y + (i % 2 === 0 ? graphMouseParallax.y * (pt.depth || 1) : -graphMouseParallax.y * (pt.depth || 1))}
-                                r={pt.r}
-                                fill={pt.color}
-                                fillOpacity={pt.opacity}
-                              />
-                            ))}
-                          </g>
-
-                          {/* 0.1 Ondas de Choque Sinápticas Expansivas que emanam do Núcleo */}
-                          <g className="synaptic-shockwaves pointer-events-none">
-                            <circle cx="450" cy="280" r="50" fill="none" stroke="#1e9df1" strokeWidth="1.5">
-                              <animate attributeName="r" values="50;180" dur="4s" repeatCount="indefinite" />
-                              <animate attributeName="opacity" values="0.6;0" dur="4s" repeatCount="indefinite" />
-                            </circle>
-                            <circle cx="450" cy="280" r="50" fill="none" stroke="#38bdf8" strokeWidth="1">
-                              <animate attributeName="r" values="50;220" dur="5s" begin="1.5s" repeatCount="indefinite" />
-                              <animate attributeName="opacity" values="0.5;0" dur="5s" begin="1.5s" repeatCount="indefinite" />
-                            </circle>
-                          </g>
-
-                          {/* 1. Sinapses Axônicas com Fótons Elétricos em Tempo Real */}
+                          {/* 1. Conexões em traço único (minimalista) */}
                           <g className="neural-axons">
                             {filteredEdges.map((edge, edgeIdx) => {
                               const sBase = nodes.find(n => n.id === edge.source);
@@ -1159,65 +1084,19 @@ window.SecondBrain = function SecondBrain(props) {
                                 ? `M ${s.x} ${s.y} Q ${cx} ${cy} ${t.x} ${t.y}`
                                 : `M ${s.x} ${s.y} L ${t.x} ${t.y}`;
 
-                              const pulseDuration = 1.4 + (edgeIdx % 3) * 0.3;
                               const strokeColor = edge.gradientId ? `url(#${edge.gradientId})` : edge.color;
 
                               return (
                                 <g key={edge.id} className="axon-branch">
-                                  {/* Halo do Axônio */}
                                   <path
                                     d={pathD}
                                     fill="none"
                                     stroke={strokeColor}
-                                    strokeWidth="7"
-                                    strokeOpacity="0.25"
-                                    filter="url(#neon-beam-glow)"
-                                  />
-                                  {/* Linha Principal do Feixe */}
-                                  <path
-                                    d={pathD}
-                                    fill="none"
-                                    stroke={strokeColor}
-                                    strokeOpacity={isHighlighted ? 0.95 : 0.8}
-                                    strokeWidth={isHighlighted ? 3.5 : 2.2}
+                                    strokeOpacity={isHighlighted ? 0.95 : 0.7}
+                                    strokeWidth={isHighlighted ? 3 : 2}
                                     strokeDasharray={edge.type === 'cross' ? '6 4' : undefined}
-                                    filter={isHighlighted ? 'url(#neural-glow)' : undefined}
+                                    strokeLinecap="round"
                                   />
-                                  {/* Núcleo de Luz Brilhante */}
-                                  <path
-                                    d={pathD}
-                                    fill="none"
-                                    stroke="#ffffff"
-                                    strokeWidth="0.8"
-                                    strokeOpacity="0.85"
-                                  />
-                                  {/* Micro-Fóton Sináptico Elétrico 1 */}
-                                  <circle r="3" fill="#ffffff" filter="url(#neural-glow)">
-                                    <animateMotion
-                                      path={pathD}
-                                      dur={`${pulseDuration}s`}
-                                      repeatCount="indefinite"
-                                      rotate="auto"
-                                    />
-                                  </circle>
-                                  <circle r="1.6" fill={edge.color}>
-                                    <animateMotion
-                                      path={pathD}
-                                      dur={`${pulseDuration}s`}
-                                      repeatCount="indefinite"
-                                      rotate="auto"
-                                    />
-                                  </circle>
-                                  {/* Micro-Fóton Sináptico Elétrico 2 (Seguidor com delay) */}
-                                  <circle r="2" fill="#ffffff" opacity="0.8">
-                                    <animateMotion
-                                      path={pathD}
-                                      dur={`${pulseDuration}s`}
-                                      begin={`${pulseDuration * 0.45}s`}
-                                      repeatCount="indefinite"
-                                      rotate="auto"
-                                    />
-                                  </circle>
                                 </g>
                               );
                             })}
@@ -1242,35 +1121,21 @@ window.SecondBrain = function SecondBrain(props) {
                                   }}
                                   className="cursor-grab active:cursor-grabbing group"
                                 >
-                                  {/* Halo de Respiração Bio-Luminescente */}
-                                  <circle 
-                                    r={n.radius + 14} 
-                                    fill={n.color} 
-                                    fillOpacity={isSelected ? 0.35 : 0.16}
-                                    filter="url(#neon-beam-glow)"
-                                  >
-                                    <animate attributeName="r" values={`${n.radius + 10};${n.radius + 16};${n.radius + 10}`} dur="3s" repeatCount="indefinite" />
-                                  </circle>
-
                                   {isSelected && (
                                     <circle
                                       r={n.radius + 7}
                                       fill="none"
                                       stroke={n.color}
-                                      strokeWidth="1.8"
-                                      strokeDasharray="4 4"
-                                      className="animate-spin opacity-95"
-                                      style={{ animationDuration: '6s' }}
+                                      strokeWidth="3"
                                     />
                                   )}
 
-                                  {/* Membrana do Nó com Efeito Vidro */}
+                                  {/* Membrana do Nó (ficha clara) */}
                                   <circle
                                     r={n.radius}
-                                    fill="#0b1120"
+                                    fill="#ffffff"
                                     stroke={n.color}
-                                    strokeWidth={isSelected || isDragging ? 3.5 : 2.4}
-                                    filter={isSelected || isDragging ? 'url(#neural-glow)' : 'url(#soft-glow)'}
+                                    strokeWidth={isSelected || isDragging ? 3 : 2}
                                     className="transition-all duration-200 group-hover:scale-105"
                                   />
 
@@ -1286,14 +1151,14 @@ window.SecondBrain = function SecondBrain(props) {
 
                                   {/* PÍLULA FLUTUANTE DE TEXTO COMPLETO MULTILINHA */}
                                   <g transform={`translate(0, ${n.radius + 10})`} className="pointer-events-none">
-                                    {/* Card de Fundo Glassmorphism */}
+                                    {/* Card de Fundo Claro */}
                                     <rect
                                       x="-85"
                                       y="0"
                                       width="170"
                                       height={lines.length > 1 ? 40 : 28}
                                       rx="12"
-                                      fill="rgba(15, 23, 42, 0.88)"
+                                      fill="#ffffff"
                                       stroke={n.color}
                                       strokeWidth={isSelected ? '1.6' : '0.9'}
                                       strokeOpacity={isSelected ? 0.95 : 0.45}
@@ -1303,9 +1168,7 @@ window.SecondBrain = function SecondBrain(props) {
                                       x="0"
                                       y="15"
                                       textAnchor="middle"
-                                      className={`text-[11.5px] font-bold select-none ${
-                                        isSelected ? 'fill-white font-extrabold' : 'fill-slate-100'
-                                      }`}
+                                      className="text-[11.5px] font-bold select-none fill-[#0f1419]"
                                     >
                                       {lines[0]}
                                     </text>
@@ -1315,7 +1178,7 @@ window.SecondBrain = function SecondBrain(props) {
                                         x="0"
                                         y="29"
                                         textAnchor="middle"
-                                        className="text-[9.5px] font-sans font-medium select-none fill-slate-300"
+                                        className="text-[9.5px] font-sans font-medium select-none fill-[#475569]"
                                       >
                                         {lines[1]}
                                       </text>
@@ -1342,29 +1205,21 @@ window.SecondBrain = function SecondBrain(props) {
                                 }}
                                 className="cursor-grab active:cursor-grabbing group"
                               >
-                                {/* Halos Concêntricos Bio-Pulsantes da Turma */}
-                                <circle
-                                  r={nodes[0].radius + 24}
-                                  fill="#1e9df1"
-                                  fillOpacity="0.16"
-                                />
-                                <circle
-                                  r={nodes[0].radius + 14}
-                                  fill="none"
-                                  stroke="#1e9df1"
-                                  strokeWidth="2"
-                                  strokeDasharray="6 4"
-                                  className="animate-spin opacity-90"
-                                  style={{ animationDuration: '8s' }}
-                                />
+                                {isSelected && (
+                                  <circle
+                                    r={nodes[0].radius + 8}
+                                    fill="none"
+                                    stroke="#1565c0"
+                                    strokeWidth="3"
+                                  />
+                                )}
 
-                                {/* Membrana Principal da Turma */}
+                                {/* Membrana Principal da Turma (ficha clara) */}
                                 <circle
                                   r={nodes[0].radius}
-                                  fill="#0b1120"
-                                  stroke="#1e9df1"
-                                  strokeWidth="3.8"
-                                  filter="url(#neural-glow)"
+                                  fill="#ffffff"
+                                  stroke="#1565c0"
+                                  strokeWidth="3.2"
                                   className="transition-all duration-200 group-hover:scale-105"
                                 />
 
@@ -1372,7 +1227,8 @@ window.SecondBrain = function SecondBrain(props) {
                                 <text
                                   textAnchor="middle"
                                   dy="-10"
-                                  className="font-['Material_Symbols_Outlined'] text-[24px] select-none pointer-events-none fill-sky-200"
+                                  className="font-['Material_Symbols_Outlined'] text-[24px] select-none pointer-events-none"
+                                  fill="#1565c0"
                                 >
                                   psychology
                                 </text>
@@ -1381,7 +1237,8 @@ window.SecondBrain = function SecondBrain(props) {
                                 <text
                                   textAnchor="middle"
                                   dy="11"
-                                  className="text-[11.5px] font-extrabold select-none pointer-events-none fill-white tracking-tight"
+                                  className="text-[11.5px] font-extrabold select-none pointer-events-none tracking-tight"
+                                  fill="#0f1419"
                                 >
                                   {nodes[0].gradeText}
                                 </text>
@@ -1390,7 +1247,8 @@ window.SecondBrain = function SecondBrain(props) {
                                 <text
                                   textAnchor="middle"
                                   dy="24"
-                                  className="text-[9.5px] font-bold select-none pointer-events-none fill-sky-300 uppercase tracking-wider"
+                                  className="text-[9.5px] font-bold select-none pointer-events-none uppercase tracking-wider"
+                                  fill="#1565c0"
                                 >
                                   {nodes[0].subtitle.split(' • ')[0]}
                                 </text>
@@ -1403,8 +1261,8 @@ window.SecondBrain = function SecondBrain(props) {
                                     width="190"
                                     height="38"
                                     rx="14"
-                                    fill="rgba(15, 23, 42, 0.92)"
-                                    stroke="#1e9df1"
+                                    fill="#ffffff"
+                                    stroke="#1565c0"
                                     strokeWidth="1.4"
                                     strokeOpacity="0.75"
                                   />
@@ -1412,7 +1270,8 @@ window.SecondBrain = function SecondBrain(props) {
                                     x="0"
                                     y="15"
                                     textAnchor="middle"
-                                    className="text-[11.5px] font-bold fill-white"
+                                    className="text-[11.5px] font-bold"
+                                    fill="#0f1419"
                                   >
                                     {nodes[0].title}
                                   </text>
@@ -1420,7 +1279,8 @@ window.SecondBrain = function SecondBrain(props) {
                                     x="0"
                                     y="29"
                                     textAnchor="middle"
-                                    className="text-[9.5px] font-mono font-medium fill-sky-300"
+                                    className="text-[9.5px] font-mono font-medium"
+                                    fill="#475569"
                                   >
                                     {nodes[0].studentsText} • {cls.shift}
                                   </text>
@@ -1430,12 +1290,13 @@ window.SecondBrain = function SecondBrain(props) {
                           })()}
                         </svg>
 
-                        {/* CONTROLES DE ZOOM & VISUALIZAÇÃO (DOCK FLUTUANTE MODERNO) */}
-                        <div className="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/70 flex items-center gap-1 shadow-2xl z-20">
+                        {/* CONTROLES DE ZOOM & VISUALIZAÇÃO (DOCK CLARO) */}
+                        <div className="absolute bottom-4 left-4 bg-white/90 p-1.5 rounded-2xl border border-slate-200 flex items-center gap-1 shadow z-20">
                           <button
                             onClick={() => setGraphZoom(prev => Math.min(prev + 0.15, 2.2))}
-                            className="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer transition shadow-xs"
+                            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-bold cursor-pointer transition"
                             title="Aumentar Zoom"
+                            aria-label="Aumentar zoom"
                           >
                             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">add</span>
                           </button>
@@ -1445,43 +1306,22 @@ window.SecondBrain = function SecondBrain(props) {
                               setGraphPanOffset({ x: 0, y: 0 });
                               setGraphNodePositions({});
                             }}
-                            className="px-2.5 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-mono font-bold cursor-pointer transition flex items-center gap-1"
+                            className="px-2.5 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold cursor-pointer transition flex items-center gap-1"
                             title="Resetar Posições & Zoom (100%)"
+                            aria-label="Resetar zoom e posições"
                           >
                             <span aria-hidden="true" className="material-symbols-outlined text-[14px]">center_focus_strong</span>
                             <span>100%</span>
                           </button>
                           <button
                             onClick={() => setGraphZoom(prev => Math.max(prev - 0.15, 0.4))}
-                            className="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer transition shadow-xs"
+                            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-bold cursor-pointer transition"
                             title="Diminuir Zoom"
+                            aria-label="Diminuir zoom"
                           >
                             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">remove</span>
                           </button>
                         </div>
-
-                        {/* BADGE DE INTERATIVIDADE ULTRA-MODERNA */}
-                        <div className="absolute top-4 left-4 bg-slate-900/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-slate-700/60 shadow-lg text-xs text-slate-300 font-medium pointer-events-none z-10 flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                          <span>Rede Sináptica Ativa • Arraste os nós livremente</span>
-                        </div>
-
-                        {/* BOTÃO FLUTUANTE MINIMALISTA (+) ADICIONAR NOTA / SUBNOTA */}
-                        <button
-                          onClick={() => {
-                            setNewNoteForm({
-                              type: 'note',
-                              title: '',
-                              desc: '',
-                              parentId: activeNodeData ? activeNodeData.id : 'root'
-                            });
-                            setIsAddNoteModalOpen(true);
-                          }}
-                          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-slate-200 hover:text-white shadow-xl border border-slate-700/70 hover:border-[#1e9df1]/60 flex items-center justify-center cursor-pointer active:scale-90 transition-all duration-200 backdrop-blur-md z-20 group hover:shadow-[#1e9df1]/20"
-                          title="Adicionar Nota ou Subnota (+)"
-                        >
-                          <span aria-hidden="true" className="material-symbols-outlined text-[20px] font-bold group-hover:rotate-90 transition-transform duration-300">add</span>
-                        </button>
                       </div>
 
                       {/* ============================================================ */}
@@ -1495,10 +1335,6 @@ window.SecondBrain = function SecondBrain(props) {
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-accent text-primary border border-border">
                               <span aria-hidden="true" className="material-symbols-outlined text-[16px]">psychology</span>
                               <span>{cls.students_count || 25} ALUNOS</span>
-                            </span>
-                            <span className="text-xs text-slate-500 font-mono flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                              <span>Potencial Ativo</span>
                             </span>
                           </div>
 
@@ -1581,7 +1417,7 @@ window.SecondBrain = function SecondBrain(props) {
                             <div className="grid grid-cols-1 gap-2.5 text-xs">
                               {/* 1. Núcleo da Turma */}
                               <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-primary flex items-center justify-center shadow-[0_0_8px_#1e9df1] border border-[#1e9df1]">
+                                <div className="w-4 h-4 rounded-full bg-primary flex items-center justify-center border border-[#1e9df1]">
                                   <span aria-hidden="true" className="material-symbols-outlined text-[14px]">psychology</span>
                                 </div>
                                 <div className="flex flex-col">
@@ -1592,90 +1428,60 @@ window.SecondBrain = function SecondBrain(props) {
 
                               {/* 2. Sinapse BNCC */}
                               <div className="flex items-center gap-2.5">
-                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-sky-500 shadow-[0_0_8px_#1c9cf0] border border-sky-300"></div>
+                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-sky-500 border border-sky-300"></div>
                                 <div className="flex flex-col">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-slate-200 font-semibold text-xs">Sinapse BNCC</span>
-                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-sky-950 text-sky-300 font-mono">
-                                      {nodes.filter((n) => n.type === 'bncc').length}
-                                    </span>
-                                  </div>
+                                  <span className="text-slate-200 font-semibold text-xs">Sinapse BNCC</span>
                                   <span className="text-xs nb-graph-dim text-slate-500">Habilidades e competências mobilizadas</span>
                                 </div>
                               </div>
 
                               {/* 3. Metodologia Ativa */}
                               <div className="flex items-center gap-2.5">
-                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-amber-500 shadow-[0_0_8px_#f7b928] border border-amber-300"></div>
+                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-amber-500 border border-amber-300"></div>
                                 <div className="flex flex-col">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-slate-200 font-semibold text-xs">Metodologia Ativa</span>
-                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-amber-950 text-amber-300 font-mono">
-                                      {nodes.filter((n) => n.type === 'methodology').length}
-                                    </span>
-                                  </div>
+                                  <span className="text-slate-200 font-semibold text-xs">Metodologia Ativa</span>
                                   <span className="text-xs nb-graph-dim text-slate-500">Práticas Maker, Projetos e Desafios</span>
                                 </div>
                               </div>
 
                               {/* 4. Inclusão DUA / AEE */}
                               <div className="flex items-center gap-2.5">
-                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-emerald-500 shadow-[0_0_8px_#00b87a] border border-emerald-300"></div>
+                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-emerald-500 border border-emerald-300"></div>
                                 <div className="flex flex-col">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-slate-200 font-semibold text-xs">Inclusão DUA / AEE</span>
-                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-emerald-950 text-emerald-300 font-mono">
-                                      {nodes.filter((n) => n.type === 'dua').length}
-                                    </span>
-                                  </div>
+                                  <span className="text-slate-200 font-semibold text-xs">Inclusão DUA / AEE</span>
                                   <span className="text-xs nb-graph-dim text-slate-500">Acessibilidade e engajamento adaptativo</span>
                                 </div>
                               </div>
 
                               {/* 5. Nota de Campo Docente */}
                               <div className="flex items-center gap-2.5 pt-1 border-t border-slate-800/80">
-                                <div className="w-4 h-4 rounded-full bg-slate-100 shadow-[0_0_8px_#f8fafc] border border-slate-400 flex items-center justify-center">
+                                <div className="w-4 h-4 rounded-full bg-slate-100 border border-slate-400 flex items-center justify-center">
                                   <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-slate-900">edit_note</span>
                                 </div>
                                 <div className="flex flex-col">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-slate-200 font-semibold text-xs">Nota de Campo</span>
-                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 font-mono">
-                                      {classNotes.filter(n => n.type === 'note').length}
-                                    </span>
-                                  </div>
+                                  <span className="text-slate-200 font-semibold text-xs">Nota de Campo</span>
                                   <span className="text-xs text-slate-500">Observações e registros docentes</span>
                                 </div>
                               </div>
 
                               {/* 6. Subnota / Insight IA */}
                               <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-pink-500 shadow-[0_0_8px_#f472b6] border border-pink-300 flex items-center justify-center">
+                                <div className="w-4 h-4 rounded-full bg-pink-500 border border-pink-300 flex items-center justify-center">
                                   <span className="text-[8px] text-white font-bold">●</span>
                                 </div>
                                 <div className="flex flex-col">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-slate-200 font-semibold text-xs">Subnota / Insight IA</span>
-                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-pink-950 text-pink-300 font-mono">
-                                      {classNotes.filter(n => n.type === 'subnote').length}
-                                    </span>
-                                  </div>
+                                  <span className="text-slate-200 font-semibold text-xs">Subnota / Insight IA</span>
                                   <span className="text-xs text-slate-500">Hipóteses e diagnósticos de aprendizagem</span>
                                 </div>
                               </div>
 
                               {/* 7. Conceito / Tag (#) */}
                               <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] border border-amber-200 flex items-center justify-center">
+                                <div className="w-4 h-4 rounded-full bg-amber-400 border border-amber-200 flex items-center justify-center">
                                   <span className="text-[8px] text-amber-950 font-bold">#</span>
                                 </div>
                                 <div className="flex flex-col">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-slate-200 font-semibold text-xs">Conceito / Tag</span>
-                                    <span className="text-xs px-1.5 py-0.2 rounded-full bg-amber-950 text-amber-300 font-mono">
-                                      {classNotes.filter(n => n.type === 'concept').length}
-                                    </span>
-                                  </div>
+                                  <span className="text-slate-200 font-semibold text-xs">Conceito / Tag</span>
                                   <span className="text-xs text-slate-500">Evidências e tópicos de interesse</span>
                                 </div>
                               </div>
@@ -1683,7 +1489,7 @@ window.SecondBrain = function SecondBrain(props) {
 
                             <div className="pt-2.5 border-t border-slate-800 space-y-1.5 text-xs text-slate-500">
                               <div className="flex items-center gap-2">
-                                <div className="w-6 h-1 rounded-full bg-sky-400 shadow-[0_0_6px_#38bdf8]"></div>
+                                <div className="w-6 h-1 rounded-full bg-sky-400"></div>
                                 <span>Feixe Axônico Curricular Ativo</span>
                               </div>
                             </div>
@@ -1723,7 +1529,7 @@ window.SecondBrain = function SecondBrain(props) {
                               closeGraph();
                               setIsNewJournalModalOpen(true);
                             }}
-                            className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-2xl text-xs font-semibold transition border border-slate-800 flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="w-full py-2 text-center text-xs font-semibold text-slate-400 hover:text-white underline-offset-4 hover:underline transition cursor-pointer"
                           >
                             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">edit_note</span>
                             <span>Registrar Diário de Bordo</span>
