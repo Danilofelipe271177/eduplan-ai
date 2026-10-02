@@ -2064,6 +2064,7 @@ window.SecondBrain = function SecondBrain(props) {
                       const built = ctxMenuItems();
                       return (
                         <window.GraphContextMenu
+                          key={`${ctxMenu.x}-${ctxMenu.y}-${(ctxMenu.node && ctxMenu.node.id) || 'bg'}`}
                           x={ctxMenu.x}
                           y={ctxMenu.y}
                           title={built.title}

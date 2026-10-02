@@ -1,9 +1,12 @@
-// Menu de contexto do Grafo — posicionado por coordenadas (botão direito), role=menu
+// Menu de contexto do Grafo — posicionado por coordenadas (botão direito), role=menu.
+// Renderizado via portal em document.body: escapa do containing block criado por
+// backdrop-filter/transform dos ancestrais do modal, então left/top = clientX/Y valem.
 window.GraphContextMenu = function GraphContextMenu({ x, y, title, items, onClose }) {
   const menuRef = React.useRef(null);
   const [pos, setPos] = React.useState({ left: x, top: y });
 
   React.useEffect(() => {
+    setPos({ left: x, top: y });
     const el = menuRef.current;
     if (el) {
       const r = el.getBoundingClientRect();
@@ -25,7 +28,7 @@ window.GraphContextMenu = function GraphContextMenu({ x, y, title, items, onClos
       document.removeEventListener('mousedown', onPointer);
       window.removeEventListener('resize', onResize);
     };
-  }, []);
+  }, [x, y]);
 
   const onItemKey = (e, item) => {
     const buttons = [...menuRef.current.querySelectorAll('[role="menuitem"]:not([disabled])')];
@@ -35,11 +38,12 @@ window.GraphContextMenu = function GraphContextMenu({ x, y, title, items, onClos
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose(); item.onSelect(); }
   };
 
-  return (
+  const menu = (
     <div
       ref={menuRef}
       role="menu"
       aria-label={title || 'Menu do grafo'}
+      data-graph-menu="1"
       className="no-print fixed z-[110] min-w-[220px] max-w-[280px] bg-slate-900 border border-white/10 rounded-2xl p-1.5 shadow-2xl"
       style={{ left: pos.left, top: pos.top }}
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
@@ -55,7 +59,7 @@ window.GraphContextMenu = function GraphContextMenu({ x, y, title, items, onClos
           role="menuitem"
           disabled={!!it.disabled}
           onClick={() => { onClose(); it.onSelect(); }}
-          onKeyDown={(e) => onItemKey(e, item)}
+          onKeyDown={(e) => onItemKey(e, it)}
           className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[40px] rounded-xl text-left text-xs font-semibold text-slate-200 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
         >
           <span aria-hidden="true" className={`material-symbols-outlined text-[18px] ${it.danger ? 'text-red-400' : 'text-[#38bdf8]'}`}>{it.icon}</span>
@@ -64,4 +68,11 @@ window.GraphContextMenu = function GraphContextMenu({ x, y, title, items, onClos
       ))}
     </div>
   );
+  // Portal: fixed relativo ao viewport, fora do backdrop-filter do modal
+  try {
+    if (window.ReactDOM && window.ReactDOM.createPortal && typeof document !== 'undefined' && document.body) {
+      return window.ReactDOM.createPortal(menu, document.body);
+    }
+  } catch (_) { /* fallback: render inline */ }
+  return menu;
 };
