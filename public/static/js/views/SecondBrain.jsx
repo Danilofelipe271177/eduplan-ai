@@ -34,6 +34,13 @@ window.SecondBrain = function SecondBrain(props) {
     try { return JSON.parse(localStorage.getItem('eduplan_profile') || '{}'); } catch (_) { return {}; }
   });
   const [isReportCfgOpen, setIsReportCfgOpen] = React.useState(false);
+  // Menu de contexto (botão direito) — {x, y, node|null, bgPos?}
+  // node null = fundo vazio (a seleção volta ao Núcleo pelo caller com nodes[0])
+  const [ctxMenu, setCtxMenu] = React.useState(null);
+  const openCtxMenu = (node, clientX, clientY, bgPos) => {
+    if (node) setActiveGraphNode(node);
+    setCtxMenu({ x: clientX, y: clientY, node: node || null, bgPos: bgPos || null });
+  };
   const saveGraphProfile = (patch) => {
     setGraphProfile((prev) => {
       const next = { ...(prev || {}), ...patch };
@@ -912,6 +919,104 @@ window.SecondBrain = function SecondBrain(props) {
                 }
               };
 
+              // ---- Ações do menu de contexto (botão direito), parametrizadas pelo nó clicado ----
+              const planWithNode = (n) => {
+                const target = n || nodes[0];
+                const skillFocus = target.type === 'bncc' ? [target.code] : (cls.taught_skills || []);
+                setNovoPlanoForm({
+                  ...novoPlanoForm,
+                  serie: cls.grade,
+                  disciplina: cls.subject,
+                  skill_codes: skillFocus,
+                  classroom_description: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${target.title}`
+                });
+                setCtxMenu(null);
+                closeGraph();
+                setCurrentView('novo_plano');
+              };
+              const journalWithNode = (n) => {
+                const target = n || nodes[0];
+                setSelectedClassForJournal(cls);
+                setNewJournalForm({
+                  ...newJournalForm,
+                  class_id: cls.id,
+                  theme: `Aula sobre ${target.title}`,
+                  bncc_codes: target.type === 'bncc' ? target.code : (cls.taught_skills || []).join(', ')
+                });
+                setCtxMenu(null);
+                closeGraph();
+                setIsNewJournalModalOpen(true);
+              };
+              const addNoteAt = (parentId, pos) => {
+                setNewNoteForm({
+                  type: 'note', title: '', desc: '', parentId: parentId || 'root',
+                  x: pos && isFinite(pos.x) ? pos.x : undefined,
+                  y: pos && isFinite(pos.y) ? pos.y : undefined
+                });
+                setCtxMenu(null);
+                setIsAddNoteModalOpen(true);
+              };
+              const deleteNodeNote = (n) => {
+                if (!n || !n.isCustomNote) return;
+                setCustomGraphNotes((prev) => prev.filter((x) => x.id !== n.id));
+                if (activeGraphNode && activeGraphNode.id === n.id) setActiveGraphNode(null);
+                setCtxMenu(null);
+                showNotification('Nota removida do grafo.');
+              };
+              const filterByNodeType = (n) => {
+                if (!n) return;
+                const t = (n.type === 'note' || n.type === 'subnote' || n.type === 'concept') ? 'notes' : n.type;
+                setGraphFilterType(t === 'root' ? 'all' : t);
+                setCtxMenu(null);
+              };
+              const copyNodeText = (n) => {
+                if (!n) return;
+                const txt = n.code ? `${n.code} — ${n.title}` : n.title;
+                try {
+                  if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(txt).then(
+                      () => showNotification('Copiado: ' + txt),
+                      () => showNotification(txt)
+                    );
+                  } else { showNotification(txt); }
+                } catch (_) { showNotification(txt); }
+                setCtxMenu(null);
+              };
+              // Itens do menu conforme o alvo (nó ou fundo vazio)
+              const ctxMenuItems = () => {
+                const m = ctxMenu;
+                if (!m) return { title: '', items: [] };
+                if (!m.node) {
+                  return {
+                    title: 'Fundo do grafo',
+                    items: [
+                      { icon: 'add_circle', label: 'Adicionar Nota aqui', onSelect: () => addNoteAt('root', m.bgPos) },
+                      { separator: true },
+                      { icon: 'hub', label: 'Ver tudo', onSelect: () => { setGraphFilterType('all'); setCtxMenu(null); } },
+                      { icon: 'center_focus_strong', label: 'Centralizar visão', onSelect: () => { setGraphZoom(1.0); setGraphPanOffset({ x: 0, y: 0 }); setCtxMenu(null); } },
+                      { icon: 'picture_as_pdf', label: 'Exportar PDF', onSelect: () => { setCtxMenu(null); showNotification('Use o botão PDF na toolbar para exportar.'); } }
+                    ]
+                  };
+                }
+                const n = m.node;
+                const items = [
+                  { icon: 'visibility', label: 'Ver detalhes', onSelect: () => { setActiveGraphNode(n); setCtxMenu(null); } },
+                  { separator: true },
+                  { icon: 'auto_awesome', label: 'Planejar Aula com este Foco', onSelect: () => planWithNode(n) },
+                  { icon: 'edit_note', label: 'Registrar Diário de Bordo', onSelect: () => journalWithNode(n) },
+                  { separator: true },
+                  { icon: 'add_circle', label: 'Adicionar Nota vinculada', onSelect: () => addNoteAt(n.id, null) }
+                ];
+                if (n.isCustomNote) {
+                  items.push({ icon: 'delete', label: 'Excluir nota', danger: true, onSelect: () => deleteNodeNote(n) });
+                }
+                items.push(
+                  { icon: 'filter_alt', label: 'Filtrar por este tipo', onSelect: () => filterByNodeType(n) },
+                  { icon: 'content_copy', label: 'Copiar código/título', onSelect: () => copyNodeText(n) }
+                );
+                return { title: ((n.titleLines && n.titleLines[0]) || n.title || 'Nó'), items };
+              };
+
               return (
                 <div
                   id="nb-graph-print"
@@ -1045,9 +1150,32 @@ window.SecondBrain = function SecondBrain(props) {
                         }`}
                         style={{ touchAction: 'none' }}
                         onMouseDown={(e) => {
+                          // Botão direito abre o menu de contexto, não inicia pan.
                           // Só inicia pan se o clique foi no fundo (não em um nó — nós dão stopPropagation)
+                          if (e.button === 2) return;
+                          if (ctxMenu) setCtxMenu(null);
                           setIsPanningGraph(true);
                           setPanStartCoords({ x: e.clientX, y: e.clientY });
+                        }}
+                        onContextMenu={(e) => {
+                          // Fundo vazio: menu próprio + posição convertida p/ viewBox
+                          if (e.target && e.target.closest && e.target.closest('g[role="button"]')) return;
+                          e.preventDefault();
+                          setActiveGraphNode(nodes[0]);
+                          let bgPos = null;
+                          try {
+                            const svgElem = e.currentTarget.querySelector('svg');
+                            if (svgElem) {
+                              const r = svgElem.getBoundingClientRect();
+                              const rawX = (e.clientX - r.left) / (r.width / 900);
+                              const rawY = (e.clientY - r.top) / (r.height / 560);
+                              bgPos = {
+                                x: Math.min(Math.max(Math.round((rawX - graphPanOffset.x) / graphZoom), 40), 860),
+                                y: Math.min(Math.max(Math.round((rawY - graphPanOffset.y) / graphZoom), 40), 520)
+                              };
+                            }
+                          } catch (_) { bgPos = null; }
+                          openCtxMenu(null, e.clientX, e.clientY, bgPos);
                         }}
                         onMouseMove={(e) => {
                           // 1. Drag do Nó Selecionado (conversão viewBox correta)
@@ -1267,13 +1395,21 @@ window.SecondBrain = function SecondBrain(props) {
                                   key={n.id}
                                   transform={`translate(${pos.x}, ${pos.y})`}
                                   onMouseDown={(e) => {
+                                    if (e.button === 2) return; // botão direito abre menu, não arrasta
                                     e.stopPropagation();
+                                    if (ctxMenu) setCtxMenu(null);
                                     setGraphDraggingNodeId(n.id);
                                     setActiveGraphNode(n);
                                   }}
                                   onClick={(e) => { e.stopPropagation(); setActiveGraphNode(n); }}
+                                  onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openCtxMenu(n, e.clientX, e.clientY, null);
+                                  }}
                                   role="button"
                                   tabIndex={0}
+                                  aria-haspopup="menu"
                                   aria-label={`${n.title} — ${n.subtitle || n.badge || n.type}`}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
@@ -1365,13 +1501,21 @@ window.SecondBrain = function SecondBrain(props) {
                               <g
                                 transform={`translate(${posRoot.x}, ${posRoot.y})`}
                                 onMouseDown={(e) => {
+                                  if (e.button === 2) return; // botão direito abre menu, não arrasta
                                   e.stopPropagation();
+                                  if (ctxMenu) setCtxMenu(null);
                                   setGraphDraggingNodeId(nodes[0].id);
                                   setActiveGraphNode(nodes[0]);
                                 }}
                                 onClick={(e) => { e.stopPropagation(); setActiveGraphNode(nodes[0]); }}
+                                onContextMenu={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  openCtxMenu(nodes[0], e.clientX, e.clientY, null);
+                                }}
                                 role="button"
                                 tabIndex={0}
+                                aria-haspopup="menu"
                                 aria-label={`${nodes[0].title} — núcleo da turma`}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter' || e.key === ' ') {
@@ -1915,6 +2059,20 @@ window.SecondBrain = function SecondBrain(props) {
                       </div>
                     </div>
 
+                    {/* MENU DE CONTEXTO do botão direito (nó ou fundo vazio) */}
+                    {ctxMenu && window.GraphContextMenu && (() => {
+                      const built = ctxMenuItems();
+                      return (
+                        <window.GraphContextMenu
+                          x={ctxMenu.x}
+                          y={ctxMenu.y}
+                          title={built.title}
+                          items={built.items}
+                          onClose={() => setCtxMenu(null)}
+                        />
+                      );
+                    })()}
+
                     {/* ============================================================ */}
                     {/* MODAL: ADICIONAR NOTA / SUBNOTA NO GRAFO */}
                     {/* ============================================================ */}
@@ -1981,8 +2139,8 @@ window.SecondBrain = function SecondBrain(props) {
                                 color: typeColors[newNoteForm.type],
                                 icon: typeIcons[newNoteForm.type],
                                 badge: typeBadges[newNoteForm.type],
-                                x: 300 + (Math.random() * 200 - 100),
-                                y: 360 + (Math.random() * 120 - 60),
+                                x: (typeof newNoteForm.x === 'number' && isFinite(newNoteForm.x) ? newNoteForm.x : 300 + (Math.random() * 200 - 100)),
+                                y: (typeof newNoteForm.y === 'number' && isFinite(newNoteForm.y) ? newNoteForm.y : 360 + (Math.random() * 120 - 60)),
                                 radius: 26
                               };
 
