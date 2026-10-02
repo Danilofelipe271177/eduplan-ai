@@ -443,9 +443,17 @@ window.SecondBrain = function SecondBrain(props) {
                 <div role="tabpanel" id="sb-panel-cobertura" aria-labelledby="sb-tab-cobertura" tabIndex={0} className="nb-panel nb-panel--cobertura space-y-6">
 
                   {/* PAINEL DE KPIs ESTATÍSTICOS (PANDAS DATA ENGINE) */}
+                  {/* LEGENDA VIBRANTE FUNCIONAL V2 — faixas KPI por cor (Stitch 12fbc752) */}
+                  <div className="nb-tape-legend" role="list" aria-label="Legenda dos indicadores de cobertura">
+                    <span role="listitem"><i aria-hidden="true" data-dot="0" />Matriz Total</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="1" />BNCC Geral</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="2" />BNCC Computação</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="3" />Diretrizes do RN</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="4" />Mapa de Foco</span>
+                  </div>
                   <div className="nb-tape nb-stagger">
                     {KPI_LIST.map((k, i) => (
-                      <div key={k.label} className="nb-kpi" style={{ '--index': i }}>
+                      <div key={k.label} className="nb-kpi" data-kpi={i} style={{ '--index': i }}>
                         <span className="nb-kpi__label">{k.label}</span>
                         <span className="nb-kpi__value">{k.value} <small>{k.unit}</small></span>
                         <span className="nb-kpi__foot">{k.foot}</span>
@@ -531,9 +539,10 @@ window.SecondBrain = function SecondBrain(props) {
 
                         return classesList.map((cls, i) => {
                           const stats = getStatsByDimension(cls);
+                          const coverN = (i % 6) + 1;
 
                           return (
-                            <div key={cls.id} className="nb-page nb-stagger" style={{ '--index': i }}>
+                            <div key={cls.id} className={`nb-page nb-stagger nb-cover-${coverN}`} data-cover={coverN} data-subject={cls.subject || ''} style={{ '--index': i }}>
                               <div className="nb-page__ruler" aria-hidden="true" />
                               <div className="nb-page__body">
 
@@ -543,7 +552,7 @@ window.SecondBrain = function SecondBrain(props) {
                                     <span aria-hidden="true" className="material-symbols-outlined text-[18px]">school</span>
                                     <span>{cls.name} ({cls.subject})</span>
                                   </span>
-                                  <span className="badge-focus">
+                                  <span className="badge-focus nb-cover-pill" data-subject={cls.subject || ''}>
                                     {cls.taught_skills?.length || 0} habilidades no total
                                   </span>
                                 </header>
@@ -606,10 +615,10 @@ window.SecondBrain = function SecondBrain(props) {
                                     const isComp = code.includes('CO') || code.startsWith('RN-COMP');
 
                                     const badgeStyle = isRN
-                                      ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                                      ? 'nb-chip nb-chip--rn bg-[#b45309] border-[#b45309] text-white dark:bg-[#b45309] dark:border-[#b45309] dark:text-white'
                                       : isComp
-                                      ? 'bg-accent border-border text-primary'
-                                      : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300';
+                                      ? 'nb-chip nb-chip--comp bg-[#0f766e] border-[#0f766e] text-white dark:bg-[#0f766e] dark:border-[#0f766e] dark:text-white'
+                                      : 'nb-chip nb-chip--bncc bg-[#1565c0] border-[#1565c0] text-white dark:bg-[#1565c0] dark:border-[#1565c0] dark:text-white';
 
                                     return (
                                       <span key={code} className={`px-2.5 py-0.5 border rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 ${badgeStyle}`}>

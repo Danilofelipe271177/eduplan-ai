@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap');
 
 /* ============================================================
    TWITTER THEME — @serafimcloud/themes/twitter (21st.dev)
@@ -2006,18 +2007,68 @@ button:not(:disabled):active,
   top: 0;
   left: 0;
   right: 0;
-  height: 8px;
-  background-image: repeating-linear-gradient(to right, var(--border-strong) 0 1px, transparent 1px 8px);
-  opacity: .8;
+  height: 4px;
+  background-color: var(--kpi-tone, var(--primary-strong));
+  background-image: none;
+  opacity: 1;
 }
+/* ── Vibrante Funcional V2: faixas KPI Stitch (data-kpi + nth-child fallback) ── */
+.nb-kpi[data-kpi='0'], .nb-kpi:nth-child(1) { --kpi-tone: #1565c0; }
+.nb-kpi[data-kpi='1'], .nb-kpi:nth-child(2) { --kpi-tone: #1e9df1; }
+.nb-kpi[data-kpi='2'], .nb-kpi:nth-child(3) { --kpi-tone: #0f766e; }
+.nb-kpi[data-kpi='3'], .nb-kpi:nth-child(4) { --kpi-tone: #b45309; }
+.nb-kpi[data-kpi='4'], .nb-kpi:nth-child(5) { --kpi-tone: #6d28d9; }
+.nb-kpi:nth-child(1)::before, .nb-kpi[data-kpi='0']::before { background-color: #1565c0; }
+.nb-kpi:nth-child(2)::before, .nb-kpi[data-kpi='1']::before { background-color: #1e9df1; }
+.nb-kpi:nth-child(3)::before, .nb-kpi[data-kpi='2']::before { background-color: #0f766e; }
+.nb-kpi:nth-child(4)::before, .nb-kpi[data-kpi='3']::before { background-color: #b45309; }
+.nb-kpi:nth-child(5)::before, .nb-kpi[data-kpi='4']::before { background-color: #6d28d9; }
 .nb-kpi__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
   font-size: .6875rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: .06em;
-  color: var(--primary-strong);
+  color: var(--kpi-tone, var(--primary-strong));
 }
+/* QA a11y: #1e9df1 como texto no light = 2.94 FAIL — mantém faixa/dot decorativos, força texto AA */
+.nb-kpi[data-kpi='1'] .nb-kpi__label, .nb-kpi:nth-child(2) .nb-kpi__label { color: #1565c0; }
+.nb-kpi__label::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--kpi-tone, var(--primary-strong));
+  flex: 0 0 auto;
+}
+/* ── Legenda colorida acima do grid (Vibrante Funcional V2) ── */
+.nb-tape-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.nb-tape-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.nb-tape-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  display: inline-block;
+}
+.nb-tape-legend i[data-dot='0'] { background-color: #1565c0; }
+.nb-tape-legend i[data-dot='1'] { background-color: #1e9df1; }
+.nb-tape-legend i[data-dot='2'] { background-color: #0f766e; }
+.nb-tape-legend i[data-dot='3'] { background-color: #b45309; }
+.nb-tape-legend i[data-dot='4'] { background-color: #6d28d9; }
 .nb-kpi__value {
+  font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
   font-size: 1.25rem;
   font-weight: 900;
   color: var(--foreground);
@@ -2035,12 +2086,33 @@ button:not(:disabled):active,
   position: relative;
   display: flex;
   gap: 20px;
-  background-color: var(--bg-surface);
+  background-color: #fbfaf6;
   border: 1px solid var(--border);
+  border-left: 4px solid var(--cover, #1565c0);
   border-radius: var(--r-lg);
   padding: 20px;
   padding-left: 12px;
+  font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
   transition: border-color 150ms ease;
+}
+/* ── Vibrante Funcional V2: borda esquerda cover rotativo ── */
+.nb-page.nb-cover-1 { --cover: #1565c0; border-left-color: #1565c0; }
+.nb-page.nb-cover-2 { --cover: #047857; border-left-color: #047857; }
+.nb-page.nb-cover-3 { --cover: #b45309; border-left-color: #b45309; }
+.nb-page.nb-cover-4 { --cover: #be123c; border-left-color: #be123c; }
+.nb-page.nb-cover-5 { --cover: #6d28d9; border-left-color: #6d28d9; }
+.nb-page.nb-cover-6 { --cover: #0f766e; border-left-color: #0f766e; }
+.nb-panel--cobertura { background-color: #f7f8f8; border-radius: var(--r-lg); }
+.nb-panel--cobertura .nb-page__ruler {
+  background-color: var(--cover-tint, #eff6ff);
+  outline: 1px solid var(--cover-line, var(--border));
+}
+/* ── Header pill herda o cover da turma (sólido + branco, AA) ── */
+.nb-panel--cobertura .badge-focus.nb-cover-pill {
+  background-color: var(--cover, #1565c0);
+  border-color: var(--cover, #1565c0);
+  color: #ffffff;
+  font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
 }
 .nb-page:hover { border-color: var(--primary-strong); }
 .nb-page__ruler {
@@ -2087,6 +2159,11 @@ button:not(:disabled):active,
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background-color: var(--bg-surface);
+  font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
+}
+.nb-meter__head strong {
+  font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
 }
 .nb-meter__head, .nb-meter__foot {
   display: flex;
@@ -2108,7 +2185,7 @@ button:not(:disabled):active,
   content: '';
   position: absolute;
   inset: 0;
-  background-image: repeating-linear-gradient(to right, rgba(15, 20, 25, .18) 0 1px, transparent 1px 10%);
+  background-image: repeating-linear-gradient(to right, rgba(255, 255, 255, .45) 0 1px, transparent 1px 10%);
   pointer-events: none;
 }
 .nb-meter__fill {
@@ -2119,9 +2196,36 @@ button:not(:disabled):active,
   transform-origin: left center;
   transition: transform 500ms var(--motion-spring);
 }
-.nb-meter[data-tone='bncc'] .nb-meter__fill { background-color: var(--chart-1); }
-.nb-meter[data-tone='comp'] .nb-meter__fill { background-color: var(--accent-tech); }
-.nb-meter[data-tone='rn'] .nb-meter__fill { background-color: var(--accent-warning); }
+.nb-meter[data-tone='bncc'] { background-color: #eff6ff; border-color: #bfdbfe; }
+.nb-meter[data-tone='bncc'] .nb-meter__fill { background-color: #1565c0; }
+.nb-meter[data-tone='bncc'] .nb-meter__head strong { color: #1565c0; }
+.nb-meter[data-tone='comp'] { background-color: #f0fdfa; border-color: #99f6e4; }
+.nb-meter[data-tone='comp'] .nb-meter__fill { background-color: #0f766e; }
+.nb-meter[data-tone='comp'] .nb-meter__head strong { color: #0f766e; }
+.nb-meter[data-tone='rn'] { background-color: #fff7ed; border-color: #fed7aa; }
+.nb-meter[data-tone='rn'] .nb-meter__fill { background-color: #b45309; }
+.nb-meter[data-tone='rn'] .nb-meter__head strong { color: #b45309; }
+/* ── Chips sólidos + branco (Vibrante Funcional V2 — #f7b928 com branco FAIL 1.76 removido) ── */
+.nb-chip {
+  font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
+  border-style: solid;
+}
+.nb-chip--bncc { background-color: #1565c0; border-color: #1565c0; color: #ffffff; }
+.nb-chip--comp { background-color: #0f766e; border-color: #0f766e; color: #ffffff; }
+.nb-chip--rn { background-color: #b45309; border-color: #b45309; color: #ffffff; }
+/* ── Dark: sólidos + branco, sem tints sobre #0f1419 ── */
+.dark .nb-panel--cobertura { background-color: transparent; }
+.dark .nb-panel--cobertura .nb-page { background-color: #0f1419; }
+.dark .nb-meter[data-tone='bncc'],
+.dark .nb-meter[data-tone='comp'],
+.dark .nb-meter[data-tone='rn'] { background-color: #0f1419; border-color: var(--border); }
+.dark .nb-meter[data-tone='bncc'] .nb-meter__fill { background-color: #1e9df1; }
+.dark .nb-meter[data-tone='comp'] .nb-meter__fill { background-color: #2dd4bf; }
+.dark .nb-meter[data-tone='rn'] .nb-meter__fill { background-color: #f59e0b; }
+.dark .nb-meter__head strong { color: #ffffff; }
+.dark .nb-kpi:nth-child(n) .nb-kpi__label, .dark .nb-kpi[data-kpi] .nb-kpi__label { color: #ffffff; }
+.dark .nb-panel--cobertura .badge-focus.nb-cover-pill { color: #ffffff; }
+.dark .nb-chip--bncc, .dark .nb-chip--comp, .dark .nb-chip--rn { color: #ffffff; }
 
 /* ── Modais do caderno ── */
 .nb-modal { padding-left: var(--nb-spiral); }
