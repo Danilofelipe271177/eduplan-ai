@@ -1001,7 +1001,13 @@ window.SecondBrain = function SecondBrain(props) {
                             return;
                           }
                         }}
-                        onMouseUp={() => {
+                        onMouseUp={(e) => {
+                          // Clique no fundo vazio (sem arrasto) volta a seleção ao Núcleo.
+                          // Press iniciado em nó tem stopPropagation no mousedown (graphDraggingNodeId setado) => ignora.
+                          if (!graphDraggingNodeId && panStartCoords) {
+                            const moved = Math.hypot(e.clientX - panStartCoords.x, e.clientY - panStartCoords.y);
+                            if (moved < 5 && nodes[0]) setActiveGraphNode(nodes[0]);
+                          }
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
                         }}
@@ -1031,7 +1037,15 @@ window.SecondBrain = function SecondBrain(props) {
                             setPanStartCoords({ x: e.touches[0].clientX, y: e.touches[0].clientY });
                           }
                         }}
-                        onTouchEnd={() => {
+                        onTouchEnd={(e) => {
+                          // Tap no fundo vazio (sem arrasto) volta a seleção ao Núcleo
+                          try {
+                            const t = e.changedTouches && e.changedTouches[0];
+                            if (t && !graphDraggingNodeId && panStartCoords && nodes[0]) {
+                              const moved = Math.hypot(t.clientX - panStartCoords.x, t.clientY - panStartCoords.y);
+                              if (moved < 8) setActiveGraphNode(nodes[0]);
+                            }
+                          } catch (err) { /* mantém seleção atual */ }
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
                         }}
@@ -1283,24 +1297,25 @@ window.SecondBrain = function SecondBrain(props) {
                                 className="cursor-grab active:cursor-grabbing group"
                               >
                                 <title>{nodes[0].title}</title>
+                                {/* Halo de seleção (só quando o Núcleo está ativo) */}
                                 {isSelected && (
-                                  <g>
-                                    <circle
-                                      className="syn-halo"
-                                      r={nodes[0].radius + 7}
-                                      fill="none"
-                                      stroke="#1565c0"
-                                      strokeWidth="3"
-                                    />
-                                    <circle
-                                      r={nodes[0].radius}
-                                      fill="#ffffff"
-                                      stroke="#1565c0"
-                                      strokeWidth="3.2"
-                                      className="transition-all duration-200 group-hover:scale-105 syn-float"
-                                    />
-                                  </g>
+                                  <circle
+                                    className="syn-halo"
+                                    r={nodes[0].radius + 7}
+                                    fill="none"
+                                    stroke="#1565c0"
+                                    strokeWidth="3"
+                                  />
                                 )}
+
+                                {/* Corpo do Núcleo: SEMPRE renderizado (pisca nunca some) */}
+                                <circle
+                                  r={nodes[0].radius}
+                                  fill="#ffffff"
+                                  stroke="#1565c0"
+                                  strokeWidth={isSelected || isDraggingRoot ? 3.2 : 2.4}
+                                  className="transition-all duration-200 group-hover:scale-105 syn-float"
+                                />
 
                                 {/* Ícone Cérebro */}
 
