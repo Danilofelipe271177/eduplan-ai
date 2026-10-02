@@ -928,6 +928,66 @@ window._getGraphFontsB64 = async function() {
   return out;
 };
 
+// Rasteriza o <svg> do grafo em JPEG claro 2x (helper do relatório e do PDF simples).
+// Retorna dataUrl ou lança erro.
+window._rasterGraphSvg = async function(svgEl, fit) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute('xmlns', NS);
+  clone.setAttribute('width', '900');
+  clone.setAttribute('height', '560');
+  // 1. Congela estilos computados (Tailwind do documento não viaja no SVG standalone)
+  const PROPS = ['font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'fill', 'stroke', 'stroke-width', 'stroke-opacity', 'fill-opacity', 'opacity', 'text-transform'];
+  const origEls = [svgEl, ...svgEl.querySelectorAll('*')];
+  const cloneEls = [clone, ...clone.querySelectorAll('*')];
+  for (let i = 0; i < origEls.length && i < cloneEls.length; i++) {
+    try {
+      const cs = window.getComputedStyle(origEls[i]);
+      let s = '';
+      for (const p of PROPS) { const v = cs.getPropertyValue(p); if (v) s += p + ':' + v + ';'; }
+      if (s) cloneEls[i].setAttribute('style', s);
+    } catch (_) {}
+  }
+  // 2. Variante clara econômica (fundo branco, sem grade/margem)
+  const bgBase = clone.querySelector('.graph-bg-base');
+  if (bgBase) { bgBase.setAttribute('fill', '#ffffff'); bgBase.style.setProperty('fill', '#ffffff'); }
+  const bgGrid = clone.querySelector('.graph-bg-grid');
+  if (bgGrid) bgGrid.style.setProperty('fill', 'none');
+  const bgMargin = clone.querySelector('.graph-bg-margin');
+  if (bgMargin) bgMargin.style.setProperty('display', 'none');
+  // 3. Fit bbox passado pelo chamador (viewport do momento nunca sai cortado)
+  const vp = clone.querySelector('.graph-viewport');
+  if (vp && fit) vp.setAttribute('transform', `translate(${fit.panX} ${fit.panY}) scale(${fit.zoom})`);
+  // 4. Congela SMIL (dots empilhariam em t=0) e esconde pulsos
+  clone.querySelectorAll('animateMotion,animate,set,mpath').forEach((n) => { if (n.parentNode) n.parentNode.removeChild(n); });
+  clone.querySelectorAll('.syn-dot').forEach((n) => n.style.setProperty('opacity', '0'));
+  // 5. Embed das fontes (SVG-como-imagem bloqueia requests externos)
+  try {
+    const fontCss = await window._getGraphFontsB64();
+    if (fontCss) {
+      const st = document.createElementNS(NS, 'style');
+      st.textContent = fontCss;
+      clone.insertBefore(st, clone.firstChild);
+    }
+  } catch (_) {}
+  // 6. Raster 2x com fundo branco (jpeg não tem alfa)
+  const str = new XMLSerializer().serializeToString(clone);
+  const blob = new Blob([str], { type: 'image/svg+xml;charset=utf-8' });
+  const objUrl = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('raster')); img.src = objUrl; });
+    const canvas = document.createElement('canvas');
+    canvas.width = 1800; canvas.height = 1120;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.98);
+  } finally {
+    try { URL.revokeObjectURL(objUrl); } catch (_) {}
+  }
+};
+
 window.exportGraphToPDF = async function({ svgEl, meta } = {}) {
   const showN = (m) => { window.showNotification && window.showNotification(m); };
   const m = meta || {};
@@ -937,60 +997,9 @@ window.exportGraphToPDF = async function({ svgEl, meta } = {}) {
   if (!svgEl) { showN('Abra o grafo da turma para exportar o PDF.'); return; }
   if (!window.jspdf) { window.print(); return; }
   showN('Renderizando PDF do grafo...');
-  let objUrl = null;
   try {
-    const NS = 'http://www.w3.org/2000/svg';
-    const clone = svgEl.cloneNode(true);
-    clone.setAttribute('xmlns', NS);
-    clone.setAttribute('width', '900');
-    clone.setAttribute('height', '560');
-    // 1. Congela estilos computados (Tailwind do documento não viaja no SVG standalone)
-    const PROPS = ['font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'fill', 'stroke', 'stroke-width', 'stroke-opacity', 'fill-opacity', 'opacity', 'text-transform'];
-    const origEls = [svgEl, ...svgEl.querySelectorAll('*')];
-    const cloneEls = [clone, ...clone.querySelectorAll('*')];
-    for (let i = 0; i < origEls.length && i < cloneEls.length; i++) {
-      try {
-        const cs = window.getComputedStyle(origEls[i]);
-        let s = '';
-        for (const p of PROPS) { const v = cs.getPropertyValue(p); if (v) s += p + ':' + v + ';'; }
-        if (s) cloneEls[i].setAttribute('style', s);
-      } catch (_) {}
-    }
-    // 2. Variante clara econômica (fundo branco, sem grade/margem)
-    const bgBase = clone.querySelector('.graph-bg-base');
-    if (bgBase) { bgBase.setAttribute('fill', '#ffffff'); bgBase.style.setProperty('fill', '#ffffff'); }
-    const bgGrid = clone.querySelector('.graph-bg-grid');
-    if (bgGrid) bgGrid.style.setProperty('fill', 'none');
-    const bgMargin = clone.querySelector('.graph-bg-margin');
-    if (bgMargin) bgMargin.style.setProperty('display', 'none');
-    // 3. Fit bbox passado pelo chamador (viewport do momento nunca sai cortado)
-    const vp = clone.querySelector('.graph-viewport');
-    if (vp && m.fit) vp.setAttribute('transform', `translate(${m.fit.panX} ${m.fit.panY}) scale(${m.fit.zoom})`);
-    // 4. Congela SMIL (dots empilhariam em t=0) e esconde pulsos
-    clone.querySelectorAll('animateMotion,animate,set,mpath').forEach((n) => { if (n.parentNode) n.parentNode.removeChild(n); });
-    clone.querySelectorAll('.syn-dot').forEach((n) => n.style.setProperty('opacity', '0'));
-    // 5. Embed das fontes (SVG-como-imagem bloqueia requests externos)
-    try {
-      const fontCss = await window._getGraphFontsB64();
-      if (fontCss) {
-        const st = document.createElementNS(NS, 'style');
-        st.textContent = fontCss;
-        clone.insertBefore(st, clone.firstChild);
-      }
-    } catch (_) {}
-    // 6. Raster 2x com fundo branco (jpeg não tem alfa)
-    const str = new XMLSerializer().serializeToString(clone);
-    const blob = new Blob([str], { type: 'image/svg+xml;charset=utf-8' });
-    objUrl = URL.createObjectURL(blob);
-    const img = new Image();
-    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('raster')); img.src = objUrl; });
-    const canvas = document.createElement('canvas');
-    canvas.width = 1800; canvas.height = 1120;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
-    // 7. jsPDF A4 landscape com cabeçalho de identificação
+    const dataUrl = await window._rasterGraphSvg(svgEl, m.fit);
+    // jsPDF A4 landscape com cabeçalho de identificação
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
     const title = `Grafo Cognitivo — ${m.clsName || 'Turma'}${m.subject ? ' • ' + m.subject : ''}${m.grade ? ' • ' + m.grade : ''}`;
@@ -1004,8 +1013,193 @@ window.exportGraphToPDF = async function({ svgEl, meta } = {}) {
   } catch (err) {
     console.error('Erro no exportGraphToPDF:', err);
     window.print();
+  }
+};
+
+// ── RELATÓRIO A4 PROFISSIONAL DO GRAFO (retrato + Figura paisagem) ──
+// Monta folha off-screen no padrão .a4-page do plano de aula e compõe PDF misto:
+// retrato (cabeçalho, resumo, legenda, tabelas, assinaturas) + paisagem (Figura 1 = mapa).
+// Fallback em todo erro: window.print().
+window.exportGraphReportToPDF = async function({ svgEl, report } = {}) {
+  const showN = (m) => { window.showNotification && window.showNotification(m); };
+  const r = report || {};
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const clean = String((r.cls && r.cls.name) || 'turma').replace(/[/\\?%*:|"<> ]+/g, '_').toLowerCase().trim() || 'turma';
+  const today = new Date().toISOString().slice(0, 10);
+  const todayBr = new Date().toLocaleDateString('pt-BR');
+  const filename = `relatorio-grafo_${clean}_${today}.pdf`;
+  if (!svgEl) { showN('Abra o grafo da turma para gerar o relatório.'); return; }
+  if (!window.jspdf || !window.html2pdf) { window.print(); return; }
+  showN('Montando relatório A4 do grafo...');
+  const containers = [];
+  try {
+    const cls = r.cls || {};
+    const prof = r.profile || {};
+    const nodes = Array.isArray(r.nodes) ? r.nodes : [];
+    const edges = Array.isArray(r.edges) ? r.edges : [];
+    const counts = r.counts || {};
+    const stats = r.stats || null;
+    const notes = Array.isArray(r.notes) ? r.notes : [];
+    const TYPE_LABEL = { root: 'Núcleo', bncc: 'BNCC', methodology: 'Metodologia', dua: 'DUA/Inclusão', note: 'Nota de Campo', subnote: 'Subnota/Insight', concept: 'Conceito' };
+    const TYPE_COLOR = { root: '#1c9cf0', bncc: '#1c9cf0', methodology: '#f7b928', dua: '#00b87a', note: '#f59e0b', subnote: '#e0245e', concept: '#8b5cf6' };
+    const LEGEND = [
+      ['#1c9cf0', 'Núcleo da Turma', 'Soma cerebral com os estudantes'],
+      ['#1c9cf0', 'Sinapse BNCC', 'Habilidades e competências mobilizadas'],
+      ['#f7b928', 'Metodologia Ativa', 'Práticas Maker, projetos e desafios'],
+      ['#00b87a', 'Inclusão DUA/AEE', 'Acessibilidade e engajamento adaptativo'],
+      ['#f59e0b', 'Nota de Campo', 'Observações e registros docentes'],
+      ['#e0245e', 'Subnota / Insight IA', 'Hipóteses e diagnósticos'],
+      ['#8b5cf6', 'Conceito / Tag', 'Evidências e tópicos']
+    ];
+    const secTitle = (t) => `<div style="font-size:15px;font-weight:800;color:#3730a3;margin:18px 0 8px;letter-spacing:.02em;">■ ${esc(t).toUpperCase()}</div>`;
+    // — Página 1 (retrato): cabeçalho oficial + resumo + legenda —
+    const coverHtml = `
+      <div style="font-family:'Open Sans',Arial,sans-serif;color:#0f1419;background:#fff;width:900px;padding:8px 4px;">
+        <div style="background:#1e1b4b;color:#fff;border-radius:10px;padding:20px 26px;">
+          <div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#a5b4fc;">EDUPLAN AI • GRAFO COGNITIVO BNCC</div>
+          <div style="font-size:24px;font-weight:800;margin-top:6px;">${esc(cls.name || 'Turma')} — Mapa Cognitivo</div>
+          <div style="font-size:12px;color:#e0e7ff;margin-top:6px;">${esc(cls.subject || '')} • ${esc(cls.grade || '')} • ${esc(cls.shift || '')} • ${esc(cls.students || '')}</div>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:12px;font-size:12px;color:#334155;">
+          <div><b>Escola:</b> ${esc(prof.school || '—')}</div>
+          <div><b>Professor(a):</b> ${esc(prof.teacher || '—')}</div>
+          <div style="margin-left:auto;"><b>Emitido em:</b> ${esc(todayBr)}</div>
+        </div>
+        <div style="font-size:12px;color:#334155;margin-top:4px;"><b>Escopo:</b> ${esc(r.filterLabel || 'Todos')} • <b>Habilidades:</b> ${esc((cls.skills || []).join(', ') || '—')}</div>
+        ${secTitle('Resumo executivo')}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;">
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;"><b>${nodes.length}</b> nós visíveis</div>
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;"><b>${edges.length}</b> conexões</div>
+          ${counts.bncc != null ? `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;"><b>${counts.bncc}</b> BNCC</div>` : ''}
+          ${counts.dua != null ? `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;"><b>${counts.dua}</b> DUA</div>` : ''}
+          ${counts.methodology != null ? `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;"><b>${counts.methodology}</b> métodos</div>` : ''}
+          ${counts.notes != null ? `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;"><b>${counts.notes}</b> notas</div>` : ''}
+          ${stats ? `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;"><b>${esc(stats)}</b></div>` : ''}
+        </div>
+        ${secTitle('Legenda')}
+        <div style="font-size:12px;color:#334155;">
+          ${LEGEND.map((l) => `<div style="margin:3px 0;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${l[0]};margin-right:8px;"></span><b>${esc(l[1])}</b> — ${esc(l[2])}</div>`).join('')}
+        </div>
+      </div>`;
+    // — Tabelas (retrato, podem fluir em várias páginas) —
+    const nodeRows = nodes.map((n) => `<tr>
+        <td style="border:1px solid #e2e8f0;padding:6px 8px;font-family:monospace;font-size:11px;white-space:nowrap;">${esc(n.code || '—')}</td>
+        <td style="border:1px solid #e2e8f0;padding:6px 8px;font-size:12px;"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${TYPE_COLOR[n.type] || '#64748b'};margin-right:6px;"></span><b>${esc(n.title || '')}</b><br><span style="color:#64748b;">${esc(TYPE_LABEL[n.type] || n.type || '')}</span></td>
+        <td style="border:1px solid #e2e8f0;padding:6px 8px;font-size:12px;">${esc(n.desc || '')}</td>
+      </tr>`).join('');
+    const edgeRows = edges.map((e) => `<tr>
+        <td style="border:1px solid #e2e8f0;padding:6px 8px;font-size:12px;">${esc(e.from || '')}</td>
+        <td style="border:1px solid #e2e8f0;padding:6px 8px;font-size:12px;text-align:center;">→</td>
+        <td style="border:1px solid #e2e8f0;padding:6px 8px;font-size:12px;">${esc(e.to || '')}</td>
+        <td style="border:1px solid #e2e8f0;padding:6px 8px;font-size:12px;">${esc(TYPE_LABEL[e.type] || e.type || '')}</td>
+      </tr>`).join('');
+    const tablesHtml = `
+      <div style="font-family:'Open Sans',Arial,sans-serif;color:#0f1419;background:#fff;width:900px;padding:8px 4px;">
+        ${secTitle('Nós do mapa')}
+        <table style="border-collapse:collapse;width:100%;"><thead><tr>
+          <th style="border:1px solid #e2e8f0;background:#f1f5f9;padding:6px 8px;font-size:11px;text-align:left;">CÓDIGO</th>
+          <th style="border:1px solid #e2e8f0;background:#f1f5f9;padding:6px 8px;font-size:11px;text-align:left;">NÓ / TIPO</th>
+          <th style="border:1px solid #e2e8f0;background:#f1f5f9;padding:6px 8px;font-size:11px;text-align:left;">DESCRIÇÃO</th>
+        </tr></thead><tbody>${nodeRows || '<tr><td colspan="3" style="border:1px solid #e2e8f0;padding:8px;">Nenhum nó neste escopo.</td></tr>'}</tbody></table>
+        ${secTitle('Conexões')}
+        <table style="border-collapse:collapse;width:100%;"><thead><tr>
+          <th style="border:1px solid #e2e8f0;background:#f1f5f9;padding:6px 8px;font-size:11px;text-align:left;">ORIGEM</th>
+          <th style="border:1px solid #e2e8f0;background:#f1f5f9;padding:6px 8px;font-size:11px;"></th>
+          <th style="border:1px solid #e2e8f0;background:#f1f5f9;padding:6px 8px;font-size:11px;text-align:left;">DESTINO</th>
+          <th style="border:1px solid #e2e8f0;background:#f1f5f9;padding:6px 8px;font-size:11px;text-align:left;">TIPO</th>
+        </tr></thead><tbody>${edgeRows || '<tr><td colspan="4" style="border:1px solid #e2e8f0;padding:8px;">Nenhuma conexão neste escopo.</td></tr>'}</tbody></table>
+        ${secTitle('Observações pedagógicas')}
+        <div style="font-size:12px;color:#334155;">
+          ${notes.map((n) => `<div style="margin:6px 0;"><b>${esc(n.title || '')}</b><br>${esc(n.desc || '')}</div>`).join('') || '<div>Nenhuma observação registrada.</div>'}
+          ${r.aeeNotes ? `<div style="margin:6px 0;"><b>Inclusão (AEE):</b> ${esc(r.aeeNotes)}</div>` : ''}
+          ${r.pedStyle ? `<div style="margin:6px 0;"><b>Abordagem:</b> ${esc(r.pedStyle)}</div>` : ''}
+        </div>
+        ${secTitle('Assinaturas')}
+        <div style="display:flex;gap:40px;margin-top:26px;font-size:12px;color:#334155;">
+          <div style="flex:1;border-top:1px solid #0f172a;padding-top:6px;text-align:center;">Professor(a) / Docente<br>${esc(prof.teacher || '')}</div>
+          <div style="flex:1;border-top:1px solid #0f172a;padding-top:6px;text-align:center;">Coordenação / Visto</div>
+        </div>
+        <div style="font-size:10px;color:#94a3b8;margin-top:18px;text-align:center;">EduPlan AI • Documento pedagógico válido para registro de classe</div>
+      </div>`;
+    const mount = (html) => {
+      const c = document.createElement('div');
+      c.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;';
+      c.innerHTML = html;
+      document.body.appendChild(c);
+      containers.push(c);
+      return c.firstElementChild;
+    };
+    const coverEl = mount(coverHtml);
+    const tablesEl = mount(tablesHtml);
+    // Cortes de página na fronteira das linhas (recalculados após captura, em px do canvas)
+    const rowTopsCss = (() => {
+      try { return [...tablesEl.querySelectorAll('tr')].map((tr) => tr.offsetTop).filter((t) => t > 0).sort((a, b) => a - b); }
+      catch (_) { return []; }
+    })();
+    // Captura via html2canvas interno do bundle (etapa toCanvas documentada)
+    const cap = (el) => window.html2pdf().set({
+      html2canvas: { scale: 2, useCORS: true, letterRendering: true, backgroundColor: '#ffffff', scrollY: 0 }
+    }).from(el).toCanvas().get('canvas').then((canvas) => canvas);
+    const [coverCanvas, tablesCanvas] = await Promise.all([cap(coverEl), cap(tablesEl)]);
+    const mapDataUrl = await window._rasterGraphSvg(svgEl, r.fit);
+    // Composição jsPDF mista
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    // Atenção: pdf inicia em portrait; primeira chamada usa a página 1 existente
+    let started = false;
+    const pushSlices = (canvas, orientation, rowTops) => {
+      const pageW = orientation === 'landscape' ? 277 : 190;
+      const pageH = orientation === 'landscape' ? 190 : 277;
+      const pxPerMm = canvas.width / pageW;
+      const sliceH = Math.floor(pageH * pxPerMm);
+      // Fronteiras permitidas em px do canvas (topos das <tr> convertidos)
+      const cuts = Array.isArray(rowTops) && rowTops.length
+        ? rowTops.map((t) => Math.round((t * canvas.width) / 900)).filter((t) => t > 200).sort((a, b) => a - b)
+        : [];
+      const nextCut = (y) => {
+        const limit = y + sliceH;
+        if (y + sliceH >= canvas.height) return canvas.height;
+        let best = -1;
+        for (const c of cuts) { if (c > y + 200 && c <= limit) best = c; else if (c > limit) break; }
+        return best > 0 ? best : limit;
+      };
+      for (let y = 0; y < canvas.height;) {
+        const end = nextCut(y);
+        const h = Math.max(end - y, 1);
+        const slice = document.createElement('canvas');
+        slice.width = canvas.width; slice.height = h;
+        slice.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        const url = slice.toDataURL('image/jpeg', 0.97);
+        if (!started) { if (orientation === 'landscape') pdf.addPage('a4', 'landscape'); started = true; }
+        else pdf.addPage('a4', orientation);
+        pdf.addImage(url, 'JPEG', 10, orientation === 'landscape' ? 8 : 10, pageW, (h / pxPerMm));
+        y = end;
+      }
+    };
+    pushSlices(coverCanvas, 'portrait', null);
+    // Figura 1 em paisagem dedicada
+    pdf.addPage('a4', 'landscape');
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11); pdf.setTextColor(55, 48, 163);
+    pdf.text('Figura 1 — Mapa Cognitivo da Turma', 10, 12);
+    pdf.addImage(mapDataUrl, 'JPEG', 10, 16, 277, 172.7);
+    pushSlices(tablesCanvas, 'portrait', rowTopsCss);
+    // Rodapé com paginação em todas as páginas (posição conforme orientação)
+    const total = pdf.getNumberOfPages();
+    for (let i = 1; i <= total; i++) {
+      pdf.setPage(i);
+      const pgW = pdf.internal.pageSize.getWidth();
+      const pgH = pdf.internal.pageSize.getHeight();
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7); pdf.setTextColor(148, 163, 184);
+      pdf.text('EduPlan AI • Grafo Cognitivo BNCC', 10, pgH - 7);
+      pdf.text(`Página ${i} de ${total}`, pgW - 10, pgH - 7, { align: 'right' });
+    }
+    pdf.save(filename);
+    showN('Relatório A4 do grafo baixado com sucesso!');
+  } catch (err) {
+    console.error('Erro no exportGraphReportToPDF:', err);
+    window.print();
   } finally {
-    if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} }
+    containers.forEach((c) => { if (c.parentNode) c.parentNode.removeChild(c); });
   }
 };
 

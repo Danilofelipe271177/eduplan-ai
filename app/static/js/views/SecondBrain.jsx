@@ -29,6 +29,18 @@ window.SecondBrain = function SecondBrain(props) {
   const [journalWriterOk, setJournalWriterOk] = React.useState(null);
   const [journalAiField, setJournalAiField] = React.useState(null);
   const [journalUndo, setJournalUndo] = React.useState({});
+  // Perfil do cabeçalho do relatório (escola/professor), persistido no navegador
+  const [graphProfile, setGraphProfile] = React.useState(() => {
+    try { return JSON.parse(localStorage.getItem('eduplan_profile') || '{}'); } catch (_) { return {}; }
+  });
+  const [isReportCfgOpen, setIsReportCfgOpen] = React.useState(false);
+  const saveGraphProfile = (patch) => {
+    setGraphProfile((prev) => {
+      const next = { ...(prev || {}), ...patch };
+      try { localStorage.setItem('eduplan_profile', JSON.stringify(next)); } catch (_) {}
+      return next;
+    });
+  };
 
   React.useEffect(() => {
     let cancelled = false;
@@ -1562,7 +1574,98 @@ window.SecondBrain = function SecondBrain(props) {
                             <span aria-hidden="true" className="material-symbols-outlined text-[14px]">picture_as_pdf</span>
                             <span>PDF</span>
                           </button>
+                          <button
+                            onClick={() => setIsReportCfgOpen((v) => !v)}
+                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
+                            title="Relatório A4 profissional do grafo"
+                            aria-label="Configurar relatório A4"
+                            aria-expanded={isReportCfgOpen}
+                          >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">description</span>
+                            <span>Relatório</span>
+                          </button>
                         </div>
+
+                        {/* Config do relatório: escola/professor + gerar (fora da impressão) */}
+                        {isReportCfgOpen && (
+                          <div className="no-print absolute top-12 left-3 z-30 w-72 bg-slate-900 border border-white/10 rounded-2xl p-4 shadow-2xl space-y-3">
+                            <p className="text-xs font-bold text-white">Cabeçalho do relatório A4</p>
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-bold text-slate-400">Escola / Instituição</label>
+                              <input
+                                type="text"
+                                value={graphProfile.school || ''}
+                                onChange={(e) => saveGraphProfile({ school: e.target.value })}
+                                placeholder="Ex: E. M. Paulo Freire"
+                                className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs placeholder-slate-500 focus:ring-2 focus:ring-primary focus:outline-none"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-bold text-slate-400">Professor(a)</label>
+                              <input
+                                type="text"
+                                value={graphProfile.teacher || ''}
+                                onChange={(e) => saveGraphProfile({ teacher: e.target.value })}
+                                placeholder="Ex: Maria Silva"
+                                className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs placeholder-slate-500 focus:ring-2 focus:ring-primary focus:outline-none"
+                              />
+                            </div>
+                            <button
+                              onClick={() => {
+                                setIsReportCfgOpen(false);
+                                let fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
+                                filteredNodes.forEach((n) => {
+                                  const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
+                                  fMinX = Math.min(fMinX, p.x - 115); fMaxX = Math.max(fMaxX, p.x + 115);
+                                  fMinY = Math.min(fMinY, p.y - 70); fMaxY = Math.max(fMaxY, p.y + 85);
+                                });
+                                if (!isFinite(fMinX)) { fMinX = 40; fMinY = 40; fMaxX = 860; fMaxY = 520; }
+                                const fW = Math.max(fMaxX - fMinX, 50), fH = Math.max(fMaxY - fMinY, 50);
+                                const fFit = Math.min(Math.max(Math.min(900 / fW, 560 / fH), 0.4), 2.2);
+                                const fCx = (fMinX + fMaxX) / 2, fCy = (fMinY + fMaxY) / 2;
+                                const labelOf = (n) => (n && ((n.titleLines && n.titleLines[0]) || n.title)) || '';
+                                const byId = (id) => nodes.find((x) => x.id === id);
+                                const FILTER_LABELS = { all: 'Todos', bncc: 'BNCC', dua: 'DUA/Inclusão', methodology: 'Metodologias', notes: 'Notas e Insights' };
+                                const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
+                                if (window.exportGraphReportToPDF) {
+                                  window.exportGraphReportToPDF({
+                                    svgEl: svg,
+                                    report: {
+                                      cls: {
+                                        id: cls.id, name: cls.name, subject: cls.subject, grade: cls.grade,
+                                        shift: cls.shift, students: `${cls.students_count || 25} estudantes`,
+                                        skills: taughtSkills
+                                      },
+                                      profile: graphProfile,
+                                      filterLabel: `${FILTER_LABELS[graphFilterType] || 'Todos'} (${filteredNodes.length} nós)`,
+                                      counts: {
+                                        total: filteredNodes.length,
+                                        bncc: filteredNodes.filter((n) => n.type === 'bncc').length,
+                                        dua: filteredNodes.filter((n) => n.type === 'dua').length,
+                                        methodology: filteredNodes.filter((n) => n.type === 'methodology').length,
+                                        notes: classNotes.length
+                                      },
+                                      nodes: filteredNodes.map((n) => ({
+                                        code: n.code || (n.id && n.id.indexOf('bncc-') === 0 ? n.id.slice(5) : ''),
+                                        title: labelOf(n), type: n.type, desc: n.desc || ''
+                                      })),
+                                      edges: filteredEdges.map((e) => ({
+                                        from: labelOf(byId(e.source)), to: labelOf(byId(e.target)), type: e.type
+                                      })),
+                                      notes: classNotes.map((n) => ({ title: n.title, desc: n.desc })),
+                                      aeeNotes: cls.aee_notes || '', pedStyle: cls.pedagogical_style || '',
+                                      fit: { zoom: fFit, panX: 450 - fCx * fFit, panY: 280 - fCy * fFit }
+                                    }
+                                  });
+                                } else { showNotification('Biblioteca de PDF ainda carregando, tente de novo.'); }
+                              }}
+                              className="w-full px-3 py-2 min-h-[40px] rounded-xl bg-primary text-primary-foreground text-xs font-bold cursor-pointer transition hover:brightness-110 flex items-center justify-center gap-1.5"
+                            >
+                              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">download</span>
+                              <span>Gerar relatório A4</span>
+                            </button>
+                          </div>
+                        )}
 
                         {/* CONTROLES DE ZOOM (DOCK ESCURO, 44px touch — fora da impressão) */}
                         <div className="no-print absolute bottom-4 left-4 bg-slate-900/90 p-1.5 rounded-2xl border border-white/10 flex items-center gap-1 shadow z-20">
