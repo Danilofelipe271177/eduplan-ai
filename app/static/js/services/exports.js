@@ -895,6 +895,120 @@ window.exportRubricToPDF = function(plan, rubricState) {
   }
 };
 
+// ── EXPORTAR GRAFO COGNITIVO PARA PDF A4 LANDSCAPE (versão clara) ──
+// Raster manual do <svg>: html2canvas não captura classes Tailwind, webfonts nem SMIL
+// dentro de SVG inline. Pipeline: clone → inline getComputedStyle → embed fontes
+// base64 → fit bbox → fundo claro → canvas 2x → jsPDF (do bundle html2pdf).
+// Fallback em todo erro: window.print() (handlePrintGraph com @page landscape).
+window._graphFontsB64 = window._graphFontsB64 || null;
+
+window._getGraphFontsB64 = async function() {
+  if (window._graphFontsB64) return window._graphFontsB64;
+  const cssUrls = [
+    'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap',
+    'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap'
+  ];
+  let out = '';
+  for (const u of cssUrls) {
+    try {
+      const t = await (await fetch(u)).text();
+      const urls = [...new Set([...t.matchAll(/url\((https:[^)]+?)\)/g)].map((m) => m[1]))].slice(0, 40);
+      let css = t;
+      for (const w of urls) {
+        try {
+          const b = await (await fetch(w)).blob();
+          const d = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+          css = css.split(w).join(d);
+        } catch (_) { /* mantém URL remota desta fonte */ }
+      }
+      out += '\n' + css;
+    } catch (_) { /* offline: segue com fallbacks */ }
+  }
+  window._graphFontsB64 = out;
+  return out;
+};
+
+window.exportGraphToPDF = async function({ svgEl, meta } = {}) {
+  const showN = (m) => { window.showNotification && window.showNotification(m); };
+  const m = meta || {};
+  const clean = String(m.clsName || m.clsId || 'turma').replace(/[/\\?%*:|"<> ]+/g, '_').toLowerCase().trim() || 'turma';
+  const today = new Date().toISOString().slice(0, 10);
+  const filename = `grafo-cognitivo_${clean}_${today}.pdf`;
+  if (!svgEl) { showN('Abra o grafo da turma para exportar o PDF.'); return; }
+  if (!window.jspdf) { window.print(); return; }
+  showN('Renderizando PDF do grafo...');
+  let objUrl = null;
+  try {
+    const NS = 'http://www.w3.org/2000/svg';
+    const clone = svgEl.cloneNode(true);
+    clone.setAttribute('xmlns', NS);
+    clone.setAttribute('width', '900');
+    clone.setAttribute('height', '560');
+    // 1. Congela estilos computados (Tailwind do documento não viaja no SVG standalone)
+    const PROPS = ['font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'fill', 'stroke', 'stroke-width', 'stroke-opacity', 'fill-opacity', 'opacity', 'text-transform'];
+    const origEls = [svgEl, ...svgEl.querySelectorAll('*')];
+    const cloneEls = [clone, ...clone.querySelectorAll('*')];
+    for (let i = 0; i < origEls.length && i < cloneEls.length; i++) {
+      try {
+        const cs = window.getComputedStyle(origEls[i]);
+        let s = '';
+        for (const p of PROPS) { const v = cs.getPropertyValue(p); if (v) s += p + ':' + v + ';'; }
+        if (s) cloneEls[i].setAttribute('style', s);
+      } catch (_) {}
+    }
+    // 2. Variante clara econômica (fundo branco, sem grade/margem)
+    const bgBase = clone.querySelector('.graph-bg-base');
+    if (bgBase) { bgBase.setAttribute('fill', '#ffffff'); bgBase.style.setProperty('fill', '#ffffff'); }
+    const bgGrid = clone.querySelector('.graph-bg-grid');
+    if (bgGrid) bgGrid.style.setProperty('fill', 'none');
+    const bgMargin = clone.querySelector('.graph-bg-margin');
+    if (bgMargin) bgMargin.style.setProperty('display', 'none');
+    // 3. Fit bbox passado pelo chamador (viewport do momento nunca sai cortado)
+    const vp = clone.querySelector('.graph-viewport');
+    if (vp && m.fit) vp.setAttribute('transform', `translate(${m.fit.panX} ${m.fit.panY}) scale(${m.fit.zoom})`);
+    // 4. Congela SMIL (dots empilhariam em t=0) e esconde pulsos
+    clone.querySelectorAll('animateMotion,animate,set,mpath').forEach((n) => { if (n.parentNode) n.parentNode.removeChild(n); });
+    clone.querySelectorAll('.syn-dot').forEach((n) => n.style.setProperty('opacity', '0'));
+    // 5. Embed das fontes (SVG-como-imagem bloqueia requests externos)
+    try {
+      const fontCss = await window._getGraphFontsB64();
+      if (fontCss) {
+        const st = document.createElementNS(NS, 'style');
+        st.textContent = fontCss;
+        clone.insertBefore(st, clone.firstChild);
+      }
+    } catch (_) {}
+    // 6. Raster 2x com fundo branco (jpeg não tem alfa)
+    const str = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([str], { type: 'image/svg+xml;charset=utf-8' });
+    objUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('raster')); img.src = objUrl; });
+    const canvas = document.createElement('canvas');
+    canvas.width = 1800; canvas.height = 1120;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
+    // 7. jsPDF A4 landscape com cabeçalho de identificação
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+    const title = `Grafo Cognitivo — ${m.clsName || 'Turma'}${m.subject ? ' • ' + m.subject : ''}${m.grade ? ' • ' + m.grade : ''}`;
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11); pdf.setTextColor(15, 23, 42);
+    pdf.text(title, 11.9, 11, { maxWidth: 273 });
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.setTextColor(100, 116, 139);
+    pdf.text(`${m.nodesCount != null ? m.nodesCount + ' nós visíveis • ' : ''}${today}`, 11.9, 16);
+    pdf.addImage(dataUrl, 'JPEG', 11.9, 19, 273.2, 170);
+    pdf.save(filename);
+    showN('PDF do grafo baixado com sucesso!');
+  } catch (err) {
+    console.error('Erro no exportGraphToPDF:', err);
+    window.print();
+  } finally {
+    if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} }
+  }
+};
+
 // ── EXPORTAR MATERIAL DIDATICO PARA PDF A4 ──
 window.exportMaterialToA4PDF = function() {
   const element = document.getElementById('a4-material-sheet');

@@ -2328,7 +2328,8 @@ button:not(:disabled):active,
 .graph-print-title { display: none; }
 
 @media print {
-  body.graph-printing, body.graph-printing html {
+  body.graph-printing,
+  html:has(body.graph-printing) {
     overflow: visible !important;
     height: auto !important;
   }
@@ -2339,6 +2340,12 @@ button:not(:disabled):active,
     width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
+  }
+
+  /* Corpo do modal vira bloco paginável (sem clip flex/overflow) */
+  body.graph-printing .nb-graph-body {
+    display: block !important;
+    overflow: visible !important;
   }
 
   /* Overlay vira página estática: sem backdrop, sem flex centralizado */

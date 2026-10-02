@@ -190,7 +190,7 @@ window.SecondBrain = function SecondBrain(props) {
   };
 
   return (
-          <div key="second-brain-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
+          <div key="second-brain-view" className="second-brain-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
             
             {/* Header Banner Stitch Azul Gradiente Luminous */}
             <window.PageHero
@@ -857,30 +857,47 @@ window.SecondBrain = function SecondBrain(props) {
                 setGraphZoom(fit);
                 setGraphPanOffset({ x: 450 - cx * fit, y: 280 - cy * fit });
                 // @page paisagem só durante a impressão do grafo (não afeta A4 portrait do plano)
+                const prevPageStyle = document.getElementById('graph-page-style');
+                if (prevPageStyle && prevPageStyle.parentNode) prevPageStyle.parentNode.removeChild(prevPageStyle);
                 const pageStyle = document.createElement('style');
                 pageStyle.id = 'graph-page-style';
                 pageStyle.textContent = '@page{size:A4 landscape;margin:8mm}';
                 document.head.appendChild(pageStyle);
                 document.body.classList.add('graph-printing');
+                // body overflow inline do openGraph precisa sair p/ paginar (restaurado no cleanup)
+                const prevBodyOverflow = document.body.style.overflow;
+                document.body.style.overflow = '';
                 try { document.title = `grafo-${(cls && cls.id) || 'turma'}`; } catch (_) {}
                 showNotification('Preparando impressão do grafo…');
+                let cleaned = false;
                 const cleanup = () => {
+                  if (cleaned) return;
+                  cleaned = true;
                   setGraphZoom(snap.zoom);
                   setGraphPanOffset(snap.pan);
                   setGraphNodePositions(snap.pos);
                   document.body.classList.remove('graph-printing');
+                  document.body.style.overflow = prevBodyOverflow;
                   const s = document.getElementById('graph-page-style');
                   if (s && s.parentNode) s.parentNode.removeChild(s);
                   try { document.title = snap.title; } catch (_) {}
                   window.removeEventListener('afterprint', cleanup);
+                  if (mq && mq.removeEventListener) { try { mq.removeEventListener('change', onMqChange); } catch (_) {} }
                 };
+                // afterprint (diálogo fechado/impresso) + matchMedia (não depende do evento)
                 window.addEventListener('afterprint', cleanup);
-                // Aguarda o React aplicar zoom/pan antes de abrir o diálogo
-                setTimeout(() => {
-                  window.print();
-                  // Fallback caso afterprint não dispare (ex: diálogo cancelado em alguns browsers)
-                  setTimeout(() => { if (document.body.classList.contains('graph-printing')) cleanup(); }, 1500);
-                }, 300);
+                const mq = (window.matchMedia) ? window.matchMedia('print') : null;
+                const onMqChange = (e) => { if (!e.matches) cleanup(); };
+                if (mq && mq.addEventListener) { try { mq.addEventListener('change', onMqChange); } catch (_) {} }
+                // Aguarda o React commitar zoom/pan e pintar (rAF duplo) antes do diálogo
+                const openDialog = () => {
+                  try { window.print(); } catch (_) { cleanup(); }
+                };
+                if (window.requestAnimationFrame) {
+                  window.requestAnimationFrame(() => window.requestAnimationFrame(() => setTimeout(openDialog, 150)));
+                } else {
+                  setTimeout(openDialog, 400);
+                }
               };
 
               return (
@@ -1007,7 +1024,7 @@ window.SecondBrain = function SecondBrain(props) {
                     {/* ============================================================ */}
                     {/* CORPO: CANVAS ESPACIAL COM FÍSICA & MOVIMENTAÇÃO + PAINEL LATERAL */}
                     {/* ============================================================ */}
-                    <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+                    <div className="nb-graph-body flex-1 flex flex-col lg:flex-row overflow-hidden relative">
                       
                       {/* CANVAS DA REDE NEURAL (ILHA ESCURA DE FOCO + SHELL CLARO) */}
                       <div 
@@ -1512,6 +1529,38 @@ window.SecondBrain = function SecondBrain(props) {
                           >
                             <span aria-hidden="true" className="material-symbols-outlined text-[14px]">print</span>
                             <span>Imprimir</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              // Fit bbox dos nós visíveis (mesma matemática do handlePrintGraph)
+                              let fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
+                              filteredNodes.forEach((n) => {
+                                const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
+                                fMinX = Math.min(fMinX, p.x - 115); fMaxX = Math.max(fMaxX, p.x + 115);
+                                fMinY = Math.min(fMinY, p.y - 70); fMaxY = Math.max(fMaxY, p.y + 85);
+                              });
+                              if (!isFinite(fMinX)) { fMinX = 40; fMinY = 40; fMaxX = 860; fMaxY = 520; }
+                              const fW = Math.max(fMaxX - fMinX, 50), fH = Math.max(fMaxY - fMinY, 50);
+                              const fFit = Math.min(Math.max(Math.min(900 / fW, 560 / fH), 0.4), 2.2);
+                              const fCx = (fMinX + fMaxX) / 2, fCy = (fMinY + fMaxY) / 2;
+                              const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
+                              if (window.exportGraphToPDF) {
+                                window.exportGraphToPDF({
+                                  svgEl: svg,
+                                  meta: {
+                                    clsId: cls.id, clsName: cls.name, subject: cls.subject, grade: cls.grade,
+                                    nodesCount: filteredNodes.length,
+                                    fit: { zoom: fFit, panX: 450 - fCx * fFit, panY: 280 - fCy * fFit }
+                                  }
+                                });
+                              } else { showNotification('Biblioteca de PDF ainda carregando, tente de novo.'); }
+                            }}
+                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
+                            title="Exportar grafo como PDF (A4 paisagem)"
+                            aria-label="Exportar grafo como PDF"
+                          >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">picture_as_pdf</span>
+                            <span>PDF</span>
                           </button>
                         </div>
 
