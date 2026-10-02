@@ -170,7 +170,7 @@
   <script crossorigin="anonymous" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./static/styles.css?v=7.0">
+  <link rel="stylesheet" href="./static/styles.css\?v=7.3">
   
   <style>
     .material-symbols-outlined {
@@ -229,6 +229,21 @@
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
+      /* Grafo WYSIWYG: só o canvas em versão clara (espelho de styles.css) */
+      .graph-print-title { display: none; }
+      body.graph-printing, body.graph-printing html { overflow: visible !important; height: auto !important; }
+      body.graph-printing .second-brain-view { display: block !important; max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      body.graph-printing .nb-graph-overlay { position: static !important; inset: auto !important; display: block !important; padding: 0 !important; margin: 0 !important; background: #fff !important; overflow: visible !important; }
+      body.graph-printing .nb-graph-modal { max-width: none !important; width: 100% !important; height: auto !important; max-height: none !important; overflow: visible !important; border: none !important; border-radius: 0 !important; }
+      body.graph-printing .graph-print-title { display: block !important; margin: 0 0 4mm 0 !important; }
+      body.graph-printing .graph-print-title h2 { font-size: 16pt !important; font-weight: 800 !important; color: #0f172a !important; margin: 0 !important; }
+      body.graph-printing .graph-print-title p { font-size: 9pt !important; color: #475569 !important; margin: 1mm 0 0 0 !important; }
+      body.graph-printing .nb-graph-canvas { background: #fff !important; overflow: visible !important; padding: 0 !important; height: 168mm !important; break-inside: avoid; }
+      body.graph-printing .nb-graph-canvas svg { width: 100% !important; height: 100% !important; max-height: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      body.graph-printing .graph-bg-base { fill: #fff !important; }
+      body.graph-printing .graph-bg-grid { fill: none !important; }
+      body.graph-printing .graph-bg-margin { display: none !important; }
+      body.graph-printing .nb-graph-modal .syn-float, body.graph-printing .nb-graph-modal .syn-halo, body.graph-printing .nb-graph-modal .syn-dot { animation: none !important; }
       @page {
         size: A4 portrait;
         margin: 10mm 12mm;

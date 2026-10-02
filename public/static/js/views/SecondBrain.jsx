@@ -834,9 +834,59 @@ window.SecondBrain = function SecondBrain(props) {
 
               const activeNodeData = activeGraphNode || nodes[0];
 
+              // Impressão WYSIWYG: ajusta o viewport ao conteúdo, imprime versão clara, restaura tudo
+              const handlePrintGraph = () => {
+                if (typeof document === 'undefined' || typeof window === 'undefined') return;
+                const snap = {
+                  zoom: graphZoom,
+                  pan: { x: graphPanOffset.x, y: graphPanOffset.y },
+                  pos: { ...graphNodePositions },
+                  title: document.title
+                };
+                // BBox dos nós visíveis (posições efetivas com drag), com folga p/ pílulas/ícones
+                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                filteredNodes.forEach((n) => {
+                  const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
+                  minX = Math.min(minX, p.x - 115); maxX = Math.max(maxX, p.x + 115);
+                  minY = Math.min(minY, p.y - 70); maxY = Math.max(maxY, p.y + 85);
+                });
+                if (!isFinite(minX)) { minX = 40; minY = 40; maxX = 860; maxY = 520; }
+                const w = Math.max(maxX - minX, 50), h = Math.max(maxY - minY, 50);
+                const fit = Math.min(Math.max(Math.min(900 / w, 560 / h), 0.4), 2.2);
+                const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+                setGraphZoom(fit);
+                setGraphPanOffset({ x: 450 - cx * fit, y: 280 - cy * fit });
+                // @page paisagem só durante a impressão do grafo (não afeta A4 portrait do plano)
+                const pageStyle = document.createElement('style');
+                pageStyle.id = 'graph-page-style';
+                pageStyle.textContent = '@page{size:A4 landscape;margin:8mm}';
+                document.head.appendChild(pageStyle);
+                document.body.classList.add('graph-printing');
+                try { document.title = `grafo-${(cls && cls.id) || 'turma'}`; } catch (_) {}
+                showNotification('Preparando impressão do grafo…');
+                const cleanup = () => {
+                  setGraphZoom(snap.zoom);
+                  setGraphPanOffset(snap.pan);
+                  setGraphNodePositions(snap.pos);
+                  document.body.classList.remove('graph-printing');
+                  const s = document.getElementById('graph-page-style');
+                  if (s && s.parentNode) s.parentNode.removeChild(s);
+                  try { document.title = snap.title; } catch (_) {}
+                  window.removeEventListener('afterprint', cleanup);
+                };
+                window.addEventListener('afterprint', cleanup);
+                // Aguarda o React aplicar zoom/pan antes de abrir o diálogo
+                setTimeout(() => {
+                  window.print();
+                  // Fallback caso afterprint não dispare (ex: diálogo cancelado em alguns browsers)
+                  setTimeout(() => { if (document.body.classList.contains('graph-printing')) cleanup(); }, 1500);
+                }, 300);
+              };
+
               return (
                 <div
-                  className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none"
+                  id="nb-graph-print"
+                  className="nb-graph-overlay fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none"
                   onKeyDown={(e) => { if (e.key === 'Escape') closeGraph(); }}
                 >
                   <div
@@ -848,10 +898,16 @@ window.SecondBrain = function SecondBrain(props) {
                     className={`nb-graph-modal notebook-spiral ${clsCover} rounded-2xl max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden relative`}
                   >
                     
+                    {/* Título compacto só da impressão (versão clara do papel) */}
+                    <div className="graph-print-title" aria-hidden="true">
+                      <h2>{cls.name} — Grafo Cognitivo da Turma</h2>
+                      <p>{cls.subject || 'Turma'} • {cls.grade || ''} • {filteredNodes.length} nós visíveis • {new Date().toLocaleDateString('pt-BR')}</p>
+                    </div>
+
                     {/* ============================================================ */}
-                    {/* TOP HEADER: TURMA & FILTROS POR PÍLULAS */}
+                    {/* TOP HEADER: TURMA & FILTROS POR PÍLULAS (fora da impressão) */}
                     {/* ============================================================ */}
-                    <div className={`nb-modal__cover nb-graph-cover ${clsCover} flex-col sm:flex-row justify-between gap-4 shrink-0 border-b border-white/10`}>
+                    <div className={`no-print nb-modal__cover nb-graph-cover ${clsCover} flex-col sm:flex-row justify-between gap-4 shrink-0 border-b border-white/10`}>
                       <div className="relative z-10 flex items-center gap-3">
                         <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white relative">
                           <span aria-hidden="true" className="material-symbols-outlined text-[24px] text-white">psychology</span>
@@ -1098,9 +1154,9 @@ window.SecondBrain = function SecondBrain(props) {
                           </defs>
 
                           {/* Fundo canvas escuro (ilha de foco) + grade + margem */}
-                          <rect width="100%" height="100%" fill="#0b1120" rx="12" className="pointer-events-none" />
-                          <rect width="100%" height="100%" fill="url(#modern-dot-grid)" className="pointer-events-none" />
-                          <line x1="47" y1="0" x2="47" y2="560" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1" className="pointer-events-none" />
+                          <rect width="100%" height="100%" fill="#0b1120" rx="12" className="graph-bg-base pointer-events-none" />
+                          <rect width="100%" height="100%" fill="url(#modern-dot-grid)" className="graph-bg-grid pointer-events-none" />
+                          <line x1="47" y1="0" x2="47" y2="560" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1" className="graph-bg-margin pointer-events-none" />
 
                           {/* Viewport pan/zoom: só nós e arestas transformam, fundo fica fixo */}
                           <g
@@ -1387,9 +1443,9 @@ window.SecondBrain = function SecondBrain(props) {
                           </g>{/* /graph-viewport */}
                         </svg>
 
-                        {/* Empty state: filtro sem nós (ex: turma nova em Notas) */}
+                        {/* Empty state: filtro sem nós (fora da impressão) */}
                         {filteredNodes.length <= 1 && (
-                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none p-6">
+                          <div className="no-print absolute inset-0 flex items-center justify-center pointer-events-none p-6">
                             <div className="pointer-events-auto max-w-xs text-center bg-slate-900/90 border border-white/10 rounded-2xl px-5 py-4 shadow-xl">
                               <p className="text-sm font-bold text-white">Nada por aqui neste filtro</p>
                               <p className="text-xs text-slate-400 mt-1">Adicione uma nota ou troque para Todos para ver a rede completa.</p>
@@ -1411,15 +1467,15 @@ window.SecondBrain = function SecondBrain(props) {
                           </div>
                         )}
 
-                        {/* Hint pan/zoom + minimap */}
-                        <div className="absolute top-3 right-3 pointer-events-none">
+                        {/* Hint pan/zoom + minimap (fora da impressão) */}
+                        <div className="no-print absolute top-3 right-3 pointer-events-none">
                           <span className="px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10 text-slate-400 text-[11px] font-medium">
                             Arraste para navegar • Scroll para zoom
                           </span>
                         </div>
 
-                        {/* Toolbar: Centralizar + Exportar SVG */}
-                        <div className="absolute top-3 left-3 flex items-center gap-1.5 z-20">
+                        {/* Toolbar: Centralizar + Imprimir + Exportar SVG (fora da impressão) */}
+                        <div className="no-print absolute top-3 left-3 flex items-center gap-1.5 z-20">
                           <button
                             onClick={() => { setGraphZoom(1.0); setGraphPanOffset({ x: 0, y: 0 }); }}
                             className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
@@ -1448,10 +1504,19 @@ window.SecondBrain = function SecondBrain(props) {
                             <span aria-hidden="true" className="material-symbols-outlined text-[14px]">download</span>
                             <span>SVG</span>
                           </button>
+                          <button
+                            onClick={handlePrintGraph}
+                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
+                            title="Imprimir grafo como aparece na tela"
+                            aria-label="Imprimir grafo"
+                          >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">print</span>
+                            <span>Imprimir</span>
+                          </button>
                         </div>
 
-                        {/* CONTROLES DE ZOOM (DOCK ESCURO, 44px touch) */}
-                        <div className="absolute bottom-4 left-4 bg-slate-900/90 p-1.5 rounded-2xl border border-white/10 flex items-center gap-1 shadow z-20">
+                        {/* CONTROLES DE ZOOM (DOCK ESCURO, 44px touch — fora da impressão) */}
+                        <div className="no-print absolute bottom-4 left-4 bg-slate-900/90 p-1.5 rounded-2xl border border-white/10 flex items-center gap-1 shadow z-20">
                           <button
                             onClick={() => setGraphZoom(prev => Math.min(prev + 0.15, 2.2))}
                             className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-sm font-bold cursor-pointer transition"
@@ -1484,10 +1549,9 @@ window.SecondBrain = function SecondBrain(props) {
                         </div>
                       </div>
 
+                      {/* PAINEL LATERAL DIREITO (fora da impressão: só o grafo sai no papel) */}
                       {/* ============================================================ */}
-                      {/* PAINEL LATERAL DIREITO: DETALHE DO NÓ & LEGENDA DA TURMA */}
-                      {/* ============================================================ */}
-                      <div className="w-full lg:w-96 bg-slate-950/95 border-t lg:border-t-0 lg:border-l border-slate-800/80 p-5 sm:p-6 flex flex-col justify-between overflow-y-auto space-y-4 shrink-0">
+                      <div className="no-print w-full lg:w-96 bg-slate-950/95 border-t lg:border-t-0 lg:border-l border-slate-800/80 p-5 sm:p-6 flex flex-col justify-between overflow-y-auto space-y-4 shrink-0">
                         
                         <div className="space-y-4">
                           {/* Badge da Turma */}
@@ -1703,7 +1767,7 @@ window.SecondBrain = function SecondBrain(props) {
                     {/* MODAL: ADICIONAR NOTA / SUBNOTA NO GRAFO */}
                     {/* ============================================================ */}
                     {isAddNoteModalOpen && (
-                      <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
+                      <div className="no-print absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
                         <div className="bg-slate-900 border border-[#1e9df1]/40 rounded-2xl max-w-lg w-full p-6 text-white shadow-2xl space-y-5">
                           
                           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
