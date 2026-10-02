@@ -619,6 +619,9 @@ window.SecondBrain = function SecondBrain(props) {
             {/* ============================================================================ */}
             {selectedGraphClass && (() => {
               const cls = selectedGraphClass;
+              const defaultSkills = ["h1", "h2", "h3", "h4", "h5", "h6"];
+              const secondSkill = "h3";
+
               const clsIdx = Math.max(0, (classesList || []).findIndex((c) => c && c.id === cls.id));
               const clsCover = `nb-cover-${(clsIdx % 6) + 1}`;
               
@@ -772,9 +775,11 @@ window.SecondBrain = function SecondBrain(props) {
               });
 
               // 6. Injeta Notas e Subnotas Personalizadas da Turma
+              // Paleta única do Design System (visível no papel claro e no canvas escuro)
+              const NOTE_COLORS = { note: '#f59e0b', subnote: '#e0245e', concept: '#8b5cf6' };
               const classNotes = customGraphNotes.filter(n => n.classId === cls.id || (!n.classId && cls.id === 'turma-7c'));
               classNotes.forEach((note, idx) => {
-                const noteColor = note.type === 'subnote' ? '#ff6b8a' : (note.type === 'concept' ? '#a78bfa' : '#f8fafc');
+                const noteColor = NOTE_COLORS[note.type] || NOTE_COLORS.note;
                 const noteIcon = note.type === 'subnote' ? 'psychology' : (note.type === 'concept' ? 'tag' : 'sticky_note_2');
                 const noteBadge = note.type === 'subnote' ? 'Subnota / Insight IA' : (note.type === 'concept' ? 'Conceito IA' : 'Nota de Campo');
                 
@@ -809,32 +814,29 @@ window.SecondBrain = function SecondBrain(props) {
               });
 
               // ------------------------------------------------------------
-              // FILTRO DE NÓS
+              // FILTRO DE NÓS (subgrafo conexo: aresta só aparece com ambos os fins visíveis)
               // ------------------------------------------------------------
+              const isNoteType = (t) => t === 'note' || t === 'subnote' || t === 'concept';
               const filteredNodes = nodes.filter(n => {
                 if (n.type === 'root') return true;
                 if (graphFilterType === 'all') return true;
-                if (graphFilterType === 'notes') return n.type === 'note' || n.type === 'subnote' || n.type === 'concept';
+                if (graphFilterType === 'notes') return isNoteType(n.type);
                 return n.type === graphFilterType;
               });
+              const visibleIds = new Set(filteredNodes.map(n => n.id));
 
               const filteredEdges = edges.filter(e => {
-                const sourceNode = nodes.find(n => n.id === e.source);
-                const targetNode = nodes.find(n => n.id === e.target);
-                if (!sourceNode || !targetNode) return false;
+                if (!visibleIds.has(e.source) || !visibleIds.has(e.target)) return false;
                 if (graphFilterType === 'all') return true;
-                if (graphFilterType === 'notes') {
-                  return (sourceNode.type === 'note' || sourceNode.type === 'subnote' || sourceNode.type === 'concept' ||
-                          targetNode.type === 'note' || targetNode.type === 'subnote' || targetNode.type === 'concept');
-                }
-                return (sourceNode.type === graphFilterType || targetNode.type === graphFilterType);
+                if (graphFilterType === 'notes') return true; // ambos já são root+notas
+                return true; // ambos visíveis => mesma família do filtro (root + tipo)
               });
 
               const activeNodeData = activeGraphNode || nodes[0];
 
               return (
                 <div
-                  className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/92 animate-fade-in select-none"
+                  className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none"
                   onKeyDown={(e) => { if (e.key === 'Escape') closeGraph(); }}
                 >
                   <div
@@ -843,7 +845,7 @@ window.SecondBrain = function SecondBrain(props) {
                     aria-labelledby="nb-graph-title"
                     tabIndex={-1}
                     ref={(el) => { if (el) el.focus(); }}
-                    className={`nb-graph-modal notebook-spiral ${clsCover} rounded-3xl max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden relative`}
+                    className={`nb-graph-modal notebook-spiral ${clsCover} rounded-2xl max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden relative`}
                   >
                     
                     {/* ============================================================ */}
@@ -871,13 +873,13 @@ window.SecondBrain = function SecondBrain(props) {
 
                       {/* Filtros em Pílulas & Botão Fechar (Direita) */}
                       <div className="relative z-10 flex items-center gap-2 flex-wrap">
-                        <div role="tablist" aria-label="Filtrar nós do grafo" className="bg-slate-900/80 p-1 rounded-2xl border border-white/15 flex items-center gap-1 shadow-inner">
+                        <div role="tablist" aria-label="Filtrar nós do grafo" className="bg-slate-900/80 p-1 rounded-full border border-white/15 flex items-center gap-1 shadow-inner overflow-x-auto max-w-full">
                           <button
                             onClick={() => setGraphFilterType('all')}
                             role="tab"
                             aria-selected={graphFilterType === 'all'}
                             aria-label={`Mostrar todos os nós, ${nodes.length} itens`}
-                            className={`nb-graph-filter px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                            className={`nb-graph-filter px-3 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                               graphFilterType === 'all' ? 'bg-primary text-primary-foreground shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
@@ -889,7 +891,7 @@ window.SecondBrain = function SecondBrain(props) {
                             role="tab"
                             aria-selected={graphFilterType === 'bncc'}
                             aria-label={`Filtrar por BNCC, ${nodes.filter((n) => n.type === 'bncc').length} itens`}
-                            className={`nb-graph-filter px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            className={`nb-graph-filter px-2.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                               graphFilterType === 'bncc' ? 'bg-sky-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
@@ -901,7 +903,7 @@ window.SecondBrain = function SecondBrain(props) {
                             role="tab"
                             aria-selected={graphFilterType === 'dua'}
                             aria-label={`Filtrar por DUA, ${nodes.filter((n) => n.type === 'dua').length} itens`}
-                            className={`nb-graph-filter px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            className={`nb-graph-filter px-2.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                               graphFilterType === 'dua' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
@@ -913,7 +915,7 @@ window.SecondBrain = function SecondBrain(props) {
                             role="tab"
                             aria-selected={graphFilterType === 'methodology'}
                             aria-label={`Filtrar por métodos, ${nodes.filter((n) => n.type === 'methodology').length} itens`}
-                            className={`nb-graph-filter px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            className={`nb-graph-filter px-2.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                               graphFilterType === 'methodology' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
@@ -925,7 +927,7 @@ window.SecondBrain = function SecondBrain(props) {
                             role="tab"
                             aria-selected={graphFilterType === 'notes'}
                             aria-label={`Filtrar por notas, ${classNotes.length} itens`}
-                            className={`nb-graph-filter px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                            className={`nb-graph-filter px-2.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                               graphFilterType === 'notes' ? 'bg-[#e0245e] text-white shadow-md' : 'text-slate-300 hover:text-white'
                             }`}
                           >
@@ -951,39 +953,49 @@ window.SecondBrain = function SecondBrain(props) {
                     {/* ============================================================ */}
                     <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
                       
-                      {/* CANVAS DA REDE NEURAL (INTERATIVO COM MOUSE: DRAG NÓS + PAN + PARALLAX) */}
+                      {/* CANVAS DA REDE NEURAL (ILHA ESCURA DE FOCO + SHELL CLARO) */}
                       <div 
-                        className={`nb-graph-canvas flex-1 bg-[#fbfaf6] relative overflow-hidden flex items-center justify-center p-2 ${
+                        className={`nb-graph-canvas flex-1 bg-[#0b1120] relative overflow-hidden flex items-center justify-center p-2 ${
                           graphDraggingNodeId ? 'cursor-grabbing' : (isPanningGraph ? 'cursor-grabbing' : 'cursor-crosshair')
                         }`}
+                        style={{ touchAction: 'none' }}
                         onMouseDown={(e) => {
+                          // Só inicia pan se o clique foi no fundo (não em um nó — nós dão stopPropagation)
                           setIsPanningGraph(true);
                           setPanStartCoords({ x: e.clientX, y: e.clientY });
                         }}
                         onMouseMove={(e) => {
-                          // 1. Drag do Nó Selecionado
+                          // 1. Drag do Nó Selecionado (conversão viewBox correta)
                           if (graphDraggingNodeId) {
                             const svgElem = e.currentTarget.querySelector('svg');
                             if (svgElem) {
                               const svgRect = svgElem.getBoundingClientRect();
-                              const rawX = ((e.clientX - svgRect.left) / svgRect.width) * 900;
-                              const rawY = ((e.clientY - svgRect.top) / svgRect.height) * 560;
-                              
-                              const adjustedX = Math.round((rawX - 450 - graphPanOffset.x) / graphZoom + 450);
-                              const adjustedY = Math.round((rawY - 280 - graphPanOffset.y) / graphZoom + 280);
+                              const scaleX = svgRect.width / 900;
+                              const scaleY = svgRect.height / 560;
+                              const rawX = (e.clientX - svgRect.left) / scaleX;
+                              const rawY = (e.clientY - svgRect.top) / scaleY;
+                              // Inverso de translate(pan) scale(zoom) com origem 0,0
+                              const adjustedX = Math.round((rawX - graphPanOffset.x) / graphZoom);
+                              const adjustedY = Math.round((rawY - graphPanOffset.y) / graphZoom);
                               
                               setGraphNodePositions(prev => ({
                                 ...prev,
-                                [graphDraggingNodeId]: { x: adjustedX, y: adjustedY }
+                                [graphDraggingNodeId]: {
+                                  x: Math.min(Math.max(adjustedX, 40), 860),
+                                  y: Math.min(Math.max(adjustedY, 40), 520)
+                                }
                               }));
                             }
                             return;
                           }
 
-                          // 2. Pan do Canvas
+                          // 2. Pan do Canvas (convertido para unidades viewBox)
                           if (isPanningGraph) {
-                            const dx = (e.clientX - panStartCoords.x);
-                            const dy = (e.clientY - panStartCoords.y);
+                            const svgElem = e.currentTarget.querySelector('svg');
+                            const scaleX = svgElem ? (svgElem.getBoundingClientRect().width / 900) : 1;
+                            const scaleY = svgElem ? (svgElem.getBoundingClientRect().height / 560) : 1;
+                            const dx = (e.clientX - panStartCoords.x) / scaleX;
+                            const dy = (e.clientY - panStartCoords.y) / scaleY;
                             setGraphPanOffset(prev => ({ x: prev.x + dx, y: prev.y + dy }));
                             setPanStartCoords({ x: e.clientX, y: e.clientY });
                             return;
@@ -998,25 +1010,42 @@ window.SecondBrain = function SecondBrain(props) {
                           setIsPanningGraph(false);
                         }}
                         onWheel={(e) => {
-                          e.preventDefault();
+                          // Sem preventDefault: handler React é passivo no Chrome; overlay fixed já bloqueia scroll da página
                           const delta = e.deltaY < 0 ? 0.1 : -0.1;
                           setGraphZoom(prev => Math.min(Math.max(prev + delta, 0.4), 2.2));
                         }}
+                        onTouchStart={(e) => {
+                          if (e.touches.length === 1) {
+                            setIsPanningGraph(true);
+                            setPanStartCoords({ x: e.touches[0].clientX, y: e.touches[0].clientY });
+                          }
+                        }}
+                        onTouchMove={(e) => {
+                          if (e.touches.length === 1 && isPanningGraph && !graphDraggingNodeId) {
+                            const svgElem = e.currentTarget.querySelector('svg');
+                            const scaleX = svgElem ? (svgElem.getBoundingClientRect().width / 900) : 1;
+                            const scaleY = svgElem ? (svgElem.getBoundingClientRect().height / 560) : 1;
+                            const dx = (e.touches[0].clientX - panStartCoords.x) / scaleX;
+                            const dy = (e.touches[0].clientY - panStartCoords.y) / scaleY;
+                            setGraphPanOffset(prev => ({ x: prev.x + dx, y: prev.y + dy }));
+                            setPanStartCoords({ x: e.touches[0].clientX, y: e.touches[0].clientY });
+                          }
+                        }}
+                        onTouchEnd={() => {
+                          setGraphDraggingNodeId(null);
+                          setIsPanningGraph(false);
+                        }}
                       >
                         
-                        {/* SVG Canvas com Zoom, Pan e Parallax Interativo */}
+                        {/* SVG Canvas: fundo estático + viewport interno com pan/zoom */}
                         <svg
                           viewBox="0 0 900 560"
                           className="w-full h-full max-h-[630px] select-none"
-                          style={{ 
-                            transform: `translate(${graphPanOffset.x}px, ${graphPanOffset.y}px) scale(${graphZoom})`, 
-                            transition: isPanningGraph || graphDraggingNodeId ? 'none' : 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)' 
-                          }}
                         >
                           <defs>
-                            {/* Grade pontilhada clara do papel */}
+                            {/* Grade pontilhada sutil sobre canvas escuro */}
                             <pattern id="modern-dot-grid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
-                              <circle cx="14" cy="14" r="1.1" fill="#1565c0" fillOpacity="0.10" />
+                              <circle cx="14" cy="14" r="1.1" fill="#38bdf8" fillOpacity="0.14" />
                             </pattern>
 
                             <filter id="soft-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -1054,11 +1083,16 @@ window.SecondBrain = function SecondBrain(props) {
                             </linearGradient>
                           </defs>
 
-                          {/* Fundo papel pautado claro + margem vermelha */}
-                          <rect width="100%" height="100%" fill="#fbfaf6" className="pointer-events-none" />
+                          {/* Fundo canvas escuro (ilha de foco) + grade + margem */}
+                          <rect width="100%" height="100%" fill="#0b1120" rx="12" className="pointer-events-none" />
                           <rect width="100%" height="100%" fill="url(#modern-dot-grid)" className="pointer-events-none" />
-                          <line x1="47" y1="0" x2="47" y2="560" stroke="rgba(244, 33, 46, 0.55)" strokeWidth="1" className="pointer-events-none" />
+                          <line x1="47" y1="0" x2="47" y2="560" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1" className="pointer-events-none" />
 
+                          {/* Viewport pan/zoom: só nós e arestas transformam, fundo fica fixo */}
+                          <g
+                            className="graph-viewport"
+                            transform={`translate(${graphPanOffset.x}, ${graphPanOffset.y}) scale(${graphZoom})`}
+                          >
                           {/* 1. Conexões em traço único (minimalista) */}
                           <g className="neural-axons">
                             {filteredEdges.map((edge, edgeIdx) => {
@@ -1100,8 +1134,7 @@ window.SecondBrain = function SecondBrain(props) {
                                     className={isHighlighted ? 'syn-edge-active' : undefined}
                                     style={isHighlighted ? { color: edge.color } : undefined}
                                   />
-                                  {/* Pulso sináptico neon: dot viaja ao longo do axônio (SMIL, sem lib).
-                                      dur reaproveita edge.pulseSpeed com aceleração 0.8x para modo vibrante. */}
+                                  {/* Pulso sináptico (SMIL): dot viaja pelo path. */}
                                   <circle
                                     className="syn-dot"
                                     r={edge.type === 'cross' ? 3.5 : 4.5}
@@ -1139,8 +1172,19 @@ window.SecondBrain = function SecondBrain(props) {
                                     setGraphDraggingNodeId(n.id);
                                     setActiveGraphNode(n);
                                   }}
+                                  onClick={(e) => { e.stopPropagation(); setActiveGraphNode(n); }}
+                                  role="button"
+                                  tabIndex={0}
+                                  aria-label={`${n.title} — ${n.subtitle || n.badge || n.type}`}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      setActiveGraphNode(n);
+                                    }
+                                  }}
                                   className="cursor-grab active:cursor-grabbing group"
                                 >
+                                  <title>{n.title}</title>
                                   {isSelected && (
                                     <circle
                                       className="syn-halo"
@@ -1158,7 +1202,7 @@ window.SecondBrain = function SecondBrain(props) {
                                     fill="#ffffff"
                                     stroke={n.color}
                                     strokeWidth={isSelected || isDragging ? 3 : 2}
-                                    className="transition-all duration-200 group-hover:scale-105 syn-float"
+                                    className="transition-all duration-200 group-hover:scale-105"
                                   />
 
                                   {/* Ícone */}
@@ -1207,6 +1251,7 @@ window.SecondBrain = function SecondBrain(props) {
                                     )}
                                   </g>
                                 </g>
+                                </g>
                               );
                             })}
                           </g>
@@ -1225,8 +1270,19 @@ window.SecondBrain = function SecondBrain(props) {
                                   setGraphDraggingNodeId(nodes[0].id);
                                   setActiveGraphNode(nodes[0]);
                                 }}
+                                onClick={(e) => { e.stopPropagation(); setActiveGraphNode(nodes[0]); }}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`${nodes[0].title} — núcleo da turma`}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    setActiveGraphNode(nodes[0]);
+                                  }
+                                }}
                                 className="cursor-grab active:cursor-grabbing group"
                               >
+                                <title>{nodes[0].title}</title>
                                 {isSelected && (
                                   <g>
                                     <circle
@@ -1313,13 +1369,77 @@ window.SecondBrain = function SecondBrain(props) {
                               </g>
                             );
                           })()}
+                          </g>{/* /graph-viewport */}
                         </svg>
 
-                        {/* CONTROLES DE ZOOM & VISUALIZAÇÃO (DOCK CLARO) */}
-                        <div className="absolute bottom-4 left-4 bg-white/90 p-1.5 rounded-2xl border border-slate-200 flex items-center gap-1 shadow z-20">
+                        {/* Empty state: filtro sem nós (ex: turma nova em Notas) */}
+                        {filteredNodes.length <= 1 && (
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none p-6">
+                            <div className="pointer-events-auto max-w-xs text-center bg-slate-900/90 border border-white/10 rounded-2xl px-5 py-4 shadow-xl">
+                              <p className="text-sm font-bold text-white">Nada por aqui neste filtro</p>
+                              <p className="text-xs text-slate-400 mt-1">Adicione uma nota ou troque para Todos para ver a rede completa.</p>
+                              <div className="mt-3 flex items-center justify-center gap-2">
+                                <button
+                                  onClick={() => setGraphFilterType('all')}
+                                  className="px-3 py-2 min-h-[36px] rounded-full bg-primary text-primary-foreground text-xs font-bold cursor-pointer"
+                                >
+                                  Ver tudo
+                                </button>
+                                <button
+                                  onClick={() => setIsAddNoteModalOpen(true)}
+                                  className="px-3 py-2 min-h-[36px] rounded-full border border-white/15 text-slate-200 text-xs font-bold cursor-pointer"
+                                >
+                                  + Nota
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Hint pan/zoom + minimap */}
+                        <div className="absolute top-3 right-3 pointer-events-none">
+                          <span className="px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10 text-slate-400 text-[11px] font-medium">
+                            Arraste para navegar • Scroll para zoom
+                          </span>
+                        </div>
+
+                        {/* Toolbar: Centralizar + Exportar SVG */}
+                        <div className="absolute top-3 left-3 flex items-center gap-1.5 z-20">
+                          <button
+                            onClick={() => { setGraphZoom(1.0); setGraphPanOffset({ x: 0, y: 0 }); }}
+                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
+                            title="Centralizar visão"
+                            aria-label="Centralizar visão"
+                          >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">center_focus_strong</span>
+                            <span>Centralizar</span>
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              const svg = e.currentTarget.closest('.nb-graph-canvas').querySelector('svg');
+                              if (!svg) return;
+                              const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement('a');
+                              a.href = url;
+                              a.download = `grafo-${cls.id || 'turma'}.svg`;
+                              a.click();
+                              setTimeout(() => URL.revokeObjectURL(url), 2000);
+                            }}
+                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
+                            title="Exportar grafo como SVG"
+                            aria-label="Exportar grafo como SVG"
+                          >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">download</span>
+                            <span>SVG</span>
+                          </button>
+                        </div>
+
+                        {/* CONTROLES DE ZOOM (DOCK ESCURO, 44px touch) */}
+                        <div className="absolute bottom-4 left-4 bg-slate-900/90 p-1.5 rounded-2xl border border-white/10 flex items-center gap-1 shadow z-20">
                           <button
                             onClick={() => setGraphZoom(prev => Math.min(prev + 0.15, 2.2))}
-                            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-bold cursor-pointer transition"
+                            className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-sm font-bold cursor-pointer transition"
                             title="Aumentar Zoom"
                             aria-label="Aumentar zoom"
                           >
@@ -1331,7 +1451,7 @@ window.SecondBrain = function SecondBrain(props) {
                               setGraphPanOffset({ x: 0, y: 0 });
                               setGraphNodePositions({});
                             }}
-                            className="px-2.5 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold cursor-pointer transition flex items-center gap-1"
+                            className="px-2.5 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono font-bold cursor-pointer transition flex items-center gap-1"
                             title="Resetar Posições & Zoom (100%)"
                             aria-label="Resetar zoom e posições"
                           >
@@ -1340,7 +1460,7 @@ window.SecondBrain = function SecondBrain(props) {
                           </button>
                           <button
                             onClick={() => setGraphZoom(prev => Math.max(prev - 0.15, 0.4))}
-                            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-bold cursor-pointer transition"
+                            className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-sm font-bold cursor-pointer transition"
                             title="Diminuir Zoom"
                             aria-label="Diminuir zoom"
                           >
@@ -1568,8 +1688,8 @@ window.SecondBrain = function SecondBrain(props) {
                     {/* MODAL: ADICIONAR NOTA / SUBNOTA NO GRAFO */}
                     {/* ============================================================ */}
                     {isAddNoteModalOpen && (
-                      <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in">
-                        <div className="bg-slate-900 border border-[#1e9df1]/40 rounded-3xl max-w-lg w-full p-6 text-white shadow-2xl space-y-5">
+                      <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
+                        <div className="bg-slate-900 border border-[#1e9df1]/40 rounded-2xl max-w-lg w-full p-6 text-white shadow-2xl space-y-5">
                           
                           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                             <div className="flex items-center gap-2.5">
@@ -1585,9 +1705,10 @@ window.SecondBrain = function SecondBrain(props) {
                             </div>
                             <button
                               onClick={() => setIsAddNoteModalOpen(false)}
-                              className="text-slate-500 hover:text-white text-xs cursor-pointer p-1"
+                              className="w-9 h-9 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition"
+                              aria-label="Fechar adicionar nota"
                             >
-                              ✕
+                              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">close</span>
                             </button>
                           </div>
 
@@ -1597,9 +1718,9 @@ window.SecondBrain = function SecondBrain(props) {
                               if (!newNoteForm.title.trim()) return;
 
                               const typeColors = {
-                                note: '#f8fafc',
-                                subnote: '#f472b6',
-                                concept: '#fbbf24'
+                                note: '#f59e0b',
+                                subnote: '#e0245e',
+                                concept: '#8b5cf6'
                               };
 
                               const typeIcons = {
