@@ -10,21 +10,21 @@ window.EduPlanLogo = function EduPlanLogo({
 }) {
   const sizeConfig = {
     sm: {
-      box: 'w-8 h-8 rounded-lg',
+      box: 'h-8 w-auto',
       mainIcon: 'text-[17px]',
       title: 'text-base',
       badge: 'text-[10px] px-1 py-0.5',
       gap: 'gap-2'
     },
     md: {
-      box: 'w-10 h-10 rounded-xl',
+      box: 'h-10 w-auto',
       mainIcon: 'text-[22px]',
       title: 'text-xl',
       badge: 'text-xs px-1.5 py-0.5',
       gap: 'gap-2.5'
     },
     lg: {
-      box: 'w-12 h-12 rounded-2xl',
+      box: 'h-12 w-auto',
       mainIcon: 'text-[26px]',
       title: 'text-2xl',
       badge: 'text-sm px-2 py-0.5',
@@ -41,9 +41,9 @@ window.EduPlanLogo = function EduPlanLogo({
     >
       <div className="relative flex-shrink-0">
         <img
-          src="/icons/icon-192.png"
+          src="/icons/logo.png"
           alt="EduPlan AI"
-          className={`${cfg.box} object-cover rounded-xl transition-transform duration-150 group-hover:scale-105`}
+          className={`${cfg.box} object-contain transition-transform duration-150 group-hover:scale-105`}
         />
       </div>
 

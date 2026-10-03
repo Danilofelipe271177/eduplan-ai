@@ -29,6 +29,7 @@ window.Sidebar = function Sidebar({
           <div className="sidebar-logo-zone">
             <window.EduPlanLogo
               size="md"
+              variant="icon-only"
               subtitle="Área do Professor"
               onClick={() => setCurrentView('explorer')}
             />
