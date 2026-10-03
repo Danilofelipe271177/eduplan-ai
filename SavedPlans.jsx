@@ -5,6 +5,8 @@
     savedPlansSearch, setSavedPlansSearch,
     savedPlansFilterDisc, setSavedPlansFilterDisc,
     savedPlansFilterClass, setSavedPlansFilterClass,
+    savedPlansSort = 'recentes', setSavedPlansSort = () => {},
+    savedPlansDateFilter = 'todos', setSavedPlansDateFilter = () => {},
     classesList,
     activeDropdownPlanId, setActiveDropdownPlanId,
     viewPlanDetail,
@@ -17,33 +19,114 @@
     getSubjectColors
   } = props;
 
-  return (() => {
-          const uniqueDisciplinas = [...new Set(savedPlans.map(p => p.disciplina).filter(Boolean))];
-          const filteredSavedPlans = savedPlans.filter(plan => {
-            const q = savedPlansSearch.toLowerCase().trim();
-            const matchesSearch = !q ||
-              (plan.tema || '').toLowerCase().includes(q) ||
-              (plan.disciplina || '').toLowerCase().includes(q) ||
-              (plan.serie || '').toLowerCase().includes(q) ||
-              (plan.class_name || '').toLowerCase().includes(q) ||
-              (plan.turmaDescricao || '').toLowerCase().includes(q) ||
-              (plan.habilidades || []).some(h => (typeof h === 'string' ? h : h.codigo || h.descricao || '').toLowerCase().includes(q));
+  // Debounce 200ms na busca: o input local espelha a digitação e só propaga
+  // para setSavedPlansSearch após pausa. O efeito de sync cobre resets
+  // externos (Limpar Filtros / Restaurar todos).
+  const [searchInput, setSearchInput] = React.useState(savedPlansSearch);
+  React.useEffect(() => { setSearchInput(savedPlansSearch); }, [savedPlansSearch]);
+  React.useEffect(() => {
+    const t = setTimeout(() => {
+      if (searchInput !== savedPlansSearch) setSavedPlansSearch(searchInput);
+    }, 200);
+    return () => clearTimeout(t);
+  }, [searchInput, savedPlansSearch, setSavedPlansSearch]);
 
-            const matchesDisc = savedPlansFilterDisc === 'todas' ||
-              (plan.disciplina || '').toLowerCase() === savedPlansFilterDisc.toLowerCase();
+  // Utils de data (Agente 2): usa window.* com typeof check + fallback local
+  // mínimo para o componente funcionar mesmo sem o script plan-date.js.
+  const _parsePlanDate = (typeof window !== 'undefined' && typeof window.parsePlanDate === 'function')
+    ? window.parsePlanDate
+    : function (plan) {
+        try {
+          if (!plan || typeof plan !== 'object') return null;
+          const raw = (plan.data !== undefined && plan.data !== null && plan.data !== '')
+            ? plan.data : plan.created_at;
+          if (raw === undefined || raw === null) return null;
+          if (typeof raw !== 'string') return null;
+          const s = raw.trim();
+          if (!s) return null;
+          if (s.toLowerCase() === 'hoje') return new Date();
+          const br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+          if (br) return new Date(parseInt(br[3], 10), parseInt(br[2], 10) - 1, parseInt(br[1], 10));
+          const d = new Date(s);
+          return isNaN(d.getTime()) ? null : d;
+        } catch (e) { return null; }
+      };
+  const _matchDatePreset = (typeof window !== 'undefined' && typeof window.matchDatePreset === 'function')
+    ? window.matchDatePreset
+    : function (plan, preset) {
+        if (preset === 'todos' || preset === undefined || preset === null) return true;
+        const dt = _parsePlanDate(plan);
+        if (!dt) return false;
+        const now = new Date();
+        const day = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (preset === 'hoje') return day.getTime() === today.getTime();
+        if (preset === '7d' || preset === '30d') {
+          const n = preset === '7d' ? 7 : 30;
+          const start = new Date(today.getTime());
+          start.setDate(start.getDate() - (n - 1));
+          return day.getTime() >= start.getTime() && day.getTime() <= today.getTime();
+        }
+        if (preset === 'mes') return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+        return true;
+      };
+  const _sortPlans = (typeof window !== 'undefined' && typeof window.sortPlans === 'function')
+    ? window.sortPlans
+    : function (plans, sortKey) {
+        const copy = Array.isArray(plans) ? plans.slice() : [];
+        const tema = (p) => (p && (p.tema || p.title)) || '';
+        const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
+        copy.sort((a, b) => {
+          if (sortKey === 'az') return cmp(tema(a), tema(b));
+          if (sortKey === 'za') return cmp(tema(b), tema(a));
+          if (sortKey === 'disciplina') return cmp(a.disciplina || '', b.disciplina || '') || cmp(tema(a), tema(b));
+          if (sortKey === 'serie') return cmp(a.serie || '', b.serie || '') || cmp(tema(a), tema(b));
+          const da = _parsePlanDate(a);
+          const db = _parsePlanDate(b);
+          if (!da && !db) return cmp(tema(a), tema(b));
+          if (!da) return 1;
+          if (!db) return -1;
+          const diff = da.getTime() - db.getTime();
+          return sortKey === 'antigos' ? diff : -diff;
+        });
+        return copy;
+      };
 
-            const matchedClass = classesList.find(c => c.id === savedPlansFilterClass);
-            const matchesClass = savedPlansFilterClass === 'todas' ||
-              plan.class_id === savedPlansFilterClass ||
-              plan.class_name === (matchedClass ? matchedClass.name : savedPlansFilterClass) ||
-              (matchedClass && (plan.turmaDescricao || '').includes(matchedClass.name));
+  const uniqueDisciplinas = React.useMemo(
+    () => [...new Set(savedPlans.map(p => p.disciplina).filter(Boolean))],
+    [savedPlans]
+  );
 
-            return matchesSearch && matchesDisc && matchesClass;
-          });
+  const filteredSavedPlans = React.useMemo(() => {
+    const base = savedPlans.filter(plan => {
+      const q = savedPlansSearch.toLowerCase().trim();
+      const matchesSearch = !q ||
+        (plan.tema || '').toLowerCase().includes(q) ||
+        (plan.disciplina || '').toLowerCase().includes(q) ||
+        (plan.serie || '').toLowerCase().includes(q) ||
+        (plan.class_name || '').toLowerCase().includes(q) ||
+        (plan.turmaDescricao || '').toLowerCase().includes(q) ||
+        (plan.habilidades || []).some(h => (typeof h === 'string' ? h : h.codigo || h.descricao || '').toLowerCase().includes(q));
 
-          const isFiltering = savedPlansSearch.trim() !== '' || savedPlansFilterDisc !== 'todas' || savedPlansFilterClass !== 'todas';
+      const matchesDisc = savedPlansFilterDisc === 'todas' ||
+        (plan.disciplina || '').toLowerCase() === savedPlansFilterDisc.toLowerCase();
 
-          return (
+      const matchedClass = classesList.find(c => c.id === savedPlansFilterClass);
+      const matchesClass = savedPlansFilterClass === 'todas' ||
+        plan.class_id === savedPlansFilterClass ||
+        plan.class_name === (matchedClass ? matchedClass.name : savedPlansFilterClass) ||
+        (matchedClass && (plan.turmaDescricao || '').includes(matchedClass.name));
+
+      return matchesSearch && matchesDisc && matchesClass;
+    });
+
+    const byDate = base.filter(plan => _matchDatePreset(plan, savedPlansDateFilter));
+    return _sortPlans(byDate, savedPlansSort);
+  }, [savedPlans, savedPlansSearch, savedPlansFilterDisc, savedPlansFilterClass, savedPlansDateFilter, savedPlansSort, classesList]);
+
+  const isFiltering = savedPlansSearch.trim() !== '' || savedPlansFilterDisc !== 'todas' || savedPlansFilterClass !== 'todas' || savedPlansSort !== 'recentes' || savedPlansDateFilter !== 'todos';
+
+  return (
             <div key="saved-plans-view" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-5 pb-40 md:pb-12">
 
               {/* ── HEADER RESPONSIVO ── */}
@@ -85,16 +168,19 @@
                       <span className="font-label-md text-label-md text-foreground font-semibold">Filtros</span>
                       {isFiltering && (
                         <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                          {(savedPlansFilterDisc !== 'todas' ? 1 : 0) + (savedPlansFilterClass !== 'todas' ? 1 : 0) + (savedPlansSearch.trim() ? 1 : 0)}
+                          {(savedPlansFilterDisc !== 'todas' ? 1 : 0) + (savedPlansFilterClass !== 'todas' ? 1 : 0) + (savedPlansSearch.trim() ? 1 : 0) + (savedPlansSort !== 'recentes' ? 1 : 0) + (savedPlansDateFilter !== 'todos' ? 1 : 0)}
                         </span>
                       )}
                     </div>
                     {isFiltering && (
                       <button
                         onClick={() => {
+                          setSearchInput('');
                           setSavedPlansSearch('');
                           setSavedPlansFilterDisc('todas');
                           setSavedPlansFilterClass('todas');
+                          setSavedPlansSort('recentes');
+                          setSavedPlansDateFilter('todos');
                         }}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-[#e0245e]/10 border border-[#e0245e]/20 hover:bg-[#e0245e]/15 transition-colors cursor-pointer"
                       >
@@ -111,14 +197,14 @@
                     </span>
                     <input
                       type="text"
-                      value={savedPlansSearch}
-                      onChange={(e) => setSavedPlansSearch(e.target.value)}
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
                       placeholder="Buscar por tema, disciplina, série ou habilidade..."
                       className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-input border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
                     />
-                    {savedPlansSearch && (
+                    {searchInput && (
                       <button
-                        onClick={() => setSavedPlansSearch('')}
+                        onClick={() => { setSearchInput(''); setSavedPlansSearch(''); }}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer"
                         title="Limpar busca"
                       >
@@ -257,6 +343,83 @@
                     </div>
                   )}
 
+                  {/* Ordenar — Chips de Ordenação */}
+                  <div className="space-y-2 w-full min-w-0 pt-3 border-t border-border">
+                    <div className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-muted-foreground">sort</span>
+                      <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
+                        Ordenar
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 w-full">
+                      {[
+                        { key: 'recentes', label: 'Recentes', icon: 'arrow_downward' },
+                        { key: 'antigos', label: 'Antigos', icon: 'arrow_upward' },
+                        { key: 'az', label: 'A-Z', icon: 'sort_by_alpha' },
+                        { key: 'za', label: 'Z-A', icon: 'sort_by_alpha' },
+                        { key: 'disciplina', label: 'Por disciplina', icon: 'menu_book' },
+                        { key: 'serie', label: 'Por série', icon: 'grade' },
+                      ].map(opt => {
+                        const isSelected = savedPlansSort === opt.key;
+                        return (
+                          <button
+                            key={opt.key}
+                            aria-pressed={isSelected}
+                            onClick={() => setSavedPlansSort(opt.key)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
+                              isSelected
+                                ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                                : 'bg-transparent text-foreground border border-border hover:bg-muted'
+                            }`}
+                          >
+                            <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
+                              {opt.icon}
+                            </span>
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Período — Chips de Filtro por Data */}
+                  <div className="space-y-2 w-full min-w-0 pt-3 border-t border-border">
+                    <div className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-muted-foreground">calendar_month</span>
+                      <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
+                        Período
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 w-full">
+                      {[
+                        { key: 'todos', label: 'Todos', icon: 'apps' },
+                        { key: 'hoje', label: 'Hoje', icon: 'today' },
+                        { key: '7d', label: 'Últimos 7 dias', icon: 'date_range' },
+                        { key: '30d', label: 'Últimos 30 dias', icon: 'date_range' },
+                        { key: 'mes', label: 'Este mês', icon: 'calendar_month' },
+                      ].map(opt => {
+                        const isSelected = savedPlansDateFilter === opt.key;
+                        return (
+                          <button
+                            key={opt.key}
+                            aria-pressed={isSelected}
+                            onClick={() => setSavedPlansDateFilter(opt.key)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
+                              isSelected
+                                ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                                : 'bg-transparent text-foreground border border-border hover:bg-muted'
+                            }`}
+                          >
+                            <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
+                              {opt.icon}
+                            </span>
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* Feedback de Resultados */}
                   {isFiltering && (
                     <div className="flex items-center justify-between pt-2 border-t border-border">
@@ -296,9 +459,12 @@
                     <p className="text-muted-foreground text-xs">Ajuste os filtros ou o termo de busca.</p>
                     <button
                       onClick={() => {
+                        setSearchInput('');
                         setSavedPlansSearch('');
                         setSavedPlansFilterDisc('todas');
                         setSavedPlansFilterClass('todas');
+                        setSavedPlansSort('recentes');
+                        setSavedPlansDateFilter('todos');
                       }}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-foreground text-xs font-bold transition hover:bg-muted cursor-pointer"
                     >
@@ -465,6 +631,4 @@
               </div>
             </div>
           );
-        })();
-
 };

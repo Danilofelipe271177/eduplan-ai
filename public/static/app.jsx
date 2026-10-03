@@ -174,6 +174,10 @@ function App() {
   const [savedPlansFilterDisc, setSavedPlansFilterDisc] = useState('todas');
   const [savedPlansFilterClass, setSavedPlansFilterClass] = useState('todas');
 
+  // Estados de Ordenacao e Periodo para a Lista de Planos (Sort + Periodo)
+  const [savedPlansSort, setSavedPlansSort] = useState('recentes');
+  const [savedPlansDateFilter, setSavedPlansDateFilter] = useState('todos');
+
   // Estados para o Menu de 3 Pontinhos (Acoes: Editar, Compartilhar, Deletar)
   const [activeDropdownPlanId, setActiveDropdownPlanId] = useState(null);
   const [editingPlanModal, setEditingPlanModal] = useState(null);
@@ -1542,6 +1546,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             savedPlansSearch={savedPlansSearch} setSavedPlansSearch={setSavedPlansSearch}
             savedPlansFilterDisc={savedPlansFilterDisc} setSavedPlansFilterDisc={setSavedPlansFilterDisc}
             savedPlansFilterClass={savedPlansFilterClass} setSavedPlansFilterClass={setSavedPlansFilterClass}
+            savedPlansSort={savedPlansSort} setSavedPlansSort={setSavedPlansSort}
+            savedPlansDateFilter={savedPlansDateFilter} setSavedPlansDateFilter={setSavedPlansDateFilter}
             classesList={classesList}
             activeDropdownPlanId={activeDropdownPlanId} setActiveDropdownPlanId={setActiveDropdownPlanId}
             viewPlanDetail={viewPlanDetail} setActivePlanView={setActivePlanView}

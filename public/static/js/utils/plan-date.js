@@ -1,0 +1,170 @@
+// utils/plan-date.js — parsing, filtro por preset e ordenação de planos por data.
+// Exposto como window.* globals (padrão do projeto, cf. formatters.js) com
+// fallback para module.exports (consumo via require em testes/Node).
+// plan.data é texto livre (normalizado em plan-normalizer.js como
+// `plan.data || plan.created_at || 'Hoje'`). Nenhuma função aqui lança.
+
+function parsePlanDateFn(plan) {
+  try {
+    if (!plan || typeof plan !== 'object') return null;
+    var raw = plan.data;
+    if (raw === undefined || raw === null || raw === '') raw = plan.created_at;
+    if (raw === undefined || raw === null) return null;
+
+    // Instância de Date: clona se válida.
+    if (raw instanceof Date) {
+      return isNaN(raw.getTime()) ? null : new Date(raw.getTime());
+    }
+
+    // Timestamp numérico (ms desde epoch; 10 dígitos = segundos).
+    if (typeof raw === 'number') {
+      if (!isFinite(raw)) return null;
+      var ms = raw < 1e11 ? raw * 1000 : raw;
+      var fromNum = new Date(ms);
+      return isNaN(fromNum.getTime()) ? null : fromNum;
+    }
+
+    if (typeof raw !== 'string') return null;
+    var s = raw.trim();
+    if (!s) return null;
+
+    // 'Hoje' / 'hoje' / 'today' (case-insensitive) = hoje.
+    var lower = s.toLowerCase();
+    if (lower === 'hoje' || lower === 'today') return new Date();
+
+    // String só de dígitos: timestamp em ms (13) ou segundos (10).
+    if (/^\d{10,13}$/.test(s)) {
+      var n = Number(s);
+      var ms2 = s.length <= 10 ? n * 1000 : n;
+      var fromDigits = new Date(ms2);
+      return isNaN(fromDigits.getTime()) ? null : fromDigits;
+    }
+
+    // dd/mm/aaaa ou dd-mm-aaaa (construção local + validação round-trip;
+    // NUNCA delegar ao `new Date()` aqui — V8 leria como MM/DD).
+    var br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (br) {
+      var d = parseInt(br[1], 10);
+      var m = parseInt(br[2], 10);
+      var y = parseInt(br[3], 10);
+      var brDate = new Date(y, m - 1, d);
+      if (brDate.getFullYear() !== y || brDate.getMonth() !== m - 1 || brDate.getDate() !== d) return null;
+      return brDate;
+    }
+
+    // ISO aaaa-mm-dd (construção local para evitar shift UTC; ex. seed '2026-02-10').
+    var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) {
+      var iy = parseInt(iso[1], 10);
+      var im = parseInt(iso[2], 10);
+      var id = parseInt(iso[3], 10);
+      var isoDate = new Date(iy, im - 1, id);
+      if (isoDate.getFullYear() !== iy || isoDate.getMonth() !== im - 1 || isoDate.getDate() !== id) return null;
+      return isoDate;
+    }
+
+    // ISO datetime ('2026-02-10T14:30:00', com ou sem timezone) e outros
+    // formatos que o Date nativo entende.
+    var fallback = new Date(s);
+    return isNaN(fallback.getTime()) ? null : fallback;
+  } catch (e) {
+    return null;
+  }
+}
+
+function startOfDayFn(dt) {
+  return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+}
+
+function matchDatePresetFn(plan, preset) {
+  try {
+    if (preset === 'todos' || preset === undefined || preset === null) return true;
+    if (preset !== 'hoje' && preset !== '7d' && preset !== '30d' && preset !== 'mes') return true;
+    var dt = parsePlanDateFn(plan);
+    if (!dt) return false;
+    var now = new Date();
+    var today = startOfDayFn(now);
+    var day = startOfDayFn(dt);
+    if (preset === 'hoje') {
+      return day.getTime() === today.getTime();
+    }
+    if (preset === '7d' || preset === '30d') {
+      var n = preset === '7d' ? 7 : 30;
+      var start = new Date(today.getTime());
+      start.setDate(start.getDate() - (n - 1));
+      return day.getTime() >= start.getTime() && day.getTime() <= today.getTime();
+    }
+    // 'mes': mesmo mês/ano de hoje.
+    return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+  } catch (e) {
+    return false;
+  }
+}
+
+function planTemaFn(p) {
+  if (!p || typeof p !== 'object') return '';
+  return p.tema || p.title || p.tema_central || '';
+}
+
+function planDisciplinaFn(p) {
+  if (!p || typeof p !== 'object') return '';
+  return p.disciplina || p.componente || p.area || '';
+}
+
+function planSerieFn(p) {
+  if (!p || typeof p !== 'object') return '';
+  return p.serie || p.ano || p.grade || '';
+}
+
+function comparePtBr(a, b) {
+  return String(a).localeCompare(String(b), 'pt-BR');
+}
+
+function sortPlansFn(plans, sortKey) {
+  try {
+    if (!Array.isArray(plans)) return [];
+    var key = sortKey;
+    if (key !== 'recentes' && key !== 'antigos' && key !== 'az' && key !== 'za' &&
+        key !== 'disciplina' && key !== 'serie') {
+      key = 'recentes';
+    }
+    var copy = plans.slice();
+    copy.sort(function (a, b) {
+      if (key === 'az') return comparePtBr(planTemaFn(a), planTemaFn(b));
+      if (key === 'za') return comparePtBr(planTemaFn(b), planTemaFn(a));
+      if (key === 'disciplina') {
+        var dc = comparePtBr(planDisciplinaFn(a), planDisciplinaFn(b));
+        return dc !== 0 ? dc : comparePtBr(planTemaFn(a), planTemaFn(b));
+      }
+      if (key === 'serie') {
+        var sc = comparePtBr(planSerieFn(a), planSerieFn(b));
+        return sc !== 0 ? sc : comparePtBr(planTemaFn(a), planTemaFn(b));
+      }
+      // 'recentes' (desc) / 'antigos' (asc): inválidas sempre por último,
+      // empate de data resolve por tema (pt-BR) para ordem determinística.
+      var da = parsePlanDateFn(a);
+      var db = parsePlanDateFn(b);
+      if (!da && !db) return comparePtBr(planTemaFn(a), planTemaFn(b));
+      if (!da) return 1;
+      if (!db) return -1;
+      var diff = da.getTime() - db.getTime();
+      if (diff === 0) return comparePtBr(planTemaFn(a), planTemaFn(b));
+      return key === 'recentes' ? -diff : diff;
+    });
+    return copy;
+  } catch (e) {
+    return Array.isArray(plans) ? plans.slice() : [];
+  }
+}
+
+window.parsePlanDate = parsePlanDateFn;
+window.matchDatePreset = matchDatePresetFn;
+window.sortPlans = sortPlansFn;
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    parsePlanDate: parsePlanDateFn,
+    matchDatePreset: matchDatePresetFn,
+    sortPlans: sortPlansFn
+  };
+}
