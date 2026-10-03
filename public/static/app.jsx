@@ -710,7 +710,7 @@ function App() {
       window.deferredPWAInstallPrompt.prompt();
       const choice = await window.deferredPWAInstallPrompt.userChoice;
       if (choice.outcome === 'accepted') {
-        showNotification('Obrigado por instalar o EduPlan AI!');
+        showNotification('Obrigado por instalar o DocenteIA!');
         setCanInstallPWA(false);
       }
       window.deferredPWAInstallPrompt = null;
@@ -1212,12 +1212,12 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       }
       if (!plansToExport || plansToExport.length === 0) { showNotification('Nao ha planos salvos para exportar.'); return; }
       const now = new Date();
-      const backupData = { app: "EduPlan AI", version: "3.35", export_date: now.toISOString(), total_plans: plansToExport.length, plans: plansToExport };
+      const backupData = { app: "DocenteIA", version: "3.35", export_date: now.toISOString(), total_plans: plansToExport.length, plans: plansToExport };
       const jsonString = JSON.stringify(backupData, null, 2);
       const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const dateStr = now.toISOString().split('T')[0];
-      const fileName = `eduplan_backup_planos_${dateStr}.json`;
+      const fileName = `docenteia_backup_planos_${dateStr}.json`;
       const downloadAnchor = document.createElement('a');
       downloadAnchor.href = url; downloadAnchor.setAttribute('download', fileName);
       document.body.appendChild(downloadAnchor); downloadAnchor.click(); document.body.removeChild(downloadAnchor);
@@ -1276,7 +1276,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         const plansList = Array.isArray(parsed) ? parsed : (parsed.plans || parsed.planos || parsed.savedPlans || []);
         setBackupImportFile(file);
         setBackupPreviewData({
-          app: parsed.app || 'EduPlan AI', version: parsed.version || '3.35',
+          app: parsed.app && parsed.app !== 'EduPlan AI' ? parsed.app : 'DocenteIA', version: parsed.version || '3.35',
           export_date: parsed.export_date ? new Date(parsed.export_date).toLocaleString('pt-BR') : 'Nao informada',
           total_plans: plansList.length, rawContent: content, samplePlans: plansList.slice(0, 3)
         });

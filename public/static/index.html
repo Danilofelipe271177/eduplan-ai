@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>EduPlan AI - Planos de Aula Inteligentes & BNCC</title>
+  <title>DocenteIA - Planos de Aula Inteligentes & BNCC</title>
   
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="/manifest.json">
@@ -11,8 +11,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="EduPlan AI">
-  <meta name="application-name" content="EduPlan AI">
+  <meta name="apple-mobile-web-app-title" content="DocenteIA">
+  <meta name="application-name" content="DocenteIA">
   <meta name="format-detection" content="telephone=no">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -313,10 +313,10 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js')
           .then((reg) => {
-            console.log('[EduPlan PWA] Service Worker registrado com sucesso:', reg.scope);
+            console.log('[DocenteIA PWA] Service Worker registrado com sucesso:', reg.scope);
           })
           .catch((err) => {
-            console.warn('[EduPlan PWA] Falha ao registrar Service Worker:', err);
+            console.warn('[DocenteIA PWA] Falha ao registrar Service Worker:', err);
           });
       });
     }
@@ -327,12 +327,12 @@
       e.preventDefault();
       window.deferredPWAInstallPrompt = e;
       window.dispatchEvent(new Event('pwa-installable'));
-      console.log('[EduPlan PWA] Aplicativo pronto para instalação!');
+      console.log('[DocenteIA PWA] Aplicativo pronto para instalação!');
     });
 
     window.addEventListener('appinstalled', () => {
       window.deferredPWAInstallPrompt = null;
-      console.log('[EduPlan PWA] Aplicativo instalado com sucesso!');
+      console.log('[DocenteIA PWA] Aplicativo instalado com sucesso!');
     });
   </script>
 </body>

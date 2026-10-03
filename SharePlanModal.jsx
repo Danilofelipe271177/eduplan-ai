@@ -46,7 +46,7 @@ window.SharePlanModal = function SharePlanModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               onClick={() => {
-                const text = `📚 *Plano de Aula - EduPlan AI*\n\n*Tema:* ${sharePlanModal.tema}\n*Disciplina:* ${sharePlanModal.disciplina}\n*Série:* ${sharePlanModal.serie}\n*Duração:* ${sharePlanModal.duracao}\n\nGerado com IA e alinhado à BNCC no EduPlan AI!`;
+                const text = `📚 *Plano de Aula - DocenteIA*\n\n*Tema:* ${sharePlanModal.tema}\n*Disciplina:* ${sharePlanModal.disciplina}\n*Série:* ${sharePlanModal.serie}\n*Duração:* ${sharePlanModal.duracao}\n\nGerado com IA e alinhado à BNCC no DocenteIA!`;
                 window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
               }}
               className="w-full py-3 px-4 rounded-full bg-[#00b87a] hover:brightness-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
@@ -57,7 +57,7 @@ window.SharePlanModal = function SharePlanModal({
 
             <button
               onClick={() => {
-                const text = `PLANO DE AULA: ${sharePlanModal.tema}\nDisciplina: ${sharePlanModal.disciplina}\nSérie/Ano: ${sharePlanModal.serie}\nDuração: ${sharePlanModal.duracao}\n\nOBJETIVOS:\n${(sharePlanModal.objetivos || []).map(o => '• ' + o).join('\n')}\n\nETAPAS:\n${(sharePlanModal.etapas || []).map(e => e.titulo + ':\n' + e.descricao).join('\n\n')}\n\nEduPlan AI - Plataforma Pedagógica BNCC`;
+                const text = `PLANO DE AULA: ${sharePlanModal.tema}\nDisciplina: ${sharePlanModal.disciplina}\nSérie/Ano: ${sharePlanModal.serie}\nDuração: ${sharePlanModal.duracao}\n\nOBJETIVOS:\n${(sharePlanModal.objetivos || []).map(o => '• ' + o).join('\n')}\n\nETAPAS:\n${(sharePlanModal.etapas || []).map(e => e.titulo + ':\n' + e.descricao).join('\n\n')}\n\nDocenteIA - Plataforma Pedagógica BNCC`;
                 navigator.clipboard.writeText(text);
                 showNotification('Texto completo do plano copiado para a área de transferência!');
                 setSharePlanModal(null);
@@ -78,7 +78,7 @@ window.SharePlanModal = function SharePlanModal({
             className="w-full py-2.5 px-4 rounded-full border border-border hover:bg-muted text-foreground font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">link</span>
-            <span>Copiar Link do EduPlan AI</span>
+            <span>Copiar Link do DocenteIA</span>
           </button>
         </div>
     </window.ModalBase>

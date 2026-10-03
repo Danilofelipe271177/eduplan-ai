@@ -1,6 +1,6 @@
 {
-  "name": "EduPlan AI - Planos de Aula & BNCC",
-  "short_name": "EduPlan AI",
+  "name": "DocenteIA - Planos de Aula & BNCC",
+  "short_name": "DocenteIA",
   "description": "Plataforma Inteligente de Planejamento Curricular Integrada à BNCC e Diretrizes Oficiais",
   "start_url": "/?source=pwa",
   "scope": "/",

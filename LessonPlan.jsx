@@ -387,7 +387,7 @@ window.LessonPlan = function LessonPlan({
 
                 {/* ── RODAPÉ INSTITUCIONAL ── */}
                 <div className="mt-6 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-1">
-                  <span>EduPlan AI • Plataforma Nacional de Planejamento Curricular Integrado à BNCC</span>
+                  <span>DocenteIA • Plataforma Nacional de Planejamento Curricular Integrado à BNCC</span>
                   <span>Documento Pedagógico Válido para Registro de Classe</span>
                 </div>
               </article>
