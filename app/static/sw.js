@@ -10,12 +10,12 @@ const STATIC_ASSETS = [
   '/static/styles.css',
   '/static/app.jsx',
   '/static/bncc_all_skills.json',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-192.png',
-  '/icon-maskable-512.png',
-  '/apple-touch-icon.png',
-  '/favicon.ico',
+  '/icon-192-docenteia.png',
+  '/icon-512-docenteia.png',
+  '/icon-maskable-192-docenteia.png',
+  '/icon-maskable-512-docenteia.png',
+  '/apple-touch-icon-docenteia.png',
+  '/favicon-docenteia.ico',
   '/offline.html'
 ];
 
