@@ -269,3 +269,93 @@ describe('plan-date.js', () => {
     });
   });
 });
+
+describe('plan-date.js — edge cases e travas (Agente A)', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  function hojeEmJan2026() {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 0, 15, 12, 0, 0));
+  }
+
+  test("preset 'mes' na virada de ano: plano de 15/dez com hoje em jan → false", () => {
+    hojeEmJan2026();
+    expect(window.matchDatePreset({ data: '15/12/2025' }, 'mes')).toBe(false);
+    expect(window.matchDatePreset({ data: '2025-12-15' }, 'mes')).toBe(false);
+    // sanity: mesmo mês/ano continua true
+    expect(window.matchDatePreset({ data: '10/01/2026' }, 'mes')).toBe(true);
+  });
+
+  test("preset 'mes': mesmo mês mas ano diferente (jan/2025 com hoje em jan/2026) → false", () => {
+    hojeEmJan2026();
+    expect(window.matchDatePreset({ data: '15/01/2025' }, 'mes')).toBe(false);
+    expect(window.matchDatePreset({ data: '2025-01-15' }, 'mes')).toBe(false);
+    expect(window.matchDatePreset({ data: '15/01/2026' }, 'mes')).toBe(true);
+  });
+
+  test('29/02/2024 (bissexto) parse válido', () => {
+    const r = window.parsePlanDate({ data: '29/02/2024' });
+    expect(r).toBeInstanceOf(Date);
+    expect(r.getFullYear()).toBe(2024);
+    expect(r.getMonth()).toBe(1);
+    expect(r.getDate()).toBe(29);
+  });
+
+  test('29/02/2025 (não bissexto) → null', () => {
+    expect(window.parsePlanDate({ data: '29/02/2025' })).toBeNull();
+  });
+
+  test("data BR com hora '10/02/2026 14:30' → mesmo dia (10/fev/2026)", () => {
+    const r = window.parsePlanDate({ data: '10/02/2026 14:30' });
+    expect(r).toBeInstanceOf(Date);
+    expect(r.getFullYear()).toBe(2026);
+    expect(r.getMonth()).toBe(1);
+    expect(r.getDate()).toBe(10);
+  });
+
+  test("ISO datetime '2026-02-10T14:30:00' válido", () => {
+    const r = window.parsePlanDate({ data: '2026-02-10T14:30:00' });
+    expect(r).toBeInstanceOf(Date);
+    expect(r.getFullYear()).toBe(2026);
+    expect(r.getMonth()).toBe(1);
+    expect(r.getDate()).toBe(10);
+  });
+
+  test("sort 'recentes' com 3 planos na mesma data → desempate por tema A-Z", () => {
+    const a = { data: '10/02/2026', tema: 'Zebra' };
+    const b = { data: '10/02/2026', tema: 'Meio' };
+    const c = { data: '10/02/2026', tema: 'Abelha' };
+    const out = window.sortPlans([a, b, c], 'recentes');
+    expect(out.map((p) => p.tema)).toEqual(['Abelha', 'Meio', 'Zebra']);
+  });
+
+  test("sort estável: iguais preservam ordem e entrada não é mutada", () => {
+    const input = [
+      { data: '10/02/2026', tema: 'Mesmo', id: 1 },
+      { data: '10/02/2026', tema: 'Mesmo', id: 2 },
+      { data: '10/02/2026', tema: 'Mesmo', id: 3 },
+    ];
+    const snapshot = input.map((p) => ({ ...p }));
+    const out = window.sortPlans(input, 'recentes');
+    expect(out).not.toBe(input);
+    expect(out.map((p) => p.id)).toEqual([1, 2, 3]);
+    expect(input).toEqual(snapshot);
+  });
+
+  test("performance: 5000 planos, sortPlans 'recentes' < 500ms", () => {
+    const plans = [];
+    for (let i = 0; i < 5000; i++) {
+      const d = new Date(2026, i % 12, (i % 28) + 1);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      plans.push({ data: dd + '/' + mm + '/' + d.getFullYear(), tema: 'Tema ' + i });
+    }
+    const t0 = Date.now();
+    const out = window.sortPlans(plans, 'recentes');
+    const dt = Date.now() - t0;
+    expect(out.length).toBe(5000);
+    expect(dt).toBeLessThan(500);
+  });
+});

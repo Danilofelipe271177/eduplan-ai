@@ -40,15 +40,21 @@ function parsePlanDateFn(plan) {
       return isNaN(fromDigits.getTime()) ? null : fromDigits;
     }
 
-    // dd/mm/aaaa ou dd-mm-aaaa (construção local + validação round-trip;
-    // NUNCA delegar ao `new Date()` aqui — V8 leria como MM/DD).
-    var br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    // dd/mm/aaaa ou dd-mm-aaaa, com hora opcional (construção local +
+    // validação round-trip; NUNCA delegar ao `new Date()` aqui —
+    // V8 leria como MM/DD).
+    var br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+T?(\d{1,2})(?::(\d{1,2})(?::(\d{1,2}))?)?)?$/);
     if (br) {
       var d = parseInt(br[1], 10);
       var m = parseInt(br[2], 10);
       var y = parseInt(br[3], 10);
-      var brDate = new Date(y, m - 1, d);
-      if (brDate.getFullYear() !== y || brDate.getMonth() !== m - 1 || brDate.getDate() !== d) return null;
+      var hh = br[4] === undefined ? 0 : parseInt(br[4], 10);
+      var mi = br[5] === undefined ? 0 : parseInt(br[5], 10);
+      var ss = br[6] === undefined ? 0 : parseInt(br[6], 10);
+      if (hh > 23 || mi > 59 || ss > 59) return null;
+      var brDate = new Date(y, m - 1, d, hh, mi, ss);
+      if (brDate.getFullYear() !== y || brDate.getMonth() !== m - 1 || brDate.getDate() !== d ||
+          brDate.getHours() !== hh || brDate.getMinutes() !== mi || brDate.getSeconds() !== ss) return null;
       return brDate;
     }
 
