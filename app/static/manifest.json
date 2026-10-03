@@ -12,25 +12,25 @@
   "categories": ["education", "productivity", "utilities"],
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/icon-192.png?v=docenteia1",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-maskable-192.png",
+      "src": "/icon-maskable-192.png?v=docenteia1",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-512.png?v=docenteia1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-maskable-512.png",
+      "src": "/icon-maskable-512.png?v=docenteia1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -42,21 +42,21 @@
       "short_name": "Novo Plano",
       "description": "Criar plano de aula com IA pedagógica",
       "url": "/?view=novo_plano",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/icon-192.png?v=docenteia1", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Explorador BNCC",
       "short_name": "Explorar",
       "description": "Pesquisar habilidades da BNCC e Computação",
       "url": "/?view=explorer",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/icon-192.png?v=docenteia1", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Meus Planos Salvos",
       "short_name": "Planos",
       "description": "Acessar planos de aula salvos",
       "url": "/?view=saved_plans",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/icon-192.png?v=docenteia1", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
