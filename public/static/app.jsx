@@ -1023,6 +1023,7 @@ function App() {
           tema: temaFinal
         }, 8) || [];
       })();
+      const _todayISO = (typeof window !== 'undefined' && window.todayISO) ? window.todayISO() : (function () { var n = new Date(); var mm = String(n.getMonth() + 1).padStart(2, '0'); var dd = String(n.getDate()).padStart(2, '0'); return n.getFullYear() + '-' + mm + '-' + dd; })();
       const newPlanObj = {
         id: `plan-${Date.now()}`, class_id: novoPlanoForm.class_id || null, class_name: novoPlanoForm.class_name || null,
         turmaDescricao: turmaDescricao || '',
@@ -1033,7 +1034,7 @@ function App() {
         serie: serieFinal,
         duracao: `${novoPlanoForm.duracao || 100} min`, metodologia: methodLabel,
         bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabelShort,
-        data: 'Hoje', badge_cor: 'border-l-primary', ai_engine: usedEngine,
+        data: _todayISO, created_at: _todayISO, badge_cor: 'border-l-primary', ai_engine: usedEngine,
         visao_geral: planData.visao_geral || `Esta aula orienta os alunos na investigacao critica e reflexao tematica sobre ${temaFinal}, articulando os conceitos de ${disciplinaFinal} com fontes primarias e secundarias.`,
         materiais_necessarios: planData.materiais_necessarios || [`Copias de textos, imagens e fontes documentais sobre ${temaFinal}.`, `Cartoes de estudo de caso e questoes orientadoras para pequenos grupos de ${disciplinaFinal}.`, 'Papel pardo, cartolinas e marcadores para producao coletiva.'],
         preparacao_necessaria: planData.preparacao_necessaria || ['Organizar a sala em grupos de quatro a cinco alunos para promover a colaboracao.', `Selecionar e imprimir as fontes de estudo e documentos orientadores de ${disciplinaFinal}.`, 'Preparar um quadro comparativo coletivo para a sintese.'],
@@ -1255,6 +1256,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         });
         finalPlans = [...newPlansToPrepend, ...Array.from(existingMap.values())];
       }
+      const _importTodayISO = (typeof window !== 'undefined' && window.todayISO) ? window.todayISO() : (function () { var n = new Date(); var mm = String(n.getMonth() + 1).padStart(2, '0'); var dd = String(n.getDate()).padStart(2, '0'); return n.getFullYear() + '-' + mm + '-' + dd; })();
+      finalPlans = finalPlans.map(p => ((!p.data && !p.created_at) ? { ...p, data: _importTodayISO, created_at: _importTodayISO } : p));
       try { localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(finalPlans)); } catch (e) {}
       setSavedPlans(finalPlans);
       if (finalPlans.length > 0) { setActivePlanView(finalPlans[0]); }
@@ -1379,7 +1382,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   const handleSaveFullEdit = () => {
     if (!editPlanData) return;
     const planId = editPlanData.id;
-    setSavedPlans(prev => prev.map(p => p.id === planId ? { ...p, ...editPlanData } : p));
+    const _editTodayISO = (typeof window !== 'undefined' && window.todayISO) ? window.todayISO() : (function () { var n = new Date(); var mm = String(n.getMonth() + 1).padStart(2, '0'); var dd = String(n.getDate()).padStart(2, '0'); return n.getFullYear() + '-' + mm + '-' + dd; })();
+    setSavedPlans(prev => prev.map(p => p.id === planId ? { ...p, ...editPlanData, updated_at: _editTodayISO } : p));
     if (activePlanView?.id === planId) { setActivePlanView(editPlanData); }
     setCurrentView('lesson_plan'); setEditPlanData(null);
     showNotification('Plano de aula atualizado com sucesso!');

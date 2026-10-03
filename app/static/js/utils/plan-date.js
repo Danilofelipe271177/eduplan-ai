@@ -82,6 +82,13 @@ function startOfDayFn(dt) {
   return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
 }
 
+function todayISOFn() {
+  var now = new Date();
+  var mm = String(now.getMonth() + 1).padStart(2, '0');
+  var dd = String(now.getDate()).padStart(2, '0');
+  return now.getFullYear() + '-' + mm + '-' + dd;
+}
+
 function matchDatePresetFn(plan, preset) {
   try {
     if (preset === 'todos' || preset === undefined || preset === null) return true;
@@ -163,14 +170,39 @@ function sortPlansFn(plans, sortKey) {
   }
 }
 
+// Exibição (Agente Exibição): formata a data do plano como 'dd/mm/aaaa'.
+// Datas válidas (ISO, BR, datetime, 'Hoje'=hoje) → dia/mês/ano local;
+// data inválida/ausente → 'Hoje'. NUNCA lança. Aceita o objeto plano
+// ({ data, created_at }) ou o valor bruto (string/number/Date).
+function formatPlanDateFn(plan) {
+  try {
+    var parser = (typeof window !== 'undefined' && typeof window.parsePlanDate === 'function')
+      ? window.parsePlanDate
+      : parsePlanDateFn;
+    var input = plan;
+    if (typeof input === 'string' || typeof input === 'number' || input instanceof Date) input = { data: input };
+    var dt = parser(input);
+    if (!dt || !(dt instanceof Date) || isNaN(dt.getTime())) return 'Hoje';
+    var dd = String(dt.getDate()).padStart(2, '0');
+    var mm = String(dt.getMonth() + 1).padStart(2, '0');
+    return dd + '/' + mm + '/' + dt.getFullYear();
+  } catch (e) {
+    return 'Hoje';
+  }
+}
+
 window.parsePlanDate = parsePlanDateFn;
 window.matchDatePreset = matchDatePresetFn;
 window.sortPlans = sortPlansFn;
+window.todayISO = todayISOFn;
+window.formatPlanDate = formatPlanDateFn;
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     parsePlanDate: parsePlanDateFn,
     matchDatePreset: matchDatePresetFn,
-    sortPlans: sortPlansFn
+    sortPlans: sortPlansFn,
+    todayISO: todayISOFn,
+    formatPlanDate: formatPlanDateFn
   };
 }

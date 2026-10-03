@@ -359,3 +359,62 @@ describe('plan-date.js — edge cases e travas (Agente A)', () => {
     expect(dt).toBeLessThan(500);
   });
 });
+
+describe('plan-date.js — todayISO (Agente Carimbo)', () => {
+  test('todayISO retorna formato aaaa-mm-dd igual à data local de hoje', () => {
+    const out = window.todayISO();
+    expect(out).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const expected = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    expect(out).toBe(expected);
+  });
+
+  test('todayISO usa construção local (getFullYear/getMonth/getDate), nunca toISOString', () => {
+    const src = sourceCode;
+    expect(src).toMatch(/function todayISOFn/);
+    expect(src).toMatch(/getFullYear/);
+    expect(src).toMatch(/getMonth/);
+    expect(src).toMatch(/getDate/);
+    // garante que todayISO não delega a toISOString (que desloca o dia no BRT)
+    const fnBody = src.slice(src.indexOf('function todayISOFn'));
+    expect(fnBody.slice(0, 500)).not.toMatch(/toISOString/);
+  });
+
+  test('todayISO exposto como window.todayISO e module.exports', () => {
+    expect(typeof window.todayISO).toBe('function');
+    expect(window.todayISO()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('plan-date.js — formatPlanDate (Agente Exibição)', () => {
+  function hojeBR() {
+    const n = new Date();
+    const pad = (v) => String(v).padStart(2, '0');
+    return pad(n.getDate()) + '/' + pad(n.getMonth() + 1) + '/' + n.getFullYear();
+  }
+
+  test("ISO '2026-02-10' → '10/02/2026'", () => {
+    expect(window.formatPlanDate({ data: '2026-02-10' })).toBe('10/02/2026');
+  });
+
+  test("BR '10/02/2026' → '10/02/2026'", () => {
+    expect(window.formatPlanDate({ data: '10/02/2026' })).toBe('10/02/2026');
+  });
+
+  test("'Hoje' → hoje formatado", () => {
+    expect(window.formatPlanDate({ data: 'Hoje' })).toBe(hojeBR());
+  });
+
+  test("'lixo' → 'Hoje'", () => {
+    expect(window.formatPlanDate({ data: 'lixo' })).toBe('Hoje');
+  });
+
+  test('{} → \'Hoje\'', () => {
+    expect(window.formatPlanDate({})).toBe('Hoje');
+  });
+
+  test('datetime preserva o dia', () => {
+    expect(window.formatPlanDate({ data: '2026-02-10T14:30:00' })).toBe('10/02/2026');
+  });
+});

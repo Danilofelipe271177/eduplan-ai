@@ -92,6 +92,20 @@
         return copy;
       };
 
+  // Exibição de data (Agente Exibição): window.formatPlanDate com typeof
+  // check + fallback local mínimo dd/mm/aaaa. Só exibição, sem mudar dados.
+  const _formatPlanDate = (typeof window !== 'undefined' && typeof window.formatPlanDate === 'function')
+    ? window.formatPlanDate
+    : function (plan) {
+        try {
+          var dt = _parsePlanDate(plan);
+          if (!dt || !(dt instanceof Date) || isNaN(dt.getTime())) return 'Hoje';
+          var dd = String(dt.getDate()).padStart(2, '0');
+          var mm = String(dt.getMonth() + 1).padStart(2, '0');
+          return dd + '/' + mm + '/' + dt.getFullYear();
+        } catch (e) { return 'Hoje'; }
+      };
+
   const uniqueDisciplinas = React.useMemo(
     () => [...new Set(savedPlans.map(p => p.disciplina).filter(Boolean))],
     [savedPlans]
@@ -511,7 +525,7 @@
 
                                 <span className="text-border">•</span>
                                 <span className="text-xs text-muted-foreground font-medium shrink-0">
-                                  {plan.data || 'Hoje'}
+                                  {_formatPlanDate(plan)}
                                 </span>
                               </div>
 

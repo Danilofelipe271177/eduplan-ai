@@ -8,6 +8,40 @@ window.LessonPlan = function LessonPlan({
   const componentePlano = (typeof window.resolveComponenteDoPlano === 'function')
     ? window.resolveComponenteDoPlano(activePlanView, poolSkills)
     : (activePlanView.disciplina || 'Componente Curricular');
+  // Exibição de data (Agente Exibição): window.formatPlanDate com typeof
+  // check + fallback local mínimo dd/mm/aaaa. Só exibição, sem mudar dados.
+  const _formatPlanDate = (typeof window !== 'undefined' && typeof window.formatPlanDate === 'function')
+    ? window.formatPlanDate
+    : function (plan) {
+        try {
+          var input = plan;
+          if (typeof input === 'string' || typeof input === 'number' || input instanceof Date) input = { data: input };
+          var parseFn = (typeof window !== 'undefined' && typeof window.parsePlanDate === 'function')
+            ? window.parsePlanDate
+            : function (p) {
+                try {
+                  if (!p || typeof p !== 'object') return null;
+                  var raw = (p.data !== undefined && p.data !== null && p.data !== '') ? p.data : p.created_at;
+                  if (raw === undefined || raw === null) return null;
+                  if (typeof raw !== 'string') return null;
+                  var s = raw.trim();
+                  if (!s) return null;
+                  if (s.toLowerCase() === 'hoje') return new Date();
+                  var br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+                  if (br) return new Date(parseInt(br[3], 10), parseInt(br[2], 10) - 1, parseInt(br[1], 10));
+                  var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                  if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
+                  var d = new Date(s);
+                  return isNaN(d.getTime()) ? null : d;
+                } catch (e) { return null; }
+              };
+          var dt = parseFn(input);
+          if (!dt || !(dt instanceof Date) || isNaN(dt.getTime())) return 'Hoje';
+          var dd = String(dt.getDate()).padStart(2, '0');
+          var mm = String(dt.getMonth() + 1).padStart(2, '0');
+          return dd + '/' + mm + '/' + dt.getFullYear();
+        } catch (e) { return 'Hoje'; }
+      };
   return (
     <div key="lesson-plan-view" className="w-full min-w-0 max-w-full overflow-x-hidden flex flex-col min-h-screen bg-background pb-40 md:pb-12">
       {/* Top Navigation & Action Hub */}
@@ -140,6 +174,11 @@ window.LessonPlan = function LessonPlan({
                     <span className="flex items-center gap-1">
                       <span aria-hidden="true" className="material-symbols-outlined text-[14px]">psychology</span>
                       {plan.metodologia}
+                    </span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">calendar_month</span>
+                      {_formatPlanDate(plan)}
                     </span>
                     <span>•</span>
                     <span className="text-slate-500 font-mono text-xs">Motor: {plan.ai_engine}</span>
