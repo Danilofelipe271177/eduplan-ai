@@ -988,6 +988,57 @@ window._rasterGraphSvg = async function(svgEl, fit) {
   }
 };
 
+// ── EXPORTAR GRAFO COMO SVG VETORIAL (fidelidade 1:1 com a tela) ──
+// Clona SVG → inlina estilos via getComputedStyle → fundo branco + grade sutil + margem
+// → aplica fit pan/zoom → remove SMIL + esconde dots → embute fonts base64 → retorna string SVG
+window._exportGraphSvg = async function(svgEl, fit) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute('xmlns', NS);
+  clone.setAttribute('width', '900');
+  clone.setAttribute('height', '560');
+  clone.setAttribute('viewBox', '0 0 900 560');
+
+  // 1. Congela estilos computados (Tailwind do documento não viaja no SVG standalone)
+  const PROPS = ['font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'fill', 'stroke', 'stroke-width', 'stroke-opacity', 'fill-opacity', 'opacity', 'text-transform'];
+  const origEls = [svgEl, ...svgEl.querySelectorAll('*')];
+  const cloneEls = [clone, ...clone.querySelectorAll('*')];
+  for (let i = 0; i < origEls.length && i < cloneEls.length; i++) {
+    try {
+      const cs = window.getComputedStyle(origEls[i]);
+      let s = '';
+      for (const p of PROPS) { const v = cs.getPropertyValue(p); if (v) s += p + ':' + v + ';'; }
+      if (s) cloneEls[i].setAttribute('style', s);
+    } catch (_) {}
+  }
+
+  // 2. Fundo branco estilo documento (grade sutil e margem mantidas)
+  const bgBase = clone.querySelector('.graph-bg-base');
+  if (bgBase) { bgBase.setAttribute('fill', '#ffffff'); bgBase.style.setProperty('fill', '#ffffff'); }
+  // .graph-bg-grid (grade pontilhada) e .graph-bg-margin (linha vertical) já vêm no clone — mantemos
+
+  // 3. Fit pan/zoom do viewport atual
+  const vp = clone.querySelector('.graph-viewport');
+  if (vp && fit) vp.setAttribute('transform', `translate(${fit.panX} ${fit.panY}) scale(${fit.zoom})`);
+
+  // 4. Congela SMIL (dots empilhariam em t=0) e esconde pulsos
+  clone.querySelectorAll('animateMotion,animate,set,mpath').forEach((n) => { if (n.parentNode) n.parentNode.removeChild(n); });
+  clone.querySelectorAll('.syn-dot').forEach((n) => n.style.setProperty('opacity', '0'));
+
+  // 5. Embed das fontes (SVG-como-imagem bloqueia requests externos)
+  try {
+    const fontCss = await window._getGraphFontsB64();
+    if (fontCss) {
+      const st = document.createElementNS(NS, 'style');
+      st.textContent = fontCss;
+      clone.insertBefore(st, clone.firstChild);
+    }
+  } catch (_) {}
+
+  // 6. Serializa e retorna string SVG pronta
+  return new XMLSerializer().serializeToString(clone);
+};
+
 window.exportGraphToPDF = async function({ svgEl, meta } = {}) {
   const showN = (m) => { window.showNotification && window.showNotification(m); };
   const m = meta || {};
