@@ -26,7 +26,7 @@ window.Sidebar = function Sidebar({
         <div className="flex flex-col gap-3">
 
           {/* Identidade — logo zone elevada */}
-          <div className="sidebar-logo-zone">
+          <div className="sidebar-logo-zone flex justify-center">
             <window.EduPlanLogo
               size="md"
               variant="icon-only"

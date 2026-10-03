@@ -17,7 +17,7 @@ window.EduPlanLogo = function EduPlanLogo({
       gap: 'gap-2'
     },
     md: {
-      box: 'h-10 w-auto',
+      box: 'h-[50px] w-auto',
       mainIcon: 'text-[22px]',
       title: 'text-xl',
       badge: 'text-xs px-1.5 py-0.5',
