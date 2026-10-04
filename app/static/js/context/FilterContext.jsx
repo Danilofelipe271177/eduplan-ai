@@ -98,7 +98,7 @@ function filterReducer(state, action) {
         id: `preset-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         name,
         filters,
-        createdAt: new Date().toISOString(),
+        createdAt: Date.now(),
         shortcut,
       };
       return { ...state, presets: [...state.presets, newPreset] };
@@ -135,6 +135,7 @@ function FilterProvider({ children, initialState = {}, classesList = [] }) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.target.closest('input, textarea, [contenteditable="true"]')) return;
       if (e.altKey && e.key >= '1' && e.key <= '9') {
         const shortcutNum = parseInt(e.key, 10);
         const preset = state.presets.find(p => p.shortcut === shortcutNum);

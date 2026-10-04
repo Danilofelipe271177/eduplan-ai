@@ -14,12 +14,19 @@ const MockModalBase = ({ onClose, children, labelledBy, describedBy, size = 'md'
 
 global.window.ModalBase = MockModalBase;
 
+const mockPresets = [
+  { id: 'preset-1', name: 'Matemática 7º Ano', filters: {}, createdAt: Date.now(), shortcut: 1 },
+  { id: 'preset-2', name: 'Português 8º Ano', filters: {}, createdAt: Date.now(), shortcut: 2 },
+];
+
 const defaultProps = {
   isOpen: true,
   onClose: jest.fn(),
   onSave: jest.fn(),
   suggestedShortcut: 1,
   defaultName: 'Filtro salvo em 04/10',
+  presets: [],
+  editingPreset: null,
 };
 
 beforeEach(() => {
@@ -70,6 +77,28 @@ describe('PresetModal', () => {
       expect(screen.getByText('Nome deve ter no máximo 30 caracteres')).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: /salvar/i })).toBeDisabled();
+  });
+
+  test('validates unique name against existing presets', async () => {
+    render(<PresetModal {...defaultProps} presets={mockPresets} />);
+    const input = screen.getByLabelText('Nome da predefinição');
+    fireEvent.change(input, { target: { value: 'Matemática 7º Ano' } });
+    fireEvent.blur(input);
+    await waitFor(() => {
+      expect(screen.getByText('Já existe uma predefinição com este nome')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /salvar/i })).toBeDisabled();
+  });
+
+  test('allows same name when editing existing preset', async () => {
+    const editingPreset = mockPresets[0];
+    render(<PresetModal {...defaultProps} presets={mockPresets} editingPreset={editingPreset} defaultName={editingPreset.name} />);
+    const input = screen.getByLabelText('Nome da predefinição');
+    fireEvent.blur(input);
+    await waitFor(() => {
+      expect(screen.queryByText('Já existe uma predefinição com este nome')).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /salvar/i })).not.toBeDisabled();
   });
 
   test('saves with name and optional shortcut', async () => {
@@ -164,5 +193,25 @@ describe('PresetModal', () => {
     const shortcutInput = screen.getByLabelText('Número do atalho Alt+1 a Alt+9');
     fireEvent.change(shortcutInput, { target: { value: '' } });
     expect(screen.getByText('Sugerido: Alt+3')).toBeInTheDocument();
+  });
+
+  test('edit mode shows correct title and description', () => {
+    const editingPreset = mockPresets[0];
+    render(<PresetModal {...defaultProps} editingPreset={editingPreset} defaultName={editingPreset.name} />);
+    expect(screen.getByText('Renomear predefinição')).toBeInTheDocument();
+    expect(screen.getByText('Altere o nome e atalho desta predefinição')).toBeInTheDocument();
+  });
+
+  test('edit mode prefills name and shortcut from preset', () => {
+    const editingPreset = mockPresets[0];
+    render(<PresetModal {...defaultProps} editingPreset={editingPreset} defaultName={editingPreset.name} />);
+    expect(screen.getByDisplayValue('Matemática 7º Ano')).toBeInTheDocument();
+    expect(screen.getByDisplayValue(1)).toBeInTheDocument();
+  });
+
+  test('edit mode uses preset shortcut when suggestedShortcut not provided', () => {
+    const editingPreset = { ...mockPresets[0], shortcut: 5 };
+    render(<PresetModal {...defaultProps} editingPreset={editingPreset} defaultName={editingPreset.name} suggestedShortcut={null} />);
+    expect(screen.getByDisplayValue(5)).toBeInTheDocument();
   });
 });

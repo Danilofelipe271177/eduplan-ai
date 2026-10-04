@@ -60,9 +60,12 @@ function PresetModal({
   onSave,
   suggestedShortcut,
   defaultName = '',
+  presets = [],
+  editingPreset = null,
 }) {
+  const isEditing = Boolean(editingPreset);
   const [name, setName] = useState(defaultName);
-  const [shortcut, setShortcut] = useState(suggestedShortcut || '');
+  const [shortcut, setShortcut] = useState(suggestedShortcut || (editingPreset?.shortcut || ''));
   const [error, setError] = useState('');
   const [touched, setTouched] = useState(false);
   const inputRef = useRef(null);
@@ -72,18 +75,23 @@ function PresetModal({
   useEffect(() => {
     if (isOpen) {
       setName(defaultName);
-      setShortcut(suggestedShortcut || '');
+      setShortcut(suggestedShortcut || (editingPreset?.shortcut || ''));
       setError('');
       setTouched(false);
       setTimeout(() => inputRef.current?.focus(), 0);
     }
-  }, [isOpen, defaultName, suggestedShortcut]);
+  }, [isOpen, defaultName, suggestedShortcut, editingPreset]);
 
   const validateName = useCallback((value) => {
     if (!value.trim()) return 'Nome é obrigatório';
     if (value.trim().length > 30) return 'Nome deve ter no máximo 30 caracteres';
+    const trimmedValue = value.trim();
+    const isDuplicate = presets.some(
+      (p) => p.name.toLowerCase() === trimmedValue.toLowerCase() && p.id !== (editingPreset?.id || '')
+    );
+    if (isDuplicate) return 'Já existe uma predefinição com este nome';
     return '';
-  }, []);
+  }, [presets, editingPreset?.id]);
 
   const handleNameChange = useCallback((e) => {
     const value = e.target.value;
@@ -140,6 +148,10 @@ function PresetModal({
 
   const modalTitleId = 'preset-modal-title';
   const modalDescId = 'preset-modal-desc';
+  const title = isEditing ? 'Renomear predefinição' : 'Salvar predefinição';
+  const description = isEditing
+    ? 'Altere o nome e atalho desta predefinição'
+    : 'Dê um nome para identificar este conjunto de filtros';
 
   return (
     <window.ModalBase
@@ -151,10 +163,10 @@ function PresetModal({
       <div ref={containerRef} className="p-6">
         <div className="mb-6">
           <h3 id={modalTitleId} className="font-extrabold text-lg text-foreground leading-tight">
-            Salvar predefinição
+            {title}
           </h3>
           <p id={modalDescId} className="text-xs text-muted-foreground mt-1">
-            Dê um nome para identificar este conjunto de filtros
+            {description}
           </p>
         </div>
 

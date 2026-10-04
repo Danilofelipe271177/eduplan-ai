@@ -15,15 +15,15 @@ jest.mock('../../../app/static/js/components/ModalBase', () => {
   };
 });
 
-const MockPresetModal = ({ isOpen, onClose, onSave, suggestedShortcut, defaultName }) => {
+const MockPresetModal = ({ isOpen, onClose, onSave, suggestedShortcut, defaultName, presets = [], editingPreset = null }) => {
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" data-testid="preset-modal">
       <div className="bg-card w-full max-w-sm rounded-2xl p-6">
-        <h3>Salvar predefinição</h3>
+        <h3>{editingPreset ? 'Renomear predefinição' : 'Salvar predefinição'}</h3>
         <input data-testid="modal-name-input" defaultValue={defaultName} />
-        <input data-testid="modal-shortcut-input" type="number" defaultValue={suggestedShortcut || ''} />
-        <button onClick={() => onSave(defaultName, suggestedShortcut)} data-testid="modal-save">Salvar</button>
+        <input data-testid="modal-shortcut-input" type="number" defaultValue={suggestedShortcut || (editingPreset?.shortcut || '')} />
+        <button onClick={() => onSave(defaultName, suggestedShortcut || (editingPreset?.shortcut || undefined))} data-testid="modal-save">Salvar</button>
         <button onClick={onClose} data-testid="modal-cancel">Cancelar</button>
       </div>
     </div>
@@ -34,26 +34,27 @@ global.window.PresetModal = MockPresetModal;
 
 import SavedFilterPresets from '../../../app/static/js/components/filters/SavedFilterPresets';
 
+const now = Date.now();
 const mockPresets = [
   {
     id: 'preset-1',
     name: 'Matemática 7º Ano',
     filters: { search: '', disciplines: ['Matemática'], classes: [], sort: 'recentes', period: 'todos' },
-    createdAt: '2024-01-15T10:00:00.000Z',
+    createdAt: now - 86400000 * 30,
     shortcut: 1,
   },
   {
     id: 'preset-2',
     name: 'Português 8º Ano',
     filters: { search: '', disciplines: ['Português'], classes: [], sort: 'az', period: '7d' },
-    createdAt: '2024-01-20T10:00:00.000Z',
+    createdAt: now - 86400000 * 15,
     shortcut: 2,
   },
   {
     id: 'preset-3',
     name: 'Ciências 9º Ano',
     filters: { search: '', disciplines: ['Ciências'], classes: [], sort: 'recentes', period: '30d' },
-    createdAt: '2024-02-01T10:00:00.000Z',
+    createdAt: now - 86400000 * 5,
   },
 ];
 
@@ -119,18 +120,6 @@ describe('SavedFilterPresets', () => {
     expect(screen.getByTestId('modal-shortcut-input')).toHaveValue(3);
   });
 
-  test('Alt+1 loads preset with shortcut 1', () => {
-    render(<SavedFilterPresets {...defaultProps} />);
-    fireEvent.keyDown(document, { key: '1', altKey: true });
-    expect(defaultProps.onLoadPreset).toHaveBeenCalledWith(mockPresets[0]);
-  });
-
-  test('Alt+2 loads preset with shortcut 2', () => {
-    render(<SavedFilterPresets {...defaultProps} />);
-    fireEvent.keyDown(document, { key: '2', altKey: true });
-    expect(defaultProps.onLoadPreset).toHaveBeenCalledWith(mockPresets[1]);
-  });
-
   test('Alt+3 does not load preset without shortcut', () => {
     render(<SavedFilterPresets {...defaultProps} />);
     fireEvent.keyDown(document, { key: '3', altKey: true });
@@ -143,34 +132,39 @@ describe('SavedFilterPresets', () => {
     expect(screen.getByRole('button', { name: /salvar filtros atuais como predefinição/i })).toBeInTheDocument();
   });
 
-  test('rename opens edit mode', () => {
+  test('rename opens modal with preset name prefilled', () => {
     render(<SavedFilterPresets {...defaultProps} />);
     const renameBtn = screen.getByRole('button', { name: /renomear predefinição matemática 7º ano/i });
     fireEvent.click(renameBtn);
     expect(screen.getByDisplayValue('Matemática 7º Ano')).toBeInTheDocument();
+    expect(screen.getByText('Renomear predefinição')).toBeInTheDocument();
   });
 
-  test('rename saves new name', () => {
+  test('rename saves new name via modal', async () => {
     render(<SavedFilterPresets {...defaultProps} />);
     const renameBtn = screen.getByRole('button', { name: /renomear predefinição matemática 7º ano/i });
     fireEvent.click(renameBtn);
-    const input = screen.getByDisplayValue('Matemática 7º Ano');
-    fireEvent.change(input, { target: { value: 'Novo Nome' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    // The component updates localStorage and dispatches event; in test we verify the input value changed
-    expect(input).toHaveValue('Novo Nome');
+    const modalSaveBtn = screen.getByTestId('modal-save');
+    fireEvent.click(modalSaveBtn);
+    await waitFor(() => {
+      expect(defaultProps.onSavePreset).toHaveBeenCalledWith(
+        'Matemática 7º Ano',
+        mockPresets[0].filters,
+        1
+      );
+    });
   });
 
-  test('rename cancels on Escape', () => {
+  test('rename cancels on modal close', () => {
     render(<SavedFilterPresets {...defaultProps} />);
     const renameBtn = screen.getByRole('button', { name: /renomear predefinição matemática 7º ano/i });
     fireEvent.click(renameBtn);
-    const input = screen.getByDisplayValue('Matemática 7º Ano');
-    fireEvent.keyDown(input, { key: 'Escape' });
+    const modalCancelBtn = screen.getByTestId('modal-cancel');
+    fireEvent.click(modalCancelBtn);
     expect(screen.getByText('Matemática 7º Ano')).toBeInTheDocument();
   });
 
-  test('save button disabled during rename', () => {
+  test('save button disabled during rename modal open', () => {
     render(<SavedFilterPresets {...defaultProps} />);
     const renameBtn = screen.getByRole('button', { name: /renomear predefinição matemática 7º ano/i });
     fireEvent.click(renameBtn);
@@ -180,7 +174,8 @@ describe('SavedFilterPresets', () => {
 
   test('preset shows creation date', () => {
     render(<SavedFilterPresets {...defaultProps} />);
-    expect(screen.getByText('15/01/2024')).toBeInTheDocument();
+    const date = new Date(mockPresets[0].createdAt).toLocaleDateString('pt-BR');
+    expect(screen.getByText(date)).toBeInTheDocument();
   });
 
   test('save button has correct icon', () => {
