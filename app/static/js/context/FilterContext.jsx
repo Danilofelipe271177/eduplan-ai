@@ -133,6 +133,22 @@ function FilterProvider({ children, initialState = {}, classesList = [] }) {
 
   const debounceRef = useRef(null);
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.altKey && e.key >= '1' && e.key <= '9') {
+        const shortcutNum = parseInt(e.key, 10);
+        const preset = state.presets.find(p => p.shortcut === shortcutNum);
+        if (preset) {
+          e.preventDefault();
+          dispatch({ type: 'LOAD_PRESET', payload: preset.id });
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [state.presets]);
+
   const actions = useMemo(() => ({
     setSearch: (value) => dispatch({ type: 'SET_SEARCH', payload: value }),
 
