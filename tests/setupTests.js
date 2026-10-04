@@ -18,5 +18,24 @@ if (typeof global.clearImmediate !== 'function') {
   };
 }
 
+// Polyfill for MessageChannel (needed by react-dom/server)
+if (typeof global.MessageChannel === 'undefined') {
+  global.MessageChannel = class MessageChannel {
+    constructor() {
+      const channel = { port1: {}, port2: {} };
+      channel.port1.onmessage = null;
+      channel.port2.onmessage = null;
+      channel.port1.postMessage = (msg) => {
+        if (channel.port2.onmessage) channel.port2.onmessage({ data: msg });
+      };
+      channel.port2.postMessage = (msg) => {
+        if (channel.port1.onmessage) channel.port1.onmessage({ data: msg });
+      };
+      this.port1 = channel.port1;
+      this.port2 = channel.port2;
+    }
+  };
+}
+
 global.React = require('react');
 global.ReactDOM = require('react-dom');

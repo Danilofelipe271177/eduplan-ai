@@ -1,5 +1,28 @@
 ﻿const { useState, useEffect, useMemo, useCallback } = React;
 
+const UnifiedSearchBar = (typeof window !== 'undefined' && window.UnifiedSearchBar)
+  ? window.UnifiedSearchBar
+  : function UnifiedSearchBarFallback(props) {
+      return React.createElement('div', { className: 'relative w-full min-w-0' },
+        React.createElement('span', { className: 'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none', 'aria-hidden': 'true' }, 'search'),
+        React.createElement('input', {
+          type: 'text',
+          value: props.value,
+          onChange: (e) => props.onChange(e.target.value),
+          onKeyDown: (e) => e.key === 'Enter' && props.onSubmit(e.target.value),
+          placeholder: 'Buscar por tema, disciplina, série ou habilidade...',
+          disabled: props.disabled,
+          className: 'w-full pl-10 pr-10 h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all',
+        }),
+        props.value && React.createElement('button', {
+          onClick: () => { props.onChange(''); props.onSubmit(''); },
+          className: 'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer',
+          title: 'Limpar busca',
+          'aria-label': 'Limpar busca',
+        }, React.createElement('span', { className: 'material-symbols-outlined text-[16px]', 'aria-hidden': 'true' }, 'close'))
+      );
+    };
+
 function SavedPlansInner(props) {
   const {
     currentView, setCurrentView,
@@ -168,6 +191,11 @@ function SavedPlansInner(props) {
     [savedPlans]
   );
 
+  const uniqueSkills = useMemo(
+    () => [...new Set(savedPlans.flatMap(p => (p.habilidades || []).map(h => typeof h === 'string' ? h : h.codigo).filter(Boolean)))],
+    [savedPlans]
+  );
+
   const filteredSavedPlans = useMemo(() => {
     const base = savedPlans.filter(plan => {
       const q = search.toLowerCase().trim();
@@ -258,28 +286,21 @@ function SavedPlansInner(props) {
             )}
           </div>
 
-          {/* Barra de Pesquisa */}
-          <div className="relative w-full min-w-0">
-            <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none">
-              search
-            </span>
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Buscar por tema, disciplina, série ou habilidade..."
-              className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-input border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
-            />
-            {searchInput && (
-              <button
-                onClick={() => { setSearchInput(''); setSearch(''); }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer"
-                title="Limpar busca"
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
-              </button>
-            )}
-          </div>
+          {/* Barra de Pesquisa Unificada */}
+          <UnifiedSearchBar
+            value={search}
+            onChange={setSearch}
+            onSubmit={setSearch}
+            suggestions={{
+              disciplines: uniqueDisciplinas,
+              classes: classesList,
+              skills: uniqueSkills,
+            }}
+            recentSearches={recentSearches}
+            onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
+            onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
+            onSkillSelect={(skill) => actions.addRecentSearch(skill)}
+          />
 
           {/* Filtro por Disciplina — Grid Responsivo de Chips Coloridos */}
           <div className="space-y-2 w-full min-w-0">
