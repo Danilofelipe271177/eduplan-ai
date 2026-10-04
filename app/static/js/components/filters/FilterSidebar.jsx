@@ -15,6 +15,7 @@ const PERIOD_OPTIONS = [
   { key: '7d', label: 'Últimos 7 dias', icon: 'date_range' },
   { key: '30d', label: 'Últimos 30 dias', icon: 'date_range' },
   { key: 'mes', label: 'Este mês', icon: 'calendar_month' },
+  { key: 'custom', label: 'Personalizado', icon: 'date_range', isCustom: true },
 ];
 
 function FilterSidebar({
@@ -34,7 +35,9 @@ function FilterSidebar({
   isFiltering = false,
   onClearAll,
 }) {
-  const { search = '', disciplines: selectedDisciplines = [], classes: selectedClasses = [], sort = 'recentes', period = 'todos' } = activeFilters;
+  const { search = '', disciplines: selectedDisciplines = [], classes: selectedClasses = [], sort = 'recentes', period = 'todos', periodStart, periodEnd } = activeFilters;
+  const [customPeriodStart, setCustomPeriodStart] = useState(periodStart || '');
+  const [customPeriodEnd, setCustomPeriodEnd] = useState(periodEnd || '');
 
   const uniqueDisciplinas = useMemo(
     () => [...new Set(savedPlans.map(p => p.disciplina).filter(Boolean))],
@@ -153,8 +156,12 @@ function FilterSidebar({
   }, [onFilterChange]);
 
   const handleSetPeriod = useCallback((periodKey) => {
-    onFilterChange({ period: periodKey });
-  }, [onFilterChange]);
+    if (periodKey === 'custom') {
+      onFilterChange({ period: 'custom', periodStart: customPeriodStart, periodEnd: customPeriodEnd });
+    } else {
+      onFilterChange({ period: periodKey, periodStart: undefined, periodEnd: undefined });
+    }
+  }, [onFilterChange, customPeriodStart, customPeriodEnd]);
 
   const handleClearAll = useCallback(() => {
     onClearAll?.();
@@ -185,7 +192,7 @@ function FilterSidebar({
     });
 
     uniqueDisciplinas.forEach(disc => {
-      const colors = getSubjectColors ? getSubjectColors(disc) : { border: '', bg: '', text: '', icon: 'school' };
+      const colors = getSubjectColors(disc);
       chips.push({
         key: disc,
         label: disc,
@@ -247,7 +254,7 @@ function FilterSidebar({
   }, [sort, sortCounts, handleSetSort]);
 
   const periodChips = useMemo(() => {
-    return PERIOD_OPTIONS.map(opt => ({
+    return PERIOD_OPTIONS.filter(opt => !opt.isCustom).map(opt => ({
       key: opt.key,
       label: opt.label,
       selected: period === opt.key,
@@ -257,6 +264,8 @@ function FilterSidebar({
       onClick: () => handleSetPeriod(opt.key),
     }));
   }, [period, periodCounts, handleSetPeriod]);
+
+  const isCustomPeriod = period === 'custom';
 
   return (
     <aside
@@ -347,7 +356,7 @@ function FilterSidebar({
           sectionKey="periodo"
           isCollapsed={isPeriodCollapsed}
           onToggle={onToggleSection}
-          totalCount={totalPeriodOptions}
+          totalCount={PERIOD_OPTIONS.filter(opt => !opt.isCustom).length}
           icon="calendar_month"
         >
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Filtrar por período">
@@ -364,7 +373,56 @@ function FilterSidebar({
                 aria-label={`Período ${chip.label}${chip.count > 0 ? `, ${chip.count} plano${chip.count > 1 ? 's' : ''}` : ''}`}
               />
             ))}
+            <FilterChip
+              key="custom"
+              label="Personalizado"
+              selected={isCustomPeriod}
+              count={periodCounts.custom || 0}
+              icon="date_range"
+              color={{}}
+              onClick={() => handleSetPeriod('custom')}
+              type="radio"
+              aria-label={`Período Personalizado${periodCounts.custom > 0 ? `, ${periodCounts.custom} plano${periodCounts.custom > 1 ? 's' : ''}` : ''}`}
+            />
           </div>
+          {isCustomPeriod && (
+            <div className="mt-3 space-y-2 p-2 bg-muted/30 rounded-lg border border-border">
+              <div>
+                <label htmlFor="period-start" className="block text-xs font-medium text-muted-foreground mb-1">
+                  Data inicial
+                </label>
+                <input
+                  id="period-start"
+                  type="date"
+                  value={customPeriodStart}
+                  onChange={(e) => setCustomPeriodStart(e.target.value)}
+                  className="w-full px-2 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                  aria-label="Data inicial do período personalizado"
+                />
+              </div>
+              <div>
+                <label htmlFor="period-end" className="block text-xs font-medium text-muted-foreground mb-1">
+                  Data final
+                </label>
+                <input
+                  id="period-end"
+                  type="date"
+                  value={customPeriodEnd}
+                  onChange={(e) => setCustomPeriodEnd(e.target.value)}
+                  className="w-full px-2 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                  aria-label="Data final do período personalizado"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSetPeriod('custom')}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer"
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">check</span>
+                <span>Aplicar</span>
+              </button>
+            </div>
+          )}
         </FilterSection>
 
         {presets.length > 0 && (

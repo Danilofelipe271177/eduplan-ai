@@ -67,7 +67,7 @@ function FilterChip({
         ? `${colors.bg} ${colors.text} ${colors.border} hover:shadow-sm hover:scale-[1.02]`
         : 'bg-transparent text-foreground border border-border hover:bg-muted hover:shadow-sm hover:scale-[1.02]';
 
-  const chipHeight = 'h-8 md:h-8 lg:h-8 min-h-[32px] min-h-[28px]@mobile';
+  const chipHeight = 'h-11 min-h-[44px] md:min-h-[48px]';
 
   return (
     <button

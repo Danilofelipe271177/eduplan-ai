@@ -42,13 +42,14 @@ describe('FilterChip', () => {
       expect(chip).toHaveAttribute('aria-checked', 'false');
     });
 
-    test('applies correct base classes: rounded-full, transition-all duration-200, h-8', () => {
+    test('applies correct base classes: rounded-full, transition-all duration-200, h-11 min-h-[44px]', () => {
       renderChip();
       const chip = screen.getByRole('checkbox');
       expect(chip).toHaveClass('rounded-full');
       expect(chip).toHaveClass('transition-all');
       expect(chip).toHaveClass('duration-200');
-      expect(chip).toHaveClass('h-8');
+      expect(chip).toHaveClass('h-11');
+      expect(chip).toHaveClass('min-h-[44px]');
     });
 
     test('renders with default state (unselected) using subject colors', () => {

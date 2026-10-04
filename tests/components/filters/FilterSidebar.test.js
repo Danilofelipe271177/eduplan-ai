@@ -217,30 +217,45 @@ describe('FilterSidebar', () => {
   });
 
   describe('Período Section', () => {
-    test('renders all 5 period options', () => {
+    test('renders all 6 period options including Custom', () => {
       renderSidebar();
       expect(screen.getByText('Todos')).toBeInTheDocument();
       expect(screen.getByText('Hoje')).toBeInTheDocument();
       expect(screen.getByText('Últimos 7 dias')).toBeInTheDocument();
       expect(screen.getByText('Últimos 30 dias')).toBeInTheDocument();
       expect(screen.getByText('Este mês')).toBeInTheDocument();
+      expect(screen.getByText('Personalizado')).toBeInTheDocument();
     });
 
     test('period chips have radio role', () => {
       renderSidebar();
       expect(screen.getByRole('radio', { name: /todos/i })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: /personalizado/i })).toBeInTheDocument();
     });
 
     test('clicking period chip calls onFilterChange with period key', () => {
       renderSidebar();
       fireEvent.click(screen.getByRole('radio', { name: /últimos 7 dias/i }));
-      expect(defaultProps.onFilterChange).toHaveBeenCalledWith({ period: '7d' });
+      expect(defaultProps.onFilterChange).toHaveBeenCalledWith({ period: '7d', periodStart: undefined, periodEnd: undefined });
+    });
+
+    test('clicking custom period chip calls onFilterChange with custom period', () => {
+      renderSidebar();
+      fireEvent.click(screen.getByRole('radio', { name: /personalizado/i }));
+      expect(defaultProps.onFilterChange).toHaveBeenCalledWith(expect.objectContaining({ period: 'custom' }));
     });
 
     test('selected period chip shows selected state', () => {
       renderSidebar({ activeFilters: { ...defaultProps.activeFilters, period: '7d' } });
       const periodChip = screen.getByRole('radio', { name: /últimos 7 dias/i });
       expect(periodChip).toHaveAttribute('aria-checked', 'true');
+    });
+
+    test('shows date pickers when custom period is selected', () => {
+      renderSidebar({ activeFilters: { ...defaultProps.activeFilters, period: 'custom' } });
+      expect(screen.getByLabelText('Data inicial do período personalizado')).toBeInTheDocument();
+      expect(screen.getByLabelText('Data final do período personalizado')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /aplicar/i })).toBeInTheDocument();
     });
   });
 
