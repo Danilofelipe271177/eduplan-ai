@@ -1,0 +1,13 @@
+DONE_WITH_CONCERNS
+
+Commits: (no git commits made - working directory changes only)
+
+Test summary: `npm run test:a11y` -> 0 passed / 14 failed, `npm run test:e2e` -> 0 passed / 12 failed — all 26 tests abort at the shared app-boot precondition because no entry point currently mounts the app; Jest baseline unchanged: 577/607 pass (30 pre-existing failures from Task 8).
+
+Concerns:
+- No bootable entry (verified live): (a) Vite `/?legacy=1` — `src/main.jsx:73` injects `/static/app.jsx` as `type="text/babel"` but the bridge never loads `@babel/standalone`, so the browser never fetches that data-block script (confirmed: zero requests) and the page hangs forever at "Carregando app legado…"; `src/main.jsx:66` also 500s on `/static/js/services/ai-bootstrap.js?import` (caught). (b) Vite `/` is the intentional placeholder shell. (c) static `public/index.html` boots, but opening "Meus Planos" throws `window.useFilters is not a function` (live-verified on :8080): `public/static/js/views/SavedPlans.jsx:59` calls `window.useFilters()` unconditionally while `public/static/js` ships no `context/` or `hooks/` dirs, `window.NEW_FILTERS_ENABLED` is never set true anywhere, and `public/index.html` loads no filter scripts. Tests stay red until Task 10 wires flag + bridge + filter scripts; `openApp` probes `/?legacy=1` then `/` and fails with instructive messages naming those gaps.
+- `useURLSync` (`app/static/js/hooks/useURLSync.js`) is implemented but never called from FilterProvider, so flows 2 (multi-select URL persistence) and 6 (shareable URL) cannot pass until wired; tests assert its real params (`disc=`, `q=`), confirmed against `useURLSync.js:7-9`.
+- `SavedFilterPresets` is never mounted (no `<SavedFilterPresets>` usage in any file), so flows 3 (preset save/load) and 5 (Alt+1 setup) plus the SavedFilterPresets/PresetModal a11y tests have explicit precondition asserts that pinpoint this gap.
+- Preset load is a silent no-op: `SavedPlans.jsx:263` forwards `actions.loadPreset` as `onLoadPreset`, callers pass the preset object (`FilterSidebar.jsx:458`, `SavedFilterPresets.jsx:39`), but `FilterContext.jsx:179` expects an id (`find(p => p.id === payload)`) — flow 3 will catch it once mounted.
+- Axe audits are scoped per component root via `builder.include(...)` (7 components x 2 viewports); a whole-page scan also hits pre-existing legacy-chrome violations measured on the legacy entry (color-contrast 78x, select-name 3x) which are outside Task 9's scope, so component-level axe results remain unmeasured until boot works.
+- Failure artifacts verified: full-page screenshots (test.afterEach + `screenshot: 'only-on-failure'`), traces (`trace: 'retain-on-failure'`), and HTML report all produced in `test-results/` / `playwright-report/`.

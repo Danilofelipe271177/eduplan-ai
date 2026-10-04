@@ -45,3 +45,5 @@ data/cache/
 
 # Build output
 public/
+playwright-report/
+test-results/
