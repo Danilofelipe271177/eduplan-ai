@@ -29,6 +29,46 @@ const ActiveFiltersBar = (typeof window !== 'undefined' && window.ActiveFiltersB
       return null;
     };
 
+const MobileFilterSheet = (typeof window !== 'undefined' && window.MobileFilterSheet)
+  ? window.MobileFilterSheet
+  : function MobileFilterSheetFallback() {
+      return null;
+    };
+
+const FilterSidebar = (typeof window !== 'undefined' && window.FilterSidebar)
+  ? window.FilterSidebar
+  : function FilterSidebarFallback(props) {
+      const activeFilters = props?.activeFilters || {};
+      const search = activeFilters.search || '';
+      const disciplines = activeFilters.disciplines || [];
+      const classes = activeFilters.classes || [];
+      const sort = activeFilters.sort || 'recentes';
+      const period = activeFilters.period || 'todos';
+      const isFiltering = search.trim() !== '' || disciplines.length > 0 || classes.length > 0 || sort !== 'recentes' || period !== 'todos';
+      const activeFilterCount = (disciplines.length > 0 ? 1 : 0) + (classes.length > 0 ? 1 : 0) + (search.trim() ? 1 : 0) + (sort !== 'recentes' ? 1 : 0) + (period !== 'todos' ? 1 : 0);
+      
+      return React.createElement('div', { className: 'p-4' },
+        React.createElement('div', { className: 'flex items-center justify-between mb-4' },
+          React.createElement('div', { className: 'flex items-center gap-2' },
+            React.createElement('span', { className: 'material-symbols-outlined text-[18px] text-primary', 'aria-hidden': 'true' }, 'filter_list'),
+            React.createElement('span', { className: 'font-label-md text-label-md text-foreground font-semibold' }, 'Filtros'),
+            isFiltering && React.createElement('span', { className: 'inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold' }, String(activeFilterCount))
+          ),
+          isFiltering && React.createElement('button', { className: 'inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-[#e0245e]/10 border border-[#e0245e]/20 hover:bg-[#e0245e]/15 transition-colors cursor-pointer' },
+            React.createElement('span', { className: 'material-symbols-outlined text-[14px]', 'aria-hidden': 'true' }, 'filter_alt_off'),
+            React.createElement('span', null, 'Limpar Filtros')
+          )
+        ),
+        React.createElement('div', { className: 'text-xs text-muted-foreground' }, 'Filtros (SSR fallback)')
+      );
+    };
+
+const useMediaQuery = (typeof window !== 'undefined' && window.useMediaQuery)
+  ? window.useMediaQuery
+  : function useMediaQueryFallback() {
+      return false;
+    };
+
 function SavedPlansInner(props) {
   const {
     currentView, setCurrentView,
@@ -235,8 +275,104 @@ function SavedPlansInner(props) {
 
   const activeFilterCount = (disciplines.length > 0 ? 1 : 0) + (classes.length > 0 ? 1 : 0) + (search.trim() ? 1 : 0) + (sort !== 'recentes' ? 1 : 0) + (period !== 'todos' ? 1 : 0);
 
+  const isMobile = useMediaQuery('(max-width: 767px)');
+  const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  const filterSidebarProps = useMemo(() => ({
+    disciplines: uniqueDisciplinas,
+    classes: classesList,
+    activeFilters: { search, disciplines, classes, sort, period, periodStart: customPeriod?.start, periodEnd: customPeriod?.end },
+    onFilterChange: (filters) => {
+      Object.entries(filters).forEach(([key, value]) => {
+        switch (key) {
+          case 'search': setSearch(value); break;
+          case 'disciplines': value.forEach(d => toggleDiscipline(d)); break;
+          case 'classes': value.forEach(c => toggleClass(c)); break;
+          case 'sort': setSort(value); break;
+          case 'period': setPeriod(value); break;
+          case 'periodStart': 
+          case 'periodEnd': actions.setCustomPeriod({ start: customPeriod?.start || new Date(), end: customPeriod?.end || new Date() }); break;
+        }
+      });
+    },
+    collapsedSections,
+    onToggleSection: actions.toggleSection,
+    presets: state.presets,
+    onSavePreset: actions.savePreset,
+    onLoadPreset: actions.loadPreset,
+    onDeletePreset: actions.deletePreset,
+    getSubjectColors,
+    savedPlans,
+    classesList,
+    isFiltering,
+    onClearAll: clearAll,
+  }), [uniqueDisciplinas, classesList, search, disciplines, classes, sort, period, customPeriod, collapsedSections, state.presets, actions, getSubjectColors, savedPlans, isFiltering, clearAll, setSearch, toggleDiscipline, toggleClass, setSort, setPeriod]);
+
+  const handleOpenFilters = useCallback(() => {
+    if (isMobile) {
+      setIsSheetOpen(true);
+    } else {
+      setIsDrawerOpen(true);
+    }
+  }, [isMobile]);
+
+  const handleCloseFilters = useCallback(() => {
+    setIsDrawerOpen(false);
+    setIsSheetOpen(false);
+  }, []);
+
   return (
     <div key="saved-plans-view" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-5 pb-40 md:pb-12">
+
+      {/* ── MOBILE BOTTOM SHEET ── */}
+      <MobileFilterSheet
+        isOpen={isSheetOpen}
+        onClose={handleCloseFilters}
+        {...filterSidebarProps}
+      />
+
+      {/* ── TABLET DRAWER OVERLAY ── */}
+      {isTablet && isDrawerOpen && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden bg-black/50 backdrop-blur-sm"
+          onClick={handleCloseFilters}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* ── TABLET DRAWER ── */}
+      {isTablet && (
+        <aside
+          className={`fixed inset-y-0 right-0 w-[320px] max-w-full bg-card border-l border-border shadow-2xl z-50 lg:hidden flex flex-col transform transition-transform duration-200 ease-out will-change-transform ${isDrawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filtros de planos de aula"
+        >
+          <div className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">filter_list</span>
+              <span className="font-label-lg text-label-lg text-foreground font-semibold">Filtros</span>
+              {isFiltering && (
+                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                  {activeFilterCount}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={handleCloseFilters}
+              className="min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center"
+              aria-label="Fechar filtros"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">close</span>
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4">
+            <FilterSidebar {...filterSidebarProps} />
+          </div>
+        </aside>
+      )}
 
       {/* ── HEADER RESPONSIVO ── */}
       <div className="w-full min-w-0">
@@ -249,502 +385,299 @@ function SavedPlansInner(props) {
           actions={<>
             <button
               onClick={() => setIsBackupModalOpen(true)}
-              className="rounded-full border border-border bg-background text-foreground font-bold text-xs sm:text-sm px-3.5 py-2 transition hover:bg-muted flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95"
+              className="rounded-full border border-border bg-background text-foreground font-bold text-xs sm:text-sm px-3.5 py-2 transition hover:bg-muted flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95 min-h-[48px] min-w-[48px]"
               title="Exportar ou Importar Backup de Planos (.json)"
             >
               <span aria-hidden="true" className="material-symbols-outlined text-[16px]">backup_table</span>
-              <span>Backup & Restaurar</span>
+              <span className="hidden sm:inline">Backup & Restaurar</span>
             </button>
             <button
               onClick={() => setCurrentView('novo_plano')}
-              className="rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
+              className="rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer min-h-[48px]"
             >
               <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary-foreground">add</span>
-              <span>Criar Novo Plano</span>
+              <span className="hidden sm:inline">Criar Novo Plano</span>
             </button>
+            {(!isMobile && !isTablet) ? null : savedPlans.length > 0 && (
+              <button
+                onClick={handleOpenFilters}
+                className="min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center lg:hidden"
+                aria-label={isMobile ? 'Abrir filtros' : 'Abrir filtros'}
+                aria-expanded={isMobile ? isSheetOpen : isDrawerOpen}
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[24px]">filter_list</span>
+                {isFiltering && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                    {activeFilterCount > 9 ? '9+' : activeFilterCount}
+                  </span>
+                )}
+              </button>
+            )}
           </>}
         />
       </div>
 
-      {/* ── BARRA DE PESQUISA & FILTROS ── */}
-      {savedPlans.length > 0 && (
-        <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
-
-          {/* Header dos Filtros */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">filter_list</span>
-              <span className="font-label-md text-label-md text-foreground font-semibold">Filtros</span>
-              {isFiltering && (
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                  {activeFilterCount}
-                </span>
-              )}
+      {/* ── MAIN CONTENT AREA ── */}
+      <div className={`w-full min-w-0 ${!isMobile && !isTablet ? 'lg:grid lg:grid-cols-[280px_1fr] lg:gap-6' : ''}`}>
+        
+        {/* ── DESKTOP SIDEBAR (>=1024px) ── */}
+        {!isMobile && !isTablet && savedPlans.length > 0 && (
+          <aside
+            className="w-[280px] w-[17.5rem] flex-shrink-0 border-r border-border bg-card overflow-y-auto h-[calc(100vh-200px)] max-h-[calc(100vh-200px)] sticky top-24 lg:sticky"
+            role="complementary"
+            aria-label="Filtros de planos de aula"
+          >
+            <div className="p-4 space-y-4">
+              <FilterSidebar {...filterSidebarProps} />
             </div>
-            {isFiltering && (
-              <button
-                onClick={clearAll}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-[#e0245e]/10 border border-[#e0245e]/20 hover:bg-[#e0245e]/15 transition-colors cursor-pointer"
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">filter_alt_off</span>
-                <span>Limpar Filtros</span>
-              </button>
-            )}
-          </div>
+          </aside>
+        )}
 
-          {/* Barra de Pesquisa Unificada */}
-          <UnifiedSearchBar
-            value={search}
-            onChange={setSearch}
-            onSubmit={setSearch}
-            suggestions={{
-              disciplines: uniqueDisciplinas,
-              classes: classesList,
-              skills: uniqueSkills,
-            }}
-            recentSearches={recentSearches}
-            onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
-            onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
-            onSkillSelect={(skill) => actions.addRecentSearch(skill)}
-          />
-
-          {/* Filtros Ativos — Barra de Pills Removíveis */}
-          {isFiltering && (
-            <ActiveFiltersBar
-              filters={{
-                search,
-                disciplines,
-                classes,
-                sort,
-                period,
-              }}
-              onRemoveFilter={(key, value) => {
-                if (key === 'search') {
-                  setSearch('');
-                } else if (key === 'disciplines') {
-                  toggleDiscipline(value);
-                } else if (key === 'classes') {
-                  toggleClass(value);
-                } else if (key === 'sort') {
-                  setSort('recentes');
-                } else if (key === 'period') {
-                  setPeriod('todos');
-                }
-              }}
-              onClearAll={clearAll}
-              totalResults={filteredSavedPlans.length}
-              totalPlans={savedPlans.length}
-            />
+        {/* ── MAIN CONTENT ── */}
+        <main className="w-full min-w-0 flex-1 lg:min-w-0">
+          {/* Mobile/Tablet: Search bar in header area */}
+          {(isMobile || isTablet) && savedPlans.length > 0 && (
+            <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 lg:hidden">
+              <UnifiedSearchBar
+                value={search}
+                onChange={setSearch}
+                onSubmit={setSearch}
+                suggestions={{
+                  disciplines: uniqueDisciplinas,
+                  classes: classesList,
+                  skills: uniqueSkills,
+                }}
+                recentSearches={recentSearches}
+                onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
+                onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
+                onSkillSelect={(skill) => actions.addRecentSearch(skill)}
+              />
+            </div>
           )}
 
-          {/* Filtro por Disciplina — Grid Responsivo de Chips Coloridos */}
-          <div className="space-y-2 w-full min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-muted-foreground">menu_book</span>
-              <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
-                Disciplina
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                ({uniqueDisciplinas.length})
-              </span>
+          {/* Desktop: Filter bar with search */}
+          {!isMobile && !isTablet && savedPlans.length > 0 && (
+            <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
+              <UnifiedSearchBar
+                value={search}
+                onChange={setSearch}
+                onSubmit={setSearch}
+                suggestions={{
+                  disciplines: uniqueDisciplinas,
+                  classes: classesList,
+                  skills: uniqueSkills,
+                }}
+                recentSearches={recentSearches}
+                onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
+                onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
+                onSkillSelect={(skill) => actions.addRecentSearch(skill)}
+              />
+
+              {/* Active Filters Bar */}
+              {isFiltering && (
+                <ActiveFiltersBar
+                  filters={{
+                    search,
+                    disciplines,
+                    classes,
+                    sort,
+                    period,
+                  }}
+                  onRemoveFilter={(key, value) => {
+                    if (key === 'search') {
+                      setSearch('');
+                    } else if (key === 'disciplines') {
+                      toggleDiscipline(value);
+                    } else if (key === 'classes') {
+                      toggleClass(value);
+                    } else if (key === 'sort') {
+                      setSort('recentes');
+                    } else if (key === 'period') {
+                      setPeriod('todos');
+                    }
+                  }}
+                  onClearAll={clearAll}
+                  totalResults={filteredSavedPlans.length}
+                  totalPlans={savedPlans.length}
+                />
+              )}
             </div>
-            <div className="flex flex-wrap gap-1.5 w-full">
-              {/* Chip "Todas" */}
-              <button
-                aria-pressed={disciplines.length === 0}
-                onClick={() => toggleDiscipline('__all__')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
-                  disciplines.length === 0
-                    ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                    : 'bg-transparent text-foreground border border-border hover:bg-muted'
-                }`}
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">apps</span>
-                <span>Todas</span>
-                <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${
-                  disciplines.length === 0
-                    ? 'bg-primary-foreground/20 text-primary-foreground'
-                    : 'bg-muted text-muted-foreground'
-                }`}>
-                  {savedPlans.length}
-                </span>
-              </button>
+          )}
 
-              {/* Chips por Disciplina */}
-              {uniqueDisciplinas.map(disc => {
-                const count = savedPlans.filter(p => p.disciplina === disc).length;
-                const colors = getSubjectColors(disc);
-                const isSelected = disciplines.some(d => d.toLowerCase() === disc.toLowerCase());
-
-                return (
-                  <button
-                    key={disc}
-                    aria-pressed={isSelected}
-                    onClick={() => toggleDiscipline(disc)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
-                      isSelected
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : `${colors.bg} ${colors.text} border-border hover:shadow-sm hover:scale-[1.02]`
-                    }`}
-                  >
-                    <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : ''}`}>
-                      {colors.icon || 'school'}
-                    </span>
-                    <span>{disc}</span>
-                    <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${
-                      isSelected
-                        ? 'bg-primary-foreground/20 text-primary-foreground'
-                        : 'bg-background/70 text-muted-foreground'
-                    }`}>
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Filtro por Turma — Chips com Ícone de Turma */}
-          {classesList.length > 0 && (
-            <div className="space-y-2 w-full min-w-0 pt-3 border-t border-border">
-              <div className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-primary">groups</span>
-                <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
-                  Turma
-                </span>
-                <span className="text-xs font-medium text-muted-foreground">
-                  ({classesList.length})
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 w-full">
-                {/* Chip "Todas" */}
+          {/* ── CONTEÚDO DA LISTA ── */}
+          <div className="w-full min-w-0">
+            {savedPlans.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 px-4 text-center w-full min-w-0">
+                <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 shadow-xs">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[36px] text-primary">description</span>
+                </div>
+                <div role="status" aria-live="polite">
+                <h3 className="font-bold text-lg text-foreground mb-1">Nenhum plano ainda</h3>
+                <p className="text-muted-foreground text-xs max-w-xs mb-6">Crie seu primeiro plano com a IA pedagógica integrada à BNCC.</p>
                 <button
-                  aria-pressed={classes.length === 0}
-                  onClick={() => toggleClass('__all__')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
-                    classes.length === 0
-                      ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                      : 'bg-transparent text-foreground border border-border hover:bg-muted'
-                  }`}
+                  onClick={() => setCurrentView('novo_plano')}
+                  className="rounded-full bg-primary text-primary-foreground font-bold text-xs px-5 py-2.5 transition hover:brightness-95 flex items-center gap-1.5 cursor-pointer active:scale-95 mx-auto min-h-[48px]"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">school</span>
-                  <span>Todas</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">auto_fix_high</span>
+                  <span>Criar Primeiro Plano</span>
                 </button>
-
-                {/* Chips por Turma */}
-                {classesList.map(cls => {
-                  const isSelected = classes.some(c => c === cls.id || c === cls.name);
-                  const plansInClass = savedPlans.filter(p => p.class_id === cls.id || p.class_name === cls.name).length;
-                  const shiftIcon = cls.shift === 'Matutino' ? 'wb_sunny' : cls.shift === 'Vespertino' ? 'wb_twilight' : cls.shift === 'Integral' ? 'schedule' : 'groups';
+                </div>
+              </div>
+            ) : filteredSavedPlans.length === 0 ? (
+              <div className="bg-card rounded-2xl border border-border p-8 text-center shadow-xs w-full min-w-0 space-y-3">
+                <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-muted-foreground">search_off</span>
+                <h3 className="font-bold text-sm text-foreground">Nenhum plano encontrado</h3>
+                <p className="text-muted-foreground text-xs">Ajuste os filtros ou o termo de busca.</p>
+                <button
+                  onClick={clearAll}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-foreground text-xs font-bold transition hover:bg-muted cursor-pointer min-h-[48px]"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">restart_alt</span>
+                  <span>Restaurar todos</span>
+                </button>
+              </div>
+            ) : (
+              <div className={`bg-card rounded-2xl border border-border shadow-xs divide-y divide-border w-full min-w-0 max-w-full ${activeDropdownPlanId ? 'overflow-visible' : 'overflow-hidden'}`}>
+                {filteredSavedPlans.map((plan) => {
+                  const colors = getSubjectColors(plan.disciplina);
+                  const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
 
                   return (
-                    <button
-                      key={cls.id}
-                      aria-pressed={isSelected}
-                      onClick={() => toggleClass(cls.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
-                        isSelected
-                          ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                          : 'bg-transparent text-foreground border border-border hover:bg-muted'
-                      }`}
+                    <div
+                      key={plan.id}
+                      onClick={() => viewPlanDetail(plan)}
+                      className={`group relative flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-l-4 ${colors.border} hover:bg-muted/60 transition-all cursor-pointer w-full min-w-0 max-w-full ${activeDropdownPlanId === plan.id ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
                     >
-                      <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
-                        {shiftIcon}
-                      </span>
-                      <span>{cls.name}</span>
-                      {cls.students_count && (
-                        <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${
-                          isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground'
-                        }`}>
-                          <span aria-hidden="true" className="material-symbols-outlined text-xs">person</span>
-                          {cls.students_count}
+                      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
+                        <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
+                          <span aria-hidden="true" className="material-symbols-outlined text-[18px] sm:text-[20px]">{colors.icon || 'school'}</span>
+                        </div>
+
+                        <div className="min-w-0 flex-1 overflow-hidden">
+                          <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
+                            <span className={`text-xs sm:text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
+                              {plan.disciplina || 'Geral'}
+                            </span>
+
+                            {matchedClassName && (
+                              <>
+                                <span className="text-border">•</span>
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-accent text-foreground font-bold text-xs border border-border shrink-0">
+                                  <span>{matchedClassName}</span>
+                                </span>
+                              </>
+                            )}
+
+                            <span className="text-border">•</span>
+                            <span className="text-xs text-muted-foreground font-medium shrink-0">
+                              {_formatPlanDate(plan)}
+                            </span>
+                          </div>
+
+                          <h3 className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors truncate max-w-full">
+                            {plan.tema}
+                          </h3>
+
+                          <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
+                            <span>{plan.serie}</span>
+                            <span className="text-border">•</span>
+                            <span>{plan.duracao}</span>
+                            {plan.habilidades?.length > 0 && (
+                              <>
+                                <span className="text-border">•</span>
+                                <span>{plan.habilidades.length} hab.</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            exportPlanToA4PDF(plan);
+                          }}
+                          className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-[#f4245e]/10 transition cursor-pointer min-h-[48px] min-w-[48px] flex items-center justify-center"
+                          title="Baixar PDF (.pdf)"
+                        >
+                          <span aria-hidden="true" className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
+                        </button>
+
+                        <div className="relative">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveDropdownPlanId(activeDropdownPlanId === plan.id ? null : plan.id);
+                            }}
+                            className={`p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center min-h-[48px] min-w-[48px] ${activeDropdownPlanId === plan.id ? 'bg-muted text-primary' : ''}`}
+                            title="Mais opções"
+                          >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
+                          </button>
+
+                          {activeDropdownPlanId === plan.id && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute right-0 top-full mt-1 w-48 bg-card border border-border rounded-xl shadow-lg py-1 z-50 animate-slide-up"
+                            >
+                              <button
+                                onClick={() => {
+                                  viewPlanDetail(plan);
+                                  setActiveDropdownPlanId(null);
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2 transition cursor-pointer min-h-[48px]"
+                              >
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">visibility</span>
+                                <span>Visualizar Plano</span>
+                              </button>
+
+                              <button
+                                onClick={() => handleOpenEditPlan(plan)}
+                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2 transition cursor-pointer min-h-[48px]"
+                              >
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">edit</span>
+                                <span>Editar Plano</span>
+                              </button>
+
+                              <button
+                                onClick={() => {
+                                  setSharePlanModal(plan);
+                                  setActiveDropdownPlanId(null);
+                                }}
+                                className="w-full px-4 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2.5 transition cursor-pointer min-h-[48px]"
+                              >
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">share</span>
+                                <span>Compartilhar</span>
+                              </button>
+
+                              <div className="h-px bg-border my-1"></div>
+
+                              <button
+                                onClick={() => {
+                                  setDeleteConfirmPlan(plan);
+                                  setActiveDropdownPlanId(null);
+                                }}
+                                className="w-full px-4 py-2.5 text-left text-xs font-semibold text-destructive hover:bg-[#f4245e]/10 flex items-center gap-2.5 transition cursor-pointer min-h-[48px]"
+                              >
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-destructive">delete</span>
+                                <span>Deletar Plano</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <span aria-hidden="true" className="material-symbols-outlined text-border group-hover:text-primary group-hover:translate-x-1 transition-all text-[20px] ml-1">
+                          chevron_right
                         </span>
-                      )}
-                    </button>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
-            </div>
-          )}
-
-          {/* Ordenar — Chips de Ordenação */}
-          <div className="space-y-2 w-full min-w-0 pt-3 border-t border-border">
-            <div className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-muted-foreground">sort</span>
-              <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
-                Ordenar
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5 w-full">
-              {[
-                { key: 'recentes', label: 'Recentes', icon: 'arrow_downward' },
-                { key: 'antigos', label: 'Antigos', icon: 'arrow_upward' },
-                { key: 'az', label: 'A-Z', icon: 'sort_by_alpha' },
-                { key: 'za', label: 'Z-A', icon: 'sort_by_alpha' },
-                { key: 'disciplina', label: 'Por disciplina', icon: 'menu_book' },
-                { key: 'serie', label: 'Por série', icon: 'grade' },
-              ].map(opt => {
-                const isSelected = sort === opt.key;
-                return (
-                  <button
-                    key={opt.key}
-                    aria-pressed={isSelected}
-                    onClick={() => setSort(opt.key)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
-                      isSelected
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'bg-transparent text-foreground border border-border hover:bg-muted'
-                    }`}
-                  >
-                    <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
-                      {opt.icon}
-                    </span>
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            )}
           </div>
-
-          {/* Período — Chips de Filtro por Data */}
-          <div className="space-y-2 w-full min-w-0 pt-3 border-t border-border">
-            <div className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-muted-foreground">calendar_month</span>
-              <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
-                Período
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5 w-full">
-              {[
-                { key: 'todos', label: 'Todos', icon: 'apps' },
-                { key: 'hoje', label: 'Hoje', icon: 'today' },
-                { key: '7d', label: 'Últimos 7 dias', icon: 'date_range' },
-                { key: '30d', label: 'Últimos 30 dias', icon: 'date_range' },
-                { key: 'mes', label: 'Este mês', icon: 'calendar_month' },
-              ].map(opt => {
-                const isSelected = period === opt.key;
-                return (
-                  <button
-                    key={opt.key}
-                    aria-pressed={isSelected}
-                    onClick={() => setPeriod(opt.key)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${
-                      isSelected
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'bg-transparent text-foreground border border-border hover:bg-muted'
-                    }`}
-                  >
-                    <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
-                      {opt.icon}
-                    </span>
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Feedback de Resultados */}
-          {isFiltering && (
-            <div className="flex items-center justify-between pt-2 border-t border-border">
-              <span className="font-body-sm text-body-sm text-muted-foreground">
-                Exibindo <strong className="text-foreground">{filteredSavedPlans.length}</strong> de <strong className="text-foreground">{savedPlans.length}</strong> plano{savedPlans.length > 1 ? 's' : ''}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ── CONTEÚDO DA LISTA ── */}
-      <div className="w-full min-w-0">
-        {savedPlans.length === 0 ? (
-          /* Empty State Geral */
-          <div className="flex flex-col items-center justify-center py-20 px-4 text-center w-full min-w-0">
-            <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 shadow-xs">
-              <span aria-hidden="true" className="material-symbols-outlined text-[36px] text-primary">description</span>
-            </div>
-            <div role="status" aria-live="polite">
-            <h3 className="font-bold text-lg text-foreground mb-1">Nenhum plano ainda</h3>
-            <p className="text-muted-foreground text-xs max-w-xs mb-6">Crie seu primeiro plano com a IA pedagógica integrada à BNCC.</p>
-            <button
-              onClick={() => setCurrentView('novo_plano')}
-              className="rounded-full bg-primary text-primary-foreground font-bold text-xs px-5 py-2.5 transition hover:brightness-95 flex items-center gap-1.5 cursor-pointer active:scale-95 mx-auto"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">auto_fix_high</span>
-              <span>Criar Primeiro Plano</span>
-            </button>
-            </div>
-          </div>
-        ) : filteredSavedPlans.length === 0 ? (
-          /* Empty State de Busca/Filtro */
-          <div className="bg-card rounded-2xl border border-border p-8 text-center shadow-xs w-full min-w-0 space-y-3">
-            <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-muted-foreground">search_off</span>
-            <h3 className="font-bold text-sm text-foreground">Nenhum plano encontrado</h3>
-            <p className="text-muted-foreground text-xs">Ajuste os filtros ou o termo de busca.</p>
-            <button
-              onClick={clearAll}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-foreground text-xs font-bold transition hover:bg-muted cursor-pointer"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">restart_alt</span>
-              <span>Restaurar todos</span>
-            </button>
-          </div>
-        ) : (
-          /* Lista Minimalista & Moderna 100% Responsiva */
-          <div className={`bg-card rounded-2xl border border-border shadow-xs divide-y divide-border w-full min-w-0 max-w-full ${activeDropdownPlanId ? 'overflow-visible' : 'overflow-hidden'}`}>
-            {filteredSavedPlans.map((plan) => {
-              const colors = getSubjectColors(plan.disciplina);
-              const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
-
-              return (
-                <div
-                  key={plan.id}
-                  onClick={() => viewPlanDetail(plan)}
-                  className={`group relative flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-l-4 ${colors.border} hover:bg-muted/60 transition-all cursor-pointer w-full min-w-0 max-w-full ${activeDropdownPlanId === plan.id ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
-                >
-                  {/* Lado Esquerdo: Ícone + Textos */}
-                  <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
-                    {/* Ícone da disciplina */}
-                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
-                      <span aria-hidden="true" className="material-symbols-outlined text-[18px] sm:text-[20px]">{colors.icon || 'school'}</span>
-                    </div>
-
-                    {/* Detalhes do Plano */}
-                    <div className="min-w-0 flex-1 overflow-hidden">
-                      {/* Linha superior: Tag Disciplina + Badge Turma + Data */}
-                      <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
-                        <span className={`text-xs sm:text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
-                          {plan.disciplina || 'Geral'}
-                        </span>
-
-                        {matchedClassName && (
-                          <>
-                            <span className="text-border">•</span>
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-accent text-foreground font-bold text-xs border border-border shrink-0">
-                              <span>{matchedClassName}</span>
-                            </span>
-                          </>
-                        )}
-
-                        <span className="text-border">•</span>
-                        <span className="text-xs text-muted-foreground font-medium shrink-0">
-                          {_formatPlanDate(plan)}
-                        </span>
-                      </div>
-
-                      {/* Título com destaque no hover */}
-                      <h3 className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors truncate max-w-full">
-                        {plan.tema}
-                      </h3>
-
-                      {/* Linha de Metadados: Série e Duração */}
-                      <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
-                        <span>{plan.serie}</span>
-                        <span className="text-border">•</span>
-                        <span>{plan.duracao}</span>
-                        {plan.habilidades?.length > 0 && (
-                          <>
-                            <span className="text-border">•</span>
-                            <span>{plan.habilidades.length} hab.</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Lado Direito: Ações Rápidas */}
-                  <div className="flex items-center gap-1 shrink-0">
-                    {/* Botão Exportar PDF Rápido */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        exportPlanToA4PDF(plan);
-                      }}
-                      className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-[#f4245e]/10 transition cursor-pointer"
-                      title="Baixar PDF (.pdf)"
-                    >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
-                    </button>
-
-                    {/* Menu 3 Pontinhos */}
-                    <div className="relative">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveDropdownPlanId(activeDropdownPlanId === plan.id ? null : plan.id);
-                        }}
-                        className={`p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center ${
-                          activeDropdownPlanId === plan.id ? 'bg-muted text-primary' : ''
-                        }`}
-                        title="Mais opções"
-                      >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
-                      </button>
-
-                      {/* Menu Dropdown */}
-                      {activeDropdownPlanId === plan.id && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="absolute right-0 top-full mt-1 w-48 bg-card border border-border rounded-xl shadow-lg py-1 z-50 animate-slide-up"
-                        >
-                          <button
-                            onClick={() => {
-                              viewPlanDetail(plan);
-                              setActiveDropdownPlanId(null);
-                            }}
-                            className="w-full px-3.5 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2 transition cursor-pointer"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">visibility</span>
-                            <span>Visualizar Plano</span>
-                          </button>
-
-                          <button
-                            onClick={() => handleOpenEditPlan(plan)}
-                            className="w-full px-3.5 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2 transition cursor-pointer"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">edit</span>
-                            <span>Editar Plano</span>
-                          </button>
-
-                          {/* Opção Compartilhar */}
-                          <button
-                            onClick={() => {
-                              setSharePlanModal(plan);
-                              setActiveDropdownPlanId(null);
-                            }}
-                            className="w-full px-4 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2.5 transition cursor-pointer"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">share</span>
-                            <span>Compartilhar</span>
-                          </button>
-
-                          <div className="h-px bg-border my-1"></div>
-
-                          {/* Opção Deletar */}
-                          <button
-                            onClick={() => {
-                              setDeleteConfirmPlan(plan);
-                              setActiveDropdownPlanId(null);
-                            }}
-                            className="w-full px-4 py-2.5 text-left text-xs font-semibold text-destructive hover:bg-[#f4245e]/10 flex items-center gap-2.5 transition cursor-pointer"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-destructive">delete</span>
-                            <span>Deletar Plano</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Seta indicativa de abertura no clique */}
-                    <span aria-hidden="true" className="material-symbols-outlined text-border group-hover:text-primary group-hover:translate-x-1 transition-all text-[20px] ml-1">
-                      chevron_right
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        </main>
       </div>
     </div>
   );
