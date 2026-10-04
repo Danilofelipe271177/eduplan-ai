@@ -1,0 +1,77 @@
+/* ============================================================
+   EduPlan BNCC Design System — Filter Modernization Tokens
+   Generated from Stitch Design System (assets/265f7bf8d82747eb8709ec5ed083f051)
+   ============================================================ */
+
+:root {
+  /* ── Spacing Tokens (Filter Modernization) ── */
+  --sidebar-width: 17.5rem;              /* 280px */
+  --sidebar-width-collapsed: 3.5rem;     /* 56px */
+  --search-height: 3.5rem;               /* 56px */
+  --filter-chip-height: 2rem;            /* 32px desktop */
+  --filter-chip-height-sm: 1.75rem;      /* 28px mobile */
+  --accordion-header-height: 2.5rem;     /* 40px */
+
+  /* ── Roundness Tokens ── */
+  --radius-filter-chip: 9999px;          /* ROUND_FULL */
+  --radius-search-input: 1.5rem;         /* ROUND_XL / 24px */
+
+  /* ── Elevation Tokens (Level 1-4) ── */
+  --elevation-sidebar: 0px 4px 6px -1px rgba(15, 23, 42, 0.07), 0px 2px 4px -2px rgba(15, 23, 42, 0.05);     /* LEVEL_2 */
+  --elevation-search-dropdown: 0px 10px 15px -3px rgba(15, 23, 42, 0.08), 0px 4px 6px -4px rgba(15, 23, 42, 0.04); /* LEVEL_3 */
+  --elevation-preset-modal: 0px 20px 25px -5px rgba(15, 23, 42, 0.1), 0px 8px 10px -6px rgba(15, 23, 42, 0.06);   /* LEVEL_4 */
+
+  /* ── Color Tokens (Filter Modernization) ── */
+  --search-bg: var(--surface-container-low, #eff4ff);
+  --search-border: var(--outline-variant, #c3c6d7);
+  --search-border-focus: var(--primary, #004ac6);
+  --filter-chip-selected-bg: var(--primary, #004ac6);
+  --filter-chip-selected-text: var(--on-primary, #ffffff);
+  --filter-chip-hover-bg: var(--surface-container-high, #dce9ff);
+  --active-filter-chip-bg: var(--primary-container, #2563eb);
+  --active-filter-chip-text: var(--on-primary-container, #eeefff);
+
+  /* ── Typography Tokens (Filter Modernization) ── */
+  --font-search-input: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-search-input: 1rem;
+  --line-height-search-input: 1.5rem;
+  --letter-spacing-search-input: 0;
+
+  --font-filter-section-label: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-filter-section-label: 0.75rem;
+  --font-weight-filter-section-label: 600;
+  --line-height-filter-section-label: 1rem;
+  --letter-spacing-filter-section-label: 0.02em;
+  --text-transform-filter-section-label: uppercase;
+
+  --font-filter-chip-label: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-filter-chip-label: 0.75rem;
+  --font-weight-filter-chip-label: 500;
+  --line-height-filter-chip-label: 1rem;
+  --letter-spacing-filter-chip-label: 0;
+
+  --font-preset-name: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-preset-name: 0.875rem;
+  --font-weight-preset-name: 500;
+  --line-height-preset-name: 1.25rem;
+  --letter-spacing-preset-name: 0;
+
+  /* ── Legacy Filter Tokens (for backward compatibility) ── */
+  --sidebar-width: 280px;
+  --filter-chip-height: 32px;
+  --filter-chip-height-mobile: 28px;
+  --search-input-height: 56px;
+  --accordion-header-height: 40px;
+}
+
+/* Dark mode adjustments if needed */
+.dark {
+  --search-bg: var(--surface-container-low, #1e293b);
+  --search-border: var(--outline-variant, #434655);
+  --search-border-focus: var(--primary, #60a5fa);
+  --filter-chip-selected-bg: var(--primary, #60a5fa);
+  --filter-chip-selected-text: var(--on-primary, #ffffff);
+  --filter-chip-hover-bg: var(--surface-container-high, #2d3a4f);
+  --active-filter-chip-bg: var(--primary-container, #1e40af);
+  --active-filter-chip-text: var(--on-primary-container, #dbeafe);
+}
