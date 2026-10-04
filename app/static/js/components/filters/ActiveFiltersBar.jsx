@@ -31,6 +31,7 @@ function ActiveFiltersBar({
     if (filters.search && filters.search.trim()) {
       items.push({
         key: 'search',
+        filterKey: 'search',
         category: 'Busca',
         label: 'Busca',
         value: filters.search.trim(),
@@ -42,7 +43,8 @@ function ActiveFiltersBar({
     if (filters.disciplines && filters.disciplines.length > 0) {
       filters.disciplines.forEach((disc, index) => {
         items.push({
-          key: `discipline-${index}`,
+          key: `disciplines-${index}`,
+          filterKey: 'disciplines',
           category: 'Disciplina',
           label: 'Disciplina',
           value: disc,
@@ -55,7 +57,8 @@ function ActiveFiltersBar({
     if (filters.classes && filters.classes.length > 0) {
       filters.classes.forEach((cls, index) => {
         items.push({
-          key: `class-${index}`,
+          key: `classes-${index}`,
+          filterKey: 'classes',
           category: 'Turma',
           label: 'Turma',
           value: cls,
@@ -68,6 +71,7 @@ function ActiveFiltersBar({
     if (filters.sort && filters.sort !== 'recentes') {
       items.push({
         key: 'sort',
+        filterKey: 'sort',
         category: 'Ordenação',
         label: 'Ordenação',
         value: filters.sort,
@@ -80,6 +84,7 @@ function ActiveFiltersBar({
       const periodLabel = PERIOD_LABELS[filters.period] || filters.period;
       items.push({
         key: 'period',
+        filterKey: 'period',
         category: 'Período',
         label: 'Período',
         value: filters.period,
@@ -95,7 +100,7 @@ function ActiveFiltersBar({
   const showClearAll = filterCount > 1;
 
   const handleRemove = useCallback((filter) => {
-    onRemoveFilter(filter.key, filter.value);
+    onRemoveFilter(filter.filterKey, filter.value);
   }, [onRemoveFilter]);
 
   const resultsText = useMemo(() => {
@@ -119,7 +124,7 @@ function ActiveFiltersBar({
             key={filter.key}
             type="button"
             onClick={() => handleRemove(filter)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full h-11 min-h-[44px] md:min-h-[48px] bg-[var(--primary-container)] text-[var(--on-primary-container)] text-xs font-semibold border border-transparent shadow-xs transition-all duration-200 hover:shadow-sm hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full h-11 min-h-[48px] md:min-h-[44px] bg-[var(--primary-container)] text-[var(--on-primary-container)] text-xs font-semibold border border-transparent shadow-xs transition-all duration-200 hover:shadow-sm hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer whitespace-nowrap shrink-0"
             aria-label={filter.ariaLabel}
           >
             <span className="truncate max-w-[160px]">{filter.display}</span>
@@ -139,7 +144,7 @@ function ActiveFiltersBar({
         <button
           type="button"
           onClick={onClearAll}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full h-11 min-h-[44px] md:min-h-[48px] bg-transparent text-[var(--on-primary-container)] text-xs font-semibold border border-[var(--primary-container)] transition-all duration-200 hover:bg-[var(--primary-container)] hover:text-[var(--on-primary-container)] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer whitespace-nowrap shrink-0 ml-auto md:ml-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full h-11 min-h-[48px] md:min-h-[44px] bg-transparent text-[var(--on-primary-container)] text-xs font-semibold border border-[var(--primary-container)] transition-all duration-200 hover:bg-[var(--primary-container)] hover:text-[var(--on-primary-container)] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer whitespace-nowrap shrink-0 ml-auto md:ml-0"
           aria-label="Limpar todos os filtros"
         >
           <span aria-hidden="true" className="material-symbols-outlined text-[16px] flex-shrink-0">clear_all</span>
@@ -153,11 +158,8 @@ function ActiveFiltersBar({
         aria-atomic="true"
         role="status"
       >
-        <span className="text-xs font-medium text-muted-foreground whitespace-nowrap hidden sm:block">
+        <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
           {resultsText}
-        </span>
-        <span className="text-xs font-medium text-muted-foreground whitespace-nowrap sm:hidden">
-          {totalResults} / {totalPlans}
         </span>
       </div>
     </div>

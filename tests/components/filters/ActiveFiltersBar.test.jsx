@@ -92,7 +92,7 @@ describe('ActiveFiltersBar', () => {
 
     const discPill = screen.getByRole('button', { name: /remover filtro disciplina: matemática/i });
     fireEvent.click(discPill);
-    expect(mockOnRemoveFilter).toHaveBeenCalledWith('discipline-0', 'Matemática');
+    expect(mockOnRemoveFilter).toHaveBeenCalledWith('disciplines', 'Matemática');
   });
 
   test('click on clear all button calls onClearAll', () => {
@@ -123,8 +123,8 @@ describe('ActiveFiltersBar', () => {
     expect(pill).toHaveClass('text-[var(--on-primary-container)]');
     expect(pill).toHaveClass('rounded-full');
     expect(pill).toHaveClass('h-11');
-    expect(pill).toHaveClass('min-h-[44px]');
-    expect(pill).toHaveClass('md:min-h-[48px]');
+    expect(pill).toHaveClass('min-h-[48px]');
+    expect(pill).toHaveClass('md:min-h-[44px]');
   });
 
   test('clear all button has clear_all icon', () => {

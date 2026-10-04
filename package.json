@@ -26,8 +26,8 @@
       "<rootDir>/tests/setupTests.js"
     ],
     "testMatch": [
-      "**/tests/**/*.test.js",
-      "**/__tests__/**/*.test.js"
+      "**/tests/**/*.test.{js,jsx}",
+      "**/__tests__/**/*.test.{js,jsx}"
     ],
     "collectCoverageFrom": [
       "app/static/js/utils/**/*.js",

@@ -321,9 +321,9 @@ function SavedPlansInner(props) {
               onRemoveFilter={(key, value) => {
                 if (key === 'search') {
                   setSearch('');
-                } else if (key.startsWith('discipline-')) {
+                } else if (key === 'disciplines') {
                   toggleDiscipline(value);
-                } else if (key.startsWith('class-')) {
+                } else if (key === 'classes') {
                   toggleClass(value);
                 } else if (key === 'sort') {
                   setSort('recentes');

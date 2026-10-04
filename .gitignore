@@ -42,3 +42,6 @@ stitch_landing.png
 data/*.db
 data/*.db-journal
 data/cache/
+
+# Build output
+public/
