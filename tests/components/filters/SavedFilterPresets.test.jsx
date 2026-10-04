@@ -30,6 +30,12 @@ const MockPresetModal = ({ isOpen, onClose, onSave, suggestedShortcut, defaultNa
   );
 };
 
+jest.mock('../../../app/static/js/components/filters/PresetModal', () => ({
+  __esModule: true,
+  default: MockPresetModal,
+}));
+
+global.window = global.window || {};
 global.window.PresetModal = MockPresetModal;
 
 import SavedFilterPresets from '../../../app/static/js/components/filters/SavedFilterPresets';

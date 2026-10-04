@@ -36,5 +36,8 @@
     ],
     "coverageDirectory": "coverage",
     "verbose": true
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "^3.14.13"
   }
 }

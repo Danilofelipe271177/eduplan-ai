@@ -1,4 +1,8 @@
-const { useState, useEffect, useCallback, useRef } = React;
+const { useState, useEffect, useCallback, useRef, Suspense, lazy } = React;
+
+const PresetModal = (typeof window !== 'undefined' && window.PresetModal)
+  ? window.PresetModal
+  : lazy(() => import('./PresetModal').then(m => ({ default: m.default || m.PresetModal })));
 
 function SavedFilterPresets({
   presets = [],
@@ -141,24 +145,28 @@ function SavedFilterPresets({
         <span>Salvar filtro atual</span>
       </button>
 
-      <PresetModal
-        isOpen={showModal}
-        onClose={handleModalClose}
-        onSave={handleModalSave}
-        suggestedShortcut={suggestedShortcut}
-        defaultName={`Filtro salvo em ${new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`}
-        presets={presets}
-      />
+      <Suspense fallback={null}>
+        <PresetModal
+          isOpen={showModal}
+          onClose={handleModalClose}
+          onSave={handleModalSave}
+          suggestedShortcut={suggestedShortcut}
+          defaultName={`Filtro salvo em ${new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`}
+          presets={presets}
+        />
+      </Suspense>
 
-      <PresetModal
-        isOpen={showRenameModal}
-        onClose={handleRenameModalClose}
-        onSave={handleRenameModalSave}
-        suggestedShortcut={presetToRename?.shortcut || null}
-        defaultName={presetToRename?.name || ''}
-        presets={presets}
-        editingPreset={presetToRename}
-      />
+      <Suspense fallback={null}>
+        <PresetModal
+          isOpen={showRenameModal}
+          onClose={handleRenameModalClose}
+          onSave={handleRenameModalSave}
+          suggestedShortcut={presetToRename?.shortcut || null}
+          defaultName={presetToRename?.name || ''}
+          presets={presets}
+          editingPreset={presetToRename}
+        />
+      </Suspense>
     </div>
   );
 }
