@@ -417,7 +417,7 @@ describe('UnifiedSearchBar', () => {
   });
 
   describe('Large Lists', () => {
-    test('handles many disciplines (scrollable)', () => {
+    test('handles many disciplines with pagination (20 items per page)', () => {
       const manyDisciplines = Array.from({ length: 30 }, (_, i) => `Disciplina ${i + 1}`);
       renderComponent({
         suggestions: { disciplines: manyDisciplines, classes: [], skills: [] },
@@ -427,9 +427,40 @@ describe('UnifiedSearchBar', () => {
       fireEvent.focus(input);
       act(() => jest.runAllTimers());
 
-      manyDisciplines.forEach(disc => {
-        expect(screen.getByText(disc)).toBeInTheDocument();
+      // First 20 items should be visible
+      for (let i = 1; i <= 20; i++) {
+        expect(screen.getByText(`Disciplina ${i}`)).toBeInTheDocument();
+      }
+      // Items 21-30 should not be visible yet
+      expect(screen.queryByText('Disciplina 21')).not.toBeInTheDocument();
+
+      // Load more indicator should be present
+      expect(screen.getByText('Carregando mais sugestões...')).toBeInTheDocument();
+    });
+
+    test('loads more items on scroll', () => {
+      const manyDisciplines = Array.from({ length: 30 }, (_, i) => `Disciplina ${i + 1}`);
+      renderComponent({
+        suggestions: { disciplines: manyDisciplines, classes: [], skills: [] },
+        recentSearches: [],
       });
+      const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
+      fireEvent.focus(input);
+      act(() => jest.runAllTimers());
+
+      // Get the dropdown list element and simulate scroll
+      const listbox = screen.getByRole('listbox');
+      // Directly trigger the scroll handler by setting scrollTop and firing scroll event
+      Object.defineProperty(listbox, 'scrollTop', { value: listbox.scrollHeight, writable: true });
+      fireEvent.scroll(listbox);
+      act(() => jest.runAllTimers());
+
+      // All 30 items should now be visible
+      for (let i = 1; i <= 30; i++) {
+        expect(screen.getByText(`Disciplina ${i}`)).toBeInTheDocument();
+      }
+      // Load more indicator should be gone
+      expect(screen.queryByText('Carregando mais sugestões...')).not.toBeInTheDocument();
     });
   });
 });

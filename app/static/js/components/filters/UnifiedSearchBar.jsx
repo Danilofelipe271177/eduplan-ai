@@ -23,6 +23,8 @@ function useKeyDown(handler) {
   }, [handler]);
 }
 
+const ITEMS_PER_PAGE = 20;
+
 function UnifiedSearchBar({
   value,
   onChange,
@@ -33,6 +35,8 @@ function UnifiedSearchBar({
   onDisciplineSelect,
   onClassSelect,
   onSkillSelect,
+  getSubjectColors: getSubjectColorsFn,
+  useRecentSearches,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -40,8 +44,10 @@ function UnifiedSearchBar({
   highlightedIndexRef.current = highlightedIndex;
   const [localValue, setLocalValue] = useState(value);
   const [debouncedValue, setDebouncedValue] = useState(value);
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
   const inputRef = useRef(null);
   const dropdownRef = useRef(null);
+  const dropdownListRef = useRef(null);
   const debounceRef = useRef(null);
 
   useEffect(() => {
@@ -94,6 +100,32 @@ function UnifiedSearchBar({
     [allSuggestions]
   );
 
+  const selectableIndexByKey = useMemo(() => {
+    const map = new Map();
+    selectableItems.forEach((item, idx) => map.set(item.key, idx));
+    return map;
+  }, [selectableItems]);
+
+  const visibleSelectableItems = useMemo(() => {
+    let count = 0;
+    const visibleKeys = new Set();
+    for (const item of allSuggestions) {
+      if (item.type !== 'section') {
+        if (count < visibleCount) {
+          visibleKeys.add(item.key);
+          count++;
+        } else {
+          break;
+        }
+      } else {
+        visibleKeys.add(item.key);
+      }
+    }
+    return visibleKeys;
+  }, [allSuggestions, visibleCount]);
+
+  const hasMoreItems = selectableItems.length > visibleCount;
+
   const handleSelect = useCallback((item) => {
     const { type, value: itemValue } = item;
     let inputValue = itemValue;
@@ -115,6 +147,10 @@ function UnifiedSearchBar({
 
     setLocalValue(inputValue);
     onChange(inputValue);
+    setIsOpen(false);
+    setHighlightedIndex(-1);
+    highlightedIndexRef.current = -1;
+    setVisibleCount(ITEMS_PER_PAGE);
   }, [onChange, onDisciplineSelect, onClassSelect, onSkillSelect]);
 
   const handleKeyDown = useCallback((e) => {
@@ -190,21 +226,34 @@ function UnifiedSearchBar({
   }, [onChange]);
 
   const handleFocus = useCallback(() => {
-    if (allSuggestions.length > 0) setIsOpen(true);
+    if (allSuggestions.length > 0) {
+      setIsOpen(true);
+      setVisibleCount(ITEMS_PER_PAGE);
+    }
   }, [allSuggestions.length]);
+
+  const handleDropdownScroll = useCallback((e) => {
+    const { scrollTop, scrollHeight, clientHeight } = e.target;
+    if (scrollTop + clientHeight >= scrollHeight - 50) {
+      setVisibleCount(prev => Math.min(prev + ITEMS_PER_PAGE, selectableItems.length));
+    }
+  }, [selectableItems.length]);
 
   const handleBlur = useCallback(() => {
     setTimeout(() => setIsOpen(false), 150);
   }, []);
 
   const handleClearRecent = useCallback(() => {
-    if (window.useRecentSearches) {
-      const { clear } = window.useRecentSearches();
+    if (useRecentSearches) {
+      const { clear } = useRecentSearches();
       clear();
     }
-  }, []);
+  }, [useRecentSearches]);
 
   const getSubjectColors = (disciplina) => {
+    if (getSubjectColorsFn) {
+      return getSubjectColorsFn(disciplina);
+    }
     if (typeof window !== 'undefined' && window.getSubjectColors) {
       return window.getSubjectColors(disciplina);
     }
@@ -236,6 +285,7 @@ function UnifiedSearchBar({
           onKeyDown={handleKeyDown}
           placeholder="Buscar por tema, disciplina, série ou habilidade..."
           disabled={disabled}
+          role="combobox"
           aria-autocomplete="list"
           aria-controls="search-suggestions"
           aria-activedescendant={highlightedIndex >= 0 ? `suggestion-${highlightedIndex}` : undefined}
@@ -271,6 +321,7 @@ function UnifiedSearchBar({
         onKeyDown={handleKeyDown}
         placeholder="Buscar por tema, disciplina, série ou habilidade..."
         disabled={disabled}
+        role="combobox"
         aria-autocomplete="list"
         aria-controls="search-suggestions"
         aria-activedescendant={highlightedIndex >= 0 ? `suggestion-${highlightedIndex}` : undefined}
@@ -290,12 +341,17 @@ function UnifiedSearchBar({
 
       <div
         id="search-suggestions"
+        ref={dropdownListRef}
         role="listbox"
         aria-label="Sugestões de busca"
+        onScroll={handleDropdownScroll}
         className="absolute z-50 left-0 right-0 top-full mt-2 bg-popover border border-border rounded-xl shadow-lg p-2 max-h-[380px] overflow-y-auto w-full"
       >
         {allSuggestions.map((item, index) => {
-          const isHighlighted = index === highlightedIndex;
+          if (!visibleSelectableItems.has(item.key)) return null;
+
+          const selectableIdx = selectableIndexByKey.get(item.key);
+          const isHighlighted = selectableIdx === highlightedIndex;
           const suggestionId = `suggestion-${index}`;
 
           if (item.type === 'section') {
@@ -399,6 +455,11 @@ function UnifiedSearchBar({
 
           return null;
         })}
+        {hasMoreItems && (
+          <div className="px-2 py-2 text-center text-xs text-muted-foreground border-t border-border">
+            Carregando mais sugestões...
+          </div>
+        )}
       </div>
     </div>
   );
