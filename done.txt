@@ -1,0 +1,1 @@
+Test file creation complete: tests\rubric_expand_collapse.test.js with 11 test cases for RubricaView Expand/Collapse functionality.

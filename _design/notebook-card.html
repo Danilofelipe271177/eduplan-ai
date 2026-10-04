@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SD2 — Notebook Card (mockup autocontido)</title>
+<style>
+/* ============================================================
+   0. TOKENS SHADCN (espelho mínimo dos tokens de styles.css)
+   ============================================================ */
+:root{
+  color-scheme:light;
+  --font-sans:'Open Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --background:#ffffff;
+  --foreground:#0f1419;
+  --card:#f7f8f8;
+  --border:#e1eaef;
+  --primary:#1e9df1;
+
+  --txt-1:#0f1419;
+  --txt-2:#536471;
+  --txt-3:#72767a;
+
+  /* ---- tokens do card caderno ---- */
+  --nb-spiral-w:36px;
+  --nb-spine-w:46px;
+  --nb-inset:8px;
+  --nb-radius:10px 18px 18px 10px;
+  --nb-paper-radius:4px 12px 12px 4px;
+  --nb-paper:#fbfaf6;
+  --nb-rule:rgba(30,157,241,.13);
+  --nb-margin:rgba(15,20,25,.10);
+  --nb-ink:#0f1419;
+  --nb-ink-2:#536471;
+  --nb-line:rgba(15,20,25,.11);
+  --nb-line-2:rgba(15,20,25,.07);
+  --nb-pill-bg:rgba(15,20,25,.06);
+  --nb-dua-bg:#ecfdf5;
+  --nb-dua-bd:rgba(16,185,129,.38);
+  --nb-dua-tx:#065f46;
+  --nb-alt-bg:rgba(15,20,25,.045);
+  --nb-cta:#0e6eb4;
+  --nb-cta-tx:#ffffff;
+  --nb-cta-bd:#0a527f;
+  --nb-paper-sh:0 2px 7px rgba(15,20,25,.30), 0 0 0 1px rgba(15,20,25,.06);
+  --nb-sh:0 1px 2px rgba(15,20,25,.09), 0 0 0 1px rgba(15,20,25,.07);
+  --nb-sh-hover:0 16px 30px -14px rgba(15,20,25,.45), 0 0 0 1px rgba(15,20,25,.10);
+  --nb-sh-active:0 4px 10px -6px rgba(15,20,25,.40), 0 0 0 1px rgba(15,20,25,.14);
+}
+
+.dark{
+  color-scheme:dark;
+  --background:#000000;
+  --foreground:#e7e9ea;
+  --card:#17181c;
+  --border:#242628;
+  --primary:#1c9cf0;
+
+  --txt-1:#e7e9ea;
+  --txt-2:#9ba5b0;
+  --txt-3:#7d8791;
+
+  --nb-paper:#15171b;
+  --nb-rule:rgba(255,255,255,.055);
+  --nb-margin:rgba(255,255,255,.11);
+  --nb-ink:#e9edf1;
+  --nb-ink-2:#a3adb8;
+  --nb-line:rgba(255,255,255,.10);
+  --nb-line-2:rgba(255,255,255,.07);
+  --nb-pill-bg:rgba(255,255,255,.08);
+  --nb-dua-bg:rgba(6,78,59,.35);
+  --nb-dua-bd:rgba(16,185,129,.32);
+  --nb-dua-tx:#7ce7c0;
+  --nb-alt-bg:rgba(255,255,255,.05);
+  --nb-cta:#0e6eb4;
+  --nb-cta-tx:#ffffff;
+  --nb-cta-bd:#3a8ed0;
+  --nb-paper-sh:0 3px 10px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.05);
+  --nb-sh:0 1px 2px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.10);
+  --nb-sh-hover:0 18px 34px -16px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.16);
+  --nb-sh-active:0 5px 12px -7px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.20);
+}
+
+/* ============================================================
+   1. CAPAS ROTATIVAS (6 cores) — variáveis por modificador
+   ============================================================ */
+.nb-cover-1{ --cover:#2563eb; --cover-ink:#1d4ed8; --cover-tint:#eff6ff; --cover-line:#bfdbfe; }
+.nb-cover-2{ --cover:#65a30d; --cover-ink:#4d7c0f; --cover-tint:#f7fee7; --cover-line:#d9f99d; }
+.nb-cover-3{ --cover:#d97706; --cover-ink:#b45309; --cover-tint:#fff7ed; --cover-line:#fed7aa; }
+.nb-cover-4{ --cover:#db2777; --cover-ink:#be185d; --cover-tint:#fdf2f8; --cover-line:#fbcfe8; }
+.nb-cover-5{ --cover:#4f46e5; --cover-ink:#4338ca; --cover-tint:#eef2ff; --cover-line:#c7d2fe; }
+.nb-cover-6{ --cover:#0d9488; --cover-ink:#0f766e; --cover-tint:#f0fdfa; --cover-line:#99f6e4; }
+
+.dark .nb-cover-1{ --cover-ink:#93c5fd; --cover-tint:rgba(37,99,235,.22); --cover-line:rgba(96,165,250,.45); }
+.dark .nb-cover-2{ --cover-ink:#a3e635; --cover-tint:rgba(101,163,13,.22); --cover-line:rgba(163,230,53,.40); }
+.dark .nb-cover-3{ --cover-ink:#fcd34d; --cover-tint:rgba(217,119,6,.22);  --cover-line:rgba(252,211,77,.40); }
+.dark .nb-cover-4{ --cover-ink:#f9a8d4; --cover-tint:rgba(219,39,119,.20); --cover-line:rgba(249,168,212,.40); }
+.dark .nb-cover-5{ --cover-ink:#a5b4fc; --cover-tint:rgba(79,70,229,.26);  --cover-line:rgba(129,140,248,.45); }
+.dark .nb-cover-6{ --cover-ink:#5eead4; --cover-tint:rgba(13,148,136,.22); --cover-line:rgba(94,234,212,.40); }
+
+/* ============================================================
+   2. CARD CADERNO — .nb-card
+   ============================================================ */
+.nb-card{
+  position:relative;
+  display:flex;
+  min-width:0;
+  border-radius:var(--nb-radius);
+  background:var(--cover);
+  padding:var(--nb-inset) var(--nb-inset) var(--nb-inset) var(--nb-spine-w);
+  box-shadow:var(--nb-sh);
+  overflow:hidden;
+  cursor:pointer;
+  transition:transform .28s cubic-bezier(.2,.7,.3,1), box-shadow .28s cubic-bezier(.2,.7,.3,1);
+}
+
+/* curvatura da capa junto à lombada */
+.nb-card::before{
+  content:'';
+  position:absolute; left:0; top:0; bottom:0;
+  width:calc(var(--nb-spine-w) + 14px);
+  background:linear-gradient(90deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,.15) 45%, rgba(0,0,0,0) 100%);
+  z-index:1;
+  pointer-events:none;
+}
+
+/* ---- espiral metálica (borda esquerda) ---- */
+.nb-spiral{
+  position:absolute;
+  left:0; top:0; bottom:0;
+  width:var(--nb-spiral-w);
+  z-index:3;
+  pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='30' viewBox='0 0 36 30'%3E%3Cdefs%3E%3ClinearGradient id='mg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2375818f'/%3E%3Cstop offset='.26' stop-color='%23f4f8fb'/%3E%3Cstop offset='.5' stop-color='%23a8b4c1'/%3E%3Cstop offset='.74' stop-color='%23e9eff5'/%3E%3Cstop offset='1' stop-color='%23525d6a'/%3E%3C/linearGradient%3E%3CradialGradient id='hg' cx='.5' cy='.36' r='.75'%3E%3Cstop offset='0' stop-color='%2304060a'/%3E%3Cstop offset='.72' stop-color='%23121823'/%3E%3Cstop offset='1' stop-color='%233b4552'/%3E%3C/radialGradient%3E%3Cfilter id='ds' x='-60%25' y='-60%25' width='240%25' height='240%25'%3E%3CfeDropShadow dx='1.4' dy='2.2' stdDeviation='1.2' flood-color='%23050a12' flood-opacity='.55'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M-3 -1 C 4 3 12 9 19.6 14.4' fill='none' stroke='%2304080f' stroke-opacity='.45' stroke-width='4.6' stroke-linecap='round' filter='url(%23ds)'/%3E%3Cpath d='M-3 -1 C 4 3 12 9 19.6 14.4' fill='none' stroke='url(%23mg)' stroke-width='4.4' stroke-linecap='round'/%3E%3Cpath d='M-3 -1.7 C 4 2.3 12 8.3 19.4 13.7' fill='none' stroke='%23ffffff' stroke-opacity='.6' stroke-width='1.15' stroke-linecap='round'/%3E%3Ccircle cx='21' cy='15' r='4.9' fill='url(%23hg)'/%3E%3Cpath d='M17.2 13.1 L 22.6 16.9' stroke='%238794a3' stroke-opacity='.55' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:repeat-y;
+  background-size:var(--nb-spiral-w) 30px;
+  background-position:0 5px;
+  transition:filter .28s ease;
+}
+
+/* ---- miolo: papel pautado ---- */
+.nb-paper{
+  position:relative;
+  z-index:2;
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  padding:16px 16px 14px 30px;
+  border-radius:var(--nb-paper-radius);
+  background-color:var(--nb-paper);
+  background-image:
+    linear-gradient(to right, transparent 0 20px, var(--nb-margin) 20px 21px, transparent 21px),
+    repeating-linear-gradient(to bottom, transparent 0 23px, var(--nb-rule) 23px 24px);
+  box-shadow:var(--nb-paper-sh);
+}
+
+/* ============================================================
+   3. CONTEÚDO
+   ============================================================ */
+.nb-head{display:flex;flex-direction:column;gap:6px}
+
+.nb-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.nb-meta-l{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+
+.nb-subject{
+  font-size:11px;line-height:16px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;
+  color:var(--cover-ink);
+}
+.nb-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:2px 8px;border-radius:999px;
+  background:var(--cover-tint);
+  color:var(--cover-ink);
+  border:1px solid var(--cover-line);
+  font-size:10.5px;line-height:15px;font-weight:700;
+  white-space:nowrap;
+}
+.nb-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--cover);
+  box-shadow:0 0 0 2px var(--cover-tint);
+}
+.nb-count{
+  flex:none;padding:3px 9px;border-radius:999px;
+  background:var(--nb-pill-bg);color:var(--nb-ink-2);
+  font-size:11px;line-height:16px;font-weight:600;
+}
+.nb-title{
+  margin:0;display:flex;align-items:center;gap:6px;
+  font-size:17px;line-height:22px;font-weight:700;
+  letter-spacing:-.01em;color:var(--nb-ink);
+}
+.nb-title-t{min-width:0}
+.nb-arrow{
+  flex:none;width:18px;height:18px;font-size:18px;
+  color:var(--nb-ink-2);
+  transition:transform .25s ease, color .25s ease;
+}
+.nb-grade{margin:0;font-size:12px;line-height:18px;color:var(--nb-ink-2)}
+
+.nb-block{padding:10px 12px;border-radius:10px;border:1px solid transparent;font-size:12px;line-height:18px}
+.nb-block-h{margin:0 0 3px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:11.5px;line-height:16px}
+.nb-block-p{margin:0}
+.nb-dua{background:var(--nb-dua-bg);border-color:var(--nb-dua-bd);color:var(--nb-dua-tx)}
+.nb-style{background:var(--nb-alt-bg);border-color:var(--nb-line-2);color:var(--nb-ink-2)}
+.nb-style .nb-block-h{color:var(--nb-ink)}
+
+/* ---- rodapé de ações ---- */
+.nb-foot{
+  margin-top:auto;
+  padding-top:12px;
+  border-top:1px solid var(--nb-line);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.nb-skills{
+  display:flex;align-items:center;gap:6px;min-width:0;
+  font-size:12px;line-height:18px;color:var(--nb-ink-2);
+}
+.nb-skills .ic{flex:none;color:var(--primary)}
+.nb-skills-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nb-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
+
+.nb-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:32px;padding:0 12px;border-radius:999px;
+  border:1px solid transparent;
+  font-family:inherit;font-size:12px;line-height:1;font-weight:700;
+  white-space:nowrap;cursor:pointer;
+  transition:transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+}
+.nb-btn .ic{width:15px;height:15px;font-size:15px}
+.nb-btn-graph{background:var(--cover-tint);color:var(--cover-ink);border-color:var(--cover-line)}
+.nb-btn-plan{background:var(--nb-cta);color:var(--nb-cta-tx);border-color:var(--nb-cta-bd);box-shadow:0 1px 2px rgba(15,20,25,.22)}
+.nb-btn:hover{transform:translateY(-1px)}
+.nb-btn:active{transform:translateY(0) scale(.98)}
+.nb-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* ---- estados do card ---- */
+.nb-card:hover,
+.nb-card.is-hovered{
+  transform:translateY(-4px);
+  box-shadow:var(--nb-sh-hover);
+}
+.nb-card:hover .nb-spiral,
+.nb-card.is-hovered .nb-spiral{filter:brightness(1.12)}
+.nb-card:hover .nb-title,
+.nb-card.is-hovered .nb-title{color:var(--cover-ink)}
+.nb-card:hover .nb-arrow,
+.nb-card.is-hovered .nb-arrow{color:var(--cover-ink);transform:translateX(3px)}
+.nb-card:active{transform:translateY(-1px);box-shadow:var(--nb-sh-active)}
+.nb-card:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+
+/* ---- empty state ---- */
+.nb-empty{
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:8px;padding:26px 6px 22px;
+}
+.nb-empty-ic{
+  width:46px;height:46px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--cover-tint);color:var(--cover-ink);
+  border:1px solid var(--cover-line);
+}
+.nb-empty-ic .ic{width:22px;height:22px;font-size:22px}
+.nb-empty-t{margin:0;font-size:15px;line-height:20px;font-weight:700;color:var(--nb-ink)}
+.nb-empty-p{margin:0;font-size:12px;line-height:18px;color:var(--nb-ink-2);max-width:32ch}
+.nb-empty .nb-btn{margin-top:6px}
+
+/* ============================================================
+   4. SHELL DO MOCKUP
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--font-sans);background:var(--background);color:var(--foreground);-webkit-font-smoothing:antialiased}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.shell{max-width:1200px;margin:0 auto;padding:32px 24px 72px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{margin:0 0 6px;font-size:26px;line-height:32px;letter-spacing:-.02em}
+.sub{margin:0;font-size:13.5px;line-height:20px;color:var(--txt-2);max-width:74ch}
+.toggle{
+  display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;
+  border-radius:999px;border:1px solid var(--border);background:var(--card);
+  color:var(--foreground);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+  transition:border-color .2s ease,color .2s ease;
+}
+.toggle:hover{border-color:var(--primary);color:var(--primary)}
+.toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.toggle .ic{width:16px;height:16px;font-size:16px}
+
+.legend{
+  display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;
+  margin:22px 0 10px;padding:12px 16px;
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+}
+.legend-t{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-3)}
+.sw{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;color:var(--txt-2)}
+.sw i{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.sw code{font-family:var(--font-sans);font-size:10.5px;color:var(--txt-3)}
+
+.grid{display:grid;grid-template-columns:1fr;gap:22px;align-items:stretch}
+@media (min-width:640px){ .grid{grid-template-columns:repeat(2,1fr);gap:24px} }
+@media (min-width:1024px){ .grid{grid-template-columns:repeat(3,1fr)} }
+
+.item{display:flex;flex-direction:column;gap:8px;min-width:0}
+.item .nb-card{flex:1}
+.note{font-size:10.5px;line-height:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-3)}
+
+.facts{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;
+  margin-top:36px;padding:16px 18px;
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+}
+.fact b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt-3);margin-bottom:3px}
+.fact span{font-size:13px;line-height:19px;color:var(--txt-1)}
+
+.ic{display:inline-block;width:1em;height:1em;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+@media (prefers-reduced-motion:reduce){
+  .nb-card,.nb-arrow,.nb-btn,.nb-spiral{transition:none}
+  .nb-card:hover,.nb-card.is-hovered{transform:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14"/><path d="M12.5 5.5 19 12l-6.5 6.5"/></symbol>
+  <symbol id="i-hub" viewBox="0 0 24 24"><circle cx="12" cy="5.4" r="2.3"/><circle cx="5.6" cy="17.6" r="2.3"/><circle cx="18.4" cy="17.6" r="2.3"/><path d="M10.6 7.4 6.9 15.6"/><path d="M13.4 7.4l3.7 8.2"/><path d="M7.9 17.6h8.2"/></symbol>
+  <symbol id="i-dua" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2"/><path d="M12 7.4v6.2"/><path d="M6.8 9.6h10.4"/><path d="M12 13.6 8.6 20.2"/><path d="M12 13.6l3.4 6.6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 2.4l2 5.4 5.4 2-5.4 2-2 5.4-2-5.4-5.4-2 5.4-2z"/><path fill="currentColor" stroke="none" d="M18.2 14.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13"/><path d="M5.5 12h13"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.6h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17.4A3 3 0 0 1 8 14.4h11"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.2M12 19v2.2M4.6 12H2.4M21.6 12h-2.2M6.3 6.3 4.7 4.7M19.3 19.3l-1.6-1.6M17.7 6.3l1.6-1.6M4.7 19.3l1.6-1.6"/></symbol>
+</defs></svg>
+
+<div class="shell">
+
+  <div class="top">
+    <div>
+      <h1>SD2 — Card “caderno com espiral”</h1>
+      <p class="sub">Mockup autocontido da tela <b>Minhas Turmas</b> (SecondBrain.jsx:205-308). Seis capas coloridas rotativas, espiral metálica na borda esquerda, miolo em papel pautado com o conteúdo real dos cards e estado vazio. Sem CDN e sem JS externo.</p>
+    </div>
+    <button id="themeToggle" class="toggle" type="button" aria-pressed="false">
+      <svg class="ic"><use href="#i-moon"/></svg><span>Modo escuro</span>
+    </button>
+  </div>
+
+  <div class="legend">
+    <span class="legend-t">Capas</span>
+    <span class="sw"><i style="background:#2563EB"></i>Azul <code>#2563EB</code></span>
+    <span class="sw"><i style="background:#65A30D"></i>Verde-limão <code>#65A30D</code></span>
+    <span class="sw"><i style="background:#D97706"></i>Âmbar <code>#D97706</code></span>
+    <span class="sw"><i style="background:#DB2777"></i>Rosa <code>#DB2777</code></span>
+    <span class="sw"><i style="background:#4F46E5"></i>Índigo <code>#4F46E5</code></span>
+    <span class="sw"><i style="background:#0D9488"></i>Turquesa <code>#0D9488</code></span>
+  </div>
+
+  <h2 class="sr-only">Grade de turmas</h2>
+  <div class="grid">
+
+    <!-- 1 -->
+    <div class="item">
+      <article class="nb-card nb-cover-1 is-hovered">
+        <span class="nb-spiral" aria-hidden="true"></span>
+        <div class="nb-paper">
+          <div class="nb-head">
+            <div class="nb-meta">
+              <div class="nb-meta-l">
+                <span class="nb-subject">Geografia &middot; Vespertino</span>
+                <span class="nb-badge"><span class="nb-dot"></span>Grafo Ativo</span>
+              </div>
+              <span class="nb-count">28 alunos</span>
+            </div>
+            <h3 class="nb-title"><span class="nb-title-t">8º Ano A - Vespertino</span><svg class="ic nb-arrow"><use href="#i-arrow"/></svg></h3>
+            <p class="nb-grade">8º Ano - Ensino Fundamental</p>
+          </div>
+          <div class="nb-block nb-dua">
+            <p class="nb-block-h"><svg class="ic"><use href="#i-dua"/></svg><span>Inclusão &amp; DUA:</span></p>
+            <p class="nb-block-p">2 estudantes com TEA e 1 com Baixa Visão (materiais com contraste ampliado e enunciados objetivos).</p>
+          </div>
+          <div class="nb-block nb-style">
+            <p class="nb-block-h">Abordagem Didática:</p>
+            <p class="nb-block-p">Aprendizagem Baseada em Problemas (PBL), estudos de caso regionais e cartografia tátil.</p>
+          </div>
+          <div class="nb-foot">
+            <span class="nb-skills"><svg class="ic"><use href="#i-hub"/></svg><span class="nb-skills-t">3 habilidades conectadas</span></span>
+            <div class="nb-actions">
+              <button class="nb-btn nb-btn-graph" type="button"><svg class="ic"><use href="#i-hub"/></svg>Grafo</button>
+              <button class="nb-btn nb-btn-plan" type="button"><svg class="ic"><use href="#i-spark"/></svg>Planejar Aula</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <span class="note">Capa 1 &middot; hover (elevação) fixo p/ referência</span>
+    </div>
+
+    <!-- 2 -->
+    <div class="item">
+      <article class="nb-card nb-cover-2">
+        <span class="nb-spiral" aria-hidden="true"></span>
+        <div class="nb-paper">
+          <div class="nb-head">
+            <div class="nb-meta">
+              <div class="nb-meta-l">
+                <span class="nb-subject">História &middot; Matutino</span>
+                <span class="nb-badge"><span class="nb-dot"></span>Grafo Ativo</span>
+              </div>
+              <span class="nb-count">32 alunos</span>
+            </div>
+            <h3 class="nb-title"><span class="nb-title-t">9º Ano B - Matutino</span><svg class="ic nb-arrow"><use href="#i-arrow"/></svg></h3>
+            <p class="nb-grade">9º Ano - Ensino Fundamental</p>
+          </div>
+          <div class="nb-block nb-dua">
+            <p class="nb-block-h"><svg class="ic"><use href="#i-dua"/></svg><span>Inclusão &amp; DUA:</span></p>
+            <p class="nb-block-p">1 estudante com TDAH (beneficia-se de segmentação de tarefas e dinâmicas mão na massa).</p>
+          </div>
+          <div class="nb-block nb-style">
+            <p class="nb-block-h">Abordagem Didática:</p>
+            <p class="nb-block-p">Sala de Aula Invertida e debates investigativos com fontes primárias.</p>
+          </div>
+          <div class="nb-foot">
+            <span class="nb-skills"><svg class="ic"><use href="#i-hub"/></svg><span class="nb-skills-t">3 habilidades conectadas</span></span>
+            <div class="nb-actions">
+              <button class="nb-btn nb-btn-graph" type="button"><svg class="ic"><use href="#i-hub"/></svg>Grafo</button>
+              <button class="nb-btn nb-btn-plan" type="button"><svg class="ic"><use href="#i-spark"/></svg>Planejar Aula</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <span class="note">Capa 2</span>
+    </div>
+
+    <!-- 3 -->
+    <div class="item">
+      <article class="nb-card nb-cover-3">
+        <span class="nb-spiral" aria-hidden="true"></span>
+        <div class="nb-paper">
+          <div class="nb-head">
+            <div class="nb-meta">
+              <div class="nb-meta-l">
+                <span class="nb-subject">Ciências &middot; Integral</span>
+                <span class="nb-badge"><span class="nb-dot"></span>Grafo Ativo</span>
+              </div>
+              <span class="nb-count">25 alunos</span>
+            </div>
+            <h3 class="nb-title"><span class="nb-title-t">7º Ano C - Integral</span><svg class="ic nb-arrow"><use href="#i-arrow"/></svg></h3>
+            <p class="nb-grade">7º Ano - Ensino Fundamental</p>
+          </div>
+          <div class="nb-block nb-dua">
+            <p class="nb-block-h"><svg class="ic"><use href="#i-dua"/></svg><span>Inclusão &amp; DUA:</span></p>
+            <p class="nb-block-p">Turma heterogênea com alta resposta a experimentos práticos em laboratório e gamificação.</p>
+          </div>
+          <div class="nb-block nb-style">
+            <p class="nb-block-h">Abordagem Didática:</p>
+            <p class="nb-block-p">Metodologia Investigativa e Cultura Maker.</p>
+          </div>
+          <div class="nb-foot">
+            <span class="nb-skills"><svg class="ic"><use href="#i-hub"/></svg><span class="nb-skills-t">2 habilidades conectadas</span></span>
+            <div class="nb-actions">
+              <button class="nb-btn nb-btn-graph" type="button"><svg class="ic"><use href="#i-hub"/></svg>Grafo</button>
+              <button class="nb-btn nb-btn-plan" type="button"><svg class="ic"><use href="#i-spark"/></svg>Planejar Aula</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <span class="note">Capa 3</span>
+    </div>
+
+    <!-- 4 -->
+    <div class="item">
+      <article class="nb-card nb-cover-4">
+        <span class="nb-spiral" aria-hidden="true"></span>
+        <div class="nb-paper">
+          <div class="nb-head">
+            <div class="nb-meta">
+              <div class="nb-meta-l">
+                <span class="nb-subject">Língua Portuguesa &middot; Matutino</span>
+                <span class="nb-badge"><span class="nb-dot"></span>Grafo Ativo</span>
+              </div>
+              <span class="nb-count">27 alunos</span>
+            </div>
+            <h3 class="nb-title"><span class="nb-title-t">6º Ano A - Matutino</span><svg class="ic nb-arrow"><use href="#i-arrow"/></svg></h3>
+            <p class="nb-grade">6º Ano - Ensino Fundamental</p>
+          </div>
+          <div class="nb-block nb-dua">
+            <p class="nb-block-h"><svg class="ic"><use href="#i-dua"/></svg><span>Inclusão &amp; DUA:</span></p>
+            <p class="nb-block-p">3 estudantes com dificuldade de leitura (textos com áudio e fonte amigável à dislexia).</p>
+          </div>
+          <div class="nb-block nb-style">
+            <p class="nb-block-h">Abordagem Didática:</p>
+            <p class="nb-block-p">Roda de conversa sobre literatura e escrita colaborativa em estações.</p>
+          </div>
+          <div class="nb-foot">
+            <span class="nb-skills"><svg class="ic"><use href="#i-hub"/></svg><span class="nb-skills-t">4 habilidades conectadas</span></span>
+            <div class="nb-actions">
+              <button class="nb-btn nb-btn-graph" type="button"><svg class="ic"><use href="#i-hub"/></svg>Grafo</button>
+              <button class="nb-btn nb-btn-plan" type="button"><svg class="ic"><use href="#i-spark"/></svg>Planejar Aula</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <span class="note">Capa 4</span>
+    </div>
+
+    <!-- 5 -->
+    <div class="item">
+      <article class="nb-card nb-cover-5">
+        <span class="nb-spiral" aria-hidden="true"></span>
+        <div class="nb-paper">
+          <div class="nb-head">
+            <div class="nb-meta">
+              <div class="nb-meta-l">
+                <span class="nb-subject">Matemática &middot; Vespertino</span>
+                <span class="nb-badge"><span class="nb-dot"></span>Grafo Ativo</span>
+              </div>
+              <span class="nb-count">30 alunos</span>
+            </div>
+            <h3 class="nb-title"><span class="nb-title-t">8º Ano B - Vespertino</span><svg class="ic nb-arrow"><use href="#i-arrow"/></svg></h3>
+            <p class="nb-grade">8º Ano - Ensino Fundamental</p>
+          </div>
+          <div class="nb-block nb-dua">
+            <p class="nb-block-h"><svg class="ic"><use href="#i-dua"/></svg><span>Inclusão &amp; DUA:</span></p>
+            <p class="nb-block-p">2 estudantes com discalculia (malhas manipulativas e passo a passo visível).</p>
+          </div>
+          <div class="nb-block nb-style">
+            <p class="nb-block-h">Abordagem Didática:</p>
+            <p class="nb-block-p">Problemas do cotidiano potencializado e modelagem com planilhas.</p>
+          </div>
+          <div class="nb-foot">
+            <span class="nb-skills"><svg class="ic"><use href="#i-hub"/></svg><span class="nb-skills-t">5 habilidades conectadas</span></span>
+            <div class="nb-actions">
+              <button class="nb-btn nb-btn-graph" type="button"><svg class="ic"><use href="#i-hub"/></svg>Grafo</button>
+              <button class="nb-btn nb-btn-plan" type="button"><svg class="ic"><use href="#i-spark"/></svg>Planejar Aula</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <span class="note">Capa 5</span>
+    </div>
+
+    <!-- 6 -->
+    <div class="item">
+      <article class="nb-card nb-cover-6">
+        <span class="nb-spiral" aria-hidden="true"></span>
+        <div class="nb-paper">
+          <div class="nb-head">
+            <div class="nb-meta">
+              <div class="nb-meta-l">
+                <span class="nb-subject">Arte &middot; Matutino</span>
+                <span class="nb-badge"><span class="nb-dot"></span>Grafo Ativo</span>
+              </div>
+              <span class="nb-count">24 alunos</span>
+            </div>
+            <h3 class="nb-title"><span class="nb-title-t">9º Ano A - Matutino</span><svg class="ic nb-arrow"><use href="#i-arrow"/></svg></h3>
+            <p class="nb-grade">9º Ano - Ensino Fundamental</p>
+          </div>
+          <div class="nb-block nb-dua">
+            <p class="nb-block-h"><svg class="ic"><use href="#i-dua"/></svg><span>Inclusão &amp; DUA:</span></p>
+            <p class="nb-block-p">1 estudante que necessita de audiodescrição e 2 com alta sensorialidade.</p>
+          </div>
+          <div class="nb-block nb-style">
+            <p class="nb-block-h">Abordagem Didática:</p>
+            <p class="nb-block-p">Projeto interdisciplinar, ateliê vivo e crítica orientada por pares.</p>
+          </div>
+          <div class="nb-foot">
+            <span class="nb-skills"><svg class="ic"><use href="#i-hub"/></svg><span class="nb-skills-t">Sem registros</span></span>
+            <div class="nb-actions">
+              <button class="nb-btn nb-btn-graph" type="button"><svg class="ic"><use href="#i-hub"/></svg>Grafo</button>
+              <button class="nb-btn nb-btn-plan" type="button"><svg class="ic"><use href="#i-spark"/></svg>Planejar Aula</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <span class="note">Capa 6 &middot; rodapé sem habilidades (“Sem registros”)</span>
+    </div>
+
+    <!-- 7: empty state -->
+    <div class="item">
+      <article class="nb-card nb-cover-1 nb-card--empty">
+        <span class="nb-spiral" aria-hidden="true"></span>
+        <div class="nb-paper">
+          <div class="nb-empty">
+            <span class="nb-empty-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+            <p class="nb-empty-t">Nenhuma turma por aqui ainda</p>
+            <p class="nb-empty-p">Crie uma turma para mapear habilidades da BNCC e ativar o grafo cognitivo.</p>
+            <button class="nb-btn nb-btn-plan" type="button"><svg class="ic"><use href="#i-plus"/></svg>Criar turma</button>
+          </div>
+        </div>
+      </article>
+      <span class="note">Empty state</span>
+    </div>
+
+  </div>
+
+  <div class="facts">
+    <div class="fact"><b>Espiral</b><span>36 px de faixa, passo de 30 px, arame com sombra projetada e furo com sombra interna (SVG data-URI, sem rede).</span></div>
+    <div class="fact"><b>Lombada</b><span>46 px de capa à esquerda do papel; o arame cruza a capa até o furo e nunca alcança o papel.</span></div>
+    <div class="fact"><b>Grid</b><span>1 coluna (mobile) &rarr; 2 colunas (&ge;640px) &rarr; 3 colunas (&ge;1024px), gap 22-24 px.</span></div>
+    <div class="fact"><b>Rodapé</b><span>Vive dentro do papel: não há sobreposição possível com a espiral; ações com <code>margin-left:auto</code> e texto truncável.</span></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var b = document.getElementById('themeToggle');
+  var label = b.querySelector('span');
+  var icon = b.querySelector('use');
+  b.addEventListener('click', function () {
+    var dark = document.documentElement.classList.toggle('dark');
+    b.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    label.textContent = dark ? 'Modo claro' : 'Modo escuro';
+    icon.setAttribute('href', dark ? '#i-sun' : '#i-moon');
+  });
+})();
+</script>
+</body>
+</html>

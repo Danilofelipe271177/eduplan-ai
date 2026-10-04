@@ -32,13 +32,57 @@ const planDateSrc = fs.readFileSync(
 );
 eval(planDateSrc);
 
-// ---- 2. stub mínimo de PageHero ----
+// ---- 2. stubs de window para novos hooks/context ----
+window.FilterProvider = function FilterProviderStub({ children }) {
+  return React.createElement(React.Fragment, null, children);
+};
+window.useFilters = function useFiltersStub() {
+  return {
+    state: {
+      search: '',
+      disciplines: [],
+      classes: [],
+      sort: 'recentes',
+      period: 'todos',
+      customPeriod: null,
+      sidebarCollapsed: false,
+      collapsedSections: new Set(),
+      recentSearches: [],
+      presets: [],
+    },
+    actions: {
+      setSearch: (v) => {},
+      toggleDiscipline: (d) => {},
+      toggleClass: (c) => {},
+      setSort: (s) => {},
+      setPeriod: (p) => {},
+      setCustomPeriod: (p) => {},
+      clearAll: () => {},
+      toggleSidebar: () => {},
+      toggleSection: (s) => {},
+      addRecentSearch: (s) => {},
+      clearRecentSearches: () => {},
+      savePreset: (name, filters, shortcut) => {},
+      loadPreset: (id) => {},
+      deletePreset: (id) => {},
+    },
+  };
+};
+window.useRecentSearches = function useRecentSearchesStub() {
+  return { recentSearches: [], add: () => {}, getAll: () => [], clear: () => {} };
+};
+window.useURLSync = function useURLSyncStub() {
+  return { serializeFilters: () => new URLSearchParams(), parseFilters: () => ({}) };
+};
+window.FilterContext = { Provider: ({ children }) => children };
+
+// ---- 3. stub mínimo de PageHero ----
 window.PageHero = function PageHeroStub(p) {
   return React.createElement('div', null, p.title);
 };
 global.React = React;
 
-// ---- 3. SavedPlans.jsx (raiz) via require direto ----
+// ---- 4. SavedPlans.jsx (raiz) via require direto ----
 // O babel-jest transforma o .jsx com o babel.config.js do repo
 // (@babel/preset-env + @babel/preset-react). Tentativa anterior com
 // babel.transformSync em tempo de teste foi descartada: o
@@ -112,6 +156,7 @@ function baseProps(overrides) {
       setIsBackupModalOpen: noop,
       exportPlanToA4PDF: noop,
       getSubjectColors: () => ({ border: '', bg: '', text: '', icon: 'school' }),
+      NEW_FILTERS_ENABLED: false,
     },
     overrides
   );

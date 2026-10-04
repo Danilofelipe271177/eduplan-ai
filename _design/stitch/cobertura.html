@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caderno Pedagógico - Mapa de Cobertura BNCC</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            bgMain: '#f7f8f8',
+            paper: '#fbfaf6',
+            coverBlue: '#1565c0',
+            coverGreen: '#047857',
+            coverAmber: '#b45309',
+            coverCrimson: '#e0245e',
+            coverViolet: '#6d28d9',
+            coverTeal: '#0f766e',
+            borderSubtle: '#e2e8f0',
+            borderDark: '#cbd5e1',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Estilos globais e instrumental de régua */
+    body {
+      background-color: #f7f8f8;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Régua horizontal para a fita KPI */
+    .ruler-tape-ticks {
+      background-image: repeating-linear-gradient(
+        to right,
+        #94a3b8 0,
+        #94a3b8 1px,
+        transparent 1px,
+        transparent 8px
+      ),
+      repeating-linear-gradient(
+        to right,
+        #475569 0,
+        #475569 1.5px,
+        transparent 1.5px,
+        transparent 40px
+      );
+      background-size: 100% 5px, 100% 9px;
+      background-repeat: no-repeat;
+      background-position: top left, top left;
+    }
+
+    /* Régua vertical na lombada do cartão de turma */
+    .vertical-ruler {
+      background-color: #f1f5f9;
+      background-image: 
+        /* traço vertical da régua */
+        linear-gradient(to right, transparent calc(100% - 1px), #cbd5e1 calc(100% - 1px)),
+        /* subdivisões menores a cada 8px */
+        repeating-linear-gradient(to bottom, #94a3b8 0, #94a3b8 1px, transparent 1px, transparent 8px),
+        /* marcas maiores a cada 32px */
+        repeating-linear-gradient(to bottom, #334155 0, #334155 1.5px, transparent 1.5px, transparent 32px);
+      background-size: 100% 100%, 8px 100%, 14px 100%;
+      background-repeat: no-repeat, repeat-y, repeat-y;
+      background-position: left top, right top, right top;
+    }
+
+    /* Marcações de régua sobre a barra de progresso */
+    .progress-track-ticks {
+      background-image: repeating-linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0.45) 0,
+        rgba(255, 255, 255, 0.45) 1px,
+        transparent 1px,
+        transparent 12px
+      );
+    }
+
+    /* Tab ativa do caderno: soldada no painel */
+    .notebook-tab-active {
+      background: #ffffff;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+      border-top: 1px solid #cbd5e1;
+      border-left: 1px solid #cbd5e1;
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 2px solid #ffffff;
+      position: relative;
+      margin-bottom: -2px;
+      z-index: 20;
+    }
+    .notebook-tab-active::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 14px;
+      right: 14px;
+      height: 3px;
+      background-color: #1565c0;
+      border-radius: 2px 2px 0 0;
+    }
+
+    /* Tab inativa */
+    .notebook-tab-inactive {
+      background: #f1f5f9;
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      border: 1px solid #e2e8f0;
+      border-bottom: none;
+      color: #64748b;
+      transition: all 0.15s ease;
+    }
+    .notebook-tab-inactive:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    /* Textura de papel pautado sutil para os cards */
+    .paper-texture {
+      background-color: #ffffff;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 31px,
+        rgba(30, 157, 241, 0.05) 31px,
+        rgba(30, 157, 241, 0.05) 32px
+      );
+      background-size: 100% 32px;
+    }
+  </style>
+</head>
+<body class="bg-[#f7f8f8] text-slate-900 min-h-screen p-8 lg:p-10 flex flex-col justify-start">
+  <div class="max-w-[1360px] w-full mx-auto space-y-6">
+
+    <!-- TOP HEADER -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 shadow-sm mb-2">
+          <svg class="w-3.5 h-3.5 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Segundo Cérebro &amp; Memória Cognitiva Docente</span>
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
+          Caderno Pedagógico &amp; Memória de Turmas
+        </h1>
+        <p class="text-sm font-medium text-slate-500 mt-0.5">
+          Centralize o perfil de cada turma, registre diários de bordo pós-aula e acompanhe a cobertura curricular da BNCC sem amnésia pedagógica.
+        </p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-3 shrink-0">
+        <button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold shadow-sm transition-colors">
+          <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>+ Nova Turma</span>
+        </button>
+        <button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1565c0] hover:bg-blue-800 text-white text-sm font-bold shadow-sm transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>+ Diário de Bordo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- NOTEBOOK NAVIGATION TABS -->
+    <nav class="flex items-end gap-2 border-b-2 border-slate-300 pt-2 px-2" aria-label="Abas do Caderno">
+      <a href="#" class="notebook-tab-inactive px-5 py-2.5 text-sm font-semibold flex items-center gap-2">
+        <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Minhas Turmas (6)</span>
+      </a>
+
+      <a href="#" class="notebook-tab-inactive px-5 py-2.5 text-sm font-semibold flex items-center gap-2">
+        <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        <span>Diário de Bordo &amp; Reflexões (12)</span>
+      </a>
+
+      <!-- ACTIVE TAB -->
+      <a href="#" class="notebook-tab-active px-6 py-2.5 text-sm font-bold text-blue-900 flex items-center gap-2 shadow-[0_-2px_6px_rgba(0,0,0,0.03)]" aria-current="page">
+        <svg class="w-4 h-4 text-[#1565c0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+          <line x1="8" y1="2" x2="8" y2="18"></line>
+          <line x1="16" y1="6" x2="16" y2="22"></line>
+        </svg>
+        <span>Mapa de Cobertura BNCC</span>
+      </a>
+    </nav>
+
+    <!-- MAIN DASHBOARD CONTENT AREA -->
+    <main class="space-y-7">
+
+      <!-- CONTENT PART A: KPI TAPE (MEASURING INSTRUMENT LOOK) -->
+      <section class="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden" aria-label="Fita Métrica de KPIs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 lg:divide-x divide-slate-200">
+          
+          <!-- KPI 1 -->
+          <div class="relative p-5 pt-6 ruler-tape-ticks flex flex-col justify-between">
+            <div>
+              <span class="block text-[11px] font-extrabold uppercase tracking-wider text-[#1565c0]">
+                Matriz Total
+              </span>
+              <div class="mt-2.5 flex items-baseline gap-1.5">
+                <span class="text-3xl font-extrabold tracking-tight text-slate-900 font-mono">184</span>
+                <span class="text-xs font-semibold text-slate-500">habilidades</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span>BNCC 6º ao 9º ano</span>
+            </div>
+          </div>
+
+          <!-- KPI 2 -->
+          <div class="relative p-5 pt-6 ruler-tape-ticks flex flex-col justify-between">
+            <div>
+              <span class="block text-[11px] font-extrabold uppercase tracking-wider text-[#1565c0]">
+                BNCC Geral
+              </span>
+              <div class="mt-2.5 flex items-baseline gap-1.5">
+                <span class="text-3xl font-extrabold tracking-tight text-slate-900 font-mono">62%</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>114 de 184 registradas</span>
+            </div>
+          </div>
+
+          <!-- KPI 3 -->
+          <div class="relative p-5 pt-6 ruler-tape-ticks flex flex-col justify-between">
+            <div>
+              <span class="block text-[11px] font-extrabold uppercase tracking-wider text-[#1565c0]">
+                Competências
+              </span>
+              <div class="mt-2.5 flex items-baseline gap-1.5">
+                <span class="text-3xl font-extrabold tracking-tight text-slate-900 font-mono">48%</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              <span>6 portuguesas • 14 descritores</span>
+            </div>
+          </div>
+
+          <!-- KPI 4 -->
+          <div class="relative p-5 pt-6 ruler-tape-ticks flex flex-col justify-between">
+            <div>
+              <span class="block text-[11px] font-extrabold uppercase tracking-wider text-[#1565c0]">
+                Diretrizes do RN
+              </span>
+              <div class="mt-2.5 flex items-baseline gap-1.5">
+                <span class="text-3xl font-extrabold tracking-tight text-slate-900 font-mono">71%</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
+              <span>5 de 7 diretrizes aplicadas</span>
+            </div>
+          </div>
+
+          <!-- KPI 5 -->
+          <div class="relative p-5 pt-6 ruler-tape-ticks flex flex-col justify-between bg-slate-50/50">
+            <div>
+              <span class="block text-[11px] font-extrabold uppercase tracking-wider text-[#1565c0]">
+                Mapa de Foco
+              </span>
+              <div class="mt-2.5 flex items-baseline gap-1.5">
+                <span class="text-3xl font-extrabold tracking-tight text-slate-900 font-mono">35%</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+              <span>64 habilidades prioritárias</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- CONTENT PART B: COBERTURA POR TURMA (3 CARDS COM RÉGUA VERTICAL E INDICADORES) -->
+      <section aria-labelledby="section-turmas">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <h2 id="section-turmas" class="text-base font-bold text-slate-900 tracking-tight">
+              Cobertura por turma
+            </h2>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700">3 ativas</span>
+          </div>
+          <div class="flex items-center gap-4 text-xs text-slate-500 font-medium">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-[#1565c0]"></span> BNCC Geral
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-[#0f766e]"></span> Competências
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-[#b45309]"></span> Diretrizes do RN
+            </span>
+          </div>
+        </div>
+
+        <!-- 3 COLUMN GRID -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+          <!-- CARD 1: 9º Ano A (Matemática) -->
+          <article class="relative flex bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+            <!-- Régua vertical esquerda -->
+            <div class="w-7 shrink-0 vertical-ruler" title="Escala métrica de aula"></div>
+            
+            <!-- Conteúdo da página -->
+            <div class="flex-1 p-5 paper-texture flex flex-col justify-between">
+              <div>
+                <!-- Header da turma -->
+                <div class="flex items-center justify-between pb-3.5 border-b border-slate-200">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0 text-[#1565c0]">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                      </svg>
+                    </div>
+                    <div class="truncate">
+                      <h3 class="text-sm font-bold text-slate-900 truncate">9º Ano A</h3>
+                      <p class="text-xs font-semibold text-slate-500">Matemática • Matutino</p>
+                    </div>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-semibold text-[#1565c0] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full">
+                    24 habilidades no total
+                  </span>
+                </div>
+
+                <!-- 3 Stacked Meters -->
+                <div class="mt-4 space-y-4">
+                  <!-- Meter 1 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">1. BNCC Geral</span>
+                      <span class="font-bold font-mono text-slate-900">62%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#1565c0] rounded-full progress-track-ticks" style="width: 62%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>74 de 119 registradas</span>
+                      <span class="text-slate-400 font-mono">45 restantes</span>
+                    </div>
+                  </div>
+
+                  <!-- Meter 2 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">2. Competências</span>
+                      <span class="font-bold font-mono text-slate-900">48%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#0f766e] rounded-full progress-track-ticks" style="width: 48%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>23 de 48 registradas</span>
+                      <span class="text-slate-400 font-mono">25 restantes</span>
+                    </div>
+                  </div>
+
+                  <!-- Meter 3 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">3. Diretrizes do RN</span>
+                      <span class="font-bold font-mono text-slate-900">71%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#b45309] rounded-full progress-track-ticks" style="width: 71%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>5 de 7 registradas</span>
+                      <span class="text-slate-400 font-mono">2 restantes</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Habilidades conectadas (Chips) -->
+              <div class="mt-5 pt-3.5 border-t border-slate-200">
+                <span class="block text-xs font-bold text-slate-500 mb-2">Habilidades conectadas:</span>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF09MA05</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF09MA12</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF09MA19</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF09MA25</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF09MA31</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- CARD 2: 8º Ano B (Ciências) -->
+          <article class="relative flex bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+            <!-- Régua vertical esquerda -->
+            <div class="w-7 shrink-0 vertical-ruler" title="Escala métrica de aula"></div>
+            
+            <!-- Conteúdo da página -->
+            <div class="flex-1 p-5 paper-texture flex flex-col justify-between">
+              <div>
+                <!-- Header da turma -->
+                <div class="flex items-center justify-between pb-3.5 border-b border-slate-200">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 text-[#047857]">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 2v7.31L4.1 19.4A2 2 0 0 0 5.8 22h12.4a2 2 0 0 0 1.7-2.6L14 9.31V2"></path>
+                        <line x1="8.5" y1="2" x2="15.5" y2="2"></line>
+                        <line x1="14" y1="12" x2="10" y2="12"></line>
+                      </svg>
+                    </div>
+                    <div class="truncate">
+                      <h3 class="text-sm font-bold text-slate-900 truncate">8º Ano B</h3>
+                      <p class="text-xs font-semibold text-slate-500">Ciências • Vespertino</p>
+                    </div>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-semibold text-[#1565c0] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full">
+                    19 habilidades no total
+                  </span>
+                </div>
+
+                <!-- 3 Stacked Meters -->
+                <div class="mt-4 space-y-4">
+                  <!-- Meter 1 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">1. BNCC Geral</span>
+                      <span class="font-bold font-mono text-slate-900">41%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#1565c0] rounded-full progress-track-ticks" style="width: 41%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>49 de 119 registradas</span>
+                      <span class="text-slate-400 font-mono">70 restantes</span>
+                    </div>
+                  </div>
+
+                  <!-- Meter 2 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">2. Competências</span>
+                      <span class="font-bold font-mono text-slate-900">38%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#0f766e] rounded-full progress-track-ticks" style="width: 38%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>18 de 48 registradas</span>
+                      <span class="text-slate-400 font-mono">30 restantes</span>
+                    </div>
+                  </div>
+
+                  <!-- Meter 3 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">3. Diretrizes do RN</span>
+                      <span class="font-bold font-mono text-slate-900">57%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#b45309] rounded-full progress-track-ticks" style="width: 57%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>4 de 7 registradas</span>
+                      <span class="text-slate-400 font-mono">3 restantes</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Habilidades conectadas (Chips) -->
+              <div class="mt-5 pt-3.5 border-t border-slate-200">
+                <span class="block text-xs font-bold text-slate-500 mb-2">Habilidades conectadas:</span>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF08CI01</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF08CI05</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF08CI10</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF08CI13</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- CARD 3: 7º Ano A (Língua Portuguesa) -->
+          <article class="relative flex bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+            <!-- Régua vertical esquerda -->
+            <div class="w-7 shrink-0 vertical-ruler" title="Escala métrica de aula"></div>
+            
+            <!-- Conteúdo da página -->
+            <div class="flex-1 p-5 paper-texture flex flex-col justify-between">
+              <div>
+                <!-- Header da turma -->
+                <div class="flex items-center justify-between pb-3.5 border-b border-slate-200">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0 text-[#b45309]">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                      </svg>
+                    </div>
+                    <div class="truncate">
+                      <h3 class="text-sm font-bold text-slate-900 truncate">7º Ano A</h3>
+                      <p class="text-xs font-semibold text-slate-500">Língua Portuguesa • Matutino</p>
+                    </div>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-semibold text-[#1565c0] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full">
+                    31 habilidades no total
+                  </span>
+                </div>
+
+                <!-- 3 Stacked Meters -->
+                <div class="mt-4 space-y-4">
+                  <!-- Meter 1 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">1. BNCC Geral</span>
+                      <span class="font-bold font-mono text-slate-900">55%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#1565c0] rounded-full progress-track-ticks" style="width: 55%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>66 de 119 registradas</span>
+                      <span class="text-slate-400 font-mono">53 restantes</span>
+                    </div>
+                  </div>
+
+                  <!-- Meter 2 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">2. Competências</span>
+                      <span class="font-bold font-mono text-slate-900">52%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#0f766e] rounded-full progress-track-ticks" style="width: 52%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>25 de 48 registradas</span>
+                      <span class="text-slate-400 font-mono">23 restantes</span>
+                    </div>
+                  </div>
+
+                  <!-- Meter 3 -->
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="font-semibold text-slate-700">3. Diretrizes do RN</span>
+                      <span class="font-bold font-mono text-slate-900">85%</span>
+                    </div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                      <div class="h-full bg-[#b45309] rounded-full progress-track-ticks" style="width: 85%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>6 de 7 registradas</span>
+                      <span class="text-slate-400 font-mono">1 restante</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Habilidades conectadas (Chips) -->
+              <div class="mt-5 pt-3.5 border-t border-slate-200">
+                <span class="block text-xs font-bold text-slate-500 mb-2">Habilidades conectadas:</span>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF69LP01</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF69LP05</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF07LP02</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF07LP08</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">EF07LP14</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER STATUS -->
+    <footer class="pt-6 border-t border-slate-200 flex items-center justify-between text-xs text-slate-400 font-medium">
+      <div class="flex items-center gap-2">
+        <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+        <span>Matriz Curricular atualizada conforme homologação BNCC / SEEC-RN</span>
+      </div>
+      <div class="font-mono">
+        Caderno Pedagógico • BNCC Conectada
+      </div>
+    </footer>
+
+  </div>
+</body>
+</html>

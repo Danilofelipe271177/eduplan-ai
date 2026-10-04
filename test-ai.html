@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chrome AI Test</title>
+</head>
+<body>
+    <h1>Chrome AI Test</h1>
+    <div id="results"></div>
+    <script src="app/static/js/services/chrome-ai.js"></script>
+    <script>
+        async function test() {
+            const results = [];
+            
+            // Test 1: Check LanguageModel API
+            const languageModelApi = window.LanguageModel || (window.ai ? window.ai.languageModel : null);
+            results.push('<h3>1. LanguageModel API</h3>');
+            if (!languageModelApi) {
+                results.push('<p>NOT AVAILABLE - window.LanguageModel or window.ai.languageModel not found</p>');
+            } else {
+                results.push('<p>AVAILABLE</p>');
+                try {
+                    const caps = await languageModelApi.capabilities();
+                    results.push('<p>Capabilities result: ' + JSON.stringify({available: caps.available, supported: !!caps.available}) + '</p>');
+                    
+                    let available = caps.available || 'readily';
+                    let message = '';
+                    if (available === 'readily') {
+                        message = 'Gemini Nano pronto para uso imediato!';
+                    } else if (available === 'after-download') {
+                        message = 'Requere download do modelo (~22 GB)';
+                    } else {
+                        message = 'Não disponível: ' + available;
+                    }
+                    results.push('<p>Availability: ' + available + ' - ' + message + '</p>');
+                    
+                    // Try to create session
+                    try {
+                        const session = await languageModelApi.create({systemPrompt: 'test', samplingMode: 'creative'});
+                        results.push('<p>Session created successfully!</p>');
+                        // Try a prompt
+                        const reply = await session.prompt('Responda OK');
+                        results.push('<p>Prompt result: ' + reply + '</p>');
+                        session.destroy();
+                    } catch(e) {
+                        results.push('<p>Error creating session: ' + e.message + '</p>');
+                    }
+                } catch(e) {
+                    results.push('<p>Error: ' + e.message + '</p>');
+                }
+            }
+            
+            // Test 2: checkChromeAICapabilities
+            results.push('<h3>2. window.checkChromeAICapabilities</h3>');
+            if (window.checkChromeAICapabilities) {
+                const caps = await window.checkChromeAICapabilities();
+                results.push('<p>Available: ' + caps.available + '</p>');
+                results.push('<p>Supported: ' + caps.supported + '</p>');
+                results.push('<p>Message: ' + caps.message + '</p>');
+            } else {
+                results.push('<p>function not defined</p>');
+            }
+            
+            // Test 3: testChromeAIConnection
+            results.push('<h3>3. window.testChromeAIConnection</h3>');
+            if (window.testChromeAIConnection) {
+                const result = await window.testChromeAIConnection();
+                results.push('<p>Success: ' + result.success + '</p>');
+                results.push('<p>Message: ' + result.message + '</p>');
+                results.push('<p>Latency: ' + result.latency_ms + 'ms</p>');
+            }
+
+            // Test 4: ChromeAI.detectCapabilities
+            results.push('<h3>4. window.ChromeAI.detectCapabilities</h3>');
+            if (window.ChromeAI && typeof window.ChromeAI.detectCapabilities === 'function') {
+                try {
+                    const caps = await window.ChromeAI.detectCapabilities();
+                    results.push('<p>Supported: ' + caps.supported + '</p>');
+                    results.push('<p>Prompt: ' + caps.prompt.availability + '</p>');
+                    results.push('<p>Summarizer: ' + caps.summarizer.availability + '</p>');
+                    results.push('<p>Writer: ' + caps.writer.availability + '</p>');
+                    results.push('<p>Hardware desktop: ' + caps.hardware.desktopOk + '</p>');
+                    results.push('<p>Message: ' + caps.message + '</p>');
+                } catch(e) {
+                    results.push('<p>Error: ' + e.message + '</p>');
+                }
+            } else {
+                results.push('<p>window.ChromeAI não encontrado — chrome-ai.js não carregado</p>');
+            }
+
+            // Test 5: ChromeAI.summarizeText
+            results.push('<h3>5. window.ChromeAI.summarizeText</h3>');
+            if (window.ChromeAI && typeof window.ChromeAI.summarizeText === 'function') {
+                const texto = 'A fotossíntese é o processo pelo qual as plantas, algas e algumas bactérias convertem energia luminosa em energia química, utilizando gás carbônico e água para produzir glicose e liberar oxigênio. Ela ocorre nos cloroplastos, envolvendo as fases clara e escura, e é a base da produção de alimento e da manutenção do oxigênio na atmosfera terrestre.';
+                try {
+                    const resumo = await window.ChromeAI.summarizeText(texto);
+                    if (resumo) {
+                        results.push('<p>SUCCESS: ' + resumo + '</p>');
+                    } else {
+                        results.push('<p>NULL — Summarizer indisponível ou resumo reprovado no gate de qualidade</p>');
+                    }
+                } catch(e) {
+                    results.push('<p>Error: ' + e.message + '</p>');
+                }
+            } else {
+                results.push('<p>window.ChromeAI.summarizeText não encontrado</p>');
+            }
+        }
+        test().then(() => {
+            document.getElementById('results').innerHTML = results.join('\n');
+        });
+    </script>
+</body>
+</html>

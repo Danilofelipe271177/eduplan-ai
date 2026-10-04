@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caderno Pedagógico - Diário de Bordo & Reflexões</title>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              blue: '#1565c0',
+              blueHover: '#0d3f8f',
+              green: '#047857',
+              amber: '#b45309',
+              crimson: '#e0245e',
+              violet: '#6d28d9',
+              teal: '#0f766e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #f7f8f8;
+      --paper-bg: #fbfaf6;
+      --nb-rule: rgba(30, 157, 241, 0.14);
+      --nb-rule-step: 32px;
+      --nb-margin-color: rgba(244, 33, 46, 0.55);
+      --nb-margin-x: 47px;
+      --nb-metal-hi: #cbd5e1;
+      --nb-metal-mid: #94a3b8;
+      --nb-metal-hole: #0b1120;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #1e293b;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Pauta de caderno autêntica com margem vermelha exata em x=47px */
+    .ruled-notebook-page {
+      background-color: var(--paper-bg);
+      background-image:
+        linear-gradient(to right,
+          transparent 0 calc(var(--nb-margin-x) - 1px),
+          var(--nb-margin-color) calc(var(--nb-margin-x) - 1px) var(--nb-margin-x),
+          transparent var(--nb-margin-x)),
+        repeating-linear-gradient(to bottom,
+          transparent 0 calc(var(--nb-rule-step) - 1px),
+          var(--nb-rule) calc(var(--nb-rule-step) - 1px) var(--nb-rule-step));
+      background-position: 0 0, 0 24px;
+      background-repeat: no-repeat, repeat;
+    }
+
+    /* Estilo do carimbo físico */
+    .stamp-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      transform: rotate(-1deg);
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border: 1.5px dashed #94a3b8;
+      color: #475569;
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    /* Traço de separação sutil entre entradas */
+    .hairline-separator {
+      border-bottom: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-10 px-8">
+
+  <div class="max-w-[1360px] mx-auto">
+    <!-- CABEÇALHO -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold tracking-wide shadow-sm mb-3">
+          <svg class="w-3.5 h-3.5 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
+            <path d="M12 6v6l4 2"/>
+          </svg>
+          <span>Segundo Cérebro &amp; Memória Cognitiva Docente</span>
+        </div>
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Caderno Pedagógico &amp; Memória de Turmas</h1>
+        <p class="text-sm text-slate-600 mt-1 font-normal">
+          Centralize o perfil de cada turma, registre diários de bordo pós-aula e acompanhe a cobertura curricular da BNCC sem amnésia pedagógica.
+        </p>
+      </div>
+
+      <!-- BOTÕES DE AÇÃO -->
+      <div class="flex items-center gap-3 self-start md:self-auto shrink-0">
+        <button class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 transition shadow-sm">
+          <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>+ Nova Turma</span>
+        </button>
+        <button class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1565c0] hover:bg-[#0d3f8f] text-white text-sm font-semibold transition shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>+ Diário de Bordo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- NAVEGAÇÃO DE ABAS DE ÍNDICE DE CADERNO -->
+    <div class="relative border-b-2 border-slate-300 flex items-end gap-2 px-3">
+      <!-- Aba Inativa 1: Minhas Turmas -->
+      <button class="flex items-center gap-2 px-6 py-3 text-sm font-medium text-slate-500 hover:text-slate-800 bg-slate-100 rounded-t-xl transition-colors border-t border-x border-slate-200">
+        <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Minhas Turmas (6)</span>
+      </button>
+
+      <!-- Aba Ativa: Diário de Bordo & Reflexões -->
+      <div class="relative flex items-center gap-2 px-6 py-3.5 text-sm font-bold text-[#1565c0] bg-[#fbfaf6] rounded-t-xl border-t-2 border-t-[#1565c0] border-x border-slate-300 shadow-[0_-2px_6px_rgba(0,0,0,0.03)] -mb-[2px] z-10">
+        <svg class="w-4 h-4 text-[#1565c0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        <span>Diário de Bordo &amp; Reflexões (12)</span>
+      </div>
+
+      <!-- Aba Inativa 2: Mapa BNCC -->
+      <button class="flex items-center gap-2 px-6 py-3 text-sm font-medium text-slate-500 hover:text-slate-800 bg-slate-100 rounded-t-xl transition-colors border-t border-x border-slate-200">
+        <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+          <line x1="8" y1="2" x2="8" y2="18"></line>
+          <line x1="16" y1="6" x2="16" y2="22"></line>
+        </svg>
+        <span>Mapa de Cobertura BNCC</span>
+      </button>
+    </div>
+
+    <!-- FOLHA DO DIÁRIO (Página de Caderno Contínua) -->
+    <main class="ruled-notebook-page rounded-b-2xl border-x border-b border-slate-300 shadow-sm relative pt-8 pb-10 pr-10 pl-[70px]">
+      
+      <!-- ENTRADA 1 -->
+      <article class="hairline-separator pb-8 mb-8">
+        <!-- Topo da Entrada: Carimbo e Avaliação em Estrelas -->
+        <div class="flex items-center justify-between mb-3">
+          <div class="stamp-badge">
+            <span>9º ANO A / 12 MAR 2026</span>
+          </div>
+          <!-- 5 estrelas ambar preenchidas -->
+          <div class="flex items-center gap-1" title="Avaliação da aula: 5 de 5 estrelas">
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Título da Aula -->
+        <h2 class="text-xl font-bold text-slate-900 tracking-tight mb-4">Frações na vida cotidiana</h2>
+
+        <!-- Blocos lado a lado -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <!-- Bloco Verde: O que funcionou muito bem -->
+          <div class="bg-emerald-50/70 border-l-4 border-emerald-600 rounded-r-lg p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <svg class="w-4 h-4 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+              </svg>
+              <h3 class="text-xs font-bold text-emerald-900 uppercase tracking-wider">O que funcionou muito bem</h3>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              O jogo de medidores engajou todos os grupos; a correção coletiva no quadro fixou a equivalência entre fração e porcentagem.
+            </p>
+          </div>
+
+          <!-- Bloco Âmbar: Oportunidades de melhoria -->
+          <div class="bg-amber-50/70 border-l-4 border-amber-600 rounded-r-lg p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <svg class="w-4 h-4 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54z"></path>
+                <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54z"></path>
+              </svg>
+              <h3 class="text-xs font-bold text-amber-900 uppercase tracking-wider">Oportunidades de melhoria para a próxima aula</h3>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Reservar 10 minutos para o fechamento; dois grupos terminaram sem o registro escrito no caderno.
+            </p>
+          </div>
+        </div>
+
+        <!-- Habilidades BNCC Mobilizadas -->
+        <div class="flex items-center flex-wrap gap-2 text-xs">
+          <span class="text-slate-500 font-medium">Habilidades Mobilizadas:</span>
+          <span class="font-mono font-semibold bg-white border border-slate-300 text-slate-700 px-2.5 py-0.5 rounded shadow-2xs">EF09MA05</span>
+          <span class="font-mono font-semibold bg-white border border-slate-300 text-slate-700 px-2.5 py-0.5 rounded shadow-2xs">EF09MA12</span>
+          <span class="font-mono font-semibold bg-white border border-slate-300 text-slate-700 px-2.5 py-0.5 rounded shadow-2xs">EF09MA19</span>
+        </div>
+      </article>
+
+      <!-- ENTRADA 2 -->
+      <article class="pt-2 pb-2">
+        <!-- Topo da Entrada: Carimbo e Avaliação em Estrelas -->
+        <div class="flex items-center justify-between mb-3">
+          <div class="stamp-badge">
+            <span>8º ANO B / 05 MAR 2026</span>
+          </div>
+          <!-- 4 estrelas ambar preenchidas + 1 vazia -->
+          <div class="flex items-center gap-1" title="Avaliação da aula: 4 de 5 estrelas">
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <svg class="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <svg class="w-4 h-4 text-slate-300 fill-transparent" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Título da Aula -->
+        <h2 class="text-xl font-bold text-slate-900 tracking-tight mb-4">Circuito elétrico em série e paralelo</h2>
+
+        <!-- Blocos lado a lado -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <!-- Bloco Verde: O que funcionou muito bem -->
+          <div class="bg-emerald-50/70 border-l-4 border-emerald-600 rounded-r-lg p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <svg class="w-4 h-4 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+              </svg>
+              <h3 class="text-xs font-bold text-emerald-900 uppercase tracking-wider">O que funcionou muito bem</h3>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              A montagem com pilhas e LED funcionou como diagnóstico imediato: os erros de ligação apareceram na hora.
+            </p>
+          </div>
+
+          <!-- Bloco Âmbar: Oportunidades de melhoria -->
+          <div class="bg-amber-50/70 border-l-4 border-amber-600 rounded-r-lg p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <svg class="w-4 h-4 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54z"></path>
+                <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54z"></path>
+              </svg>
+              <h3 class="text-xs font-bold text-amber-900 uppercase tracking-wider">Oportunidades de melhoria para a próxima aula</h3>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Reforçar o vocabulário técnico antes da montagem e entregar o roteiro impresso.
+            </p>
+          </div>
+        </div>
+
+        <!-- Habilidades BNCC Mobilizadas -->
+        <div class="flex items-center flex-wrap gap-2 text-xs">
+          <span class="text-slate-500 font-medium">Habilidades Mobilizadas:</span>
+          <span class="font-mono font-semibold bg-white border border-slate-300 text-slate-700 px-2.5 py-0.5 rounded shadow-2xs">EF08CI10</span>
+          <span class="font-mono font-semibold bg-white border border-slate-300 text-slate-700 px-2.5 py-0.5 rounded shadow-2xs">EF08CI13</span>
+        </div>
+      </article>
+
+    </main>
+
+    <!-- RODAPÉ SUTIL -->
+    <footer class="mt-4 flex items-center justify-between text-xs text-slate-500 px-2">
+      <div class="flex items-center gap-1.5 text-slate-600">
+        <svg class="w-3.5 h-3.5 text-[#1565c0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+        <span class="font-medium text-slate-700">12 reflexões registradas neste bimestre</span>
+      </div>
+      <div class="text-slate-400 font-mono text-[11px]">
+        Caderno Pedagógico • BNCC Conectada
+      </div>
+    </footer>
+
+  </div>
+
+</body>
+</html>

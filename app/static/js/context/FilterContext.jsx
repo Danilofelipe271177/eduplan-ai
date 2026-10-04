@@ -1,0 +1,190 @@
+const { createContext, useContext, useReducer, useEffect, useMemo, useCallback, useRef } = React;
+
+const FilterContext = createContext(null);
+
+const SORT_KEYS = ['recentes', 'antigos', 'az', 'za', 'disciplina', 'serie'];
+const PERIOD_KEYS = ['todos', 'hoje', '7d', '30d', 'mes', 'custom'];
+
+const INITIAL_STATE = {
+  search: '',
+  disciplines: [],
+  classes: [],
+  sort: 'recentes',
+  period: 'todos',
+  customPeriod: null,
+  sidebarCollapsed: false,
+  collapsedSections: new Set(),
+  recentSearches: [],
+  presets: [],
+};
+
+function filterReducer(state, action) {
+  switch (action.type) {
+    case 'SET_SEARCH':
+      return { ...state, search: action.payload };
+
+    case 'TOGGLE_DISCIPLINE': {
+      const discipline = action.payload;
+      const disciplines = state.disciplines.includes(discipline)
+        ? state.disciplines.filter(d => d !== discipline)
+        : [...state.disciplines, discipline];
+      return { ...state, disciplines };
+    }
+
+    case 'TOGGLE_CLASS': {
+      const cls = action.payload;
+      const classes = state.classes.includes(cls)
+        ? state.classes.filter(c => c !== cls)
+        : [...state.classes, cls];
+      return { ...state, classes };
+    }
+
+    case 'SET_SORT':
+      return SORT_KEYS.includes(action.payload) ? { ...state, sort: action.payload } : state;
+
+    case 'SET_PERIOD':
+      return PERIOD_KEYS.includes(action.payload) ? { ...state, period: action.payload } : state;
+
+    case 'SET_CUSTOM_PERIOD':
+      return { ...state, customPeriod: action.payload, period: 'custom' };
+
+    case 'CLEAR_ALL':
+      return {
+        ...state,
+        search: '',
+        disciplines: [],
+        classes: [],
+        sort: 'recentes',
+        period: 'todos',
+        customPeriod: null,
+      };
+
+    case 'TOGGLE_SIDEBAR':
+      return { ...state, sidebarCollapsed: !state.sidebarCollapsed };
+
+    case 'TOGGLE_SECTION': {
+      const section = action.payload;
+      const collapsedSections = new Set(state.collapsedSections);
+      if (collapsedSections.has(section)) {
+        collapsedSections.delete(section);
+      } else {
+        collapsedSections.add(section);
+      }
+      return { ...state, collapsedSections };
+    }
+
+    case 'SET_RECENT_SEARCHES':
+      return { ...state, recentSearches: action.payload };
+
+    case 'ADD_RECENT_SEARCH': {
+      const search = action.payload.trim();
+      if (!search) return state;
+      const recentSearches = [
+        search,
+        ...state.recentSearches.filter(s => s !== search),
+      ].slice(0, 10);
+      return { ...state, recentSearches };
+    }
+
+    case 'CLEAR_RECENT_SEARCHES':
+      return { ...state, recentSearches: [] };
+
+    case 'SET_PRESETS':
+      return { ...state, presets: action.payload };
+
+    case 'SAVE_PRESET': {
+      const { name, filters, shortcut } = action.payload;
+      const newPreset = {
+        id: `preset-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        name,
+        filters,
+        createdAt: new Date().toISOString(),
+        shortcut,
+      };
+      return { ...state, presets: [...state.presets, newPreset] };
+    }
+
+    case 'DELETE_PRESET': {
+      const presets = state.presets.filter(p => p.id !== action.payload);
+      return { ...state, presets };
+    }
+
+    case 'LOAD_PRESET': {
+      const preset = state.presets.find(p => p.id === action.payload);
+      if (!preset) return state;
+      return {
+        ...state,
+        search: preset.filters.search || '',
+        disciplines: preset.filters.disciplines || [],
+        classes: preset.filters.classes || [],
+        sort: preset.filters.sort || 'recentes',
+        period: preset.filters.period || 'todos',
+        customPeriod: preset.filters.customPeriod || null,
+      };
+    }
+
+    default:
+      return state;
+  }
+}
+
+function FilterProvider({ children, initialState = {}, classesList = [] }) {
+  const [state, dispatch] = useReducer(filterReducer, { ...INITIAL_STATE, ...initialState });
+
+  const debounceRef = useRef(null);
+
+  const actions = useMemo(() => ({
+    setSearch: (value) => dispatch({ type: 'SET_SEARCH', payload: value }),
+
+    toggleDiscipline: (discipline) => dispatch({ type: 'TOGGLE_DISCIPLINE', payload: discipline }),
+
+    toggleClass: (cls) => dispatch({ type: 'TOGGLE_CLASS', payload: cls }),
+
+    setSort: (sort) => dispatch({ type: 'SET_SORT', payload: sort }),
+
+    setPeriod: (period) => dispatch({ type: 'SET_PERIOD', payload: period }),
+
+    setCustomPeriod: (period) => dispatch({ type: 'SET_CUSTOM_PERIOD', payload: period }),
+
+    clearAll: () => dispatch({ type: 'CLEAR_ALL' }),
+
+    toggleSidebar: () => dispatch({ type: 'TOGGLE_SIDEBAR' }),
+
+    toggleSection: (section) => dispatch({ type: 'TOGGLE_SECTION', payload: section }),
+
+    addRecentSearch: (search) => dispatch({ type: 'ADD_RECENT_SEARCH', payload: search }),
+
+    clearRecentSearches: () => dispatch({ type: 'CLEAR_RECENT_SEARCHES' }),
+
+    savePreset: (name, filters, shortcut) =>
+      dispatch({ type: 'SAVE_PRESET', payload: { name, filters, shortcut } }),
+
+    loadPreset: (id) => dispatch({ type: 'LOAD_PRESET', payload: id }),
+
+    deletePreset: (id) => dispatch({ type: 'DELETE_PRESET', payload: id }),
+  }), []);
+
+  const value = useMemo(() => ({ state, actions }), [state, actions]);
+
+  return (
+    <FilterContext.Provider value={value}>
+      {children}
+    </FilterContext.Provider>
+  );
+}
+
+function useFilters() {
+  const context = useContext(FilterContext);
+  if (!context) {
+    throw new Error('useFilters must be used within a FilterProvider');
+  }
+  return context;
+}
+
+if (typeof window !== 'undefined') {
+  window.FilterContext = FilterContext;
+  window.FilterProvider = FilterProvider;
+  window.useFilters = useFilters;
+}
+
+export { FilterContext, FilterProvider, useFilters, filterReducer, INITIAL_STATE, SORT_KEYS, PERIOD_KEYS };

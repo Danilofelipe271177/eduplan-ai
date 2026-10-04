@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caderno Pedagógico - Modal Nova Turma</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --bg-page: #f8fafc;
+      --primary: #1565c0;
+      --primary-hover: #0d3f8f;
+      --nb-spiral: 28px;
+      --nb-spiral-bg: #e2e8f0;
+      --nb-metal-hi: #cbd5e1;
+      --nb-metal-mid: #94a3b8;
+      --nb-metal-hole: #0b1120;
+      --nb-rule: rgba(30, 157, 241, 0.12);
+      --nb-rule-step: 32px;
+      --nb-margin-color: rgba(244, 33, 46, 0.45);
+      --nb-margin-x: 42px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #0f172a;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Fita de espiral metálica padrão Caderno Pedagógico */
+    .spiral-spine {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 32px;
+      background: linear-gradient(to right, #e2e8f0 0px, #f1f5f9 22px, #cbd5e1 28px, transparent 32px);
+      border-top-left-radius: 16px;
+      border-bottom-left-radius: 16px;
+      z-index: 20;
+      overflow: hidden;
+    }
+
+    .spiral-spine::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      left: 6px;
+      width: 18px;
+      background-image:
+        radial-gradient(circle at 5px 12px, #0b1120 3px, transparent 4px),
+        linear-gradient(to right, transparent 5%, #94a3b8 20%, #f8fafc 45%, #94a3b8 75%, #475569 90%, transparent 100%);
+      background-size: 18px 24px, 18px 24px;
+      background-repeat: repeat-y;
+      background-position: center top;
+      opacity: 0.95;
+      filter: drop-shadow(1px 2px 2px rgba(15, 23, 42, 0.25));
+    }
+
+    /* Pauta sutil de caderno no corpo do modal */
+    .notebook-sheet {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, transparent 0 calc(var(--nb-margin-x) - 1px), var(--nb-margin-color) calc(var(--nb-margin-x) - 1px) var(--nb-margin-x), transparent var(--nb-margin-x)),
+        repeating-linear-gradient(to bottom, transparent 0 calc(var(--nb-rule-step) - 1px), var(--nb-rule) calc(var(--nb-rule-step) - 1px) var(--nb-rule-step));
+      background-position: 0 0, 0 16px;
+      background-repeat: no-repeat, repeat;
+    }
+
+    /* Espiral para os cards de fundo */
+    .card-spiral-spine {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 24px;
+      background: linear-gradient(to right, #e2e8f0 0px, #f1f5f9 18px, transparent 24px);
+      border-top-left-radius: 4px;
+      border-bottom-left-radius: 4px;
+    }
+    .card-spiral-spine::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      left: 4px;
+      width: 14px;
+      background-image:
+        radial-gradient(circle at 4px 10px, #0b1120 2.5px, transparent 3.5px),
+        linear-gradient(to right, transparent 10%, #94a3b8 25%, #f1f5f9 50%, #94a3b8 80%, transparent 95%);
+      background-size: 14px 20px, 14px 20px;
+      background-repeat: repeat-y;
+      background-position: center top;
+      opacity: 0.9;
+    }
+
+    .form-input-focus:focus {
+      outline: none;
+      border-color: #1565c0;
+      box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.12);
+    }
+  </style>
+</head>
+<body class="relative w-full h-screen overflow-hidden select-none">
+
+  <!-- BACKGROUND: "Minhas Turmas" screen (blurred/dimmed) -->
+  <div class="absolute inset-0 w-full h-full bg-[#f8fafc] overflow-hidden filter blur-[3.5px] scale-[1.01] pointer-events-none opacity-85">
+    <!-- Header -->
+    <div class="px-10 pt-7 pb-4 bg-white border-b border-slate-200">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Segundo Cérebro &amp; Memória Cognitiva Docente
+        </span>
+      </div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Caderno Pedagógico &amp; Memória de Turmas</h1>
+          <p class="text-sm text-slate-600 mt-1">Centralize o perfil de cada turma, registre diários de bordo pós-aula e acompanhe a cobertura curricular da BNCC sem amnésia pedagógica.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button class="px-4 py-2 text-sm font-bold text-slate-700 bg-white border border-slate-300 rounded-full shadow-sm">+ Nova Turma</button>
+          <button class="px-5 py-2 text-sm font-bold text-white bg-[#1565c0] rounded-full shadow-sm">+ Diário de Bordo</button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="flex items-center gap-2 mt-6">
+        <div class="px-5 py-2 rounded-t-xl bg-white border-t-2 border-l border-r border-[#1565c0] text-[#1565c0] font-bold text-sm shadow-sm flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          Minhas Turmas (6)
+        </div>
+        <div class="px-5 py-2 rounded-t-xl bg-slate-50 border-t border-l border-r border-slate-200 text-slate-600 font-semibold text-sm flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Diário de Bordo &amp; Reflexões (12)
+        </div>
+        <div class="px-5 py-2 rounded-t-xl bg-slate-50 border-t border-l border-r border-slate-200 text-slate-600 font-semibold text-sm flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          Mapa de Cobertura BNCC
+        </div>
+      </div>
+    </div>
+
+    <!-- Cards Grid -->
+    <div class="p-8 max-w-7xl mx-auto grid grid-cols-3 gap-6">
+      <!-- Card 1: Blue #1565c0 -->
+      <div class="relative bg-white rounded-r-2xl rounded-l-md border border-slate-200 shadow-sm overflow-hidden pl-7">
+        <div class="card-spiral-spine"></div>
+        <div class="h-20 bg-gradient-to-r from-[#1565c0] to-[#0d3f8f] p-4 text-white">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-blue-100">Matemática • Matutino</span>
+          <h3 class="text-lg font-bold text-white mt-0.5">9º Ano A</h3>
+        </div>
+        <div class="p-4 space-y-3 bg-[#fdfdfd]">
+          <div class="flex justify-between items-center text-xs text-slate-500 font-semibold border-b border-slate-100 pb-2">
+            <span>9º ano - Ensino Fundamental</span>
+            <span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md">32 alunos</span>
+          </div>
+          <div class="text-xs text-slate-600">
+            <strong class="text-slate-800">Inclusão &amp; DUA:</strong> 2 alunos com laudo TDAH.
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Green #047857 -->
+      <div class="relative bg-white rounded-r-2xl rounded-l-md border border-slate-200 shadow-sm overflow-hidden pl-7">
+        <div class="card-spiral-spine"></div>
+        <div class="h-20 bg-gradient-to-r from-[#047857] to-[#065f46] p-4 text-white">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100">Ciências • Vespertino</span>
+          <h3 class="text-lg font-bold text-white mt-0.5">8º Ano B</h3>
+        </div>
+        <div class="p-4 space-y-3 bg-[#fdfdfd]">
+          <div class="flex justify-between items-center text-xs text-slate-500 font-semibold border-b border-slate-100 pb-2">
+            <span>8º ano - Ensino Fundamental</span>
+            <span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md">28 alunos</span>
+          </div>
+          <div class="text-xs text-slate-600">
+            <strong class="text-slate-800">Inclusão &amp; DUA:</strong> 1 aluno TEA; apoio visual.
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Amber #b45309 -->
+      <div class="relative bg-white rounded-r-2xl rounded-l-md border border-slate-200 shadow-sm overflow-hidden pl-7">
+        <div class="card-spiral-spine"></div>
+        <div class="h-20 bg-gradient-to-r from-[#b45309] to-[#92400e] p-4 text-white">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-100">Língua Portuguesa • Matutino</span>
+          <h3 class="text-lg font-bold text-white mt-0.5">7º Ano A</h3>
+        </div>
+        <div class="p-4 space-y-3 bg-[#fdfdfd]">
+          <div class="flex justify-between items-center text-xs text-slate-500 font-semibold border-b border-slate-100 pb-2">
+            <span>7º ano - Ensino Fundamental</span>
+            <span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md">30 alunos</span>
+          </div>
+          <div class="text-xs text-slate-600">
+            <strong class="text-slate-800">Inclusão &amp; DUA:</strong> Leitura em pares e áudio.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY: Dimmed dark translucent backdrop -->
+  <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-[2px] transition-opacity duration-200"></div>
+
+  <!-- MODAL CONTAINER (Centered, 560px wide) -->
+  <div class="relative z-30 flex items-center justify-center min-h-screen p-4">
+    <div class="relative w-full max-w-[560px] bg-white rounded-[16px] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.4),0_0_0_1px_rgba(15,23,42,0.08)] overflow-hidden flex flex-col transition-all">
+      
+      <!-- Lombada de Espiral Metálica (LEFT EDGE) -->
+      <div class="spiral-spine"></div>
+
+      <!-- TOP: Colored Cover Header (96px, deep blue gradient #1e9df1 to #1565c0) -->
+      <div class="relative h-[96px] bg-gradient-to-r from-[#1e9df1] via-[#1a7cd8] to-[#1565c0] pl-[46px] pr-5 py-4 flex items-center justify-between border-b border-[#0f4a8a]/20">
+        <!-- Text details -->
+        <div class="flex flex-col justify-center">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-[0.14em] text-white/90 font-mono">Caderno Pedagógico</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-white/60"></span>
+            <span class="text-[10px] font-semibold text-blue-100">Ficha de Turma</span>
+          </div>
+          <h2 class="text-[22px] font-extrabold text-white tracking-tight leading-tight mt-0.5 drop-shadow-sm">
+            Cadastrar Nova Turma
+          </h2>
+        </div>
+
+        <!-- Close Button -->
+        <button 
+          type="button" 
+          aria-label="Fechar modal" 
+          class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 active:bg-white/40 text-white flex items-center justify-center transition-colors backdrop-blur-sm border border-white/25 focus:outline-none focus:ring-2 focus:ring-white/50"
+        >
+          <svg class="w-5 h-5 stroke-[2.2]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- BODY: White notebook sheet with ruled lines & red margin accent -->
+      <div class="notebook-sheet pl-[46px] pr-7 py-5 overflow-y-auto max-h-[calc(90vh-180px)]">
+        
+        <!-- Helper line -->
+        <div class="flex items-center justify-between pb-3.5 mb-3 border-b border-slate-200/80">
+          <p class="text-[12.5px] text-slate-500 font-medium">
+            Preencha os dados da turma para criar a ficha no caderno.
+          </p>
+          <span class="text-[11px] font-mono text-slate-400 font-semibold">ANO LETIVO 2026</span>
+        </div>
+
+        <!-- Form fields -->
+        <form class="space-y-4" onsubmit="event.preventDefault();">
+          
+          <!-- Field: Nome da Turma (Full width) -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label for="nome-turma" class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                Nome da Turma <span class="text-rose-600">*</span>
+              </label>
+              <span class="text-[11px] text-slate-400">Identificação no diário</span>
+            </div>
+            <div class="relative">
+              <input 
+                type="text" 
+                id="nome-turma" 
+                value="9º Ano A" 
+                class="w-full px-3.5 py-2 text-[14px] font-semibold text-slate-800 bg-white/90 border border-slate-300 rounded-lg form-input-focus transition-all shadow-sm hover:border-slate-400"
+              />
+            </div>
+          </div>
+
+          <!-- 2-Column: Série e Disciplina -->
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <label for="serie-turma" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Série <span class="text-rose-600">*</span>
+              </label>
+              <input 
+                type="text" 
+                id="serie-turma" 
+                value="9º ano - Ensino Fundamental" 
+                class="w-full px-3.5 py-2 text-[13px] font-medium text-slate-800 bg-white/90 border border-slate-300 rounded-lg form-input-focus transition-all shadow-sm hover:border-slate-400"
+              />
+            </div>
+
+            <div>
+              <label for="disciplina-turma" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Disciplina <span class="text-rose-600">*</span>
+              </label>
+              <input 
+                type="text" 
+                id="disciplina-turma" 
+                value="Matemática" 
+                class="w-full px-3.5 py-2 text-[13px] font-medium text-slate-800 bg-white/90 border border-slate-300 rounded-lg form-input-focus transition-all shadow-sm hover:border-slate-400"
+              />
+            </div>
+          </div>
+
+          <!-- 2-Column: Turno (Select with chevron) e Alunos (Number) -->
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <label for="turno-turma" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Turno <span class="text-rose-600">*</span>
+              </label>
+              <div class="relative">
+                <select 
+                  id="turno-turma" 
+                  class="w-full appearance-none px-3.5 py-2 text-[13px] font-medium text-slate-800 bg-white/90 border border-slate-300 rounded-lg form-input-focus transition-all shadow-sm cursor-pointer hover:border-slate-400"
+                >
+                  <option selected value="Matutino">Matutino</option>
+                  <option value="Vespertino">Vespertino</option>
+                  <option value="Noturno">Noturno</option>
+                  <option value="Integral">Integral</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="alunos-turma" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Alunos (Capacidade) <span class="text-rose-600">*</span>
+              </label>
+              <input 
+                type="number" 
+                id="alunos-turma" 
+                value="32" 
+                min="1" 
+                max="99" 
+                class="w-full px-3.5 py-2 text-[13px] font-medium text-slate-800 bg-white/90 border border-slate-300 rounded-lg form-input-focus transition-all shadow-sm hover:border-slate-400"
+              />
+            </div>
+          </div>
+
+          <!-- Field: Observações de Inclusão (DUA) (Textarea, taller) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="observacoes-dua" class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                Observações de Inclusão (DUA)
+              </label>
+              <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Desenho Universal para Aprendizagem
+              </span>
+            </div>
+            <textarea 
+              id="observacoes-dua" 
+              rows="3" 
+              class="w-full px-3.5 py-2.5 text-[13px] leading-relaxed font-normal text-slate-800 bg-white/90 border border-slate-300 rounded-lg form-input-focus transition-all shadow-sm hover:border-slate-400 resize-none"
+            >2 alunos com laudo TDAH; agrupamentos heterogêneos e apoio de pares.</textarea>
+            <p class="mt-1 text-[11px] text-slate-400">
+              Adaptações curriculares, acessibilidade e apoio pedagógico mapeados.
+            </p>
+          </div>
+        </form>
+
+        <!-- Red margin callout info -->
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+          <span class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+            A capa e cor índice serão atribuídas automaticamente pelo sistema.
+          </span>
+          <span class="font-mono text-[10px] text-slate-400">MODAL-ID: NB-TURMA-01</span>
+        </div>
+      </div>
+
+      <!-- FOOTER: Separated by a hairline, right aligned buttons -->
+      <div class="pl-[46px] pr-6 py-4 bg-slate-50/90 border-t border-slate-200 flex items-center justify-between">
+        <span class="text-xs text-slate-500 font-medium">Campos com <span class="text-rose-600">*</span> são obrigatórios</span>
+        <div class="flex items-center gap-3">
+          <button 
+            type="button" 
+            class="px-5 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300"
+          >
+            Cancelar
+          </button>
+          <button 
+            type="button" 
+            class="px-6 py-2 text-sm font-bold text-white bg-[#1565c0] hover:bg-[#0d3f8f] active:bg-[#0a3070] rounded-full shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            Salvar Turma
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
