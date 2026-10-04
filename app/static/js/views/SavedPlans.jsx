@@ -23,6 +23,12 @@ const UnifiedSearchBar = (typeof window !== 'undefined' && window.UnifiedSearchB
       );
     };
 
+const ActiveFiltersBar = (typeof window !== 'undefined' && window.ActiveFiltersBar)
+  ? window.ActiveFiltersBar
+  : function ActiveFiltersBarFallback() {
+      return null;
+    };
+
 function SavedPlansInner(props) {
   const {
     currentView, setCurrentView,
@@ -301,6 +307,35 @@ function SavedPlansInner(props) {
             onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
             onSkillSelect={(skill) => actions.addRecentSearch(skill)}
           />
+
+          {/* Filtros Ativos — Barra de Pills Removíveis */}
+          {isFiltering && (
+            <ActiveFiltersBar
+              filters={{
+                search,
+                disciplines,
+                classes,
+                sort,
+                period,
+              }}
+              onRemoveFilter={(key, value) => {
+                if (key === 'search') {
+                  setSearch('');
+                } else if (key.startsWith('discipline-')) {
+                  toggleDiscipline(value);
+                } else if (key.startsWith('class-')) {
+                  toggleClass(value);
+                } else if (key === 'sort') {
+                  setSort('recentes');
+                } else if (key === 'period') {
+                  setPeriod('todos');
+                }
+              }}
+              onClearAll={clearAll}
+              totalResults={filteredSavedPlans.length}
+              totalPlans={savedPlans.length}
+            />
+          )}
 
           {/* Filtro por Disciplina — Grid Responsivo de Chips Coloridos */}
           <div className="space-y-2 w-full min-w-0">
