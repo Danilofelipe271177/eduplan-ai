@@ -2,6 +2,27 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [0.3.0] - 2026-10-05
+
+### Adicionado
+- `FilterPopover` (EduPlan AI): painel de filtros **não-modal**
+  (`role="dialog"`, `aria-label="Filtros de planos de aula"`) ancorado sob a
+  barra de busca, aberto em telas ≥1024px; publica `window.FilterPopover` no
+  bundle de filtros.
+
+### Alterado
+- **Filtros de "Meus Planos de Aula" agora abrem pela barra de busca**: a
+  sidebar fixa do desktop e o drawer lateral do tablet foram removidos. Um
+  **gatilho único** "Filtros" (`aria-label="Abrir filtros"` + badge de
+  contagem) passou a ficar dentro da `UnifiedSearchBar` (nova prop
+  `filtersTrigger`) e roteia por breakpoint: ≥1024px abre o `FilterPopover`;
+  ≤1023px (tablet e mobile) abre o bottom sheet `MobileFilterSheet`, que
+  passou a valer também para o tablet. `FilterSidebar` ganhou a prop
+  `variant="panel"` (raiz `<div>` sem `role`/`aria-label` — o nome acessível
+  vem do diálogo); fluxo de dados, URL sync, presets e atalhos Alt+1–9
+  inalterados. Suíte E2E/a11y: 24 passed / 0 failed / 4 skipped, axe-core com
+  0 violações; `filters.bundle.js`: 23,21 → 23,44 kB gzip (+0,23 kB).
+
 ## [0.2.1] - 2026-07-24
 
 ### Corrigido

@@ -24,8 +24,9 @@ app/static/js/
 │   ├── useURLSync.js             # estado <-> query string (q=, disc=, ...)
 │   └── useMediaQuery.js          # matchMedia reativo (breakpoints)
 └── components/filters/
-    ├── UnifiedSearchBar.jsx      # busca unificada + autocomplete
-    ├── FilterSidebar.jsx         # coluna desktop (accordion de seções)
+    ├── UnifiedSearchBar.jsx      # busca unificada + autocomplete + gatilho de filtros
+    ├── FilterSidebar.jsx         # accordion de seções (variant "sidebar" | "panel")
+    ├── FilterPopover.jsx         # painel desktop ancorado na busca (dialog não-modal)
     ├── FilterSection.jsx         # seção accordion acessível
     ├── FilterChip.jsx            # chip multi-select (checkbox/radio)
     ├── ActiveFiltersBar.jsx      # pills removíveis + contador aria-live
@@ -34,6 +35,15 @@ app/static/js/
     ├── MobileFilterSheet.jsx     # bottom sheet mobile (drag-to-dismiss)
     └── VirtualizedPlanList.jsx   # lista virtualizada (@tanstack/react-virtual)
 ```
+
+**Superfícies de renderização** (spec
+`docs/superpowers/specs/2026-10-05-filters-search-panel-design.md` §5.1–5.4):
+a `<aside>` desktop e o drawer lateral do tablet foram **removidos** de
+`SavedPlans.jsx` — a `FilterSidebar` só é montada hoje dentro de
+`FilterPopover` (desktop, `variant="panel"`) e `MobileFilterSheet` (≤1023px,
+`variant="sidebar"`, default). Ambas as superfícies são `role="dialog"` com
+`aria-label="Filtros de planos de aula"`, abertas pelo **gatilho único** da
+`UnifiedSearchBar` (`aria-label="Abrir filtros"` + badge).
 
 **Fluxo de dados:** `SavedPlans.jsx` é envolvido por `<FilterProvider>` → o
 estado vive em um `useReducer` (`FilterContext.jsx:31`) → `useURLSync` espelha
@@ -128,13 +138,24 @@ expõe `{ serializeFilters, parseFilters }` para uso/testes.
 
 ## 5. Breakpoints responsivos
 
-Definidos em Task 7 (`hooks/useMediaQuery.js` + `MobileFilterSheet`):
+Media queries em `hooks/useMediaQuery.js`; matriz atual conforme o spec
+`docs/superpowers/specs/2026-10-05-filters-search-panel-design.md` §5.6 —
+substitui a antiga matriz (sidebar fixa no desktop + drawer lateral no tablet):
 
 | Layout | Media query | Comportamento |
 |---|---|---|
-| Desktop | `min-width: 1024px` | Grid 2 colunas: sidebar fixa 280px + conteúdo `flex-1` |
-| Tablet | `768px – 1023px` | Botão no TopBar abre **drawer** lateral (320px) |
-| Mobile | `max-width: 767px` | Coluna única; botão abre **bottom sheet** com drag-to-dismiss |
+| Desktop | `min-width: 1024px` | Coluna única full-width; gatilho na busca abre **popover** (`#saved-plans-filter-popover`) |
+| Tablet | `768px – 1023px` | Mesmo gatilho abre **bottom sheet** (drawer lateral removido) |
+| Mobile | `max-width: 767px` | Igual ao tablet — **bottom sheet** com drag-to-dismiss |
+
+**Gatilho único na busca:** botão com `aria-label="Abrir filtros"`,
+`aria-haspopup="dialog"`, `aria-expanded` e
+`aria-controls="saved-plans-filter-popover"`, com badge de contagem de filtros
+ativos; o nó é passado à `UnifiedSearchBar` via prop `filtersTrigger`. O
+popover é `role="dialog"` **não-modal** (`aria-label="Filtros de planos de
+aula"`, sem `aria-modal`); abaixo de 1024px o `MobileFilterSheet`
+(`fixed ... lg:hidden`) cobre tablet e mobile com o **mesmo nome acessível** —
+por isso um único locator E2E serve as duas superfícies.
 
 `ActiveFiltersBar` usa `flex-wrap` abaixo de 768px e `flex-nowrap` acima
 (report Task 4).
@@ -157,10 +178,15 @@ Definidos em Task 7 (`hooks/useMediaQuery.js` + `MobileFilterSheet`):
 ## 7. Limitações conhecidas
 
 1. **Bundle acima do alvo:** `public/static/js/filters.bundle.js` (Task 10) tem
-   **85,29 kB raw / 23,21 kB gzip**, acima da constraint de **< 15 kB gzip**
-   cumulativa dos briefs (Tasks 1–10). O bundle IIFE embute FilterContext +
-   5 hooks + 9 componentes + PresetModal (`src/filters-entry.js`); reduzir
-   exigiria splitting manual ou externalizar componentes.
+   **86,15 kB raw / 23,44 kB gzip** (zlib nível 9; o Vite reporta 23,53 kB),
+   acima da constraint de **< 15 kB gzip** cumulativa dos briefs (Tasks 1–10).
+   A inclusão do `FilterPopover` (Task 5 do plano
+   `docs/superpowers/plans/2026-10-05-filters-search-panel.md`) cresceu o gzip
+   de **22,82 kB** (bundle em disco antes do rebuild, desatualizado) / **23,21
+   kB** (baseline) para **23,44 kB** — **+0,23 kB**. O bundle IIFE embute
+   FilterContext + 5 hooks + 10 componentes, incluindo `PresetModal`
+   (`src/filters-entry.js`); reduzir exigiria splitting manual ou externalizar
+   componentes.
 2. **Dependência de CDN (bridge):** os entries estáticos
    (`index.html` raiz e `public/index.html`) carregam **3 scripts unpkg com SRI**
    (`@babel/standalone@8.0.5` + React/ReactDOM 18.3.1 UMD). Ambientes offline
@@ -170,15 +196,21 @@ Definidos em Task 7 (`hooks/useMediaQuery.js` + `MobileFilterSheet`):
    estático servido pela Vercel. Os 16 arquivos novos sob `public/static/js`
    precisaram de `git add -f`; qualquer rebuild futuro fica não-versionado
    sem force-add.
-4. **Spec ausente:** o design spec referenciado no plano não está no repo —
-   a fonte de verdade são o plano e os task reports.
+4. **Spec ausente:** o design spec do plano de modernização (`2026-10-03`) não
+   está no repo — a fonte de verdade são o plano e os task reports. O spec do
+   painel de busca (`docs/superpowers/specs/2026-10-05-filters-search-panel-design.md`,
+   citado em §1 e §5) **existe**.
 5. **Testes E2E/a11y** dependem de app bootável (Playwright):
    `npm run test:e2e` e `npm run test:a11y` — ver report da Task 10 para o
    estado por fluxo (4 skips são por viewport, não regressões).
 
 ## 8. Testes
 
-- `npm test` — baseline **622/626** (4 falhas pré-existentes em
-  `__tests__/ai-settings-provider.test.js`, anteriores à Task 1).
+- `npm test` — baseline **640/644** (4 falhas pré-existentes em
+  `__tests__/ai-settings-provider.test.js`, anteriores à Task 1; antes da
+  Task 5 do plano 2026-10-05 era 622/626 — o total cresceu com os testes das
+  Tasks 1–4).
 - `npm run build-storybook` — valida que as stories compilam.
-- `npx playwright test filters` — 22 passed / 4 skipped (Task 10).
+- `npx playwright test filters` — **24 passed / 0 failed / 4 skipped** +
+  axe-core **0 violações** (report da Task 6 do plano 2026-10-05; antes:
+  22 passed / 4 skipped na Task 10). Os 4 skips são por viewport.

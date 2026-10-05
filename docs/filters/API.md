@@ -90,10 +90,15 @@ Formato dos params: [README §3](./README.md#3-persistência-de-url-url-sync).
 | `onSkillSelect` | `(skill) => void` | — | seleção de sugestão de habilidade BNCC |
 | `getSubjectColors` | `(disciplina) => {border,bg,text,icon}` | — | cores por disciplina; fallback `window.getSubjectColors` |
 | `useRecentSearches` | `() => {clear: () => void}` | — | factory chamada em "limpar histórico" |
+| `filtersTrigger` | `node \| null` | `null` | nó gatilho dos filtros posicionado à direita do input (spec `2026-10-05-filters-search-panel-design.md` §5.3); `null`/ausente = layout sem gatilho, 100% preservado |
 
 Comportamento: dropdown com seções (Histórico / Disciplinas / Turmas /
 Habilidades BNCC), navegação por teclado, 20 itens por página, fecha no
-`relatedTarget` externo (Tab para fora).
+`relatedTarget` externo (Tab para fora). Com `filtersTrigger`, o input ganha
+`pr-24` (senão `pr-10`), o botão "Limpar busca" vai para `right-14` (senão
+`right-3`) e o nó é envolvido num `<span absolute right-2>` que **fecha o
+dropdown de sugestões** ao ser clicado. A badge de contagem fica **no nó
+construído pelo pai** — o componente só posiciona.
 
 ### `FilterSidebar` — `components/filters/FilterSidebar.jsx`
 
@@ -101,6 +106,7 @@ Habilidades BNCC), navegação por teclado, 20 itens por página, fecha no
 |---|---|---|---|
 | `disciplines` | `string[]` | `[]` | opções de disciplina |
 | `classes` | `Array` | `[]` | opções de turma |
+| `variant` | `'sidebar' \| 'panel'` | `'sidebar'` | raiz do componente (spec §5.2): `sidebar` → `<aside>` 280px com `role="complementary"` + `aria-label="Filtros de planos de aula"`; `panel` → `<div class="w-full">` **sem** `role`/`aria-label` (nome acessível vem do `role="dialog"` do `FilterPopover`) |
 | `activeFilters` | `object` | `{}` | `{search, disciplines, classes, sort, period, periodStart, periodEnd}` |
 | `onFilterChange` | `(patch: object) => void` | — | patch parcial, ex.: `{disciplines: []}`, `{sort:'az'}`, `{period, periodStart, periodEnd}` |
 | `collapsedSections` | `Set` | `new Set()` | seções recolhidas |
@@ -116,6 +122,10 @@ Habilidades BNCC), navegação por teclado, 20 itens por página, fecha no
 Seções: Disciplinas, Turmas, Ordenação (`recentes|antigos|az|za|disciplina|serie`),
 Período (`todos|hoje|7d|30d|mes|custom` + rangers de data). Usa
 `<FilterSection>`/`<FilterChip>` **globais** (sem import).
+
+As únicas montagens hoje são `FilterPopover` (`variant="panel"`) e
+`MobileFilterSheet` (`variant="sidebar"`, default) — a `<aside>` desktop e o
+drawer lateral do tablet foram removidos de `SavedPlans.jsx` (spec §5.4).
 
 ### `FilterSection` — `components/filters/FilterSection.jsx`
 
@@ -181,6 +191,30 @@ para criar **e** renomear.
 | `defaultName` | `string` | `''` | nome inicial |
 | `presets` | `Preset[]` | `[]` | usados na validação de duplicidade |
 | `editingPreset` | `Preset \| null` | `null` | modo renomear (ignora duplicidade de si mesmo) |
+
+### `FilterPopover` — `components/filters/FilterPopover.jsx`
+
+Par desktop do `MobileFilterSheet` (spec §5.1): painel **não-modal** ancorado
+sob a barra de busca. `SavedPlans.jsx` o renderiza dentro do wrapper da busca e
+o mantém fechado fora do desktop (`isOpen={isDesktop && isPopoverOpen}`, id
+`saved-plans-filter-popover`). Publica `window.FilterPopover`.
+
+| Prop | Tipo | Default | Descrição |
+|---|---|---|---|
+| `id` | `string` | — | id do diálogo (ex.: `saved-plans-filter-popover` — alvo do `aria-controls` do gatilho) |
+| `isOpen` | `boolean` | **obrigatório** | render condicional (renderiza `null` quando fechado) |
+| `onClose` | `() => void` | **obrigatório** | fecha (click-outside em `mousedown`/`touchstart`, Escape, botão "Fechar filtros") |
+| `children` | node | `null` | conteúdo do rodapé (ex.: `presetNode` — salvar preset) |
+| props do filtro | iguais ao `FilterSidebar` | mesmos defaults | **repassadas** ao `<FilterSidebar variant="panel">` |
+
+Comportamento: root `<div role="dialog" aria-label="Filtros de planos de
+aula">` **sem** `aria-modal`; posicionamento `absolute top-full mt-2`
+(`sm:max-w-[480px]`, `max-h-[70vh]`, cantos `rounded-xl`). **Não fecha** ao
+aplicar chip/ordenar/período; **não usa `FocusTrap`** (não é modal): foca o
+primeiro controle na abertura e devolve o foco ao elemento com foco anterior
+(o gatilho) no fechamento; Escape é ignorado enquanto houver `PresetModal`
+aberto (diálogo com `aria-modal="true"`). O `<div>` da variante `panel` não
+carrega `aria-label` (violação `aria-prohibited-attr` — spec §5.2).
 
 ### `MobileFilterSheet` — `components/filters/MobileFilterSheet.jsx`
 
