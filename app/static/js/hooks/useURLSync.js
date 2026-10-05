@@ -47,6 +47,32 @@ function parseFilters(searchParams) {
   return state;
 }
 
+// Task 10 — Bug 2: as chaves do estado parsado (search/sort/period/…) não
+// existem em actions (que usa setSearch/setSort/setPeriod/…), então o restore
+// da URL descartava silenciosamente q=, sort= e period= (E2E flows 2/6).
+// Mapeia cada fatia do estado para a action correta.
+function applyParsedState(actions, parsed) {
+  if (!actions || !parsed) return;
+  if (parsed.search !== undefined && typeof actions.setSearch === 'function') {
+    actions.setSearch(parsed.search);
+  }
+  if (Array.isArray(parsed.disciplines) && typeof actions.toggleDiscipline === 'function') {
+    parsed.disciplines.forEach((d) => actions.toggleDiscipline(d));
+  }
+  if (Array.isArray(parsed.classes) && typeof actions.toggleClass === 'function') {
+    parsed.classes.forEach((c) => actions.toggleClass(c));
+  }
+  if (parsed.sort !== undefined && typeof actions.setSort === 'function') {
+    actions.setSort(parsed.sort);
+  }
+  if (parsed.period !== undefined && typeof actions.setPeriod === 'function') {
+    actions.setPeriod(parsed.period);
+  }
+  if (parsed.customPeriod != null && typeof actions.setCustomPeriod === 'function') {
+    actions.setCustomPeriod(parsed.customPeriod);
+  }
+}
+
 export function useURLSync(state, actions, enabled = true) {
   const debounceRef = useRef(null);
   const isMountedRef = useRef(false);
@@ -74,17 +100,7 @@ export function useURLSync(state, actions, enabled = true) {
     isMountedRef.current = true;
     const initialParams = parseFilters(new URLSearchParams(window.location.search));
     if (Object.keys(initialParams).length > 0) {
-      Object.entries(initialParams).forEach(([key, value]) => {
-        if (actions[key] && typeof actions[key] === 'function') {
-          if (key === 'disciplines') {
-            value.forEach(d => actions.toggleDiscipline(d));
-          } else if (key === 'classes') {
-            value.forEach(c => actions.toggleClass(c));
-          } else {
-            actions[key](value);
-          }
-        }
-      });
+      applyParsedState(actions, initialParams);
     } else {
       replaceState(state);
     }
@@ -110,17 +126,7 @@ export function useURLSync(state, actions, enabled = true) {
       if (!enabled) return;
       if (event.state && event.state.filters) {
         const savedState = event.state.filters;
-        Object.entries(savedState).forEach(([key, value]) => {
-          if (actions[key] && typeof actions[key] === 'function') {
-            if (key === 'disciplines') {
-              value.forEach(d => actions.toggleDiscipline(d));
-            } else if (key === 'classes') {
-              value.forEach(c => actions.toggleClass(c));
-            } else {
-              actions[key](value);
-            }
-          }
-        });
+        applyParsedState(actions, savedState);
         prevStateRef.current = savedState;
       }
     };

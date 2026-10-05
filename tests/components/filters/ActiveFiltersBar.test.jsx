@@ -79,9 +79,12 @@ describe('ActiveFiltersBar', () => {
     expect(clearBtn).toBeInTheDocument();
   });
 
-  test('hides clear all button when only 1 filter active', () => {
+  test('shows clear all button when only 1 filter active', () => {
+    // Task 10 reconciliacao: o E2E de preset (fluxo 3) usa
+    // 'Limpar todos os filtros' com um unico filtro ativo, entao o botao
+    // passou a aparecer sempre que houver qualquer filtro ativo.
     render(<ActiveFiltersBar {...defaultProps} filters={{ ...defaultProps.filters, search: 'teste' }} />);
-    expect(screen.queryByRole('button', { name: /limpar todos os filtros/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /limpar todos os filtros/i })).toBeInTheDocument();
   });
 
   test('click on remove button calls onRemoveFilter with correct key and value', () => {

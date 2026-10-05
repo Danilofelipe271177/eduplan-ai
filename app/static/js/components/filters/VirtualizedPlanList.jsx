@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useRef, useMemo, useCallback } from 'react';
+import { useRef, useCallback } from 'react';
 
 function VirtualizedPlanList({
   plans,
@@ -52,7 +52,7 @@ function VirtualizedPlanList({
     setActiveDropdownId(null);
   }, [onDelete, setActiveDropdownId]);
 
-  const virtualItems = useMemo(() => virtualizer.getVirtualItems(), [virtualizer]);
+  const virtualItems = virtualizer.getVirtualItems();
 
   if (plans.length === 0) {
     return null;

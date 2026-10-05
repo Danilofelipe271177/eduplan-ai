@@ -11,6 +11,7 @@
     "test:e2e": "playwright test --grep \"E2E Critical Flows\"",
     "dev": "vite",
     "build": "vite build",
+    "build:filters": "vite build --config vite.filters.config.js",
     "preview": "vite preview"
   },
   "devDependencies": {

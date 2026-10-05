@@ -97,7 +97,7 @@ function ActiveFiltersBar({
   }, [filters]);
 
   const filterCount = activeFilters.length;
-  const showClearAll = filterCount > 1;
+  const showClearAll = filterCount > 0;
 
   const handleRemove = useCallback((filter) => {
     onRemoveFilter(filter.filterKey, filter.value);

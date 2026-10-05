@@ -261,6 +261,11 @@
   <script src="./static/js/services/exports.js?v=6.1"></script>
   <script src="./static/js/services/recursos-selector.js?v=1.1"></script>
 
+  <!-- Task 10 — bundle de filtros (feature flag + context/hooks/components/filters).
+       Precisa carregar ANTES dos componentes/views: SavedPlans.jsx lê
+       window.FilterProvider/window.FilterSidebar/etc. no eval do módulo. -->
+  <script src="./static/js/filters.bundle.js?v=10.0"></script>
+
   <!-- Components -->
   <script type="text/babel" src="./static/js/components/Icon.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/ModalBase.jsx?v=6.0"></script>

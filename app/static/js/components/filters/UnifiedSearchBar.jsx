@@ -239,7 +239,12 @@ function UnifiedSearchBar({
     }
   }, [selectableItems.length]);
 
-  const handleBlur = useCallback(() => {
+  const handleBlur = useCallback((e) => {
+    // Anexado ao CONTAINER (não ao input): o foco pode migrar do input para
+    // uma sugestão dentro do dropdown (Tab). Fechar nesse momento desmontava
+    // o botão focado e o foco caía no <body> (E2E 5: Tab a partir da busca).
+    const next = e.relatedTarget;
+    if (next && e.currentTarget.contains(next)) return;
     setTimeout(() => setIsOpen(false), 150);
   }, []);
 
@@ -271,7 +276,7 @@ function UnifiedSearchBar({
 
   if (!isOpen || allSuggestions.length === 0) {
     return (
-      <div className="relative w-full min-w-0" ref={dropdownRef}>
+      <div className="relative w-full min-w-0" ref={dropdownRef} onBlur={handleBlur}>
         <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none">
           search
         </span>
@@ -281,7 +286,6 @@ function UnifiedSearchBar({
           value={localValue}
           onChange={handleInputChange}
           onFocus={handleFocus}
-          onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           placeholder="Buscar por tema, disciplina, série ou habilidade..."
           disabled={disabled}
@@ -307,7 +311,7 @@ function UnifiedSearchBar({
   }
 
   return (
-    <div className="relative w-full min-w-0" ref={dropdownRef}>
+    <div className="relative w-full min-w-0" ref={dropdownRef} onBlur={handleBlur}>
       <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none">
         search
       </span>
@@ -317,7 +321,6 @@ function UnifiedSearchBar({
         value={localValue}
         onChange={handleInputChange}
         onFocus={handleFocus}
-        onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         placeholder="Buscar por tema, disciplina, série ou habilidade..."
         disabled={disabled}

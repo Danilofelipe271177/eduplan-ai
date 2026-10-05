@@ -70,6 +70,7 @@ function MobileFilterSheet({
   classesList = [],
   isFiltering = false,
   onClearAll,
+  children = null,
 }) {
   const sheetRef = useRef(null);
   const dragStartRef = useRef(null);
@@ -99,11 +100,24 @@ function MobileFilterSheet({
     dragStartRef.current = null;
   }, [dragOffset, onClose]);
 
-  const handleKeyDown = useCallback((e) => {
-    if (e.key === 'Escape') {
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    // Escape em nível de documento: em touch (mobile) o clique nao move o
+    // foco para o botao, entao o activeElement fica no <body> e um onKeyDown
+    // preso ao elemento da sheet nunca disparava (E2E 5: savePresetViaUI
+    // fecha a sheet com Escape). Ignora enquanto houver um dialog aninhado
+    // aberto por cima (PresetModal trata o proprio Escape).
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      const nested = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).some(
+        d => d.getAttribute('aria-label') !== 'Filtros de planos de aula'
+      );
+      if (nested) return;
       onClose();
-    }
-  }, [onClose]);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -144,7 +158,6 @@ function MobileFilterSheet({
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          onKeyDown={handleKeyDown}
         >
           <div className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
             <div className="flex items-center gap-2">
@@ -185,6 +198,7 @@ function MobileFilterSheet({
               isFiltering={isFiltering}
               onClearAll={onClearAll}
             />
+            {children}
           </div>
         </div>
       </FocusTrap>

@@ -2,6 +2,16 @@ const { createContext, useContext, useReducer, useEffect, useMemo, useCallback, 
 
 const FilterContext = createContext(null);
 
+// Task 10 — Bug 2: useURLSync (hooks/useURLSync.js) nunca era chamado, então
+// disc=/q= da URL não restauravam estado nem atualizavam a URL (E2E 2/6).
+// Capturado no eval do módulo (ordem do bundle: hooks antes do context) para
+// que a identidade do hook seja estável — ordem de hooks nunca muda depois.
+const useURLSyncHook = (typeof window !== 'undefined' && typeof window.useURLSync === 'function')
+  ? window.useURLSync
+  : function useURLSyncUnavailable() {
+      return { serializeFilters: () => new URLSearchParams(), parseFilters: () => ({}) };
+    };
+
 const SORT_KEYS = ['recentes', 'antigos', 'az', 'za', 'disciplina', 'serie'];
 const PERIOD_KEYS = ['todos', 'hoje', '7d', '30d', 'mes', 'custom'];
 
@@ -176,10 +186,21 @@ function FilterProvider({ children, initialState = {}, classesList = [] }) {
     savePreset: (name, filters, shortcut) =>
       dispatch({ type: 'SAVE_PRESET', payload: { name, filters, shortcut } }),
 
-    loadPreset: (id) => dispatch({ type: 'LOAD_PRESET', payload: id }),
+    loadPreset: (payload) => {
+      // Task 10 — Bug 1: chamadores passam o OBJETO preset
+      // (FilterSidebar.jsx:458, SavedFilterPresets.jsx:39) mas o reducer
+      // comparava p.id === payload. Normaliza para id aceitando os dois.
+      const id = typeof payload === 'object' && payload !== null ? payload.id : payload;
+      dispatch({ type: 'LOAD_PRESET', payload: id });
+    },
 
     deletePreset: (id) => dispatch({ type: 'DELETE_PRESET', payload: id }),
   }), []);
+
+  // Task 10 — Bug 2: sincroniza estado <-> URL (q=, disc=, turma=, sort=,
+  // period=). useURLSyncHook é constante no escopo do módulo (ver topo), então
+  // chamá-lo incondicionalmente preserva a ordem de hooks do FilterProvider.
+  useURLSyncHook(state, actions);
 
   const value = useMemo(() => ({ state, actions }), [state, actions]);
 

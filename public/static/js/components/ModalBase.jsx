@@ -11,6 +11,7 @@ window.ModalBase = function ModalBase({
   children
 }) {
   const panelRef = React.useRef(null);
+  const prevActiveRef = React.useRef(null);
 
   const sizes = {
     sm: 'max-w-sm',
@@ -27,10 +28,18 @@ window.ModalBase = function ModalBase({
     document.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    prevActiveRef.current = document.activeElement;
     if (panelRef.current) panelRef.current.focus();
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
+      // Restaura o foco para o elemento que abriu o modal: sem isso o foco
+      // caía no <body> e o Escape deixava de chegar ao dialog pai (ex.: fechar
+      // o MobileFilterSheet apos salvar uma predefinicao).
+      const prev = prevActiveRef.current;
+      if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+        prev.focus();
+      }
     };
   }, []);
 
