@@ -108,12 +108,15 @@ label "Filtros", badge `w-5 h-5` com a contagem quando `isFiltering`, botão
        role="complementary" aria-label="Filtros de planos de aula">
 
 // variant="panel" — usado pelo FilterPopover
-<div className="w-full" aria-label="Filtros de planos de aula">
+<div className="w-full">
 ```
 
 - `variant` é opcional com default `"sidebar"` → `MobileFilterSheet` e os
   testes atuais (`tests/components/filters/FilterSidebar.test.js:69-86`)
   continuam verdes sem edição.
+- A variante `panel` **não** carrega `aria-label` no root: `<div>` genérico
+  com `aria-label` é violação axe (`aria-prohibited-attr`). O nome acessável
+  do painel vem do `role="dialog"` do `FilterPopover`.
 - O restante do componente (seções, chips, contadores, seção
   "Predefinições salvas") é comum às duas variantes.
 
@@ -141,12 +144,21 @@ Novas props **opcionais** (a lista de sugestões continua intacta):
   renders (com e sem dropdown aberto).
 - `filtersTrigger` é renderizado **antes** do dropdown (`#search-suggestions`)
   para não ser coberto por ele.
+- **Clicar no gatilho fecha o dropdown de sugestões**: ambos ancoram em
+  `top-full mt-2 z-50` no mesmo container, então sobreporiam. O componente
+  envolve o nó em um `<span onClick={() => setIsOpen(false)}>` (o
+  `useClickOutside` atual não fecha, pois o gatilho está *dentro* do
+  container monitorado).
 
 **Nós gatilho (construído pelo pai, não pelo componente)** — forma
 estrutural; a versão final com roteamento por breakpoint está em §5.4:
 
 ```jsx
 <button
+  aria-label="Abrir filtros"          // nome estável p/ teclado, E2E e
+                                      // quando o texto "Filtros" fica hidden
+                                      // (mobile); contém "filtros" visível
+                                      // -> satisfaz Label in Name
   aria-haspopup="dialog"
   aria-expanded={isPopoverOpen}
   aria-controls="saved-plans-filter-popover"
@@ -208,6 +220,7 @@ const handleToggleFilters = useCallback(() => {
 const filtersTrigger = (
   <button
     onClick={handleToggleFilters}
+    aria-label="Abrir filtros"
     aria-haspopup="dialog"
     aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
     aria-controls="saved-plans-filter-popover"
@@ -328,6 +341,10 @@ localStorage e atalhos Alt+1–9 continuam funcionando sem toque no código.
 9. Roteamento do gatilho: em `≥1024px` abre o popover (e não a sheet); em
    `≤767px` abre a sheet (e não o popover).
 10. Cruzar o breakpoint com o popover aberto fecha o popover.
+11. O gatilho está presente **tanto com quanto sem** o dropdown de sugestões
+    aberto, e clicar nele fecha o dropdown.
+12. Sem `filtersTrigger`, o botão "Limpar busca" permanece em `right-3`
+    (regressão do posicionamento).
 
 ## 8. Task Stitch (pré-requisito: reiniciar o opencode p/ MCP conectar)
 
