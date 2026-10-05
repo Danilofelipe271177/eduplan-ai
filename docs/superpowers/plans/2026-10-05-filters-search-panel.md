@@ -171,7 +171,7 @@ Expected: PASS (todos os casos).
 Criar `FilterPopover.stories.jsx` copiando a estrutura de `FilterSidebar.stories.jsx` (`title: 'Filters/FilterPopover'`, mesmos `savedPlans`/`classesList`/`defaultFilters`), com `isOpen: true` na story default e uma variação `Closed`.
 
 Run: `npm run build-storybook`
-Expected: build ok, stories totais = 38 (37 + 1).
+Expected: build ok, stories totais = 39 (37 + 2 novas: Default e Closed).
 
 - [ ] **Step 6: Commit**
 
