@@ -394,3 +394,26 @@ describe('FilterSidebar', () => {
     });
   });
 });
+
+describe('variant', () => {
+  test('panel: root é div sem role complementary, aria-label, w-[280px] ou border-r', () => {
+    const { container } = renderSidebar({ variant: 'panel' });
+    const root = container.firstChild;
+    expect(root.tagName).toBe('DIV');
+    expect(root).toHaveClass('w-full');
+    expect(root).not.toHaveClass('w-[280px]');
+    expect(root).not.toHaveClass('border-r');
+    expect(root).not.toHaveAttribute('role');
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Filtrar por disciplina' })).toBeInTheDocument();
+  });
+
+  test('default (sem variant) continua aside complementary com aria-label', () => {
+    const { container } = renderSidebar();
+    expect(container.firstChild.tagName).toBe('ASIDE');
+    expect(screen.getByRole('complementary')).toHaveAttribute(
+      'aria-label', 'Filtros de planos de aula'
+    );
+    expect(container.firstChild).toHaveClass('w-[280px]');
+  });
+});

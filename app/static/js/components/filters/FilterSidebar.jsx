@@ -19,6 +19,7 @@ const PERIOD_OPTIONS = [
 ];
 
 function FilterSidebar({
+  variant = 'sidebar',
   disciplines = [],
   classes = [],
   activeFilters = {},
@@ -267,12 +268,18 @@ function FilterSidebar({
 
   const isCustomPeriod = period === 'custom';
 
+  const isPanel = variant === 'panel';
+  const RootTag = isPanel ? 'div' : 'aside';
+  const rootProps = isPanel
+    ? { className: 'w-full' }
+    : {
+        className: 'w-[280px] w-[17.5rem] flex-shrink-0 border-r border-border bg-card overflow-y-auto h-full max-h-screen',
+        role: 'complementary',
+        'aria-label': 'Filtros de planos de aula',
+      };
+
   return (
-    <aside
-      className="w-[280px] w-[17.5rem] flex-shrink-0 border-r border-border bg-card overflow-y-auto h-full max-h-screen"
-      role="complementary"
-      aria-label="Filtros de planos de aula"
-    >
+    <RootTag {...rootProps}>
       <div className="p-4 space-y-4">
         <FilterSection
           title="Disciplinas"
@@ -489,7 +496,7 @@ function FilterSidebar({
           </div>
         )}
       </div>
-    </aside>
+    </RootTag>
   );
 }
 
