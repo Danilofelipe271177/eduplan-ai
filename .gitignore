@@ -47,3 +47,4 @@ data/cache/
 public/
 playwright-report/
 test-results/
+storybook-static/

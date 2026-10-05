@@ -1,8 +1,10 @@
+import '../../../../../.storybook/react-global.js';
 import UnifiedSearchBar from './UnifiedSearchBar.jsx';
 
 export default {
   title: 'Filters/UnifiedSearchBar',
   component: UnifiedSearchBar,
+  tags: ['autodocs'],
   parameters: {
     layout: 'centered',
     backgrounds: { default: 'light' },
