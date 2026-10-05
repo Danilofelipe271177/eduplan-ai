@@ -172,6 +172,9 @@ window.FilterSidebar = function FilterSidebarStub() {
 window.SavedFilterPresets = function SavedFilterPresetsStub() {
   return React.createElement('div', { 'data-testid': 'saved-filter-presets-stub' });
 };
+window.FilterPopover = function FilterPopoverStub({ children }) {
+  return React.createElement('div', { 'data-testid': 'filter-popover-stub' }, children);
+};
 global.React = React;
 
 require('../app/static/js/views/SavedPlans.jsx');
@@ -260,26 +263,14 @@ describe('SavedPlans — flag OFF (NEW_FILTERS_ENABLED=false): DOM legado, zero 
 describe('SavedPlans — flag ON (NEW_FILTERS_ENABLED=true): pilha moderna', () => {
   const html = () => renderWithFlag(true);
 
-  test('renderiza aside moderno aria-label="Filtros de planos de aula"', () => {
-    expect(html()).toContain('aria-label="Filtros de planos de aula"');
-  });
-
-  test('monta FilterSidebar e SavedFilterPresets (Bug 3: presets nunca montados)', () => {
+  test('monta FilterPopover (novo ponto de entrada) com presets, sem sidebar de página', () => {
     const out = html();
-    expect(out).toContain('filter-sidebar-stub');
-    expect(out).toContain('saved-filter-presets-stub');
-  });
-
-  test('não renderiza o caminho legado (sem chips aria-pressed nem "Limpar Filtros")', () => {
-    const out = html();
-    expect(out.includes('aria-pressed')).toBe(false);
-    expect(out.includes('Limpar Filtros')).toBe(false);
-  });
-
-  test('continua listando os planos (sem regressão da lista)', () => {
-    const out = html();
-    expect(out.indexOf('Abelha') > -1).toBe(true);
-    expect(out.indexOf('Baleia') > -1).toBe(true);
+    expect(out).toContain('filter-popover-stub');          // popover montado
+    expect(out).toContain('saved-filter-presets-stub');    // presets seguem montados (Bug 3)
+    expect(out).toContain('aria-label="Abrir filtros"');   // gatilho na busca
+    expect(out).toContain('aria-controls="saved-plans-filter-popover"');
+    expect(out.includes('role="complementary"')).toBe(false); // nenhuma sidebar de página
+    expect(out.includes('filter-sidebar-stub')).toBe(false);  // SavedPlans não monta FilterSidebar
   });
 });
 

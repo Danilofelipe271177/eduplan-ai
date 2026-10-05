@@ -9,6 +9,7 @@ const { useState, useEffect, useMemo, useCallback } = React;
 const W = typeof window !== 'undefined' ? window : {};
 
 const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback(props) {
+  const hasTrigger = Boolean(props.filtersTrigger);
   return React.createElement('div', { className: 'relative w-full min-w-0' },
     React.createElement('span', { className: 'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none', 'aria-hidden': 'true' }, 'search'),
     React.createElement('input', {
@@ -18,14 +19,15 @@ const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback
       onKeyDown: (e) => e.key === 'Enter' && props.onSubmit(e.target.value),
       placeholder: 'Buscar por tema, disciplina, série ou habilidade...',
       disabled: props.disabled,
-      className: 'w-full pl-10 pr-10 h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all',
+      className: `w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all`,
     }),
     props.value && React.createElement('button', {
       onClick: () => { props.onChange(''); props.onSubmit(''); },
-      className: 'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer',
+      className: `absolute ${hasTrigger ? 'right-14' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`,
       title: 'Limpar busca',
       'aria-label': 'Limpar busca',
-    }, React.createElement('span', { className: 'material-symbols-outlined text-[16px]', 'aria-hidden': 'true' }, 'close'))
+    }, React.createElement('span', { className: 'material-symbols-outlined text-[16px]', 'aria-hidden': 'true' }, 'close')),
+    hasTrigger && React.createElement('span', { className: 'absolute right-2 top-1/2 -translate-y-1/2' }, props.filtersTrigger)
   );
 };
 
@@ -33,7 +35,7 @@ const ActiveFiltersBar = W.ActiveFiltersBar || function ActiveFiltersBarFallback
   return null;
 };
 
-const FilterSidebar = W.FilterSidebar || null;
+const FilterPopover = W.FilterPopover || null;
 const MobileFilterSheet = W.MobileFilterSheet || null;
 const SavedFilterPresets = W.SavedFilterPresets || null;
 const VirtualizedPlanList = W.VirtualizedPlanList || null;
@@ -451,8 +453,12 @@ function SavedPlansInner(props) {
 
   const isMobile = useMediaQuery('(max-width: 767px)');
   const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  useEffect(() => {
+    if (!isDesktop) setIsPopoverOpen(false);
+  }, [isDesktop]);
 
   const filterSidebarProps = useMemo(() => ({
     disciplines: uniqueDisciplinas,
@@ -533,33 +539,68 @@ function SavedPlansInner(props) {
   ) : null;
 
   const handleOpenFilters = useCallback(() => {
-    if (isMobile) {
-      setIsSheetOpen(true);
-    } else {
-      setIsDrawerOpen(true);
-    }
-  }, [isMobile]);
+    setIsSheetOpen(true);
+  }, []);
 
   const handleCloseFilters = useCallback(() => {
-    setIsDrawerOpen(false);
     setIsSheetOpen(false);
   }, []);
 
+  // Único gatilho da página — roteia pelo breakpoint:
+  //   desktop  -> popover ancorado na busca
+  //   <1024px  -> bottom sheet (comportamento do drawer tablet movido p/ cá)
+  const handleToggleFilters = useCallback(() => {
+    if (isDesktop) setIsPopoverOpen(o => !o);
+    else setIsSheetOpen(true);
+  }, [isDesktop]);
+
+  const filtersTrigger = NEW_FILTERS_ENABLED ? (
+    <button
+      onClick={handleToggleFilters}
+      className="relative flex items-center justify-center gap-1.5 rounded-full border border-border px-3 h-10 font-semibold text-xs text-foreground hover:bg-muted transition-colors cursor-pointer"
+      aria-label="Abrir filtros"
+      aria-haspopup="dialog"
+      aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
+      aria-controls="saved-plans-filter-popover"
+    >
+      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">filter_list</span>
+      <span className="hidden sm:inline">Filtros</span>
+      {isFiltering && (
+        <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+          {activeFilterCount > 9 ? '9+' : activeFilterCount}
+        </span>
+      )}
+    </button>
+  ) : null;
+
   const searchBar = (
-    <UnifiedSearchBar
-      value={search}
-      onChange={setSearch}
-      onSubmit={setSearch}
-      suggestions={{
-        disciplines: uniqueDisciplinas,
-        classes: classesList,
-        skills: uniqueSkills,
-      }}
-      recentSearches={recentSearches}
-      onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
-      onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
-      onSkillSelect={(skill) => actions.addRecentSearch(skill)}
-    />
+    <div className="relative">
+      <UnifiedSearchBar
+        value={search}
+        onChange={setSearch}
+        onSubmit={setSearch}
+        suggestions={{
+          disciplines: uniqueDisciplinas,
+          classes: classesList,
+          skills: uniqueSkills,
+        }}
+        recentSearches={recentSearches}
+        onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
+        onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
+        onSkillSelect={(skill) => actions.addRecentSearch(skill)}
+        filtersTrigger={filtersTrigger}
+      />
+      {NEW_FILTERS_ENABLED && FilterPopover && (
+        <FilterPopover
+          id="saved-plans-filter-popover"
+          isOpen={isDesktop && isPopoverOpen}
+          onClose={() => setIsPopoverOpen(false)}
+          {...filterSidebarProps}
+        >
+          {presetNode}
+        </FilterPopover>
+      )}
+    </div>
   );
 
   const activeFiltersBar = isFiltering ? (
@@ -741,48 +782,6 @@ function SavedPlansInner(props) {
         </MobileFilterSheet>
       )}
 
-      {/* ── TABLET DRAWER OVERLAY (flag ON) ── */}
-      {NEW_FILTERS_ENABLED && isTablet && isDrawerOpen && (
-        <div
-          className="fixed inset-0 z-40 lg:hidden bg-black/50 backdrop-blur-sm"
-          onClick={handleCloseFilters}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* ── TABLET DRAWER (flag ON) ── */}
-      {NEW_FILTERS_ENABLED && isTablet && (
-        <aside
-          className={`fixed inset-y-0 right-0 w-[320px] max-w-full bg-card border-l border-border shadow-2xl z-50 lg:hidden flex flex-col transform transition-transform duration-200 ease-out will-change-transform ${isDrawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Filtros de planos de aula"
-        >
-          <div className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
-            <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">filter_list</span>
-              <span className="font-label-lg text-label-lg text-foreground font-semibold">Filtros</span>
-              {isFiltering && (
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                  {activeFilterCount}
-                </span>
-              )}
-            </div>
-            <button
-              onClick={handleCloseFilters}
-              className="min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center"
-              aria-label="Fechar filtros"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">close</span>
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-4">
-            {FilterSidebar && <FilterSidebar {...filterSidebarProps} />}
-            {presetNode}
-          </div>
-        </aside>
-      )}
-
       {/* ── HEADER RESPONSIVO ── */}
       <div className="w-full min-w-0">
         <window.PageHero
@@ -812,21 +811,6 @@ function SavedPlansInner(props) {
               <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary-foreground">add</span>
               <span className="hidden sm:inline">Criar Novo Plano</span>
             </button>
-            {NEW_FILTERS_ENABLED && ((!isMobile && !isTablet) ? null : savedPlans.length > 0 && (
-              <button
-                onClick={handleOpenFilters}
-                className="min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center lg:hidden"
-                aria-label="Abrir filtros"
-                aria-expanded={isMobile ? isSheetOpen : isDrawerOpen}
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[24px]">filter_list</span>
-                {isFiltering && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                    {activeFilterCount > 9 ? '9+' : activeFilterCount}
-                  </span>
-                )}
-              </button>
-            ))}
           </>}
         />
       </div>
@@ -880,21 +864,7 @@ function SavedPlansInner(props) {
 
       {NEW_FILTERS_ENABLED ? (
         /* ── PILHA MODERNA (flag ON) ── */
-        <div className={`w-full min-w-0 ${!isMobile && !isTablet ? 'lg:grid lg:grid-cols-[280px_1fr] lg:gap-6' : ''}`}>
-
-          {/* ── DESKTOP SIDEBAR (>=1024px) ── */}
-          {!isMobile && !isTablet && savedPlans.length > 0 && (
-            <aside
-              className="w-[280px] w-[17.5rem] flex-shrink-0 border-r border-border bg-card overflow-y-auto h-[calc(100vh-200px)] max-h-[calc(100vh-200px)] sticky top-24 lg:sticky"
-              role="complementary"
-              aria-label="Filtros de planos de aula"
-            >
-              <div className="p-4 space-y-4">
-                {FilterSidebar && <FilterSidebar {...filterSidebarProps} />}
-                {presetNode}
-              </div>
-            </aside>
-          )}
+        <div className="w-full min-w-0">
 
           {/* ── MAIN CONTENT ── */}
           <main className="w-full min-w-0 flex-1 lg:min-w-0">
