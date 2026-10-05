@@ -269,6 +269,9 @@ describe('SavedPlans — flag ON (NEW_FILTERS_ENABLED=true): pilha moderna', () 
     expect(out).toContain('saved-filter-presets-stub');    // presets seguem montados (Bug 3)
     expect(out).toContain('aria-label="Abrir filtros"');   // gatilho na busca
     expect(out).toContain('aria-controls="saved-plans-filter-popover"');
+    // gatilho icon-only marcado p/ o FilterPopover ignorar o mousedown que o
+    // alvo é o próprio gatilho (senão o clique fecha e reabre o painel)
+    expect(out).toContain('data-filter-trigger');
     expect(out.includes('role="complementary"')).toBe(false); // nenhuma sidebar de página
     expect(out.includes('filter-sidebar-stub')).toBe(false);  // SavedPlans não monta FilterSidebar
     // caminho legado ausente no flag-ON:

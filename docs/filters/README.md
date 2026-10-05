@@ -148,9 +148,13 @@ substitui a antiga matriz (sidebar fixa no desktop + drawer lateral no tablet):
 | Tablet | `768px – 1023px` | Mesmo gatilho abre **bottom sheet** (drawer lateral removido) |
 | Mobile | `max-width: 767px` | Igual ao tablet — **bottom sheet** com drag-to-dismiss |
 
-**Gatilho único na busca:** botão com `aria-label="Abrir filtros"`,
-`aria-haspopup="dialog"`, `aria-expanded` e
-`aria-controls="saved-plans-filter-popover"`, com badge de contagem de filtros
+**Gatilho único na busca:** botão **icon-only** (ícone `filter_list` + badge,
+sem texto visível — o rótulo "Filtros" foi removido para não cobrir o
+"Limpar busca", ver spec §5.3) com `aria-label="Abrir filtros"`,
+`aria-haspopup="dialog"`, `aria-expanded`,
+`aria-controls="saved-plans-filter-popover"` e `data-filter-trigger` (o
+`FilterPopover` ignora o `mousedown` originado nele, senão o clique reabriria
+o painel), com badge de contagem de filtros
 ativos; o nó é passado à `UnifiedSearchBar` via prop `filtersTrigger`. O
 popover é `role="dialog"` **não-modal** (`aria-label="Filtros de planos de
 aula"`, sem `aria-modal`); abaixo de 1024px o `MobileFilterSheet`

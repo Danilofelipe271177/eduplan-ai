@@ -457,7 +457,10 @@ function SavedPlansInner(props) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   useEffect(() => {
-    if (!isDesktop) setIsPopoverOpen(false);
+    // Bidirecional: sem fechar a sheet, ela ficaria montada (lg:hidden) com
+    // document.body.style.overflow = 'hidden' e a página pararia de rolar.
+    if (isDesktop) setIsSheetOpen(false);
+    else setIsPopoverOpen(false);
   }, [isDesktop]);
 
   const filterSidebarProps = useMemo(() => ({
@@ -558,9 +561,9 @@ function SavedPlansInner(props) {
       aria-haspopup="dialog"
       aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
       aria-controls="saved-plans-filter-popover"
+      data-filter-trigger=""
     >
       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">filter_list</span>
-      <span className="hidden sm:inline">Filtros</span>
       {isFiltering && (
         <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
           {activeFilterCount > 9 ? '9+' : activeFilterCount}

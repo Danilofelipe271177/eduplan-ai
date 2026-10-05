@@ -17,6 +17,10 @@ function FilterPopover({
     // mousedown/touchstart em documento: mesmo padrao do useClickOutside da
     // UnifiedSearchBar. O painel nao e modal, entao clicar fora fecha.
     const listener = (event) => {
+      // Ignora o gatilho do painel (data-filter-trigger): o mousedown "fora"
+      // fecharia o popover e o click seguinte do gatilho o reabriria.
+      const target = event.target;
+      if (target && typeof target.closest === 'function' && target.closest('[data-filter-trigger]')) return;
       if (!wrapperRef.current || wrapperRef.current.contains(event.target)) return;
       onClose();
     };

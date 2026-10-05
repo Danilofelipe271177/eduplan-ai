@@ -203,7 +203,7 @@ o mantém fechado fora do desktop (`isOpen={isDesktop && isPopoverOpen}`, id
 |---|---|---|---|
 | `id` | `string` | — | id do diálogo (ex.: `saved-plans-filter-popover` — alvo do `aria-controls` do gatilho) |
 | `isOpen` | `boolean` | **obrigatório** | render condicional (renderiza `null` quando fechado) |
-| `onClose` | `() => void` | **obrigatório** | fecha (click-outside em `mousedown`/`touchstart`, Escape, botão "Fechar filtros") |
+| `onClose` | `() => void` | **obrigatório** | fecha (click-outside em `mousedown`/`touchstart` **exceto** eventos originados no gatilho `[data-filter-trigger]` — sem isso o clique no gatilho fecha e reabre —, Escape, botão "Fechar filtros") |
 | `children` | node | `null` | conteúdo do rodapé (ex.: `presetNode` — salvar preset) |
 | props do filtro | iguais ao `FilterSidebar` | mesmos defaults | **repassadas** ao `<FilterSidebar variant="panel">` |
 

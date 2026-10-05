@@ -13,15 +13,27 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 ### Alterado
 - **Filtros de "Meus Planos de Aula" agora abrem pela barra de busca**: a
   sidebar fixa do desktop e o drawer lateral do tablet foram removidos. Um
-  **gatilho único** "Filtros" (`aria-label="Abrir filtros"` + badge de
-  contagem) passou a ficar dentro da `UnifiedSearchBar` (nova prop
-  `filtersTrigger`) e roteia por breakpoint: ≥1024px abre o `FilterPopover`;
+  **gatilho único** icon-only (ícone `filter_list`,
+  `aria-label="Abrir filtros"` + badge de contagem — sem texto visível) passou
+  a ficar dentro da `UnifiedSearchBar` (nova prop `filtersTrigger`) e roteia
+  por breakpoint: ≥1024px abre o `FilterPopover`;
   ≤1023px (tablet e mobile) abre o bottom sheet `MobileFilterSheet`, que
   passou a valer também para o tablet. `FilterSidebar` ganhou a prop
   `variant="panel"` (raiz `<div>` sem `role`/`aria-label` — o nome acessível
   vem do diálogo); fluxo de dados, URL sync, presets e atalhos Alt+1–9
   inalterados. Suíte E2E/a11y: 24 passed / 0 failed / 4 skipped, axe-core com
-  0 violações; `filters.bundle.js`: 23,21 → 23,44 kB gzip (+0,23 kB).
+  0 violações; `filters.bundle.js`: 23,21 → 23,58 kB gzip (+0,37 kB).
+
+### Corrigido
+- **"Limpar busca" não fica mais oculta sob o gatilho de filtros** em ≥640px:
+  o rótulo visível "Filtros" foi removido (gatilho icon-only) — com ele o
+  botão media ~87px e cobria a faixa `[56, 76]` ocupada pelo clear button.
+- **Clicar no gatilho com o painel aberto fecha o popover** em vez de reabrir:
+  o gatilho ganhou `data-filter-trigger` e o `FilterPopover` ignora o
+  `mousedown`/`touchstart` originado nele.
+- **Sheet aberta ao cruzar para desktop não deixa mais a página sem scroll**:
+  o `useEffect` de `isDesktop` em `SavedPlans.jsx` fecha as duas superfícies
+  (a sheet ficava montada sob `lg:hidden` com `body { overflow: hidden }`).
 
 ## [0.2.1] - 2026-07-24
 

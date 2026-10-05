@@ -155,21 +155,28 @@ estrutural; a versão final com roteamento por breakpoint está em §5.4:
 
 ```jsx
 <button
-  aria-label="Abrir filtros"          // nome estável p/ teclado, E2E e
-                                      // quando o texto "Filtros" fica hidden
-                                      // (mobile); contém "filtros" visível
-                                      // -> satisfaz Label in Name
+  aria-label="Abrir filtros"          // nome acessível do gatilho icon-only;
+                                      // sem texto visível -> Label in Name
+                                      // não se aplica
   aria-haspopup="dialog"
   aria-expanded={isPopoverOpen}
   aria-controls="saved-plans-filter-popover"
+  data-filter-trigger=""              // FilterPopover ignora o mousedown
+                                      // originado aqui (não reabre o painel)
   onClick={toggle}
   className="... gap-1.5 rounded-full border border-border px-3 h-10
              font-semibold text-xs text-foreground hover:bg-muted">
   <span className="material-symbols-outlined text-[18px]">filter_list</span>
-  <span className="hidden sm:inline">Filtros</span>
   {activeFilterCount > 0 && <span className="badge">{activeFilterCount}</span>}
 </button>
 ```
+
+> **Nota (2026-10-05, ruling: geometria):** o `<span className="hidden
+> sm:inline">Filtros</span>` foi removido do gatilho — com o rótulo visível o
+> botão ocupava ~87px e cobria por completo o "Limpar busca" (`right-14`, faixa
+> [56, 76] da direita) em ≥640px. Icon-only (`filter_list` + badge) deixa o
+> gatilho em ~44px, livre do clear button; `aria-label="Abrir filtros"`
+> permanece como nome acessível.
 
 ### 5.4 Integração em `SavedPlans.jsx`
 
@@ -224,9 +231,10 @@ const filtersTrigger = (
     aria-haspopup="dialog"
     aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
     aria-controls="saved-plans-filter-popover"
+    data-filter-trigger=""
     ...
   >
-    Filtros + badge
+    ícone filter_list (icon-only) + badge
   </button>
 );
 
@@ -251,7 +259,10 @@ const searchBar = (
   desktop.
 - O popover é fechado também se o breakpoint cruzar para `<1024px`
   (`useEffect` em `isDesktop`): senão `isPopoverOpen` ficaria preso `true`
-  e o gatilho abriria a sheet "já aberta" no retorno a desktop.
+  e o gatilho abriria a sheet "já aberta" no retorno a desktop. O efeito é
+  **bidirecional** (nota 2026-10-05): ao cruzar para `≥1024px` ele fecha
+  também a sheet — senão a sheet ficaria montada (`lg:hidden`) com
+  `document.body.style.overflow = 'hidden'` e a página pararia de rolar.
 
 ### 5.5 Fluxo de dados
 

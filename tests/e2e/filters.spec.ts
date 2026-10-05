@@ -425,11 +425,52 @@ test.describe('E2E Critical Flows', () => {
       await expect(page.locator('#saved-plans-filter-popover')).toHaveCount(0); // NÃO é popover
       return;
     }
+
+    // C1 — gatilho é icon-only: "Limpar busca" (right-14) não pode ficar
+    // coberto pelo gatilho (right-2), que pinta depois e sequestra os cliques.
+    await searchInput(page).fill('História');
+    const clearButton = page.getByRole('button', { name: 'Limpar busca' });
+    await expect(clearButton).toBeVisible();
+    await page.evaluate(() => document.fonts.ready); // ícone Material Symbols medido com a fonte carregada
+    const clearBox = await clearButton.boundingBox();
+    const triggerBox = await filterTrigger(page).boundingBox();
+    expect(clearBox, '"Limpar busca" deve ter bounding box').not.toBeNull();
+    expect(triggerBox, 'gatilho "Abrir filtros" deve ter bounding box').not.toBeNull();
+    const [left, right] =
+      clearBox!.x <= triggerBox!.x ? [clearBox!, triggerBox!] : [triggerBox!, clearBox!];
+    expect(
+      left.x + left.width <= right.x,
+      `gatilho e "Limpar busca" não podem se sobrepor ` +
+        `(clear=${JSON.stringify(clearBox)}, trigger=${JSON.stringify(triggerBox)})`
+    ).toBe(true);
+    await clearButton.click(); // clique real: falha se outro elemento intercepta
+    await expect(searchInput(page)).toHaveValue('');
+
+    // I2 — clicar no gatilho com o popover aberto FECHA (não fecha e reabre)
+    await openFilterPanel(page);
+    await expect(page.locator('#saved-plans-filter-popover')).toBeVisible();
+    await filterTrigger(page).click();
+    await expect(filterPanel(page)).toBeHidden();
+
     await openFilterPanel(page);
     await expect(page.locator('#saved-plans-filter-popover')).toBeVisible(); // é popover
     await page.setViewportSize({ width: 390, height: 844 }); // cruzou o breakpoint
     await expect(filterPanel(page)).toBeHidden(); // popover fecha sozinho
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(filterPanel(page)).toBeHidden(); // continua fechado
+
+    // I3 — sheet aberta ao voltar para desktop: painel some e a página volta
+    // a rolar (a sheet travava document.body.style.overflow = 'hidden').
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFilterPanel(page);
+    await expect(filterPanel(page)).toBeVisible(); // sheet aberta
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(filterPanel(page)).toBeHidden();
+    await expect
+      .poll(() => page.evaluate(() => document.body.style.overflow), {
+        message: 'a página deve voltar a rolar ao cruzar de volta para desktop',
+        timeout: 5_000,
+      })
+      .not.toBe('hidden');
   });
 });

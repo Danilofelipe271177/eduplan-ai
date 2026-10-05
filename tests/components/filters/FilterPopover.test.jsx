@@ -78,6 +78,24 @@ describe('FilterPopover', () => {
     ['renderiza children (presetNode)',        () => screen.getByTestId('preset-slot'), { children: presetNode }],
     ['Esc chama onClose',                      () => { fireEvent.keyDown(document, { key: 'Escape' }); expect(onClose).toHaveBeenCalled(); }],
     ['clique fora chama onClose',              () => { fireEvent.mouseDown(document.body); expect(onClose).toHaveBeenCalled(); }],
+    ['mousedown no gatilho (data-filter-trigger) NÃO chama onClose', () => {
+      const trigger = document.createElement('button');
+      trigger.setAttribute('data-filter-trigger', '');
+      document.body.appendChild(trigger);
+      fireEvent.mouseDown(trigger);
+      expect(onClose).not.toHaveBeenCalled();
+      trigger.remove();
+    }],
+    ['mousedown num descendente do gatilho NÃO chama onClose', () => {
+      const trigger = document.createElement('button');
+      trigger.setAttribute('data-filter-trigger', '');
+      const icon = document.createElement('span');
+      trigger.appendChild(icon);
+      document.body.appendChild(trigger);
+      fireEvent.touchStart(icon);
+      expect(onClose).not.toHaveBeenCalled();
+      trigger.remove();
+    }],
     ['clique num chip NÃO chama onClose',      () => { fireEvent.click(screen.getAllByRole('checkbox', { name: /^Disciplina/ })[0]); expect(onClose).not.toHaveBeenCalled(); }],
   ];
 
