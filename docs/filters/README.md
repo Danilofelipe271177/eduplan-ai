@@ -178,13 +178,11 @@ por isso um único locator E2E serve as duas superfícies.
 ## 7. Limitações conhecidas
 
 1. **Bundle acima do alvo:** `public/static/js/filters.bundle.js` (Task 10) tem
-   **86,15 kB raw / 23,44 kB gzip** (zlib nível 9; o Vite reporta 23,53 kB),
-   acima da constraint de **< 15 kB gzip** cumulativa dos briefs (Tasks 1–10).
-   A inclusão do `FilterPopover` (Task 5 do plano
-   `docs/superpowers/plans/2026-10-05-filters-search-panel.md`) cresceu o gzip
-   de **22,82 kB** (bundle em disco antes do rebuild, desatualizado) / **23,21
-   kB** (baseline) para **23,44 kB** — **+0,23 kB**. O bundle IIFE embute
-   FilterContext + 5 hooks + 10 componentes, incluindo `PresetModal`
+   **86,15 kB raw / 23,44 kB gzip**, acima da constraint de **< 15 kB gzip**
+   cumulativa dos briefs (Tasks 1–10). A inclusão do `FilterPopover` (Task 5 do
+   plano `docs/superpowers/plans/2026-10-05-filters-search-panel.md`) cresceu o
+   gzip de **23,21 kB** (baseline) para **23,44 kB** — **+0,23 kB**. O bundle
+   IIFE embute FilterContext + 5 hooks + 10 componentes, incluindo `PresetModal`
    (`src/filters-entry.js`); reduzir exigiria splitting manual ou externalizar
    componentes.
 2. **Dependência de CDN (bridge):** os entries estáticos
