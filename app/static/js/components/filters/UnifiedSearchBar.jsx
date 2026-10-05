@@ -37,7 +37,9 @@ function UnifiedSearchBar({
   onSkillSelect,
   getSubjectColors: getSubjectColorsFn,
   useRecentSearches,
+  filtersTrigger = null,
 }) {
+  const hasTrigger = Boolean(filtersTrigger);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const highlightedIndexRef = useRef(-1);
@@ -294,17 +296,25 @@ function UnifiedSearchBar({
           aria-controls="search-suggestions"
           aria-activedescendant={highlightedIndex >= 0 ? `suggestion-${highlightedIndex}` : undefined}
           aria-expanded={isOpen}
-          className="w-full pl-10 pr-10 h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
+          className={`w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all`}
         />
         {localValue && (
           <button
             onClick={() => { setLocalValue(''); onChange(''); }}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer"
+            className={`absolute ${hasTrigger ? 'right-14' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`}
             title="Limpar busca"
             aria-label="Limpar busca"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
           </button>
+        )}
+        {filtersTrigger && (
+          <span
+            className="absolute right-2 top-1/2 -translate-y-1/2"
+            onClick={() => setIsOpen(false)}
+          >
+            {filtersTrigger}
+          </span>
         )}
       </div>
     );
@@ -329,17 +339,25 @@ function UnifiedSearchBar({
         aria-controls="search-suggestions"
         aria-activedescendant={highlightedIndex >= 0 ? `suggestion-${highlightedIndex}` : undefined}
         aria-expanded={isOpen}
-        className="w-full pl-10 pr-10 h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
+        className={`w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all`}
       />
       {localValue && (
         <button
           onClick={() => { setLocalValue(''); onChange(''); }}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer"
+          className={`absolute ${hasTrigger ? 'right-14' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`}
           title="Limpar busca"
           aria-label="Limpar busca"
         >
           <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
         </button>
+      )}
+      {filtersTrigger && (
+        <span
+          className="absolute right-2 top-1/2 -translate-y-1/2"
+          onClick={() => setIsOpen(false)}
+        >
+          {filtersTrigger}
+        </span>
       )}
 
       <div

@@ -464,3 +464,51 @@ describe('UnifiedSearchBar', () => {
     });
   });
 });
+
+describe('filtersTrigger', () => {
+  const filtersTrigger = <button>Abrir filtros</button>;
+
+  test('sem a prop: input mantém pr-10 e "Limpar busca" right-3 (regressão)', () => {
+    renderComponent({ value: 'teste' });
+
+    const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
+    expect(input).toHaveClass('pr-10');
+    expect(screen.getByLabelText('Limpar busca')).toHaveClass('right-3');
+  });
+
+  test('com a prop: input ganha pr-24, limpar vira right-14 e o nó aparece', () => {
+    renderComponent({ value: 'teste', filtersTrigger });
+
+    const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
+    expect(input).toHaveClass('pr-24');
+    expect(screen.getByLabelText('Limpar busca')).toHaveClass('right-14');
+    expect(screen.getByRole('button', { name: 'Abrir filtros' })).toBeInTheDocument();
+  });
+
+  test('nó continua no DOM com o dropdown de sugestões aberto', async () => {
+    renderComponent({ filtersTrigger });
+    const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.click(input);
+    fireEvent.change(input, { target: { value: 'Mat' } });
+    await act(async () => jest.runAllTimers());
+
+    expect(screen.getByRole('listbox')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Abrir filtros' })).toBeInTheDocument();
+  });
+
+  test('clicar no nó fecha o dropdown de sugestões', async () => {
+    renderComponent({ filtersTrigger });
+    const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.click(input);
+    await act(async () => jest.runAllTimers());
+
+    expect(screen.getByRole('listbox')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Abrir filtros' }));
+    await act(async () => jest.runAllTimers());
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
