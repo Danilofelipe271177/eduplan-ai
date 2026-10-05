@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 // ────────────────────────────────────────────────────────────────────────────
-// Task 9 — A11y audit (axe-core, WCAG 2.1 AA) + 6 critical E2E flows for the
+// Task 9 — A11y audit (axe-core, WCAG 2.1 AA) + 7 critical E2E flows for the
 // modernized "Meus Planos de Aula" filters.
 //
 // Entry point: the Vite dev server. The repo root `index.html` is a Vite
@@ -47,7 +47,11 @@ const savePresetButton = (page: Page) =>
 
 const presetDialog = (page: Page) => page.getByRole('dialog', { name: 'Salvar predefinição' });
 
-const sheetDialog = (page: Page) =>
+const filterTrigger = (page: Page) => page.getByRole('button', { name: 'Abrir filtros' });
+
+// O mesmo locator serve à sheet mobile (lg:hidden) e ao popover desktop
+// (#saved-plans-filter-popover) — role/aria-label idênticos nas duas variantes.
+const filterPanel = (page: Page) =>
   page.getByRole('dialog', { name: 'Filtros de planos de aula' });
 
 const navToSavedPlans = (page: Page) =>
@@ -93,11 +97,12 @@ async function openSavedPlans(page: Page, opts: { freshLoad?: boolean } = {}): P
   await expect(searchInput(page), APP_CRASH_MSG).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
 }
 
-async function openFilterSheet(page: Page) {
-  await page.getByRole('button', { name: 'Abrir filtros' }).click();
-  const sheet = sheetDialog(page);
-  await expect(sheet).toBeVisible();
-  return sheet;
+/** Abre o painel (popover em desktop, sheet em mobile) se ainda não estiver aberto. */
+async function openFilterPanel(page: Page) {
+  if ((await filterPanel(page).count()) > 0) return filterPanel(page);
+  await filterTrigger(page).click();
+  await expect(filterPanel(page)).toBeVisible();
+  return filterPanel(page);
 }
 
 // Scope: axe runs against the component root(s) only. The surrounding legacy
@@ -123,7 +128,8 @@ async function auditPage(page: Page, componentName: string, includes: string[]):
 
 /** Save a preset through the UI (requires the save-preset entry point mounted). */
 async function savePresetViaUI(page: Page, name: string, shortcut?: number): Promise<void> {
-  if (isMobileView(page)) await openFilterSheet(page);
+  const panelWasOpen = (await filterPanel(page).count()) > 0;
+  await openFilterPanel(page);
   await expect(
     savePresetButton(page),
     'Save-preset entry point not found: SavedFilterPresets ("Salvar filtros atual como predefinição") is not mounted in the UI.'
@@ -136,9 +142,10 @@ async function savePresetViaUI(page: Page, name: string, shortcut?: number): Pro
   }
   await presetDialog(page).getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(presetDialog(page)).toBeHidden();
-  if (isMobileView(page)) {
-    await page.keyboard.press('Escape'); // close the mobile sheet opened above
-    await expect(sheetDialog(page)).toBeHidden();
+  if (!panelWasOpen) {
+    // o painel foi aberto por esta função — fecha nas duas viewports
+    await page.keyboard.press('Escape');
+    await expect(filterPanel(page)).toBeHidden();
   }
 }
 
@@ -177,15 +184,20 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
     ]);
   });
 
-  test('FilterSidebar has 0 violations', async ({ page }) => {
-    if (isMobileView(page)) await openFilterSheet(page);
+  test('FilterPanel has 0 violations', async ({ page }) => {
+    await openFilterPanel(page);
     await expect(disciplineChip(page, 'Geografia')).toBeVisible();
-    await auditPage(page, 'FilterSidebar', ['aside[aria-label="Filtros de planos de aula"]']);
+    await auditPage(page, 'FilterPanel', [
+      '[role="dialog"][aria-label="Filtros de planos de aula"]',
+    ]);
   });
 
   test('ActiveFiltersBar has 0 violations', async ({ page }) => {
     test.skip(isMobileView(page), 'ActiveFiltersBar is only rendered on desktop/tablet layouts');
+    await openFilterPanel(page);
     await disciplineChip(page, 'Geografia').click();
+    await page.keyboard.press('Escape'); // o popover não-modal cobre a área das pills
+    await expect(filterPanel(page)).toBeHidden();
     await expect(activeFiltersBar(page)).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Remover filtro Disciplina: Geografia' })
@@ -194,7 +206,7 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   });
 
   test('SavedFilterPresets has 0 violations', async ({ page }) => {
-    if (isMobileView(page)) await openFilterSheet(page);
+    await openFilterPanel(page);
     await expect(
       savePresetButton(page),
       'SavedFilterPresets is not mounted: no "Salvar filtros atuais como predefinição" button exists in the UI (integration gap).'
@@ -203,7 +215,7 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   });
 
   test('PresetModal has 0 violations', async ({ page }) => {
-    if (isMobileView(page)) await openFilterSheet(page);
+    await openFilterPanel(page);
     await expect(
       savePresetButton(page),
       'PresetModal unreachable: the save-preset entry point (SavedFilterPresets) is not mounted (integration gap).'
@@ -215,7 +227,7 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
 
   test('MobileFilterSheet has 0 violations', async ({ page }) => {
     if (!isMobileView(page)) await page.setViewportSize({ width: 390, height: 844 });
-    await openFilterSheet(page);
+    await openFilterPanel(page);
     await auditPage(page, 'MobileFilterSheet', [
       '[role="dialog"][aria-label="Filtros de planos de aula"]',
     ]);
@@ -228,7 +240,7 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   });
 });
 
-// ── 6 critical E2E flows ────────────────────────────────────────────────────
+// ── 7 critical E2E flows ────────────────────────────────────────────────────
 
 test.describe('E2E Critical Flows', () => {
   test.beforeEach(async ({ page }) => {
@@ -249,11 +261,14 @@ test.describe('E2E Critical Flows', () => {
     await expect(suggestionsList(page)).toBeHidden();
 
     if (!isMobileView(page)) {
+      await openFilterPanel(page);
       await expect(disciplineChip(page, 'Geografia')).toHaveAttribute('aria-checked', 'true');
       await expect(activeFiltersBar(page)).toBeVisible();
       await expect(
         page.getByRole('button', { name: 'Remover filtro Disciplina: Geografia' })
       ).toBeVisible();
+      await page.keyboard.press('Escape'); // fecha o painel antes de medir a lista
+      await expect(filterPanel(page)).toBeHidden();
     }
 
     await expect
@@ -265,8 +280,9 @@ test.describe('E2E Critical Flows', () => {
   });
 
   test('2. Multi-select + URL persistence: select 2 disciplines -> URL updates -> reload keeps state', async ({ page }) => {
-    test.skip(isMobileView(page), 'Discipline multi-select chips are rendered by the desktop FilterSidebar');
+    test.skip(isMobileView(page), 'multi-select fica no painel de filtros');
 
+    await openFilterPanel(page);
     const geo = disciplineChip(page, 'Geografia');
     const cien = disciplineChip(page, 'Ciências');
     await geo.click({ modifiers: ['ControlOrMeta'] });
@@ -283,6 +299,7 @@ test.describe('E2E Critical Flows', () => {
 
     await page.goto(withLegacyFlag(page.url()));
     await openSavedPlans(page, { freshLoad: false });
+    await openFilterPanel(page); // o reload desmonta o painel — reabre para afirmar o estado
 
     await expect(geo, 'discipline selection must survive a reload (URL -> state)').toHaveAttribute(
       'aria-checked',
@@ -292,8 +309,9 @@ test.describe('E2E Critical Flows', () => {
   });
 
   test('3. Preset save/load: configure filters -> save preset -> load preset -> state restored', async ({ page }) => {
-    test.skip(isMobileView(page), 'Preset save/load UI lives in the desktop FilterSidebar');
+    test.skip(isMobileView(page), 'preset save/load fica no painel de filtros');
 
+    await openFilterPanel(page);
     const geo = disciplineChip(page, 'Geografia');
     await geo.click();
     await expect(geo).toHaveAttribute('aria-checked', 'true');
@@ -304,7 +322,12 @@ test.describe('E2E Critical Flows', () => {
       'saved preset must be listed with a load action'
     ).toBeVisible();
 
+    // o painel não-modal cobre a barra de pills — fecha antes de limpá-las
+    await page.keyboard.press('Escape');
+    await expect(filterPanel(page)).toBeHidden();
     await activeFiltersBar(page).getByRole('button', { name: 'Limpar todos os filtros' }).click();
+
+    await openFilterPanel(page);
     await expect(geo).toHaveAttribute('aria-checked', 'false');
 
     await page.getByRole('button', { name: 'Carregar predefinição Preset E2E Task 9' }).first().click();
@@ -320,7 +343,7 @@ test.describe('E2E Critical Flows', () => {
     const before = await planCards(page).count();
     expect(before).toBeGreaterThan(1);
 
-    const sheet = await openFilterSheet(page);
+    const sheet = await openFilterPanel(page);
     const geo = sheet.getByRole('checkbox', { name: /^Disciplina Geografia/ });
     await geo.click();
     await expect(geo).toHaveAttribute('aria-checked', 'true');
@@ -393,5 +416,20 @@ test.describe('E2E Critical Flows', () => {
       .toBeLessThan(totalBefore);
 
     await newPage.close();
+  });
+
+  test('7. Breakpoint routing: desktop monta #saved-plans-filter-popover; mobile monta a sheet; resize fecha o painel', async ({ page }) => {
+    if (isMobileView(page)) {
+      await openFilterPanel(page);
+      await expect(filterPanel(page)).toBeVisible(); // sheet aberta
+      await expect(page.locator('#saved-plans-filter-popover')).toHaveCount(0); // NÃO é popover
+      return;
+    }
+    await openFilterPanel(page);
+    await expect(page.locator('#saved-plans-filter-popover')).toBeVisible(); // é popover
+    await page.setViewportSize({ width: 390, height: 844 }); // cruzou o breakpoint
+    await expect(filterPanel(page)).toBeHidden(); // popover fecha sozinho
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(filterPanel(page)).toBeHidden(); // continua fechado
   });
 });
