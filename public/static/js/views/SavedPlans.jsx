@@ -538,10 +538,6 @@ function SavedPlansInner(props) {
     />
   ) : null;
 
-  const handleOpenFilters = useCallback(() => {
-    setIsSheetOpen(true);
-  }, []);
-
   const handleCloseFilters = useCallback(() => {
     setIsSheetOpen(false);
   }, []);
