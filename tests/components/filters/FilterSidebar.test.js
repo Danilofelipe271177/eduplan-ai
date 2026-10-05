@@ -404,6 +404,7 @@ describe('variant', () => {
     expect(root).not.toHaveClass('w-[280px]');
     expect(root).not.toHaveClass('border-r');
     expect(root).not.toHaveAttribute('role');
+    expect(root).not.toHaveAttribute('aria-label');
     expect(screen.queryByRole('complementary')).toBeNull();
     expect(screen.getByRole('group', { name: 'Filtrar por disciplina' })).toBeInTheDocument();
   });
