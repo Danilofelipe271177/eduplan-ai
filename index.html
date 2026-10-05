@@ -20,10 +20,10 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" href="/favicon.ico">
   
-  <!-- Google Fonts: Open Sans (tema Twitter) -->
+  <!-- Google Fonts: Inter + Plus Jakarta Sans (tema M3) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Material Symbols Outlined -->
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
@@ -44,92 +44,117 @@
             "popover-foreground": "rgb(var(--rgb-popover-foreground) / <alpha-value>)",
             "primary": "rgb(var(--rgb-primary) / <alpha-value>)",
             "primary-foreground": "rgb(var(--rgb-primary-foreground) / <alpha-value>)",
+            "primary-container": "rgb(var(--rgb-primary-container) / <alpha-value>)",
+            "on-primary": "rgb(var(--rgb-on-primary) / <alpha-value>)",
+            "on-primary-container": "rgb(var(--rgb-on-primary-container) / <alpha-value>)",
+            "primary-fixed": "rgb(var(--rgb-primary-fixed) / <alpha-value>)",
+            "primary-fixed-dim": "rgb(var(--rgb-primary-fixed-dim) / <alpha-value>)",
+            "on-primary-fixed": "rgb(var(--rgb-on-primary-fixed) / <alpha-value>)",
+            "on-primary-fixed-variant": "rgb(var(--rgb-on-primary-fixed-variant) / <alpha-value>)",
             "secondary": "rgb(var(--rgb-secondary) / <alpha-value>)",
             "secondary-foreground": "rgb(var(--rgb-secondary-foreground) / <alpha-value>)",
+            "secondary-container": "rgb(var(--rgb-secondary-container) / <alpha-value>)",
+            "on-secondary": "rgb(var(--rgb-on-secondary) / <alpha-value>)",
+            "on-secondary-container": "rgb(var(--rgb-on-secondary-container) / <alpha-value>)",
+            "secondary-fixed": "rgb(var(--rgb-secondary-fixed) / <alpha-value>)",
+            "secondary-fixed-dim": "rgb(var(--rgb-secondary-fixed-dim) / <alpha-value>)",
+            "on-secondary-fixed": "rgb(var(--rgb-on-secondary-fixed) / <alpha-value>)",
+            "on-secondary-fixed-variant": "rgb(var(--rgb-on-secondary-fixed-variant) / <alpha-value>)",
+            "tertiary": "rgb(var(--rgb-tertiary) / <alpha-value>)",
+            "tertiary-container": "rgb(var(--rgb-tertiary-container) / <alpha-value>)",
+            "on-tertiary": "rgb(var(--rgb-on-tertiary) / <alpha-value>)",
+            "on-tertiary-container": "rgb(var(--rgb-on-tertiary-container) / <alpha-value>)",
+            "tertiary-fixed": "rgb(var(--rgb-tertiary-fixed) / <alpha-value>)",
+            "tertiary-fixed-dim": "rgb(var(--rgb-tertiary-fixed-dim) / <alpha-value>)",
+            "on-tertiary-fixed": "rgb(var(--rgb-on-tertiary-fixed) / <alpha-value>)",
+            "on-tertiary-fixed-variant": "rgb(var(--rgb-on-tertiary-fixed-variant) / <alpha-value>)",
             "muted": "rgb(var(--rgb-muted) / <alpha-value>)",
             "muted-foreground": "rgb(var(--rgb-muted-foreground) / <alpha-value>)",
             "accent": "rgb(var(--rgb-accent) / <alpha-value>)",
             "accent-foreground": "rgb(var(--rgb-accent-foreground) / <alpha-value>)",
             "destructive": "rgb(var(--rgb-destructive) / <alpha-value>)",
+            "destructive-foreground": "rgb(var(--rgb-destructive-foreground) / <alpha-value>)",
             "border": "rgb(var(--rgb-border) / <alpha-value>)",
             "input": "rgb(var(--rgb-input) / <alpha-value>)",
             "ring": "rgb(var(--rgb-ring) / <alpha-value>)",
-            "chart-1": "#1e9df1",
-            "chart-2": "#00b87a",
-            "chart-3": "#f7b928",
-            "chart-4": "#17bf63",
-            "chart-5": "#e0245e",
+            "chart-1": "rgb(var(--rgb-primary) / <alpha-value>)",
+            "chart-2": "rgb(var(--rgb-tertiary) / <alpha-value>)",
+            "chart-3": "rgb(var(--rgb-secondary) / <alpha-value>)",
+            "chart-4": "rgb(var(--rgb-primary-container) / <alpha-value>)",
+            "chart-5": "rgb(var(--rgb-error) / <alpha-value>)",
             "sidebar": "rgb(var(--rgb-sidebar) / <alpha-value>)",
             "sidebar-foreground": "rgb(var(--rgb-foreground) / <alpha-value>)",
             "sidebar-primary": "rgb(var(--rgb-primary) / <alpha-value>)",
             "sidebar-accent": "rgb(var(--rgb-accent) / <alpha-value>)",
             "sidebar-border": "rgb(var(--rgb-border) / <alpha-value>)",
             "sidebar-ring": "rgb(var(--rgb-ring) / <alpha-value>)",
-            "primary-container": "rgb(var(--rgb-primary-container) / <alpha-value>)",
-            "primary-fixed": "#E3ECF6",
-            "primary-fixed-dim": "#c7e6fb",
-            "on-primary": "rgb(var(--rgb-on-primary) / <alpha-value>)",
-            "on-primary-container": "rgb(var(--rgb-on-primary-container) / <alpha-value>)",
-            "on-primary-fixed": "#0f1419",
-            "on-primary-fixed-variant": "#1e9df1",
-            "inverse-primary": "#1e9df1",
             "surface": "rgb(var(--rgb-surface) / <alpha-value>)",
-            "surface-variant": "#eff3f4",
-            "surface-dim": "#f7f9fa",
-            "surface-bright": "#ffffff",
-            "surface-tint": "#1e9df1",
-            "surface-container-lowest": "#ffffff",
-            "surface-container-low": "#f7f8f8",
-            "surface-container": "#f7f9fa",
-            "surface-container-high": "#eff3f4",
-            "surface-container-highest": "#eff3f4",
+            "surface-variant": "rgb(var(--rgb-surface-variant) / <alpha-value>)",
+            "surface-dim": "rgb(var(--rgb-surface-dim) / <alpha-value>)",
+            "surface-bright": "rgb(var(--rgb-surface-bright) / <alpha-value>)",
+            "surface-tint": "rgb(var(--rgb-surface-tint) / <alpha-value>)",
+            "surface-container-lowest": "rgb(var(--rgb-surface-container-lowest) / <alpha-value>)",
+            "surface-container-low": "rgb(var(--rgb-surface-container-low) / <alpha-value>)",
+            "surface-container": "rgb(var(--rgb-surface-container) / <alpha-value>)",
+            "surface-container-high": "rgb(var(--rgb-surface-container-high) / <alpha-value>)",
+            "surface-container-highest": "rgb(var(--rgb-surface-container-highest) / <alpha-value>)",
             "on-surface": "rgb(var(--rgb-on-surface) / <alpha-value>)",
             "on-surface-variant": "rgb(var(--rgb-on-surface-variant) / <alpha-value>)",
             "on-background": "rgb(var(--rgb-on-background) / <alpha-value>)",
-            "inverse-surface": "#0f1419",
-            "inverse-on-surface": "#ffffff",
             "outline": "rgb(var(--rgb-outline) / <alpha-value>)",
             "outline-variant": "rgb(var(--rgb-outline-variant) / <alpha-value>)",
-            "secondary-container": "rgb(var(--rgb-secondary-container) / <alpha-value>)",
-            "secondary-fixed": "#eff3f4",
-            "secondary-fixed-dim": "#dfe7ea",
-            "on-secondary": "rgb(var(--rgb-on-secondary) / <alpha-value>)",
-            "on-secondary-container": "rgb(var(--rgb-on-secondary-container) / <alpha-value>)",
-            "on-secondary-fixed": "#0f1419",
-            "on-secondary-fixed-variant": "#536471",
-            "tertiary": "#f7b928",
-            "tertiary-container": "#fff8e1",
-            "tertiary-fixed": "#f7b928",
-            "tertiary-fixed-dim": "#e0a800",
-            "on-tertiary": "#0f1419",
-            "on-tertiary-container": "#5c4700",
-            "on-tertiary-fixed": "#0f1419",
-            "on-tertiary-fixed-variant": "#5c4700",
+            "inverse-surface": "rgb(var(--rgb-inverse-surface) / <alpha-value>)",
+            "inverse-on-surface": "rgb(var(--rgb-inverse-on-surface) / <alpha-value>)",
+            "inverse-primary": "rgb(var(--rgb-inverse-primary) / <alpha-value>)",
             "error": "rgb(var(--rgb-error) / <alpha-value>)",
-            "error-container": "#fdeced",
-            "on-error": "#ffffff",
-            "on-error-container": "#8a1018"
+            "error-container": "rgb(var(--rgb-error-container) / <alpha-value>)",
+            "on-error": "rgb(var(--rgb-on-error) / <alpha-value>)",
+            "on-error-container": "rgb(var(--rgb-on-error-container) / <alpha-value>)",
+            "search": {
+              "bg": "var(--search-bg)",
+              "border": "var(--search-border)",
+              "border-focus": "var(--search-border-focus)"
+            },
+            "filter-chip": {
+              "selected-bg": "var(--filter-chip-selected-bg)",
+              "selected-text": "var(--filter-chip-selected-text)",
+              "hover-bg": "var(--filter-chip-hover-bg)"
+            },
+            "active-filter-chip": {
+              "bg": "var(--active-filter-chip-bg)",
+              "text": "var(--active-filter-chip-text)"
+            }
           },
           "borderRadius": {
-            "DEFAULT": "0.5rem",
-            "lg": "0.75rem",
-            "xl": "1rem",
-            "2xl": "1.3rem",
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
             "full": "9999px"
           },
           "fontSize": {
             "caption": ["11px", { "lineHeight": "16px", "fontWeight": "600" }],
-            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
             "body": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
-            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
             "head": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
-            "display": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
-            "display-lg": ["46px", { "lineHeight": "52px", "fontWeight": "700" }]
+            "display-lg": ["46px", { "lineHeight": "52px", "fontWeight": "700" }],
+            "display": ["3rem", { "lineHeight": "3.5rem", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "display-mobile": ["2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-lg": ["2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.025em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "title-md": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["1.125rem", { "lineHeight": "1.75rem", "letterSpacing": "0", "fontWeight": "400" }],
+            "body-md": ["0.875rem", { "lineHeight": "1.375rem", "letterSpacing": "0", "fontWeight": "400" }],
+            "body-sm": ["0.75rem", { "lineHeight": "1.125rem", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "label-md": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "label-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "code-bncc": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.05em", "fontWeight": "700" }]
           },
           "boxShadow": {
-            "xs": "0 1px 2px rgba(15, 20, 25, 0.04)",
-            "card": "0 1px 2px rgba(15, 20, 25, 0.04)",
-            "pop": "0 4px 16px rgba(15, 20, 25, 0.12)"
+            "xs": "0 1px 2px rgba(11, 28, 48, 0.05)",
+            "card": "0 1px 2px rgba(11, 28, 48, 0.05)",
+            "pop": "0 4px 16px rgba(11, 28, 48, 0.12)"
           },
           "spacing": {
             "container-max": "1280px",
@@ -139,20 +164,31 @@
             "sm": "12px",
             "base": "8px",
             "gutter": "24px",
-            "md": "24px"
+            "md": "24px",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem"
           },
           "fontFamily": {
-            "sans": ["Open Sans", "sans-serif"],
-            "body-md": ["Open Sans", "sans-serif"],
-            "body-sm": ["Open Sans", "sans-serif"],
-            "body-lg": ["Open Sans", "sans-serif"],
-            "headline-lg-mobile": ["Open Sans", "sans-serif"],
-            "headline-lg": ["Open Sans", "sans-serif"],
-            "headline-md": ["Open Sans", "sans-serif"],
-            "display-lg": ["Open Sans", "sans-serif"],
-            "label-md": ["Open Sans", "sans-serif"],
-            "label-sm": ["Open Sans", "sans-serif"],
-            "mono": ["Menlo", "Monaco", "Consolas", "monospace"]
+            "sans": ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            "display": ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            "body": ["Inter", "system-ui", "sans-serif"],
+            "mono": ["JetBrains Mono", "Menlo", "Monaco", "Consolas", "monospace"],
+            "display-lg": ["Plus Jakarta Sans", "sans-serif"],
+            "display-mobile": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-lg": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-lg-mobile": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-md": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-sm": ["Plus Jakarta Sans", "sans-serif"],
+            "title-md": ["Plus Jakarta Sans", "sans-serif"],
+            "label-md": ["Plus Jakarta Sans", "sans-serif"],
+            "label-sm": ["Plus Jakarta Sans", "sans-serif"],
+            "body-lg": ["Inter", "sans-serif"],
+            "body-md": ["Inter", "sans-serif"],
+            "body-sm": ["Inter", "sans-serif"],
+            "code-bncc": ["Inter", "sans-serif"]
           }
         }
       }
@@ -170,7 +206,7 @@
   <script crossorigin="anonymous" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./static/styles.css?v=7.3">
+  <link rel="stylesheet" href="./static/styles.css?v=7.4">
   
   <style>
     .material-symbols-outlined {
@@ -236,7 +272,7 @@
     }
   </style>
 </head>
-<body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex selection:bg-primary selection:text-primary-foreground">
+<body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex selection:bg-primary-fixed selection:text-on-primary-fixed">
 
   <!-- Root React Container -->
   <div id="root" class="flex-1 flex flex-col w-full min-h-screen"></div>

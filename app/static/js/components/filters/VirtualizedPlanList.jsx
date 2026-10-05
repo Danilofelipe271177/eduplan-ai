@@ -17,7 +17,7 @@ function VirtualizedPlanList({
   const virtualizer = useVirtualizer({
     count: plans.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 120,
+    estimateSize: () => 150,
     overscan: 5,
   });
 
@@ -61,7 +61,7 @@ function VirtualizedPlanList({
   return (
     <div
       ref={parentRef}
-      className={`bg-card rounded-2xl border border-border shadow-xs divide-y divide-border w-full min-w-0 max-w-full ${activeDropdownId ? 'overflow-visible' : 'overflow-hidden'}`}
+      className={`w-full min-w-0 max-w-full ${activeDropdownId ? 'overflow-visible' : 'overflow-hidden'}`}
       style={{ height: 'auto', minHeight: '400px' }}
       role="list"
       aria-label="Lista de planos de aula"
@@ -78,6 +78,7 @@ function VirtualizedPlanList({
           const colors = getSubjectColors(plan.disciplina);
           const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
           const isActiveDropdown = activeDropdownId === plan.id;
+          const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
 
           return (
             <div
@@ -91,52 +92,64 @@ function VirtualizedPlanList({
                 height: virtualRow.size,
                 transform: `translateY(${virtualRow.start}px)`,
               }}
-              className={`group relative flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-l-4 ${colors.border} hover:bg-muted/60 transition-all cursor-pointer w-full min-w-0 max-w-full ${isActiveDropdown ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
+              className={`box-border px-1 pt-1 pb-2 w-full min-w-0 max-w-full ${isActiveDropdown ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
               role="listitem"
             >
-              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
-                <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px] sm:text-[20px]">{colors.icon || 'school'}</span>
-                </div>
+              <div className={`group flex h-full items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0`}>
+                <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
+                  <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
+                    <span aria-hidden="true" className="material-symbols-outlined text-[18px] sm:text-[20px]">{colors.icon || 'school'}</span>
+                  </div>
 
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
-                    <span className={`text-xs sm:text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
-                      {plan.disciplina || 'Geral'}
-                    </span>
-
-                    {matchedClassName && (
-                      <>
-                        <span className="text-border">•</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-accent text-foreground font-bold text-xs border border-border shrink-0">
-                          <span>{matchedClassName}</span>
+                  <div className="min-w-0 flex-1 overflow-hidden">
+                    <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
+                      {bnccCode && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0">
+                          {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
                         </span>
-                      </>
+                      )}
+                      <span className={`text-xs sm:text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
+                        {plan.disciplina || 'Geral'}
+                      </span>
+
+                      {matchedClassName && (
+                        <>
+                          <span className="text-border">•</span>
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0">
+                            <span>{matchedClassName}</span>
+                          </span>
+                        </>
+                      )}
+
+                      <span className="text-border">•</span>
+                      <span className="text-xs text-muted-foreground font-medium shrink-0">
+                        {plan.data || plan.created_at ? new Date(plan.data || plan.created_at).toLocaleDateString('pt-BR') : 'Hoje'}
+                      </span>
+                    </div>
+
+                    <h3 className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors truncate max-w-full">
+                      {plan.tema}
+                    </h3>
+
+                    {plan.visao_geral && (
+                      <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                        {plan.visao_geral}
+                      </p>
                     )}
 
-                    <span className="text-border">•</span>
-                    <span className="text-xs text-muted-foreground font-medium shrink-0">
-                      {plan.data || plan.created_at ? new Date(plan.data || plan.created_at).toLocaleDateString('pt-BR') : 'Hoje'}
-                    </span>
-                  </div>
-
-                  <h3 className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors truncate max-w-full">
-                    {plan.tema}
-                  </h3>
-
-                  <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
-                    <span>{plan.serie}</span>
-                    <span className="text-border">•</span>
-                    <span>{plan.duracao}</span>
-                    {plan.habilidades?.length > 0 && (
-                      <>
-                        <span className="text-border">•</span>
-                        <span>{plan.habilidades.length} hab.</span>
-                      </>
-                    )}
+                    <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
+                      <span>{plan.serie}</span>
+                      <span className="text-border">•</span>
+                      <span>{plan.duracao}</span>
+                      {plan.habilidades?.length > 0 && (
+                        <>
+                          <span className="text-border">•</span>
+                          <span>{plan.habilidades.length} hab.</span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
               <div className="flex items-center gap-1 shrink-0">
                 <button
@@ -210,6 +223,7 @@ function VirtualizedPlanList({
                 <span aria-hidden="true" className="material-symbols-outlined text-border group-hover:text-primary group-hover:translate-x-1 transition-all text-[20px] ml-1">
                   chevron_right
                 </span>
+              </div>
               </div>
             </div>
           );

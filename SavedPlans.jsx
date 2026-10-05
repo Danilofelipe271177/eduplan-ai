@@ -175,20 +175,21 @@ function PlainPlanListFallback({
 }) {
   return (
     <div
-      className="bg-card rounded-2xl border border-border shadow-xs divide-y divide-border w-full min-w-0 max-w-full"
+      className="flex flex-col gap-2.5 w-full min-w-0 max-w-full"
       role="list"
       aria-label="Lista de planos de aula"
     >
       {plans.map((plan) => {
         const colors = getSubjectColors(plan.disciplina);
         const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
+        const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
 
         return (
           <div
             key={plan.id}
             role="listitem"
             onClick={() => onViewDetail(plan)}
-            className={`group relative flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-l-4 ${colors.border} hover:bg-muted/60 transition-all cursor-pointer w-full min-w-0 max-w-full ${activeDropdownId === plan.id ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
+            className={`group relative flex items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 max-w-full ${activeDropdownId === plan.id ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
           >
             <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
               <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
@@ -197,6 +198,11 @@ function PlainPlanListFallback({
 
               <div className="min-w-0 flex-1 overflow-hidden">
                 <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
+                  {bnccCode && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0">
+                      {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
+                    </span>
+                  )}
                   <span className={`text-xs sm:text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
                     {plan.disciplina || 'Geral'}
                   </span>
@@ -204,7 +210,7 @@ function PlainPlanListFallback({
                   {matchedClassName && (
                     <>
                       <span className="text-border">•</span>
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-accent text-foreground font-bold text-xs border border-border shrink-0">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0">
                         <span>{matchedClassName}</span>
                       </span>
                     </>
@@ -219,6 +225,12 @@ function PlainPlanListFallback({
                 <h3 className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors truncate max-w-full">
                   {plan.tema}
                 </h3>
+
+                {plan.visao_geral && (
+                  <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                    {plan.visao_geral}
+                  </p>
+                )}
 
                 <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
                   <span>{plan.serie}</span>
@@ -416,6 +428,35 @@ function SavedPlansInner(props) {
     [savedPlans]
   );
 
+  // ── Stats bento (mock "Meus Planos"): dados reais do acervo ──
+  const stats = useMemo(() => {
+    const totalMinutes = savedPlans.reduce((sum, plan) => {
+      const raw = String(plan.duracao || '');
+      const minMatch = raw.match(/(\d+)\s*minutos?/i);
+      if (minMatch) return sum + parseInt(minMatch[1], 10);
+      const aulasMatch = raw.match(/(\d+)\s*aulas?/i);
+      if (aulasMatch) return sum + parseInt(aulasMatch[1], 10) * 50;
+      return sum;
+    }, 0);
+    const turmas = new Set(
+      savedPlans
+        .map(p => p.class_name || p.turmaDescricao)
+        .filter(Boolean)
+    ).size;
+    return {
+      skills: uniqueSkills.length,
+      hours: Math.round(totalMinutes / 60),
+      disciplines: uniqueDisciplinas.length,
+      turmas,
+      total: savedPlans.length,
+    };
+  }, [savedPlans, uniqueSkills, uniqueDisciplinas]);
+
+  // ── Paginação client-side (9 por página, como o mock) ──
+  const PLANS_PER_PAGE = 9;
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [search, disciplines, classes, sort, period, customPeriod]);
+
   const filteredSavedPlans = useMemo(() => {
     const base = savedPlans.filter(plan => {
       const q = search.toLowerCase().trim();
@@ -444,6 +485,13 @@ function SavedPlansInner(props) {
     const byDate = base.filter(plan => _matchDatePreset(plan, period, customPeriod));
     return _sortPlans(byDate, sort);
   }, [savedPlans, search, disciplines, classes, period, sort, classesList, customPeriod]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredSavedPlans.length / PLANS_PER_PAGE));
+  const pageSafe = Math.min(page, totalPages);
+  const pagedPlans = filteredSavedPlans.slice(
+    (pageSafe - 1) * PLANS_PER_PAGE,
+    pageSafe * PLANS_PER_PAGE
+  );
 
   const isFiltering = search.trim() !== '' || disciplines.length > 0 || classes.length > 0 || sort !== 'recentes' || period !== 'todos';
 
@@ -593,7 +641,7 @@ function SavedPlansInner(props) {
   const listRenderer = NEW_FILTERS_ENABLED
     ? (VirtualizedPlanList
         ? <VirtualizedPlanList
-            plans={filteredSavedPlans}
+            plans={pagedPlans}
             onViewDetail={viewPlanDetail}
             onEdit={handleOpenEditPlan}
             onExportPDF={exportPlanToA4PDF}
@@ -604,7 +652,7 @@ function SavedPlansInner(props) {
             setActiveDropdownId={setActiveDropdownPlanId}
           />
         : <PlainPlanListFallback
-            plans={filteredSavedPlans}
+            plans={pagedPlans}
             onViewDetail={viewPlanDetail}
             onEdit={handleOpenEditPlan}
             onExportPDF={exportPlanToA4PDF}
@@ -615,7 +663,7 @@ function SavedPlansInner(props) {
             setActiveDropdownId={setActiveDropdownPlanId}
           />)
     : <PlainPlanListFallback
-        plans={filteredSavedPlans}
+        plans={pagedPlans}
         onViewDetail={viewPlanDetail}
         onEdit={handleOpenEditPlan}
         onExportPDF={exportPlanToA4PDF}
@@ -646,7 +694,7 @@ function SavedPlansInner(props) {
           </div>
         </div>
       ) : filteredSavedPlans.length === 0 ? (
-        <div className="bg-card rounded-2xl border border-border p-8 text-center shadow-xs w-full min-w-0 space-y-3">
+        <div className="bg-card rounded-xl border border-border p-8 text-center shadow-xs w-full min-w-0 space-y-3">
           <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-muted-foreground">search_off</span>
           <h3 className="font-bold text-sm text-foreground">Nenhum plano encontrado</h3>
           <p className="text-muted-foreground text-xs">Ajuste os filtros ou o termo de busca.</p>
@@ -659,8 +707,68 @@ function SavedPlansInner(props) {
           </button>
         </div>
       ) : (
-        <div className="w-full min-w-0">
+        <div className="w-full min-w-0 space-y-4">
+          {/* ── Grid header (mock: "Planos Encontrados") ── */}
+          <div className="flex items-center justify-between gap-3 flex-wrap w-full min-w-0">
+            <h2 className="font-bold text-base sm:text-lg text-foreground">
+              Planos Encontrados
+              <span className="ml-2 text-xs font-semibold text-muted-foreground">
+                {filteredSavedPlans.length}
+              </span>
+            </h2>
+            <span className="text-xs text-outline">
+              Ordenado por {sort === 'recentes' ? 'mais recentes' : sort === 'antigos' ? 'mais antigos' : sort}
+            </span>
+          </div>
+
           {listRenderer}
+
+          {/* ── Pagination footer (mock) ── */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border">
+            <span className="text-xs text-muted-foreground">
+              Mostrando <strong className="text-foreground">{(pageSafe - 1) * PLANS_PER_PAGE + 1}</strong> a{' '}
+              <strong className="text-foreground">
+                {Math.min(pageSafe * PLANS_PER_PAGE, filteredSavedPlans.length)}
+              </strong>{' '}
+              de <strong className="text-foreground">{filteredSavedPlans.length}</strong> plano
+              {filteredSavedPlans.length > 1 ? 's' : ''}
+            </span>
+            {totalPages > 1 && (
+              <nav aria-label="Paginação de planos" className="flex items-center gap-1">
+                <button
+                  onClick={() => setPage(Math.max(1, pageSafe - 1))}
+                  disabled={pageSafe <= 1}
+                  aria-label="Página anterior"
+                  className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">chevron_left</span>
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => setPage(n)}
+                    aria-label={`Página ${n}`}
+                    aria-current={n === pageSafe ? 'page' : undefined}
+                    className={`w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center transition cursor-pointer ${
+                      n === pageSafe
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setPage(Math.min(totalPages, pageSafe + 1))}
+                  disabled={pageSafe >= totalPages}
+                  aria-label="Próxima página"
+                  className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">chevron_right</span>
+                </button>
+              </nav>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -729,6 +837,11 @@ function SavedPlansInner(props) {
           badge="Acervo Pessoal"
           title="Meus Planos de Aula"
           titleId="saved-plans-title"
+          breadcrumb={[
+            { label: 'EduPlan BNCC', href: '#' },
+            { label: 'Planos de Aula', current: true },
+            { label: disciplines[0] || 'Acervo Pessoal', accent: true },
+          ]}
           subtitle={savedPlans.length === 0 ? 'Nenhum plano criado ainda' : `${savedPlans.length} plano${savedPlans.length > 1 ? 's' : ''} catalogado${savedPlans.length > 1 ? 's' : ''}`}
           actions={<>
             <button
@@ -765,6 +878,53 @@ function SavedPlansInner(props) {
         />
       </div>
 
+      {/* ── CURRICULAR STATISTICS BENTO (mock) ── */}
+      {savedPlans.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full min-w-0">
+          <div className="bg-card p-4 rounded-xl border border-border shadow-xs flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="text-xs text-outline">Habilidades BNCC Cobertas</span>
+              <div className="text-xl font-bold text-foreground mt-1">{stats.skills}</div>
+              <span className="text-[12px] text-tertiary font-semibold flex items-center gap-0.5 mt-0.5">
+                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">trending_up</span>
+                Em {stats.total} plano{stats.total > 1 ? 's' : ''}
+              </span>
+            </div>
+            <div className="w-12 h-12 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
+              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">checklist</span>
+            </div>
+          </div>
+
+          <div className="bg-card p-4 rounded-xl border border-border shadow-xs flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="text-xs text-outline">Carga Horária Estimada</span>
+              <div className="text-xl font-bold text-foreground mt-1">{stats.hours} Horas/Aula</div>
+              <span className="text-[12px] text-on-surface-variant font-medium mt-0.5 block">
+                Distribuídas em {stats.turmas} turma{stats.turmas > 1 ? 's' : ''}
+              </span>
+            </div>
+            <div className="w-12 h-12 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
+              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">schedule</span>
+            </div>
+          </div>
+
+          <div className="bg-card p-4 rounded-xl border border-border shadow-xs flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="text-xs text-outline">Disciplinas no Acervo</span>
+              <div className="text-xl font-bold text-foreground mt-1">{stats.disciplines}</div>
+              <span className="text-[12px] text-tertiary font-semibold flex items-center gap-0.5 mt-0.5">
+                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">verified</span>
+                {uniqueDisciplinas.slice(0, 2).join(' • ')}
+                {uniqueDisciplinas.length > 2 ? ` +${uniqueDisciplinas.length - 2}` : ''}
+              </span>
+            </div>
+            <div className="w-12 h-12 rounded-xl bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
+              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">menu_book</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {NEW_FILTERS_ENABLED ? (
         /* ── PILHA MODERNA (flag ON) ── */
         <div className={`w-full min-w-0 ${!isMobile && !isTablet ? 'lg:grid lg:grid-cols-[280px_1fr] lg:gap-6' : ''}`}>
@@ -787,14 +947,14 @@ function SavedPlansInner(props) {
           <main className="w-full min-w-0 flex-1 lg:min-w-0">
             {/* Mobile/Tablet: Search bar in header area */}
             {(isMobile || isTablet) && savedPlans.length > 0 && (
-              <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 lg:hidden">
+              <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 lg:hidden">
                 {searchBar}
               </div>
             )}
 
             {/* Desktop: Filter bar with search */}
             {!isMobile && !isTablet && savedPlans.length > 0 && (
-              <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
+              <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
                 {searchBar}
                 {activeFiltersBar}
               </div>
@@ -807,7 +967,7 @@ function SavedPlansInner(props) {
         /* ── DOM LEGADO (flag OFF — bloco existente pré-modernização) ── */
         <>
           {savedPlans.length > 0 && (
-            <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
+            <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
 
               {/* Header dos Filtros */}
               <div className="flex items-center justify-between">

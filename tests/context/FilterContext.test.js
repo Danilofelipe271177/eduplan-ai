@@ -56,15 +56,24 @@ global.React = React;
 
 require('../../app/static/js/views/SavedPlans.jsx');
 
+// Datas relativas a hoje (fixture imune a date-drift; janela '7d' = hoje-6..hoje)
+function isoDaysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + mm + '-' + dd;
+}
+
 const PLANS = [
-  { id: 'p1', tema: 'Abelha', disciplina: 'Matemática', serie: '3º Ano', class_name: 'Turma A', data: '2026-10-03', duracao: '50 min', habilidades: [] },
-  { id: 'p2', tema: 'Baleia', disciplina: 'Ciências', serie: '1º Ano', class_name: 'Turma B', data: '2026-10-02', duracao: '50 min', habilidades: [] },
-  { id: 'p3', tema: 'Cacto', disciplina: 'História', serie: '2º Ano', class_name: 'Turma A', data: '2026-09-28', duracao: '50 min', habilidades: [] },
-  { id: 'p4', tema: 'Duna', disciplina: 'Matemática', serie: '1º Ano', class_name: 'Turma B', data: '2026-09-13', duracao: '50 min', habilidades: [] },
-  { id: 'p5', tema: 'Estrela', disciplina: 'Ciências', serie: '2º Ano', class_name: 'Turma A', data: '2026-08-24', duracao: '50 min', habilidades: [] },
+  { id: 'p1', tema: 'Abelha', disciplina: 'Matemática', serie: '3º Ano', class_name: 'Turma A', data: isoDaysAgo(2), duracao: '50 min', habilidades: [] },
+  { id: 'p2', tema: 'Baleia', disciplina: 'Ciências', serie: '1º Ano', class_name: 'Turma B', data: isoDaysAgo(3), duracao: '50 min', habilidades: [] },
+  { id: 'p3', tema: 'Cacto', disciplina: 'História', serie: '2º Ano', class_name: 'Turma A', data: isoDaysAgo(6), duracao: '50 min', habilidades: [] },
+  { id: 'p4', tema: 'Duna', disciplina: 'Matemática', serie: '1º Ano', class_name: 'Turma B', data: isoDaysAgo(22), duracao: '50 min', habilidades: [] },
+  { id: 'p5', tema: 'Estrela', disciplina: 'Ciências', serie: '2º Ano', class_name: 'Turma A', data: isoDaysAgo(42), duracao: '50 min', habilidades: [] },
   { id: 'p6', tema: 'Foguete', disciplina: 'Matemática', serie: '3º Ano', class_name: 'Turma B', data: 'Hoje', duracao: '50 min', habilidades: [] },
   { id: 'p7', tema: 'Girassol', disciplina: 'Ciências', serie: '1º Ano', class_name: 'Turma A', data: 'lixo', duracao: '50 min', habilidades: [] },
-  { id: 'p8', tema: 'Hipopotamo', disciplina: 'História', serie: '3º Ano', class_name: 'Turma B', data: '2026-09-23', duracao: '50 min', habilidades: [] },
+  { id: 'p8', tema: 'Hipopotamo', disciplina: 'História', serie: '3º Ano', class_name: 'Turma B', data: isoDaysAgo(12), duracao: '50 min', habilidades: [] },
 ];
 
 const CLASSES = [

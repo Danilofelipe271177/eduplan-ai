@@ -227,8 +227,9 @@ describe('SavedFilterPresets', () => {
     const modalSaveBtn = screen.getByTestId('modal-save');
     fireEvent.click(modalSaveBtn);
     await waitFor(() => {
+      const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
       expect(defaultProps.onSavePreset).toHaveBeenCalledWith(
-        'Filtro salvo em 04/10',
+        `Filtro salvo em ${hoje}`,
         defaultProps.currentFilters,
         3
       );
