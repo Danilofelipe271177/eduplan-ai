@@ -79,6 +79,7 @@ const BABEL_FILES = [
   '/static/js/components/Dropdown.jsx',
   '/static/js/components/GraphContextMenu.jsx',
   '/static/js/components/PageHero.jsx',
+  '/static/js/components/PlanOptionsModal.jsx',
   '/static/js/components/ViewLoader.jsx',
   '/static/js/components/EduPlanLogo.jsx',
   '/static/js/components/ThemeToggle.jsx',

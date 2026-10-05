@@ -165,13 +165,9 @@ const _formatPlanDate = (typeof window !== 'undefined' && typeof window.formatPl
 function PlainPlanListFallback({
   plans,
   onViewDetail,
-  onEdit,
   onExportPDF,
-  onShare,
-  onDelete,
   getSubjectColors,
-  activeDropdownId,
-  setActiveDropdownId,
+  onOpenOptions,
 }) {
   return (
     <div
@@ -189,7 +185,7 @@ function PlainPlanListFallback({
             key={plan.id}
             role="listitem"
             onClick={() => onViewDetail(plan)}
-            className={`group relative flex items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 max-w-full ${activeDropdownId === plan.id ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
+            className={`group relative flex items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 max-w-full z-10 overflow-hidden`}
           >
             <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
               <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
@@ -258,64 +254,18 @@ function PlainPlanListFallback({
                 <span aria-hidden="true" className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
               </button>
 
-              <div className="relative">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveDropdownId(activeDropdownId === plan.id ? null : plan.id);
-                  }}
-                  className={`p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center ${
-                    activeDropdownId === plan.id ? 'bg-muted text-primary' : ''
-                  }`}
-                  title="Mais opções"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
-                </button>
-
-                {activeDropdownId === plan.id && (
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="absolute right-0 top-full mt-1 w-48 bg-card border border-border rounded-xl shadow-lg py-1 z-50 animate-slide-up"
-                  >
-                    <button
-                      onClick={() => {
-                        onViewDetail(plan);
-                        setActiveDropdownId(null);
-                      }}
-                      className="w-full px-3.5 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2 transition cursor-pointer"
-                    >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">visibility</span>
-                      <span>Visualizar Plano</span>
-                    </button>
-
-                    <button
-                      onClick={() => onEdit(plan)}
-                      className="w-full px-3.5 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2 transition cursor-pointer"
-                    >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">edit</span>
-                      <span>Editar Plano</span>
-                    </button>
-
-                    <button
-                      onClick={() => onShare(plan)}
-                      className="w-full px-4 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2.5 transition cursor-pointer"
-                    >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">share</span>
-                      <span>Compartilhar</span>
-                    </button>
-
-                    <div className="h-px bg-border my-1"></div>
-
-                    <button
-                      onClick={() => onDelete(plan)}
-                      className="w-full px-4 py-2.5 text-left text-xs font-semibold text-destructive hover:bg-[#f4245e]/10 flex items-center gap-2.5 transition cursor-pointer"
-                    >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-destructive">delete</span>
-                      <span>Deletar Plano</span>
-                    </button>
-                  </div>
-                )}
-              </div>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenOptions(plan);
+                }}
+                className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center"
+                title="Mais opções"
+                aria-label={`Mais opções para ${plan.tema}`}
+                aria-haspopup="dialog"
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
+              </button>
 
               <span aria-hidden="true" className="material-symbols-outlined text-border group-hover:text-primary group-hover:translate-x-1 transition-all text-[20px] ml-1">
                 chevron_right
@@ -333,7 +283,6 @@ function SavedPlansInner(props) {
     currentView, setCurrentView,
     savedPlans, setSavedPlans,
     classesList,
-    activeDropdownPlanId, setActiveDropdownPlanId,
     viewPlanDetail,
     setActivePlanView,
     handleOpenEditPlan,
@@ -456,6 +405,9 @@ function SavedPlansInner(props) {
   const PLANS_PER_PAGE = 9;
   const [page, setPage] = useState(1);
   useEffect(() => { setPage(1); }, [search, disciplines, classes, sort, period, customPeriod]);
+
+  // Modal "Mais opções" dos cards (plan aberto ou null fechado)
+  const [optionsPlan, setOptionsPlan] = useState(null);
 
   const filteredSavedPlans = useMemo(() => {
     const base = savedPlans.filter(plan => {
@@ -643,35 +595,23 @@ function SavedPlansInner(props) {
         ? <VirtualizedPlanList
             plans={pagedPlans}
             onViewDetail={viewPlanDetail}
-            onEdit={handleOpenEditPlan}
             onExportPDF={exportPlanToA4PDF}
-            onShare={setSharePlanModal}
-            onDelete={setDeleteConfirmPlan}
             getSubjectColors={getSubjectColors}
-            activeDropdownId={activeDropdownPlanId}
-            setActiveDropdownId={setActiveDropdownPlanId}
+            onOpenOptions={setOptionsPlan}
           />
         : <PlainPlanListFallback
             plans={pagedPlans}
             onViewDetail={viewPlanDetail}
-            onEdit={handleOpenEditPlan}
             onExportPDF={exportPlanToA4PDF}
-            onShare={setSharePlanModal}
-            onDelete={setDeleteConfirmPlan}
             getSubjectColors={getSubjectColors}
-            activeDropdownId={activeDropdownPlanId}
-            setActiveDropdownId={setActiveDropdownPlanId}
+            onOpenOptions={setOptionsPlan}
           />)
     : <PlainPlanListFallback
         plans={pagedPlans}
         onViewDetail={viewPlanDetail}
-        onEdit={handleOpenEditPlan}
         onExportPDF={exportPlanToA4PDF}
-        onShare={setSharePlanModal}
-        onDelete={setDeleteConfirmPlan}
         getSubjectColors={getSubjectColors}
-        activeDropdownId={activeDropdownPlanId}
-        setActiveDropdownId={setActiveDropdownPlanId}
+        onOpenOptions={setOptionsPlan}
       />;
 
   const listBlock = (
@@ -776,6 +716,19 @@ function SavedPlansInner(props) {
 
   return (
     <div key="saved-plans-view" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-5 pb-40 md:pb-12">
+
+      {/* ── MODAL "MAIS OPÇÕES" (primeiro filho: não ganha margin do space-y) ── */}
+      {optionsPlan && window.PlanOptionsModal && (
+        <window.PlanOptionsModal
+          plan={optionsPlan}
+          onClose={() => setOptionsPlan(null)}
+          onViewDetail={viewPlanDetail}
+          onEdit={handleOpenEditPlan}
+          onExportPDF={exportPlanToA4PDF}
+          onShare={setSharePlanModal}
+          onDelete={setDeleteConfirmPlan}
+        />
+      )}
 
       {/* ── MOBILE BOTTOM SHEET (flag ON) ── */}
       {NEW_FILTERS_ENABLED && MobileFilterSheet && (

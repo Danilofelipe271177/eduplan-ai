@@ -4,13 +4,9 @@ import { useRef, useCallback } from 'react';
 function VirtualizedPlanList({
   plans,
   onViewDetail,
-  onEdit,
   onExportPDF,
-  onShare,
-  onDelete,
   getSubjectColors,
-  activeDropdownId,
-  setActiveDropdownId,
+  onOpenOptions,
 }) {
   const parentRef = useRef(null);
 
@@ -21,36 +17,10 @@ function VirtualizedPlanList({
     overscan: 5,
   });
 
-  const handleDropdownToggle = useCallback((planId) => {
-    setActiveDropdownId(activeDropdownId === planId ? null : planId);
-  }, [activeDropdownId, setActiveDropdownId]);
-
-  const handleViewDetail = useCallback((plan, e) => {
-    e.stopPropagation();
-    onViewDetail(plan);
-  }, [onViewDetail]);
-
   const handleExportPDF = useCallback((plan, e) => {
     e.stopPropagation();
     onExportPDF(plan);
   }, [onExportPDF]);
-
-  const handleEdit = useCallback((plan, e) => {
-    e.stopPropagation();
-    onEdit(plan);
-  }, [onEdit]);
-
-  const handleShare = useCallback((plan, e) => {
-    e.stopPropagation();
-    onShare(plan);
-    setActiveDropdownId(null);
-  }, [onShare, setActiveDropdownId]);
-
-  const handleDelete = useCallback((plan, e) => {
-    e.stopPropagation();
-    onDelete(plan);
-    setActiveDropdownId(null);
-  }, [onDelete, setActiveDropdownId]);
 
   const virtualItems = virtualizer.getVirtualItems();
 
@@ -61,7 +31,7 @@ function VirtualizedPlanList({
   return (
     <div
       ref={parentRef}
-      className={`w-full min-w-0 max-w-full ${activeDropdownId ? 'overflow-visible' : 'overflow-hidden'}`}
+      className="w-full min-w-0 max-w-full overflow-hidden"
       style={{ height: 'auto', minHeight: '400px' }}
       role="list"
       aria-label="Lista de planos de aula"
@@ -77,7 +47,6 @@ function VirtualizedPlanList({
           const plan = plans[virtualRow.index];
           const colors = getSubjectColors(plan.disciplina);
           const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
-          const isActiveDropdown = activeDropdownId === plan.id;
           const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
 
           return (
@@ -92,7 +61,7 @@ function VirtualizedPlanList({
                 height: virtualRow.size,
                 transform: `translateY(${virtualRow.start}px)`,
               }}
-              className={`box-border px-1 pt-1 pb-2 w-full min-w-0 max-w-full ${isActiveDropdown ? 'z-40 overflow-visible' : 'z-10 overflow-hidden'}`}
+              className="box-border px-1 pt-1 pb-2 w-full min-w-0 max-w-full z-10 overflow-hidden"
               role="listitem"
             >
               <div className={`group flex h-full items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0`}>
@@ -161,64 +130,18 @@ function VirtualizedPlanList({
                   <span aria-hidden="true" className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
                 </button>
 
-                <div className="relative">
-                  <button
-                    onClick={(e) => handleDropdownToggle(plan.id)}
-                    className={`p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center min-h-[48px] min-w-[48px] ${isActiveDropdown ? 'bg-muted text-primary' : ''}`}
-                    title="Mais opções"
-                    aria-label={`Mais opções para ${plan.tema}`}
-                    aria-expanded={isActiveDropdown}
-                    aria-haspopup="menu"
-                  >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
-                  </button>
-
-                  {isActiveDropdown && (
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className="absolute right-0 top-full mt-1 w-48 bg-card border border-border rounded-xl shadow-lg py-1 z-50 animate-slide-up"
-                      role="menu"
-                    >
-                      <button
-                        onClick={(e) => handleViewDetail(plan, e)}
-                        className="w-full px-3.5 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2 transition cursor-pointer min-h-[48px]"
-                        role="menuitem"
-                      >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">visibility</span>
-                        <span>Visualizar Plano</span>
-                      </button>
-
-                      <button
-                        onClick={(e) => handleEdit(plan, e)}
-                        className="w-full px-3.5 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2 transition cursor-pointer min-h-[48px]"
-                        role="menuitem"
-                      >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">edit</span>
-                        <span>Editar Plano</span>
-                      </button>
-
-                      <button
-                        onClick={(e) => handleShare(plan, e)}
-                        className="w-full px-4 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted hover:text-primary flex items-center gap-2.5 transition cursor-pointer min-h-[48px]"
-                        role="menuitem"
-                      >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">share</span>
-                        <span>Compartilhar</span>
-                      </button>
-
-                      <div className="h-px bg-border my-1"></div>
-
-                      <button
-                        onClick={(e) => handleDelete(plan, e)}
-                        className="w-full px-4 py-2.5 text-left text-xs font-semibold text-destructive hover:bg-[#f4245e]/10 flex items-center gap-2.5 transition cursor-pointer min-h-[48px]"
-                        role="menuitem"
-                      >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-destructive">delete</span>
-                        <span>Deletar Plano</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenOptions(plan);
+                  }}
+                  className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center min-h-[48px] min-w-[48px]"
+                  title="Mais opções"
+                  aria-label={`Mais opções para ${plan.tema}`}
+                  aria-haspopup="dialog"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
+                </button>
 
                 <span aria-hidden="true" className="material-symbols-outlined text-border group-hover:text-primary group-hover:translate-x-1 transition-all text-[20px] ml-1">
                   chevron_right
