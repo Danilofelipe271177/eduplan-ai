@@ -12,6 +12,9 @@
 //     (que captura window.useURLSync no eval do módulo).
 //  3. context/FilterContext -> window.FilterProvider/window.useFilters.
 //  4. PresetModal ANTES de SavedFilterPresets (lê window.PresetModal no eval).
+//  5. FilterPopover DEPOIS de FilterSidebar (monta <FilterSidebar> no render)
+//     e ANTES de MobileFilterSheet — publica window.FilterPopover antes de
+//     SavedPlans montar.
 //
 // Os componentes publicam window.* e também são resolvidos por identificador
 // global em tempo de render (ex.: <FilterSection> dentro de FilterSidebar),
@@ -32,6 +35,7 @@ import '../app/static/js/components/filters/FilterChip.jsx';
 import '../app/static/js/components/filters/UnifiedSearchBar.jsx';
 import '../app/static/js/components/filters/ActiveFiltersBar.jsx';
 import '../app/static/js/components/filters/FilterSidebar.jsx';
+import '../app/static/js/components/filters/FilterPopover.jsx';
 import '../app/static/js/components/filters/VirtualizedPlanList.jsx';
 import '../app/static/js/components/filters/PresetModal.jsx';
 import '../app/static/js/components/filters/SavedFilterPresets.jsx';
