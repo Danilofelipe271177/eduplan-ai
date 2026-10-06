@@ -49,17 +49,25 @@ const presetDialog = (page: Page) => page.getByRole('dialog', { name: 'Salvar pr
 
 const filterTrigger = (page: Page) => page.getByRole('button', { name: 'Abrir filtros' });
 
-// O mesmo locator serve à sheet mobile (lg:hidden) e ao popover desktop
-// (#saved-plans-filter-popover) — role/aria-label idênticos nas duas variantes.
+// Desktop (≥1024px): inline panel (FilterSidebar variant="panel") → div/section with
+// aria-label="Filtros de planos de aula", role=complementary (NOT role=dialog).
+// Mobile/Tablet (<1024px): bottom sheet (MobileFilterSheet) → role=dialog with
+// aria-label="Filtros de planos de aula", aria-modal="true", lg:hidden.
+// Both share the same aria-label; we match by visibility + aria-label.
 const filterPanel = (page: Page) =>
-  page.getByRole('dialog', { name: 'Filtros de planos de aula' });
+  page.locator('[aria-label="Filtros de planos de aula"]').filter({ visible: true });
 
 const navToSavedPlans = (page: Page) =>
   page.getByRole('button', { name: 'Planos' }).filter({ visible: true }).first();
 
 const isMobileView = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
+const isTabletView = (page: Page) => {
+  const w = page.viewportSize()?.width ?? 1280;
+  return w >= 768 && w < 1024;
+};
+const isDesktopView = (page: Page) => (page.viewportSize()?.width ?? 1280) >= 1024;
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
+// ── Helpers ────────────────────────────────────────────────────────────────
 
 /**
  * useURLSync serializes filter state and drops unrelated query params, which
@@ -97,12 +105,28 @@ async function openSavedPlans(page: Page, opts: { freshLoad?: boolean } = {}): P
   await expect(searchInput(page), APP_CRASH_MSG).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
 }
 
-/** Abre o painel (popover em desktop, sheet em mobile) se ainda não estiver aberto. */
+/**
+ * Abre o painel de filtros conforme o breakpoint:
+ * - Desktop (≥1024px): painel inline SEMPRE visível — aguarda aparecer (pode haver
+ *   delay na avaliação do useMediaQuery no primeiro render).
+ * - Mobile/Tablet (<1024px): clica no gatilho "Abrir filtros" e aguarda a sheet.
+ * Cuidado: em mobile o painel inline existe no DOM (FilterSidebar variant="panel")
+ * mas está oculto via lg:hidden no container pai — usamos .filter({ visible: true })
+ * no locator para não pegar o errado.
+ */
 async function openFilterPanel(page: Page) {
-  if ((await filterPanel(page).count()) > 0) return filterPanel(page);
+  const panel = filterPanel(page);
+  // Desktop: painel inline deve estar visível (sem gatilho). Aguarda até aparecer.
+  if (isDesktopView(page)) {
+    await expect(panel).toBeVisible({ timeout: 10_000 });
+    return panel;
+  }
+  // Mobile/Tablet: se já há painel visível (sheet aberta), retorna
+  if ((await panel.count()) > 0) return panel;
+  // Caso contrário, clica no gatilho
   await filterTrigger(page).click();
-  await expect(filterPanel(page)).toBeVisible();
-  return filterPanel(page);
+  await expect(panel).toBeVisible({ timeout: 5_000 });
+  return panel;
 }
 
 // Scope: axe runs against the component root(s) only. The surrounding legacy
@@ -187,17 +211,25 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   test('FilterPanel has 0 violations', async ({ page }) => {
     await openFilterPanel(page);
     await expect(disciplineChip(page, 'Geografia')).toBeVisible();
-    await auditPage(page, 'FilterPanel', [
-      '[role="dialog"][aria-label="Filtros de planos de aula"]',
-    ]);
+    // Desktop: inline panel (role=complementary), Mobile: sheet (role=dialog)
+    const panelLocator = isDesktopView(page)
+      ? '[role="complementary"][aria-label="Filtros de planos de aula"]'
+      : '[role="dialog"][aria-label="Filtros de planos de aula"]';
+    await auditPage(page, 'FilterPanel', [panelLocator]);
   });
 
   test('ActiveFiltersBar has 0 violations', async ({ page }) => {
     test.skip(isMobileView(page), 'ActiveFiltersBar is only rendered on desktop/tablet layouts');
     await openFilterPanel(page);
     await disciplineChip(page, 'Geografia').click();
-    await page.keyboard.press('Escape'); // o popover não-modal cobre a área das pills
-    await expect(filterPanel(page)).toBeHidden();
+    if (isDesktopView(page)) {
+      // Desktop: painel inline NÃO fecha ao selecionar chip
+      // Não fazemos expect(filterPanel(page)).toBeHidden()
+    } else {
+      // Tablet: sheet fecha (comportamento anterior do drawer)
+      await page.keyboard.press('Escape');
+      await expect(filterPanel(page)).toBeHidden();
+    }
     await expect(activeFiltersBar(page)).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Remover filtro Disciplina: Geografia' })
@@ -240,7 +272,7 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   });
 });
 
-// ── 7 critical E2E flows ────────────────────────────────────────────────────
+// ── 7 critical E2E flows ──────────────────────────────────────────────────
 
 test.describe('E2E Critical Flows', () => {
   test.beforeEach(async ({ page }) => {
@@ -260,15 +292,14 @@ test.describe('E2E Critical Flows', () => {
     await expect(searchInput(page)).toHaveValue('Geografia');
     await expect(suggestionsList(page)).toBeHidden();
 
-    if (!isMobileView(page)) {
+    if (isDesktopView(page)) {
       await openFilterPanel(page);
       await expect(disciplineChip(page, 'Geografia')).toHaveAttribute('aria-checked', 'true');
       await expect(activeFiltersBar(page)).toBeVisible();
       await expect(
         page.getByRole('button', { name: 'Remover filtro Disciplina: Geografia' })
       ).toBeVisible();
-      await page.keyboard.press('Escape'); // fecha o painel antes de medir a lista
-      await expect(filterPanel(page)).toBeHidden();
+      // Desktop: painel inline NÃO fecha — não chamamos expect(filterPanel(page)).toBeHidden()
     }
 
     await expect
@@ -322,9 +353,9 @@ test.describe('E2E Critical Flows', () => {
       'saved preset must be listed with a load action'
     ).toBeVisible();
 
-    // o painel não-modal cobre a barra de pills — fecha antes de limpá-las
-    await page.keyboard.press('Escape');
-    await expect(filterPanel(page)).toBeHidden();
+    // Desktop: painel inline NÃO fecha ao salvar preset — não precisamos fechar
+    // Mobile/Tablet: sheet fecha via savePresetViaUI (Escape)
+
     await activeFiltersBar(page).getByRole('button', { name: 'Limpar todos os filtros' }).click();
 
     await openFilterPanel(page);
@@ -418,59 +449,79 @@ test.describe('E2E Critical Flows', () => {
     await newPage.close();
   });
 
-  test('7. Breakpoint routing: desktop monta #saved-plans-filter-popover; mobile monta a sheet; resize fecha o painel', async ({ page }) => {
-    if (isMobileView(page)) {
-      await openFilterPanel(page);
-      await expect(filterPanel(page)).toBeVisible(); // sheet aberta
-      await expect(page.locator('#saved-plans-filter-popover')).toHaveCount(0); // NÃO é popover
-      return;
+  test('7. Breakpoint routing: desktop inline panel always visible, no popover, no trigger; mobile sheet opens/closes via trigger; crossing breakpoint closes sheet and page scrolls', async ({ page }) => {
+    // ── Desktop (≥1024px) ──────────────────────────────────────────────
+    if (isDesktopView(page)) {
+      // Painel inline SEMPRE visível
+      const panel = filterPanel(page);
+      await expect(panel).toBeVisible();
+
+      // NÃO existe #saved-plans-filter-popover (o antigo popover)
+      await expect(page.locator('#saved-plans-filter-popover')).toHaveCount(0);
+
+      // NÃO existe gatilho "Abrir filtros" no desktop
+      await expect(filterTrigger(page)).toHaveCount(0);
+
+      // C1 — verificação de sobreposição movida para mobile/tablet (<1024px)
+      // pois o gatilho só existe lá. No desktop não há gatilho para sobrepor.
     }
 
-    // C1 — gatilho é icon-only: "Limpar busca" (right-14) não pode ficar
-    // coberto pelo gatilho (right-2), que pinta depois e sequestra os cliques.
-    await searchInput(page).fill('História');
-    const clearButton = page.getByRole('button', { name: 'Limpar busca' });
-    await expect(clearButton).toBeVisible();
-    await page.evaluate(() => document.fonts.ready); // ícone Material Symbols medido com a fonte carregada
-    const clearBox = await clearButton.boundingBox();
-    const triggerBox = await filterTrigger(page).boundingBox();
-    expect(clearBox, '"Limpar busca" deve ter bounding box').not.toBeNull();
-    expect(triggerBox, 'gatilho "Abrir filtros" deve ter bounding box').not.toBeNull();
-    const [left, right] =
-      clearBox!.x <= triggerBox!.x ? [clearBox!, triggerBox!] : [triggerBox!, clearBox!];
-    expect(
-      left.x + left.width <= right.x,
-      `gatilho e "Limpar busca" não podem se sobrepor ` +
-        `(clear=${JSON.stringify(clearBox)}, trigger=${JSON.stringify(triggerBox)})`
-    ).toBe(true);
-    await clearButton.click(); // clique real: falha se outro elemento intercepta
-    await expect(searchInput(page)).toHaveValue('');
+    // ── Mobile/Tablet (<1024px) ────────────────────────────────────────
+    if (!isDesktopView(page)) {
+      // Gatilho "Abrir filtros" existe e tem aria-controls="saved-plans-filter-sheet"
+      const trigger = filterTrigger(page);
+      await expect(trigger).toBeVisible();
+      await expect(trigger).toHaveAttribute('aria-controls', 'saved-plans-filter-sheet');
 
-    // I2 — clicar no gatilho com o popover aberto FECHA (não fecha e reabre)
-    await openFilterPanel(page);
-    await expect(page.locator('#saved-plans-filter-popover')).toBeVisible();
-    await filterTrigger(page).click();
-    await expect(filterPanel(page)).toBeHidden();
+      // Sheet abre ao clicar no gatilho
+      await trigger.click();
+      const sheet = filterPanel(page);
+      await expect(sheet).toBeVisible();
 
-    await openFilterPanel(page);
-    await expect(page.locator('#saved-plans-filter-popover')).toBeVisible(); // é popover
-    await page.setViewportSize({ width: 390, height: 844 }); // cruzou o breakpoint
-    await expect(filterPanel(page)).toBeHidden(); // popover fecha sozinho
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(filterPanel(page)).toBeHidden(); // continua fechado
+      // Sheet fecha ao clicar no botão "Fechar filtros"
+      await sheet.getByRole('button', { name: 'Fechar filtros' }).click();
+      await expect(sheet).toBeHidden();
 
-    // I3 — sheet aberta ao voltar para desktop: painel some e a página volta
-    // a rolar (a sheet travava document.body.style.overflow = 'hidden').
+      // C1 — gatilho × "Limpar busca" não se sobrepõem (teste em <1024px)
+      await searchInput(page).fill('História');
+      const clearButton = page.getByRole('button', { name: 'Limpar busca' });
+      await expect(clearButton).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const clearBox = await clearButton.boundingBox();
+      const triggerBox = await trigger.boundingBox();
+      expect(clearBox, '"Limpar busca" deve ter bounding box').not.toBeNull();
+      expect(triggerBox, 'gatilho "Abrir filtros" deve ter bounding box').not.toBeNull();
+      const [left, right] =
+        clearBox!.x <= triggerBox!.x ? [clearBox!, triggerBox!] : [triggerBox!, clearBox!];
+      expect(
+        left.x + left.width <= right.x,
+        `gatilho e "Limpar busca" não podem se sobrepor ` +
+          `(clear=${JSON.stringify(clearBox)}, trigger=${JSON.stringify(triggerBox)})`
+      ).toBe(true);
+      await clearButton.click(); // clique real: falha se outro elemento intercepta
+      await expect(searchInput(page)).toHaveValue('');
+    }
+
+    // ── Cross-breakpoint: resize fecha sheet e página volta a rolar ──────
+    // Começa em mobile com sheet aberta
     await page.setViewportSize({ width: 390, height: 844 });
     await openFilterPanel(page);
     await expect(filterPanel(page)).toBeVisible(); // sheet aberta
+
+    // Cruza para desktop
     await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(filterPanel(page)).toBeHidden();
+    await expect(filterPanel(page)).toBeHidden(); // sheet fecha sozinha (useEffect no SavedPlans)
+
+    // Página volta a rolar (a sheet travava document.body.style.overflow = 'hidden')
     await expect
       .poll(() => page.evaluate(() => document.body.style.overflow), {
         message: 'a página deve voltar a rolar ao cruzar de volta para desktop',
         timeout: 5_000,
       })
       .not.toBe('hidden');
+
+    // ── Voltar para mobile: sheet NÃO reabre automaticamente ─────────────
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(filterPanel(page)).toBeHidden(); // continua fechado até o usuário clicar
   });
 });

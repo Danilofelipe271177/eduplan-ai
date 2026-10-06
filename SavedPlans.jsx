@@ -487,6 +487,18 @@ function SavedPlansInner(props) {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isBundleLoaded, setIsBundleLoaded] = useState(() => typeof window !== 'undefined' && typeof window.FilterSidebar === 'function');
+  useEffect(() => {
+    if (isBundleLoaded) return;
+    const check = () => {
+      if (typeof window !== 'undefined' && typeof window.FilterSidebar === 'function') {
+        setIsBundleLoaded(true);
+      }
+    };
+    check();
+    const id = setInterval(check, 100);
+    return () => clearInterval(id);
+  }, [isBundleLoaded]);
   useEffect(() => {
     // Bidirecional: sem fechar a sheet, ela ficaria montada (lg:hidden) com
     // document.body.style.overflow = 'hidden' e a página pararia de rolar.
@@ -915,7 +927,7 @@ function SavedPlansInner(props) {
               <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
                 {searchBar}
                 {activeFiltersBar}
-                {isDesktop && window.FilterSidebar && (
+                {isDesktop && isBundleLoaded && window.FilterSidebar && (
                   <div className="pt-4 border-t border-border">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">

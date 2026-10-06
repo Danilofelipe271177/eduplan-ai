@@ -269,7 +269,7 @@ function FilterSidebar({
   const isPanel = variant === 'panel';
   const RootTag = isPanel ? 'div' : 'aside';
   const rootProps = isPanel
-    ? { className: 'w-full' }
+    ? { className: 'w-full', role: 'complementary', 'aria-label': 'Filtros de planos de aula' }
     : {
         className: 'w-[280px] w-[17.5rem] flex-shrink-0 border-r border-border bg-card overflow-y-auto h-full max-h-screen',
         role: 'complementary',
