@@ -730,7 +730,7 @@ window.exportRubricToPDF = function(plan, rubricState) {
     const levelBgColors = ['#fef2f2', '#fffbeb', '#f0fdf4', '#eff6ff', '#faf5ff', '#ecfeff'];
 
     const dimColorHex = {
-      indigo: '#1e9df1', emerald: '#059669', amber: '#d97706',
+      indigo: '#0f766e', emerald: '#059669', amber: '#d97706',
       purple: '#e0245e', cyan: '#0891b2', rose: '#e11d48'
     };
     const dimColorHexLight = {
@@ -752,7 +752,7 @@ window.exportRubricToPDF = function(plan, rubricState) {
 
     let html = `
       <div id="rubrica-pdf-content" style="font-family: 'Open Sans', 'Segoe UI', Arial, sans-serif; color: #0f1419; width: 1123px; padding: 0; background: white;">
-        <div style="background: linear-gradient(90deg, #0f1419 0%, #1e9df1 100%); color: white; padding: 24px ${MARGIN_LEFT + 10}px 20px; margin-bottom: 0;">
+        <div style="background: linear-gradient(90deg, #0f1419 0%, #0f766e 100%); color: white; padding: 24px ${MARGIN_LEFT + 10}px 20px; margin-bottom: 0;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
             <div>
               <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; margin-bottom: 6px;">EduPlan AI — Avaliação Formativa</div>
@@ -800,7 +800,7 @@ window.exportRubricToPDF = function(plan, rubricState) {
               ${dimensions.map((dim, dIdx) => {
                 const dk = dim.colorKey || 'indigo';
                 const bgColor = dIdx % 2 === 0 ? '#ffffff' : '#f8fafc';
-                const accentColor = dimColorHex[dk] || '#1e9df1';
+                const accentColor = dimColorHex[dk] || '#0f766e';
                 const accentLight = dimColorHexLight[dk] || '#e3ecf6';
                 return `
                   <tr>
@@ -843,7 +843,7 @@ window.exportRubricToPDF = function(plan, rubricState) {
 
         <div style="background: #f8fafc; padding: 12px ${MARGIN_LEFT + 10}px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
           <div style="font-size: 9px; color: #94a3b8;">
-            Gerado por <strong style="color: #1e9df1;">EduPlan AI</strong> — Plataforma Pedagógica BNCC
+            Gerado por <strong style="color: #0f766e;">EduPlan AI</strong> — Plataforma Pedagógica BNCC
           </div>
           <div style="font-size: 9px; color: #94a3b8;">
             Total de pesos: <strong style="color: ${totalPeso === 100 ? '#22c55e' : '#f59e0b'};">${totalPeso}%</strong> • ${new Date().toLocaleDateString('pt-BR')}

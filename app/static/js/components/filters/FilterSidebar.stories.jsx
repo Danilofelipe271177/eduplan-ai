@@ -28,9 +28,9 @@ const defaultFilters = {
 };
 
 const getSubjectColors = (disciplina) => ({
-  border: '#004ac6',
+  border: '#0f766e',
   bg: '#eff4ff',
-  text: '#004ac6',
+  text: '#0f766e',
   icon: 'menu_book',
   disciplina,
 });

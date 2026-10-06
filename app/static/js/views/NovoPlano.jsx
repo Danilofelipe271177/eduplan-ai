@@ -200,13 +200,13 @@ window.NovoPlano = function NovoPlano({
                 <option value="">-- Nenhuma Turma Específica (Plano Geral) --</option>
                 {classesList.map(cls => (
                   <option key={cls.id} value={cls.id}>
-                    🏫 {cls.name} • {cls.subject} ({cls.grade}) - {cls.students_count || 25} alunos
+                    {cls.name} • {cls.subject} ({cls.grade}) - {cls.students_count || 25} alunos
                   </option>
                 ))}
               </select>
 
               <p className="text-xs text-muted-foreground">
-                💡 Ao selecionar uma turma cadastrada, a série, disciplina, perfil de inclusão DUA e habilidades são preenchidos automaticamente.
+                Ao selecionar uma turma cadastrada, a série, disciplina, perfil de inclusão DUA e habilidades são preenchidos automaticamente.
               </p>
             </div>
 
@@ -267,10 +267,10 @@ window.NovoPlano = function NovoPlano({
               </select>
               <p className="text-[11px] text-muted-foreground mt-1.5">
                 {etapaAtual === 'Educação Infantil'
-                  ? '💡 Na Educação Infantil o catálogo é organizado por Campo de Experiência.'
+                  ? 'Na Educação Infantil o catálogo é organizado por Campo de Experiência.'
                   : etapaAtual === 'Ensino Médio'
-                    ? '💡 No Ensino Médio o catálogo é organizado por Área de Conhecimento.'
-                    : `💡 Opções derivadas do catálogo BNCC para ${etapaAtual || 'a etapa selecionada'}.`}
+                    ? 'No Ensino Médio o catálogo é organizado por Área de Conhecimento.'
+                    : `Opções derivadas do catálogo BNCC para ${etapaAtual || 'a etapa selecionada'}.`}
               </p>
             </div>
 

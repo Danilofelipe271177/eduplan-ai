@@ -30,9 +30,9 @@ const defaultFilters = {
 };
 
 const getSubjectColors = (disciplina) => ({
-  border: '#004ac6',
+  border: '#0f766e',
   bg: '#eff4ff',
-  text: '#004ac6',
+  text: '#0f766e',
   icon: 'menu_book',
   disciplina,
 });
@@ -65,7 +65,7 @@ export default {
         <div style={{ position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', height: '44px', padding: '0 16px', background: '#ffffff', border: '1px solid #d9dde3', borderRadius: '9999px' }}>
             <span style={{ fontSize: '14px', color: '#536471' }}>Buscar planos de aula…</span>
-            <span style={{ marginLeft: 'auto', fontSize: '13px', fontWeight: 600, color: '#004ac6' }}>Filtros</span>
+            <span style={{ marginLeft: 'auto', fontSize: '13px', fontWeight: 600, color: '#0f766e' }}>Filtros</span>
           </div>
           <Story />
         </div>

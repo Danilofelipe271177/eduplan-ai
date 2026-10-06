@@ -22,14 +22,14 @@
   --elevation-preset-modal: 0px 20px 25px -5px rgba(15, 23, 42, 0.1), 0px 8px 10px -6px rgba(15, 23, 42, 0.06);   /* LEVEL_4 */
 
   /* ── Color Tokens (Filter Modernization) ── */
-  --search-bg: var(--surface-container-low, #eff4ff);
-  --search-border: var(--outline-variant, #c3c6d7);
-  --search-border-focus: var(--primary, #004ac6);
-  --filter-chip-selected-bg: var(--primary, #004ac6);
+  --search-bg: var(--surface-container-low, #e8f1f4);
+  --search-border: var(--outline-variant, #c5d2d0);
+  --search-border-focus: var(--primary, #0f766e);
+  --filter-chip-selected-bg: var(--primary, #0f766e);
   --filter-chip-selected-text: var(--on-primary, #ffffff);
-  --filter-chip-hover-bg: var(--surface-container-high, #dce9ff);
-  --active-filter-chip-bg: var(--primary-container, #2563eb);
-  --active-filter-chip-text: var(--on-primary-container, #eeefff);
+  --filter-chip-hover-bg: var(--surface-container-high, #d6ece9);
+  --active-filter-chip-bg: var(--primary-container, #ccfbf1);
+  --active-filter-chip-text: var(--on-primary-container, #0b3b33);
 
   /* ── Typography Tokens (Filter Modernization) ── */
   --font-search-input: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -66,12 +66,12 @@
 
 /* Dark mode adjustments if needed */
 .dark {
-  --search-bg: var(--surface-container-low, #1e293b);
-  --search-border: var(--outline-variant, #434655);
-  --search-border-focus: var(--primary, #60a5fa);
-  --filter-chip-selected-bg: var(--primary, #60a5fa);
+  --search-bg: var(--surface-container-low, #162623);
+  --search-border: var(--outline-variant, #2a3f3b);
+  --search-border-focus: var(--primary, #5eead4);
+  --filter-chip-selected-bg: var(--primary, #5eead4);
   --filter-chip-selected-text: var(--on-primary, #ffffff);
-  --filter-chip-hover-bg: var(--surface-container-high, #2d3a4f);
-  --active-filter-chip-bg: var(--primary-container, #1e40af);
-  --active-filter-chip-text: var(--on-primary-container, #dbeafe);
+  --filter-chip-hover-bg: var(--surface-container-high, #172825);
+  --active-filter-chip-bg: var(--primary-container, #134e4a);
+  --active-filter-chip-text: var(--on-primary-container, #d9eeea);
 }

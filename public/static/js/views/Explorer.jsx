@@ -333,8 +333,9 @@ window.Explorer = function Explorer(props) {
                               </span>
                             )}
                             {skill.em_foco && (
-                              <span className="bg-[#f7b928]/15 text-amber-700 dark:text-amber-400 text-xs font-bold px-1.5 py-0.5 rounded-full border border-[#f7b928]/30 shrink-0">
-                                🎯 Foco
+                              <span className="bg-[#f7b928]/15 text-amber-700 dark:text-amber-400 text-xs font-bold px-1.5 py-0.5 rounded-full border border-[#f7b928]/30 shrink-0 inline-flex items-center gap-1">
+                                <span aria-hidden="true" className="material-symbols-outlined text-[13px] font-normal">filter_center_focus</span>
+                                Foco
                               </span>
                             )}
                             {isRnExclusive ? (

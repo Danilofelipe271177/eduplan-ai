@@ -1876,7 +1876,7 @@ window.SecondBrain = function SecondBrain(props) {
                           </div>
 
                           {/* Card Dinâmico do Nó Selecionado */}
-                          <div className="bg-slate-900/90 rounded-2xl p-4 border border-[#1e9df1]/40 space-y-2 shadow-lg">
+                          <div className="bg-slate-900/90 rounded-2xl p-4 border border-[#2dd4bf]/40 space-y-2 shadow-lg">
                             <div className="flex items-center justify-between gap-2">
                               <span 
                                 className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full uppercase"
@@ -1921,7 +1921,7 @@ window.SecondBrain = function SecondBrain(props) {
                           <div className="space-y-3 bg-slate-900/80 p-4 rounded-2xl border border-slate-800 shadow-lg">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold uppercase text-slate-300 tracking-wider flex items-center gap-1.5">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-[#1e9df1]">category</span>
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-[#2dd4bf]">category</span>
                                 <span>LEGENDA DA REDE NEURAL</span>
                               </span>
                               
@@ -1946,7 +1946,7 @@ window.SecondBrain = function SecondBrain(props) {
                             <div className="grid grid-cols-1 gap-2.5 text-xs">
                               {/* 1. Núcleo da Turma */}
                               <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-primary flex items-center justify-center border border-[#1e9df1]">
+                                <div className="w-4 h-4 rounded-full bg-primary flex items-center justify-center border border-[#2dd4bf]">
                                   <span aria-hidden="true" className="material-symbols-outlined text-[14px]">psychology</span>
                                 </div>
                                 <div className="flex flex-col">
@@ -2040,7 +2040,7 @@ window.SecondBrain = function SecondBrain(props) {
                               closeGraph();
                               setCurrentView('novo_plano');
                             }}
-                            className="w-full py-3 px-4 bg-primary hover:brightness-110 text-primary-foreground rounded-full text-xs sm:text-sm font-bold transition shadow-xl flex items-center justify-center gap-2 cursor-pointer hover:shadow-[#1e9df1]/30"
+                            className="w-full py-3 px-4 bg-primary hover:brightness-110 text-primary-foreground rounded-full text-xs sm:text-sm font-bold transition shadow-xl flex items-center justify-center gap-2 cursor-pointer hover:shadow-[#2dd4bf]/30"
                           >
                             <span aria-hidden="true" className="material-symbols-outlined text-[18px]">auto_awesome</span>
                             <span>Planejar Aula com este Foco</span>
@@ -2088,11 +2088,11 @@ window.SecondBrain = function SecondBrain(props) {
                     {/* ============================================================ */}
                     {isAddNoteModalOpen && (
                       <div className="no-print absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
-                        <div className="bg-slate-900 border border-[#1e9df1]/40 rounded-2xl max-w-lg w-full p-6 text-white shadow-2xl space-y-5">
+                        <div className="bg-slate-900 border border-[#2dd4bf]/40 rounded-2xl max-w-lg w-full p-6 text-white shadow-2xl space-y-5">
                           
                           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-xl bg-[#1e9df1]/20 border border-[#1e9df1]/40 flex items-center justify-center text-[#1e9df1]">
+                              <div className="w-8 h-8 rounded-xl bg-[#2dd4bf]/20 border border-[#2dd4bf]/40 flex items-center justify-center text-[#2dd4bf]">
                                 <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add_circle</span>
                               </div>
                               <div>

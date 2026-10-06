@@ -117,7 +117,7 @@ window.LessonPlan = function LessonPlan({
               className="px-2.5 py-1.5 rounded-full border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground text-xs sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer"
               title="Baixar DOCX"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-blue-600">description</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">description</span>
               <span>Word</span>
             </button>
             <button 
