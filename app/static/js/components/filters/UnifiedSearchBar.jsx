@@ -36,7 +36,9 @@ function UnifiedSearchBar({
   onClassSelect,
   onSkillSelect,
   getSubjectColors: getSubjectColorsFn,
-  useRecentSearches,
+  // Task 2: semântica de "limpar histórico" (botão "Limpar" da seção).
+  // Sem debounce: onChange propaga síncrono (o filtro é barato).
+  onRemoveRecentSearch,
   filtersTrigger = null,
 }) {
   const hasTrigger = Boolean(filtersTrigger);
@@ -45,26 +47,14 @@ function UnifiedSearchBar({
   const highlightedIndexRef = useRef(-1);
   highlightedIndexRef.current = highlightedIndex;
   const [localValue, setLocalValue] = useState(value);
-  const [debouncedValue, setDebouncedValue] = useState(value);
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
   const inputRef = useRef(null);
   const dropdownRef = useRef(null);
   const dropdownListRef = useRef(null);
-  const debounceRef = useRef(null);
 
   useEffect(() => {
     setLocalValue(value);
   }, [value]);
-
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      setDebouncedValue(localValue);
-    }, 150);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [localValue]);
 
   useClickOutside(dropdownRef, () => setIsOpen(false));
 
@@ -251,11 +241,8 @@ function UnifiedSearchBar({
   }, []);
 
   const handleClearRecent = useCallback(() => {
-    if (useRecentSearches) {
-      const { clear } = useRecentSearches();
-      clear();
-    }
-  }, [useRecentSearches]);
+    onRemoveRecentSearch?.();
+  }, [onRemoveRecentSearch]);
 
   const getSubjectColors = (disciplina) => {
     if (getSubjectColorsFn) {

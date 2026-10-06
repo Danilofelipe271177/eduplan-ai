@@ -82,6 +82,29 @@ function startOfDayFn(dt) {
   return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
 }
 
+// Limites do range custom: aceita 'YYYY-MM-DD' (input type=date), 'dd/mm/aaaa'
+// e Date. Retorna o início do dia ou null quando ausente/inválido.
+function boundDayFn(value) {
+  try {
+    if (value === undefined || value === null || value === '') return null;
+    if (value instanceof Date) return isNaN(value.getTime()) ? null : startOfDayFn(value);
+    if (typeof value !== 'string') return null;
+    var iso = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) {
+      var y = parseInt(iso[1], 10);
+      var m = parseInt(iso[2], 10);
+      var d = parseInt(iso[3], 10);
+      var parsed = new Date(y, m - 1, d);
+      if (parsed.getFullYear() !== y || parsed.getMonth() !== m - 1 || parsed.getDate() !== d) return null;
+      return parsed;
+    }
+    var fromString = parsePlanDateFn({ data: value });
+    return fromString ? startOfDayFn(fromString) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function todayISOFn() {
   var now = new Date();
   var mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -89,9 +112,22 @@ function todayISOFn() {
   return now.getFullYear() + '-' + mm + '-' + dd;
 }
 
-function matchDatePresetFn(plan, preset) {
+function matchDatePresetFn(plan, preset, customRange) {
   try {
     if (preset === 'todos' || preset === undefined || preset === null) return true;
+    if (preset === 'custom') {
+      // Task 2 — período custom: range vem como string 'YYYY-MM-DD'
+      // (input type=date). Sem data parseável: visível (diferente dos presets
+      // absolutos, que escondem datas inválidas). Range ausente/incompleto:
+      // não filtra nada.
+      var customDt = parsePlanDateFn(plan);
+      if (!customDt) return true;
+      var customStart = boundDayFn(customRange && customRange.start);
+      var customEnd = boundDayFn(customRange && customRange.end);
+      if (!customStart || !customEnd) return true;
+      var customDay = startOfDayFn(customDt).getTime();
+      return customDay >= customStart.getTime() && customDay <= customEnd.getTime();
+    }
     if (preset !== 'hoje' && preset !== '7d' && preset !== '30d' && preset !== 'mes') return true;
     var dt = parsePlanDateFn(plan);
     if (!dt) return false;

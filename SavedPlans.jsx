@@ -49,7 +49,6 @@ const useMediaQuery = (typeof W.useMediaQuery === 'function')
 // Hooks da context capturados no eval (estáveis → ordem de hooks nunca muda).
 // Só são chamados quando NEW_FILTERS_ENABLED=true (aí o FilterProvider existe).
 const useFiltersHook = typeof W.useFilters === 'function' ? W.useFilters : null;
-const useRecentSearchesHook = typeof W.useRecentSearches === 'function' ? W.useRecentSearches : null;
 
 const FALLBACK_STATE = {
   search: '',
@@ -79,6 +78,7 @@ const NOOP_ACTIONS = {
   savePreset: () => {},
   loadPreset: () => {},
   deletePreset: () => {},
+  renamePreset: () => {},
 };
 
 // Helpers de data/ordenação no escopo do módulo: usados por
@@ -104,8 +104,38 @@ const _parsePlanDate = (typeof window !== 'undefined' && typeof window.parsePlan
 
 const _matchDatePreset = (typeof window !== 'undefined' && typeof window.matchDatePreset === 'function')
   ? window.matchDatePreset
-  : function (plan, preset) {
+  : function (plan, preset, customRange) {
       if (preset === 'todos' || preset === undefined || preset === null) return true;
+      if (preset === 'custom') {
+        // Task 2: range em strings 'YYYY-MM-DD' (input type=date); sem data
+        // parseável o plano fica visível (diferente dos presets absolutos).
+        const dayOf = (raw) => {
+          if (typeof raw !== 'string') return null;
+          const s = raw.trim();
+          if (!s) return null;
+          if (s.toLowerCase() === 'hoje') return new Date();
+          const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
+          const br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+          if (br) return new Date(parseInt(br[3], 10), parseInt(br[2], 10) - 1, parseInt(br[1], 10));
+          return null;
+        };
+        const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const rawPlan = plan && (plan.data !== undefined && plan.data !== null && plan.data !== '' ? plan.data : plan.created_at);
+        const planDay = dayOf(rawPlan);
+        if (!planDay) return true;
+        if (!customRange || !customRange.start || !customRange.end) return true;
+        const bound = (v) => {
+          if (v instanceof Date) return isNaN(v.getTime()) ? null : startOfDay(v);
+          const d = dayOf(v);
+          return d ? startOfDay(d) : null;
+        };
+        const rangeStart = bound(customRange.start);
+        const rangeEnd = bound(customRange.end);
+        if (!rangeStart || !rangeEnd) return true;
+        const day = startOfDay(planDay);
+        return day.getTime() >= rangeStart.getTime() && day.getTime() <= rangeEnd.getTime();
+      }
       const dt = _parsePlanDate(plan);
       if (!dt) return false;
       const now = new Date();
@@ -119,12 +149,6 @@ const _matchDatePreset = (typeof window !== 'undefined' && typeof window.matchDa
         return day.getTime() >= start.getTime() && day.getTime() <= today.getTime();
       }
       if (preset === 'mes') return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
-      if (preset === 'custom' && arguments[2]) {
-        const cp = arguments[2];
-        const start = new Date(cp.start.getFullYear(), cp.start.getMonth(), cp.start.getDate());
-        const end = new Date(cp.end.getFullYear(), cp.end.getMonth(), cp.end.getDate());
-        return day.getTime() >= start.getTime() && day.getTime() <= end.getTime();
-      }
       return true;
     };
 
@@ -250,7 +274,7 @@ function PlainPlanListFallback({
                   e.stopPropagation();
                   onExportPDF(plan);
                 }}
-                className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-[#f4245e]/10 transition cursor-pointer"
+                className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
                 title="Baixar PDF (.pdf)"
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
@@ -309,10 +333,11 @@ function SavedPlansInner(props) {
   // Task 10 — flag OFF = zero dependência do context (Bug 5): os hooks só
   // rodam com a flag ligada; sem eles, estado/ações caem em fallbacks locais.
   const filterCtx = (NEW_FILTERS_ENABLED && useFiltersHook) ? useFiltersHook() : null;
-  const recentCtx = (NEW_FILTERS_ENABLED && useRecentSearchesHook) ? useRecentSearchesHook() : null;
   const state = filterCtx ? filterCtx.state : FALLBACK_STATE;
   const actions = filterCtx ? filterCtx.actions : NOOP_ACTIONS;
-  const recentSearches = recentCtx ? recentCtx.recentSearches : [];
+  // Task 2: o histórico vem do FilterContext (que persiste em
+  // localStorage['eduplan:recent-searches']), não de um hook local.
+  const recentSearches = state.recentSearches || [];
 
   const search = NEW_FILTERS_ENABLED ? state.search : legacySearch;
   const disciplines = NEW_FILTERS_ENABLED ? state.disciplines : (legacyDisc === 'todas' || legacyDisc === undefined ? [] : [legacyDisc]);
@@ -360,15 +385,8 @@ function SavedPlansInner(props) {
     }
   }, [NEW_FILTERS_ENABLED, actions, legacySetSearch, legacySetDisc, legacySetClass, setSavedPlansSort, setSavedPlansDateFilter]);
 
-  const [searchInput, setSearchInput] = useState(search);
-  useEffect(() => { setSearchInput(search); }, [search]);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      if (searchInput !== search) setSearch(searchInput);
-    }, 200);
-    return () => clearTimeout(t);
-  }, [searchInput, search, setSearch]);
-
+  // Task 2: debounce morto removido — setSearch propaga síncrono para o
+  // context (o filtro é barato e a busca já é controlada por `search`).
   const uniqueDisciplinas = useMemo(
     () => [...new Set(savedPlans.map(p => p.disciplina).filter(Boolean))],
     [savedPlans]
@@ -468,6 +486,15 @@ function SavedPlansInner(props) {
     classes: classesList,
     activeFilters: { search, disciplines, classes, sort, period, periodStart: customPeriod?.start, periodEnd: customPeriod?.end },
     onFilterChange: (filters) => {
+      // Período custom: os dois limites viajam JUNTOS (Aplicar) em strings
+      // 'YYYY-MM-DD'. Aplica em uma única chamada — o caminho antigo entrava
+      // em periodStart/periodEnd com `customPeriod?.start || new Date()`,
+      // descartando o valor do input e gravando Date em vez de string.
+      const hasStart = typeof filters.periodStart === 'string' && filters.periodStart !== '';
+      const hasEnd = typeof filters.periodEnd === 'string' && filters.periodEnd !== '';
+      if (hasStart && hasEnd) {
+        actions.setCustomPeriod({ start: filters.periodStart, end: filters.periodEnd });
+      }
       Object.entries(filters).forEach(([key, value]) => {
         switch (key) {
           case 'search': setSearch(value); break;
@@ -502,22 +529,21 @@ function SavedPlansInner(props) {
           case 'sort': setSort(value); break;
           case 'period': setPeriod(value); break;
           case 'periodStart':
-          case 'periodEnd': actions.setCustomPeriod({ start: customPeriod?.start || new Date(), end: customPeriod?.end || new Date() }); break;
+          case 'periodEnd':
+            // já aplicados atomicamente acima (ou descartados: chip de preset
+            // manda periodStart/periodEnd undefined e não pode tocar no range)
+            break;
         }
       });
     },
     collapsedSections,
     onToggleSection: actions.toggleSection,
-    presets: state.presets,
-    onSavePreset: actions.savePreset,
-    onLoadPreset: actions.loadPreset,
-    onDeletePreset: actions.deletePreset,
     getSubjectColors,
     savedPlans,
     classesList,
     isFiltering,
     onClearAll: clearAll,
-  }), [uniqueDisciplinas, classesList, search, disciplines, classes, sort, period, customPeriod, collapsedSections, state.presets, actions, getSubjectColors, savedPlans, isFiltering, clearAll, setSearch, toggleDiscipline, toggleClass, setSort, setPeriod]);
+  }), [uniqueDisciplinas, classesList, search, disciplines, classes, sort, period, customPeriod, collapsedSections, actions, getSubjectColors, savedPlans, isFiltering, clearAll, setSearch, toggleDiscipline, toggleClass, setSort, setPeriod]);
 
   // Task 10 — Bug 3: <SavedFilterPresets> nunca era montado (E2E 3/5 pedem o
   // botão "Salvar filtros atuais como predefinição"). Montado em desktop,
@@ -535,6 +561,7 @@ function SavedPlansInner(props) {
       presets={state.presets}
       currentFilters={{ search, disciplines, classes, sort, period, customPeriod }}
       onSavePreset={actions.savePreset}
+      onRenamePreset={actions.renamePreset}
       onLoadPreset={actions.loadPreset}
       onDeletePreset={actions.deletePreset}
       getNextShortcut={getNextShortcut}
@@ -566,7 +593,7 @@ function SavedPlansInner(props) {
       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">filter_list</span>
       {isFiltering && (
         <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-          {activeFilterCount > 9 ? '9+' : activeFilterCount}
+          {activeFilterCount}
         </span>
       )}
     </button>
@@ -584,6 +611,7 @@ function SavedPlansInner(props) {
           skills: uniqueSkills,
         }}
         recentSearches={recentSearches}
+        onRemoveRecentSearch={() => actions.clearRecentSearches()}
         onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
         onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
         onSkillSelect={(skill) => actions.addRecentSearch(skill)}
@@ -905,7 +933,7 @@ function SavedPlansInner(props) {
                 {isFiltering && (
                   <button
                     onClick={clearAll}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-[#e0245e]/10 border border-[#e0245e]/20 hover:bg-[#e0245e]/15 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition-colors cursor-pointer"
                   >
                     <span aria-hidden="true" className="material-symbols-outlined text-[14px]">filter_alt_off</span>
                     <span>Limpar Filtros</span>

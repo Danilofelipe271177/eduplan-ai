@@ -1,5 +1,14 @@
 const { createContext, useContext, useReducer, useEffect, useMemo, useCallback, useRef } = React;
 
+// Task 2 — histórico recente: mesmos helpers do useRecentSearches (mesma
+// chave 'eduplan:recent-searches', mesmo formato {value, timestamp}) para
+// addRecentSearch persistir e o estado hidratar em cada mount ("reload").
+import {
+  loadRecentSearches,
+  saveRecentSearches,
+  clearRecentSearches,
+} from '../hooks/useRecentSearches';
+
 const FilterContext = createContext(null);
 
 // Task 10 — Bug 2: useURLSync (hooks/useURLSync.js) nunca era chamado, então
@@ -114,6 +123,16 @@ function filterReducer(state, action) {
       return { ...state, presets: [...state.presets, newPreset] };
     }
 
+    case 'RENAME_PRESET': {
+      // Task 2 — renomear altera nome/atalho da MESMA preset (não cria outra).
+      const { id, name, shortcut } = action.payload;
+      if (!name || !name.trim()) return state;
+      const presets = state.presets.map(p =>
+        p.id === id ? { ...p, name: name.trim(), shortcut } : p
+      );
+      return { ...state, presets };
+    }
+
     case 'DELETE_PRESET': {
       const presets = state.presets.filter(p => p.id !== action.payload);
       return { ...state, presets };
@@ -139,7 +158,23 @@ function filterReducer(state, action) {
 }
 
 function FilterProvider({ children, initialState = {}, classesList = [] }) {
-  const [state, dispatch] = useReducer(filterReducer, { ...INITIAL_STATE, ...initialState });
+  const [state, dispatch] = useReducer(filterReducer, {
+    ...INITIAL_STATE,
+    ...initialState,
+    // Hidratação: lê o histórico do localStorage em TODO mount (recarregar a
+    // página = "reload" e o histórico continua lá).
+    recentSearches: loadRecentSearches(),
+  });
+
+  // Persistência: grava a lista a cada mudança real. A primeira passagem é a
+  // hidratação acima — não regrava o storage que acabou de ser lido.
+  const recentHydratedRef = useRef(state.recentSearches);
+  useEffect(() => {
+    if (recentHydratedRef.current === state.recentSearches) return;
+    recentHydratedRef.current = state.recentSearches;
+    if (state.recentSearches.length === 0) clearRecentSearches();
+    else saveRecentSearches(state.recentSearches);
+  }, [state.recentSearches]);
 
   const debounceRef = useRef(null);
 
@@ -195,6 +230,9 @@ function FilterProvider({ children, initialState = {}, classesList = [] }) {
     },
 
     deletePreset: (id) => dispatch({ type: 'DELETE_PRESET', payload: id }),
+
+    renamePreset: (id, name, shortcut) =>
+      dispatch({ type: 'RENAME_PRESET', payload: { id, name, shortcut } }),
   }), []);
 
   // Task 10 — Bug 2: sincroniza estado <-> URL (q=, disc=, turma=, sort=,

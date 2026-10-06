@@ -26,10 +26,8 @@ function FilterSidebar({
   onFilterChange,
   collapsedSections = new Set(),
   onToggleSection,
-  presets = [],
-  onSavePreset,
-  onLoadPreset,
-  onDeletePreset,
+  // Task 2: predefinições NÃO moram mais aqui — a lista canônica é
+  // <SavedFilterPresets> injetada como children em SavedPlans (599/780).
   getSubjectColors,
   savedPlans = [],
   classesList = [],
@@ -432,75 +430,23 @@ function FilterSidebar({
           )}
         </FilterSection>
 
-        {/* Wrapper incondicional (col-span-full): (a) prédefinições e limpar
-            ocupam a largura da grade; (b) nunca ser o :last-child de uma
-            seção mantém a borda inferior uniforme nas 4 seções (sem wrapper,
+        {/* Wrapper incondicional (col-span-full): (a) o "Limpar" ocupa a
+            largura da grade; (b) nunca ser o :last-child de uma seção
+            mantém a borda inferior uniforme nas 4 seções (sem wrapper,
             "last:border-0" tiraria só do Período e a linha ficaria assimétrica
             no grid 2 colunas). */}
         <div className="col-span-full space-y-4">
-          {presets.length > 0 && (
-          <FilterSection
-            title="Predefinições"
-            sectionKey="predefinicoes"
-            isCollapsed={collapsedSections.has('predefinicoes')}
-            onToggle={onToggleSection}
-            totalCount={presets.length}
-            icon="bookmark"
-          >
-            <div className="space-y-2" role="group" aria-label="Predefinições salvas">
-              {presets.map(preset => (
-                <div
-                  key={preset.id}
-                  className="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted/50 border border-border hover:bg-muted transition-colors"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-body-sm text-body-sm font-medium text-foreground truncate">{preset.name}</span>
-                      {preset.shortcut && (
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-                          {preset.shortcut}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {new Date(preset.createdAt).toLocaleDateString('pt-BR')}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    <button
-                      onClick={() => onLoadPreset?.(preset)}
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
-                      aria-label={`Carregar predefinição ${preset.name}`}
-                      title="Carregar"
-                    >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">download</span>
-                    </button>
-                    <button
-                      onClick={() => onDeletePreset?.(preset.id)}
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-[#f4245e]/10 transition-colors"
-                      aria-label={`Excluir predefinição ${preset.name}`}
-                      title="Excluir"
-                    >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">delete</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
+          {isFiltering && (
+            <div className="pt-4 border-t border-border">
+              <button
+                onClick={handleClearAll}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition-colors cursor-pointer"
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">filter_alt_off</span>
+                <span>Limpar todos os filtros</span>
+              </button>
             </div>
-          </FilterSection>
-        )}
-
-        {isFiltering && (
-          <div className="pt-4 border-t border-border">
-            <button
-              onClick={handleClearAll}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-destructive bg-[#e0245e]/10 border border-[#e0245e]/20 hover:bg-[#e0245e]/15 transition-colors cursor-pointer"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">filter_alt_off</span>
-              <span>Limpar todos os filtros</span>
-            </button>
-          </div>
-        )}
+          )}
         </div>
       </div>
     </RootTag>
