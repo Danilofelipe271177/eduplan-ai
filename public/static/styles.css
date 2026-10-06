@@ -115,6 +115,12 @@
   --rgb-on-error-container: 69 0 4;
   --rgb-sidebar: 255 255 255;
 
+  /* ── aliases hex (Task 2): tokens usados como var(--…) nas views.
+     Valores = --rgb-* correspondentes; contraste texto/fundo ≥ 4.5:1 (AA). ── */
+  --primary-container: #ccfbf1;
+  --on-primary-container: #0b3b33;
+  --surface-container-low: #ebf6f4;
+
   /* ── aliases legados (Material / Stitch) ── */
   --canvas-warm: #f0fdfa;
   --paper-white: #ffffff;
@@ -258,6 +264,11 @@
   --rgb-on-error: 105 0 5;
   --rgb-on-error-container: 255 218 214;
   --rgb-sidebar: 8 17 15;
+
+  /* ── aliases hex (Task 2 · dark): mesmos --rgb-* em hex, AA ≥ 4.5:1 ── */
+  --primary-container: #134e4a;
+  --on-primary-container: #d9eeea;
+  --surface-container-low: #0e1e18;
 
   /* ── aliases legados (dark) ── */
   --canvas-warm: #0b1614;
