@@ -1,5 +1,14 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useRef, useCallback } from 'react';
+// Util compartilhado da página (mesmo formatter seguro de SavedPlans:
+// _formatPlanDate). Import com efeito colateral → window.formatPlanDate
+// existe mesmo quando o bundle carrega sem plan-date.js clássico.
+import '../../utils/plan-date.js';
+
+const formatPlanDate = (plan) =>
+  (typeof window !== 'undefined' && typeof window.formatPlanDate === 'function')
+    ? window.formatPlanDate(plan)
+    : 'Hoje';
 
 function VirtualizedPlanList({
   plans,
@@ -21,6 +30,18 @@ function VirtualizedPlanList({
     e.stopPropagation();
     onExportPDF(plan);
   }, [onExportPDF]);
+
+  // Card focável: Enter/Espaço abrem o detalhe. O guard de alvo mantém os
+  // botões internos (PDF/opções) funcionando sem disparar o card.
+  const handleCardKeyDown = (plan, e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter') {
+      onViewDetail(plan);
+    } else if (e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      onViewDetail(plan);
+    }
+  };
 
   const virtualItems = virtualizer.getVirtualItems();
 
@@ -52,7 +73,6 @@ function VirtualizedPlanList({
           return (
             <div
               key={plan.id}
-              onClick={() => onViewDetail(plan)}
               style={{
                 position: 'absolute',
                 top: 0,
@@ -64,7 +84,14 @@ function VirtualizedPlanList({
               className="box-border px-1 pt-1 pb-2 w-full min-w-0 max-w-full z-10 overflow-hidden"
               role="listitem"
             >
-              <div className={`group flex h-full items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0`}>
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label={`Ver detalhes do plano ${plan.tema}`}
+                onClick={() => onViewDetail(plan)}
+                onKeyDown={(e) => handleCardKeyDown(plan, e)}
+                className={`group flex h-full items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
+              >
                 <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
                   <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
                     <span aria-hidden="true" className="material-symbols-outlined text-[18px] sm:text-[20px]">{colors.icon || 'school'}</span>
@@ -83,16 +110,16 @@ function VirtualizedPlanList({
 
                       {matchedClassName && (
                         <>
-                          <span className="text-border">•</span>
+                          <span aria-hidden="true" className="text-muted-foreground">•</span>
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0">
                             <span>{matchedClassName}</span>
                           </span>
                         </>
                       )}
 
-                      <span className="text-border">•</span>
+                      <span aria-hidden="true" className="text-muted-foreground">•</span>
                       <span className="text-xs text-muted-foreground font-medium shrink-0">
-                        {plan.data || plan.created_at ? new Date(plan.data || plan.created_at).toLocaleDateString('pt-BR') : 'Hoje'}
+                        {formatPlanDate(plan)}
                       </span>
                     </div>
 
@@ -108,11 +135,11 @@ function VirtualizedPlanList({
 
                     <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
                       <span>{plan.serie}</span>
-                      <span className="text-border">•</span>
+                      <span aria-hidden="true" className="text-muted-foreground">•</span>
                       <span>{plan.duracao}</span>
                       {plan.habilidades?.length > 0 && (
                         <>
-                          <span className="text-border">•</span>
+                          <span aria-hidden="true" className="text-muted-foreground">•</span>
                           <span>{plan.habilidades.length} hab.</span>
                         </>
                       )}

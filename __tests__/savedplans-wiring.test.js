@@ -46,6 +46,12 @@ describe('savedplans wiring — app.jsx <-> SavedPlans <-> plan-date.js', () => 
     expect(b).toBe(a);
   });
 
+  test('3x SavedPlans.jsx (raiz, app/ e public/) byte-idênticos', () => {
+    const a = ler('SavedPlans.jsx');
+    expect(ler('app/static/js/views/SavedPlans.jsx')).toBe(a);
+    expect(ler('public/static/js/views/SavedPlans.jsx')).toBe(a);
+  });
+
   test('2x plan-date.js idênticos', () => {
     const a = ler('app/static/js/utils/plan-date.js');
     const b = ler('public/static/js/utils/plan-date.js');

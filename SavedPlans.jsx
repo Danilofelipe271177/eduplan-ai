@@ -195,6 +195,18 @@ function PlainPlanListFallback({
   getSubjectColors,
   onOpenOptions,
 }) {
+  // Card focável: Enter/Espaço abrem o detalhe (mesmo contrato do
+  // VirtualizedPlanList). O guard de alvo preserva os botões internos.
+  const handleCardKeyDown = (plan, e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter') {
+      onViewDetail(plan);
+    } else if (e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      onViewDetail(plan);
+    }
+  };
+
   return (
     <div
       className="flex flex-col gap-2.5 w-full min-w-0 max-w-full"
@@ -207,95 +219,99 @@ function PlainPlanListFallback({
         const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
 
         return (
-          <div
-            key={plan.id}
-            role="listitem"
-            onClick={() => onViewDetail(plan)}
-            className={`group relative flex items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 max-w-full z-10 overflow-hidden`}
-          >
-            <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
-              <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px] sm:text-[20px]">{colors.icon || 'school'}</span>
-              </div>
+          <div key={plan.id} role="listitem">
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={`Ver detalhes do plano ${plan.tema}`}
+              onClick={() => onViewDetail(plan)}
+              onKeyDown={(e) => handleCardKeyDown(plan, e)}
+              className={`group relative flex items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 max-w-full z-10 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
+            >
+              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
+                <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px] sm:text-[20px]">{colors.icon || 'school'}</span>
+                </div>
 
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
-                  {bnccCode && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0">
-                      {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
-                    </span>
-                  )}
-                  <span className={`text-xs sm:text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
-                    {plan.disciplina || 'Geral'}
-                  </span>
-
-                  {matchedClassName && (
-                    <>
-                      <span className="text-border">•</span>
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0">
-                        <span>{matchedClassName}</span>
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
+                    {bnccCode && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0">
+                        {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
                       </span>
-                    </>
+                    )}
+                    <span className={`text-xs sm:text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
+                      {plan.disciplina || 'Geral'}
+                    </span>
+
+                    {matchedClassName && (
+                      <>
+                        <span aria-hidden="true" className="text-muted-foreground">•</span>
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0">
+                          <span>{matchedClassName}</span>
+                        </span>
+                      </>
+                    )}
+
+                    <span aria-hidden="true" className="text-muted-foreground">•</span>
+                    <span className="text-xs text-muted-foreground font-medium shrink-0">
+                      {_formatPlanDate(plan)}
+                    </span>
+                  </div>
+
+                  <h3 className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors truncate max-w-full">
+                    {plan.tema}
+                  </h3>
+
+                  {plan.visao_geral && (
+                    <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                      {plan.visao_geral}
+                    </p>
                   )}
 
-                  <span className="text-border">•</span>
-                  <span className="text-xs text-muted-foreground font-medium shrink-0">
-                    {_formatPlanDate(plan)}
-                  </span>
-                </div>
-
-                <h3 className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors truncate max-w-full">
-                  {plan.tema}
-                </h3>
-
-                {plan.visao_geral && (
-                  <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1 mt-0.5">
-                    {plan.visao_geral}
-                  </p>
-                )}
-
-                <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
-                  <span>{plan.serie}</span>
-                  <span className="text-border">•</span>
-                  <span>{plan.duracao}</span>
-                  {plan.habilidades?.length > 0 && (
-                    <>
-                      <span className="text-border">•</span>
-                      <span>{plan.habilidades.length} hab.</span>
-                    </>
-                  )}
+                  <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
+                    <span>{plan.serie}</span>
+                    <span aria-hidden="true" className="text-muted-foreground">•</span>
+                    <span>{plan.duracao}</span>
+                    {plan.habilidades?.length > 0 && (
+                      <>
+                        <span aria-hidden="true" className="text-muted-foreground">•</span>
+                        <span>{plan.habilidades.length} hab.</span>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onExportPDF(plan);
-                }}
-                className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
-                title="Baixar PDF (.pdf)"
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onExportPDF(plan);
+                  }}
+                  className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
+                  title="Baixar PDF (.pdf)"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
+                </button>
 
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenOptions(plan);
-                }}
-                className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center"
-                title="Mais opções"
-                aria-label={`Mais opções para ${plan.tema}`}
-                aria-haspopup="dialog"
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
-              </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenOptions(plan);
+                  }}
+                  className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center"
+                  title="Mais opções"
+                  aria-label={`Mais opções para ${plan.tema}`}
+                  aria-haspopup="dialog"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
+                </button>
 
-              <span aria-hidden="true" className="material-symbols-outlined text-border group-hover:text-primary group-hover:translate-x-1 transition-all text-[20px] ml-1">
-                chevron_right
-              </span>
+                <span aria-hidden="true" className="material-symbols-outlined text-border group-hover:text-primary group-hover:translate-x-1 transition-all text-[20px] ml-1">
+                  chevron_right
+                </span>
+              </div>
             </div>
           </div>
         );
@@ -401,7 +417,10 @@ function SavedPlansInner(props) {
   const stats = useMemo(() => {
     const totalMinutes = savedPlans.reduce((sum, plan) => {
       const raw = String(plan.duracao || '');
-      const minMatch = raw.match(/(\d+)\s*minutos?/i);
+      // Aceita "100 minutos" (legado) e "100 min" (formato gravado por
+      // app.jsx ao criar plano) — sem isso, o bento mostrava 0 Horas/Aula
+      // para planos criados hoje.
+      const minMatch = raw.match(/(\d+)\s*min(utos?)?\b/i);
       if (minMatch) return sum + parseInt(minMatch[1], 10);
       const aulasMatch = raw.match(/(\d+)\s*aulas?/i);
       if (aulasMatch) return sum + parseInt(aulasMatch[1], 10) * 50;
@@ -878,7 +897,12 @@ function SavedPlansInner(props) {
               <div className="text-xl font-bold text-foreground mt-1">{stats.disciplines}</div>
               <span className="text-[12px] text-tertiary font-semibold flex items-center gap-0.5 mt-0.5">
                 <span aria-hidden="true" className="material-symbols-outlined text-[14px]">verified</span>
-                {uniqueDisciplinas.slice(0, 2).join(' • ')}
+                {uniqueDisciplinas.slice(0, 2).map((disciplina, i) => (
+                  <React.Fragment key={disciplina}>
+                    {i > 0 && <span aria-hidden="true">•</span>}
+                    <span>{disciplina}</span>
+                  </React.Fragment>
+                ))}
                 {uniqueDisciplinas.length > 2 ? ` +${uniqueDisciplinas.length - 2}` : ''}
               </span>
             </div>
