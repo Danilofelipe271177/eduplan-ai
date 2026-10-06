@@ -2,6 +2,23 @@ import { useCallback, useEffect, useRef } from 'react';
 
 const DEBOUNCE_MS = 300;
 
+// Task 2 round 1 — contrato: customPeriod.start/end são SEMPRE strings
+// 'YYYY-MM-DD' (mesmo formato do <input type="date">). Aceita Date
+// defensivamente (estado antigo em memória) e normaliza; retorna null para
+// valor ausente/inválido (antes: .toISOString() em string = TypeError ~300ms
+// após cada "Aplicar" do período custom).
+function toDayString(value) {
+  if (typeof value === 'string') {
+    const match = value.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match) return match[1];
+    return null;
+  }
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    return value.toISOString().split('T')[0];
+  }
+  return null;
+}
+
 function serializeFilters(state) {
   const params = new URLSearchParams();
   if (state.search) params.set('q', state.search);
@@ -11,8 +28,10 @@ function serializeFilters(state) {
   if (state.period && state.period !== 'todos') params.set('period', state.period);
   if (state.period === 'custom' && state.customPeriod) {
     params.set('period', 'custom');
-    params.set('start', state.customPeriod.start.toISOString().split('T')[0]);
-    params.set('end', state.customPeriod.end.toISOString().split('T')[0]);
+    const start = toDayString(state.customPeriod.start);
+    const end = toDayString(state.customPeriod.end);
+    if (start) params.set('start', start);
+    if (end) params.set('end', end);
   }
   return params;
 }
@@ -35,13 +54,12 @@ function parseFilters(searchParams) {
   if (period) state.period = period;
 
   if (period === 'custom') {
-    const start = searchParams.get('start');
-    const end = searchParams.get('end');
+    // Task 2 round 1: devolve strings (não Date) — a UI semeia
+    // <input type="date"> com o valor direto; Date renderizava vazio.
+    const start = toDayString(searchParams.get('start'));
+    const end = toDayString(searchParams.get('end'));
     if (start && end) {
-      state.customPeriod = {
-        start: new Date(start + 'T00:00:00'),
-        end: new Date(end + 'T23:59:59'),
-      };
+      state.customPeriod = { start, end };
     }
   }
   return state;
