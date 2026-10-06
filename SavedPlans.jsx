@@ -593,14 +593,14 @@ function SavedPlansInner(props) {
     else setIsSheetOpen(true);
   }, [isDesktop]);
 
-  const filtersTrigger = NEW_FILTERS_ENABLED ? (
+  const filtersTrigger = (NEW_FILTERS_ENABLED && !isDesktop) ? (
     <button
       onClick={handleToggleFilters}
       className="relative flex items-center justify-center gap-1.5 rounded-full border border-border px-3 h-10 font-semibold text-xs text-foreground hover:bg-muted transition-colors cursor-pointer"
       aria-label="Abrir filtros"
       aria-haspopup="dialog"
-      aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
-      aria-controls="saved-plans-filter-popover"
+      aria-expanded={isSheetOpen}
+      aria-controls="saved-plans-filter-sheet"
       data-filter-trigger=""
     >
       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">filter_list</span>
@@ -630,16 +630,6 @@ function SavedPlansInner(props) {
         onSkillSelect={(skill) => actions.addRecentSearch(skill)}
         filtersTrigger={filtersTrigger}
       />
-      {NEW_FILTERS_ENABLED && FilterPopover && (
-        <FilterPopover
-          id="saved-plans-filter-popover"
-          isOpen={isDesktop && isPopoverOpen}
-          onClose={() => setIsPopoverOpen(false)}
-          {...filterSidebarProps}
-        >
-          {presetNode}
-        </FilterPopover>
-      )}
     </div>
   );
 
@@ -925,6 +915,32 @@ function SavedPlansInner(props) {
               <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
                 {searchBar}
                 {activeFiltersBar}
+                {isDesktop && window.FilterSidebar && (
+                  <div className="pt-4 border-t border-border">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">filter_list</span>
+                        <span className="font-label-md text-label-md text-foreground font-semibold">Filtros</span>
+                        {isFiltering && (
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                            {activeFilterCount}
+                          </span>
+                        )}
+                      </div>
+                      {isFiltering && (
+                        <button
+                          onClick={clearAll}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition-colors cursor-pointer"
+                        >
+                          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">filter_alt_off</span>
+                          <span>Limpar todos os filtros</span>
+                        </button>
+                      )}
+                    </div>
+                    <window.FilterSidebar variant="panel" {...filterSidebarProps} />
+                    {presetNode}
+                  </div>
+                )}
               </div>
             )}
 

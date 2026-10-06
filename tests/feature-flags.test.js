@@ -263,21 +263,24 @@ describe('SavedPlans — flag OFF (NEW_FILTERS_ENABLED=false): DOM legado, zero 
 describe('SavedPlans — flag ON (NEW_FILTERS_ENABLED=true): pilha moderna', () => {
   const html = () => renderWithFlag(true);
 
-  test('monta FilterPopover (novo ponto de entrada) com presets, sem sidebar de página', () => {
+  test('sem FilterPopover; gatilho renderiza para sheet (test env: isDesktop=false)', () => {
     const out = html();
-    expect(out).toContain('filter-popover-stub');          // popover montado
-    expect(out).toContain('saved-filter-presets-stub');    // presets seguem montados (Bug 3)
-    expect(out).toContain('aria-label="Abrir filtros"');   // gatilho na busca
-    expect(out).toContain('aria-controls="saved-plans-filter-popover"');
-    // gatilho icon-only marcado p/ o FilterPopover ignorar o mousedown que o
-    // alvo é o próprio gatilho (senão o clique fecha e reabre o painel)
+    // No ambiente de teste (sem window.matchMedia), useMediaQuery retorna false:
+    // isDesktop=false, isMobile=false, isTablet=false
+    // → bloco desktop (!isMobile && !isTablet) renderiza
+    // → filtersTrigger condição !isDesktop = true → gatilho renderiza (para sheet)
+    // → inline panel guardado por isDesktop=false → NÃO renderiza
+    // → FilterPopover removido
+    expect(out).toContain('aria-label="Abrir filtros"');
+    expect(out).toContain('aria-controls="saved-plans-filter-sheet"');
     expect(out).toContain('data-filter-trigger');
-    expect(out.includes('role="complementary"')).toBe(false); // nenhuma sidebar de página
-    expect(out.includes('filter-sidebar-stub')).toBe(false);  // SavedPlans não monta FilterSidebar
-    // caminho legado ausente no flag-ON:
+    expect(out.includes('filter-popover-stub')).toBe(false);
+    expect(out.includes('filter-sidebar-stub')).toBe(false);
+    expect(out.includes('saved-filter-presets-stub')).toBe(false);
+    // Caminho legado ausente no flag-ON:
     expect(out.includes('aria-pressed')).toBe(false);
     expect(out.includes('Limpar Filtros')).toBe(false);
-    // listagem sem regressão:
+    // Listagem sem regressão:
     expect(out.indexOf('Abelha') > -1).toBe(true);
     expect(out.indexOf('Baleia') > -1).toBe(true);
   });
