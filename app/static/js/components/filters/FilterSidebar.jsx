@@ -280,7 +280,7 @@ function FilterSidebar({
 
   return (
     <RootTag {...rootProps}>
-      <div className="p-4 space-y-4">
+      <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4 min-w-0">
         <FilterSection
           title="Disciplinas"
           sectionKey="disciplinas"
@@ -432,7 +432,13 @@ function FilterSidebar({
           )}
         </FilterSection>
 
-        {presets.length > 0 && (
+        {/* Wrapper incondicional (col-span-full): (a) prédefinições e limpar
+            ocupam a largura da grade; (b) nunca ser o :last-child de uma
+            seção mantém a borda inferior uniforme nas 4 seções (sem wrapper,
+            "last:border-0" tiraria só do Período e a linha ficaria assimétrica
+            no grid 2 colunas). */}
+        <div className="col-span-full space-y-4">
+          {presets.length > 0 && (
           <FilterSection
             title="Predefinições"
             sectionKey="predefinicoes"
@@ -495,6 +501,7 @@ function FilterSidebar({
             </button>
           </div>
         )}
+        </div>
       </div>
     </RootTag>
   );

@@ -45,6 +45,24 @@ a `<aside>` desktop e o drawer lateral do tablet foram **removidos** de
 `aria-label="Filtros de planos de aula"`, abertas pelo **gatilho único** da
 `UnifiedSearchBar` (`aria-label="Abrir filtros"` + badge).
 
+**Layout das seções (grid 2 colunas):** as 4 seções
+(Ordenação → Período; Disciplinas → Turmas) são filhos diretos de um
+`grid grid-cols-1 sm:grid-cols-2` no root da `FilterSidebar` — 1 coluna
+abaixo de 640px (chips sem clipping), 2 colunas acima (popover desktop e
+sheet tablet+). A ordem DOM/leitura de tela não muda (row-wise). Um wrapper
+`col-span-full` incondicional abaixo das seções hospeda Predefinições e
+"Limpar todos os filtros" e garante que nenhuma seção seja `:last-child`
+(borda inferior uniforme). A `MobileFilterSheet` monta a
+`FilterSidebar variant="panel"` (antes caía no default `'sidebar'` e
+renderizava um `<aside>` de 280px com scroll aninhado dentro da sheet).
+
+**Re-medição das seções (ResizeObserver):** `FilterSection` anima o painel
+via `maxHeight` medido no mount — mas a medida rodava antes do stylesheet do
+Tailwind CDN aplicar (diálogo ainda ~1000px, chips numa linha só) e travava
+num valor pequeno até a próxima re-renderização (bug pré-existente; reproduzido
+no baseline). O componente agora observa o conteúdo com `ResizeObserver` e
+reatualiza a altura quando largura, dados ou fontes mudam.
+
 **Fluxo de dados:** `SavedPlans.jsx` é envolvido por `<FilterProvider>` → o
 estado vive em um `useReducer` (`FilterContext.jsx:31`) → `useURLSync` espelha
 o estado na URL → os componentes são **controlados**: recebem estado + callbacks
@@ -182,10 +200,11 @@ por isso um único locator E2E serve as duas superfícies.
 ## 7. Limitações conhecidas
 
 1. **Bundle acima do alvo:** `public/static/js/filters.bundle.js` (Task 10) tem
-   **86,15 kB raw / 23,44 kB gzip**, acima da constraint de **< 15 kB gzip**
+   **86,36 kB raw / 23,63 kB gzip**, acima da constraint de **< 15 kB gzip**
    cumulativa dos briefs (Tasks 1–10). A inclusão do `FilterPopover` (Task 5 do
    plano `docs/superpowers/plans/2026-10-05-filters-search-panel.md`) cresceu o
-   gzip de **23,21 kB** (baseline) para **23,44 kB** — **+0,23 kB**. O bundle
+   gzip de **23,21 kB** (baseline) para **23,44 kB** — **+0,23 kB**; o grid
+   2 colunas da FilterSidebar levou a **23,63 kB**. O bundle
    IIFE embute FilterContext + 5 hooks + 10 componentes, incluindo `PresetModal`
    (`src/filters-entry.js`); reduzir exigiria splitting manual ou externalizar
    componentes.

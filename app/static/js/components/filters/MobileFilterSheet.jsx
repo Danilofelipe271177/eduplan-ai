@@ -182,6 +182,7 @@ function MobileFilterSheet({
 
           <div className="flex-1 overflow-y-auto p-4 pb-20 -mt-2">
             <FilterSidebar
+              variant="panel"
               disciplines={disciplines}
               classes={classes}
               activeFilters={activeFilters}

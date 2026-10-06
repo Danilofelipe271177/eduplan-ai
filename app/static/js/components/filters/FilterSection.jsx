@@ -13,6 +13,7 @@ function FilterSection({
   const headerId = useMemo(() => `filter-section-header-${sectionKey}`, [sectionKey]);
   const panelId = useMemo(() => `filter-section-panel-${sectionKey}`, [sectionKey]);
   const panelRef = useRef(null);
+  const innerRef = useRef(null);
   const [panelHeight, setPanelHeight] = useState(0);
 
   const handleToggle = useCallback(() => {
@@ -43,6 +44,24 @@ function FilterSection({
       setPanelHeight(height);
     }
   }, [children]);
+
+  // Re-medição reativa (bug pré-existente): a medida única do mount roda
+  // antes do stylesheet do Tailwind CDN aplicar — o diálogo ainda tem ~1000px
+  // e os chips cabem numa linha só, então o maxHeight fixa num valor pequeno
+  // (ex.: 34px) até a próxima re-renderização. Observa o conteúdo interno:
+  // quando largura (grid/popover), dados ou fontes assíncronas mudam a altura
+  // real, o observer reaplica. No collapse o callback não faz nada (o efeito
+  // acima zera); o conteúdo não é clipado pelo maxHeight do painel, então o
+  // scrollHeight do interno reflete sempre a altura cheia.
+  useEffect(() => {
+    const el = innerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      if (!isCollapsed) setPanelHeight(el.scrollHeight);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isCollapsed]);
 
   const headerClasses = `
     flex items-center justify-between gap-2
@@ -103,7 +122,7 @@ function FilterSection({
         hidden={isCollapsed}
         data-testid="filter-section-panel"
       >
-        <div className="px-2 pb-3 pt-1 space-y-1.5" style={{ willChange: 'max-height, opacity' }}>
+        <div ref={innerRef} className="px-2 pb-3 pt-1 space-y-1.5" style={{ willChange: 'max-height, opacity' }}>
           {children}
         </div>
       </div>
