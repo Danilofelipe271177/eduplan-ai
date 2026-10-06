@@ -258,7 +258,7 @@ function PlainPlanListFallback({
                   </h3>
 
                   {plan.visao_geral && (
-                    <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                    <p className="block text-xs text-muted-foreground line-clamp-2 mt-0.5">
                       {plan.visao_geral}
                     </p>
                   )}

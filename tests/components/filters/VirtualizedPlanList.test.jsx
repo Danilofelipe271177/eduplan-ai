@@ -171,4 +171,21 @@ describe('VirtualizedPlanList — Task 3 (cards, datas e separadores)', () => {
     // Rótulo legado não-data cai no fallback seguro do formatter da página.
     expect(container.textContent).toContain('Hoje');
   });
+
+  test('resumo do plano usa line-clamp-2 e é visível em mobile (sem hidden sm:block)', () => {
+    const plansWithSummary = [
+      { id: 'p1', tema: 'Abelha', disciplina: 'Matemática', serie: '3º Ano', duracao: '50 min', data: 'lixo', habilidades: [], visao_geral: 'Resumo longo do plano de aula que deve ocupar duas linhas no card para testar o clamp.' },
+    ];
+    const { container } = renderList({ plans: plansWithSummary });
+    const summary = container.querySelector('p[class*="line-clamp-2"]');
+    expect(summary).toBeInTheDocument();
+    expect(summary).toHaveTextContent('Resumo longo do plano de aula que deve ocupar duas linhas no card para testar o clamp.');
+    // Verifica que NÃO tem as classes antigas (hidden sm:block line-clamp-1)
+    expect(summary.className).not.toContain('hidden');
+    expect(summary.className).not.toContain('sm:block');
+    expect(summary.className).not.toContain('line-clamp-1');
+    // Verifica que TEM as classes novas
+    expect(summary.className).toContain('block');
+    expect(summary.className).toContain('line-clamp-2');
+  });
 });
