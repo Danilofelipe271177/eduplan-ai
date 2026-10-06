@@ -195,18 +195,6 @@ function PlainPlanListFallback({
   getSubjectColors,
   onOpenOptions,
 }) {
-  // Card focável: Enter/Espaço abrem o detalhe (mesmo contrato do
-  // VirtualizedPlanList). O guard de alvo preserva os botões internos.
-  const handleCardKeyDown = (plan, e) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === 'Enter') {
-      onViewDetail(plan);
-    } else if (e.key === ' ' || e.key === 'Spacebar') {
-      e.preventDefault();
-      onViewDetail(plan);
-    }
-  };
-
   return (
     <div
       className="flex flex-col gap-2.5 w-full min-w-0 max-w-full"
@@ -221,12 +209,8 @@ function PlainPlanListFallback({
         return (
           <div key={plan.id} role="listitem">
             <div
-              role="button"
-              tabIndex={0}
-              aria-label={`Ver detalhes do plano ${plan.tema}`}
               onClick={() => onViewDetail(plan)}
-              onKeyDown={(e) => handleCardKeyDown(plan, e)}
-              className={`group relative flex items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 max-w-full z-10 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
+              className={`group relative flex items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 max-w-full z-10 overflow-hidden`}
             >
               <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
                 <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
@@ -259,8 +243,18 @@ function PlainPlanListFallback({
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors truncate max-w-full">
-                    {plan.tema}
+                  <h3>
+                    <button
+                      type="button"
+                      aria-label={`Ver detalhes do plano ${plan.tema}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetail(plan);
+                      }}
+                      className="block w-full text-left truncate font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer min-h-[44px] leading-[44px] md:min-h-[48px] md:leading-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    >
+                      {plan.tema}
+                    </button>
                   </h3>
 
                   {plan.visao_geral && (

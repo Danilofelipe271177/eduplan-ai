@@ -6,8 +6,10 @@
  * window.* usados por __tests__/savedplans-filters.test.js.
  */
 import React from 'react';
-import { render, screen, fireEvent, cleanup, createEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
+import axe from 'axe-core';
 
 global.React = React;
 
@@ -96,27 +98,72 @@ describe('PlainPlanListFallback — cards acessíveis por teclado (Task 3)', () 
     expect(screen.getAllByRole('listitem')).toHaveLength(PLANS.length);
   });
 
-  test('card raiz é focável (tabIndex 0), role=button e aria-label com o tema', () => {
-    renderPlans();
-    const card = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
-    expect(card).toHaveAttribute('tabindex', '0');
-    expect(card.className).toContain('focus-visible:ring-2');
-    expect(card.closest('[role="listitem"]')).not.toBeNull();
-    expect(card.closest('[role="list"]')).not.toBeNull();
+  test('título do card é <button type=button> focável, com anel e alvo ≥44px', () => {
+    const { container } = renderPlans();
+    const title = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
+    expect(title.tagName).toBe('BUTTON');
+    expect(title).toHaveAttribute('type', 'button');
+    // focável nativamente (não precisa de tabindex explícito; -1 seria removido)
+    expect(title).not.toHaveAttribute('tabindex', '-1');
+    title.focus();
+    expect(title).toHaveFocus();
+    expect(title.className).toContain('focus-visible:ring-2');
+    expect(title.className).toContain('min-h-[44px]');
+    expect(title.closest('[role="listitem"]')).not.toBeNull();
+    expect(title.closest('[role="list"]')).not.toBeNull();
+    // contêiner do card não é mais widget (role=button explícito sumiu)
+    expect(container.querySelectorAll('[role="button"]')).toHaveLength(0);
   });
 
-  test('Enter e Espaço abrem o detalhe; Espaço tem preventDefault', () => {
-    const { props } = renderPlans();
-    const card = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
+  test('nenhum widget/contêiner anintra elemento focável (axe nested-interactive)', () => {
+    const { container } = renderPlans();
+    const focusable = 'a[href], button, input, select, textarea, [tabindex]';
+    const interactive = Array.from(
+      container.querySelectorAll('button, [role="button"], a[href], [tabindex]')
+    );
+    expect(interactive.length).toBeGreaterThan(0);
+    const offenders = interactive
+      .filter((el) => el.querySelector(focusable))
+      .map((el) => `${el.tagName}[${el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30)}]`);
+    expect(offenders).toEqual([]);
+  });
 
-    fireEvent.keyDown(card, { key: 'Enter' });
+  test('axe-core 4.13: nenhuma violação na lista de cards (nested-interactive incluso)', async () => {
+    renderPlans();
+    const list = screen.getByRole('list', { name: 'Lista de planos de aula' });
+    const results = await axe.run(list, {
+      // color-contrast exige canvas, ausente no jsdom (regra coberta pelo
+      // teste de contraste dos separadores).
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(results.violations.map((v) => `${v.id} (${v.impact})`)).toEqual([]);
+  });
+
+  test('Enter e Espaço (nativos do <button>) e clique abrem o detalhe uma única vez', async () => {
+    const { props } = renderPlans();
+    const user = userEvent.setup();
+    const title = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
+
+    title.focus();
+    await user.keyboard('{Enter}');
+    expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
     expect(props.viewPlanDetail).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
 
     props.viewPlanDetail.mockClear();
-    const spaceEvent = createEvent.keyDown(card, { key: ' ' });
-    fireEvent(card, spaceEvent);
+    await user.keyboard(' ');
+    expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
+
+    props.viewPlanDetail.mockClear();
+    await user.click(title);
+    expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
+  });
+
+  test('clique do mouse no resto do card também abre o detalhe', () => {
+    const { props } = renderPlans();
+    const title = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
+    fireEvent.click(title.closest('[role="listitem"]').firstElementChild);
+    expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
     expect(props.viewPlanDetail).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
-    expect(spaceEvent.defaultPrevented).toBe(true);
   });
 
   test('botões internos (PDF/opções) não abrem o detalhe', () => {

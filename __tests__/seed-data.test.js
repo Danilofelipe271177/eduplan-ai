@@ -49,10 +49,27 @@ describe('seed-data — datas ISO (Task 3)', () => {
     });
   });
 
-  test('app/static/js/constants/seed-data.js e public/ são byte-idênticos', () => {
+  test('datas do seed estão no passado e dentro da janela de 7 dias (E2E "período 7d")', () => {
+    const iso = planDates.filter((value) => ISO.test(String(value)));
+    expect(iso.length).toBeGreaterThanOrEqual(2);
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const inicio7d = new Date(hoje);
+    inicio7d.setDate(hoje.getDate() - 6);
+    iso.forEach((value) => {
+      const [ano, mes, dia] = value.split('-').map(Number);
+      const dt = new Date(ano, mes - 1, dia);
+      // nunca no futuro (bug anterior: '2026-10-24' com hoje em 06/10)
+      expect(dt.getTime()).not.toBeGreaterThan(hoje.getTime());
+      // e dentro do preset "7d" (senão a lista filtrada zera no E2E)
+      expect(dt.getTime()).not.toBeLessThan(inicio7d.getTime());
+    });
+  });
+
+  test('app/, public/ e a cópia da raiz são byte-idênticos', () => {
     const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
-    expect(read('public/static/js/constants/seed-data.js')).toBe(
-      read('app/static/js/constants/seed-data.js')
-    );
+    const pub = read('public/static/js/constants/seed-data.js');
+    expect(pub).toBe(read('app/static/js/constants/seed-data.js'));
+    expect(read('seed-data.js')).toBe(pub);
   });
 });

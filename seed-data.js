@@ -224,7 +224,7 @@ window.INITIAL_RECENT_PLANS = [
     serie: '7º Ano - Ensino Fundamental',
     duracao: '2 Aulas (100 minutos)',
     tema_central: 'Biodiversidade e Biomas',
-    data: '24 Out',
+    data: '2026-10-04',
     badge_cor: 'border-l-secondary',
     objetivos: [
       'Compreender o conceito de ecossistema e identificar seus componentes bióticos e abióticos.',
@@ -315,7 +315,7 @@ window.INITIAL_RECENT_PLANS = [
     serie: '5º Ano - Ensino Fundamental',
     duracao: '2 Aulas (100 minutos)',
     tema_central: 'Números Racionais e Frações',
-    data: '22 Out',
+    data: '2026-10-01',
     badge_cor: 'border-l-primary',
     objetivos: [
       'Compreender o conceito de fração como parte de um todo.',
