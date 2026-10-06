@@ -1,9 +1,35 @@
 const React = require('react');
 const { render, act } = require('@testing-library/react');
 
-jest.mock('../../app/static/js/hooks/useRecentSearches', () => ({
-  useRecentSearches: () => ({ recentSearches: [], add: jest.fn(), getAll: () => [], clear: jest.fn() }),
-}));
+// Task 2: o FilterContext importa os helpers de storage deste módulo — o mock
+// precisa exportá-los (comportamento espelhado sobre o localStorage de teste).
+jest.mock('../../app/static/js/hooks/useRecentSearches', () => {
+  const STORAGE_KEY = 'eduplan:recent-searches';
+  return {
+    STORAGE_KEY,
+    loadRecentSearches: () => {
+      try {
+        const stored = global.localStorage.getItem(STORAGE_KEY);
+        if (!stored) return [];
+        const parsed = JSON.parse(stored);
+        return Array.isArray(parsed) ? parsed.map(item => item.value) : [];
+      } catch (e) {
+        return [];
+      }
+    },
+    saveRecentSearches: (searches) => {
+      const now = Date.now();
+      global.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(searches.map(value => ({ value, timestamp: now })))
+      );
+    },
+    clearRecentSearches: () => {
+      global.localStorage.removeItem(STORAGE_KEY);
+    },
+    useRecentSearches: () => ({ recentSearches: [], add: jest.fn(), getAll: () => [], clear: jest.fn() }),
+  };
+});
 
 jest.mock('../../app/static/js/hooks/useURLSync', () => ({
   useURLSync: () => ({ serializeFilters: jest.fn(), parseFilters: jest.fn() }),

@@ -23,7 +23,16 @@ const MockPresetModal = ({ isOpen, onClose, onSave, suggestedShortcut, defaultNa
         <h3>{editingPreset ? 'Renomear predefinição' : 'Salvar predefinição'}</h3>
         <input data-testid="modal-name-input" defaultValue={defaultName} />
         <input data-testid="modal-shortcut-input" type="number" defaultValue={suggestedShortcut || (editingPreset?.shortcut || '')} />
-        <button onClick={() => onSave(defaultName, suggestedShortcut || (editingPreset?.shortcut || undefined))} data-testid="modal-save">Salvar</button>
+        <button
+          onClick={() => {
+            const nameEl = document.querySelector('[data-testid="modal-name-input"]');
+            const typedName = nameEl && nameEl.value ? nameEl.value : defaultName;
+            onSave(typedName, suggestedShortcut || (editingPreset?.shortcut || undefined));
+          }}
+          data-testid="modal-save"
+        >
+          Salvar
+        </button>
         <button onClick={onClose} data-testid="modal-cancel">Cancelar</button>
       </div>
     </div>
@@ -68,6 +77,7 @@ const defaultProps = {
   presets: mockPresets,
   currentFilters: { search: 'teste', disciplines: ['Matemática'], classes: [], sort: 'recentes', period: 'todos' },
   onSavePreset: jest.fn(),
+  onRenamePreset: jest.fn(),
   onLoadPreset: jest.fn(),
   onDeletePreset: jest.fn(),
   getNextShortcut: jest.fn(() => 3),
@@ -146,19 +156,23 @@ describe('SavedFilterPresets', () => {
     expect(screen.getByText('Renomear predefinição')).toBeInTheDocument();
   });
 
-  test('rename saves new name via modal', async () => {
+  test('rename renomeia a preset existente (não cria outra)', async () => {
     render(<SavedFilterPresets {...defaultProps} />);
     const renameBtn = screen.getByRole('button', { name: /renomear predefinição matemática 7º ano/i });
     fireEvent.click(renameBtn);
-    const modalSaveBtn = screen.getByTestId('modal-save');
-    fireEvent.click(modalSaveBtn);
+    fireEvent.change(screen.getByTestId('modal-name-input'), {
+      target: { value: 'Geografia 6º Ano' },
+    });
+    fireEvent.click(screen.getByTestId('modal-save'));
     await waitFor(() => {
-      expect(defaultProps.onSavePreset).toHaveBeenCalledWith(
-        'Matemática 7º Ano',
-        mockPresets[0].filters,
+      expect(defaultProps.onRenamePreset).toHaveBeenCalledWith(
+        'preset-1',
+        'Geografia 6º Ano',
         1
       );
     });
+    // renomear não salva uma nova predefinição com os filtros antigos
+    expect(defaultProps.onSavePreset).not.toHaveBeenCalled();
   });
 
   test('rename cancels on modal close', () => {

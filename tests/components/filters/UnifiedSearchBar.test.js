@@ -130,7 +130,19 @@ describe('UnifiedSearchBar', () => {
       });
     });
 
-    test('clicking clear recent searches works', () => {
+    test('clicking clear recent searches calls onRemoveRecentSearch', () => {
+      const onRemoveRecentSearch = jest.fn();
+      renderComponent({ onRemoveRecentSearch });
+      const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
+      fireEvent.focus(input);
+      act(() => jest.runAllTimers());
+
+      fireEvent.click(screen.getByText('Limpar'));
+      act(() => jest.runAllTimers());
+      expect(onRemoveRecentSearch).toHaveBeenCalledTimes(1);
+    });
+
+    test('sem onRemoveRecentSearch o Limpar não quebra', () => {
       renderComponent();
       const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
       fireEvent.focus(input);
@@ -138,6 +150,7 @@ describe('UnifiedSearchBar', () => {
 
       fireEvent.click(screen.getByText('Limpar'));
       act(() => jest.runAllTimers());
+      expect(screen.getByText('Histórico recente')).toBeInTheDocument();
     });
   });
 

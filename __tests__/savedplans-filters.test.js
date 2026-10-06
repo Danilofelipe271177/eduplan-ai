@@ -344,6 +344,18 @@ describe('SavedPlans — integração SSR (filtros + ordenação)', () => {
     expect(badgeCount(html)).toBe(2);
   });
 
+  test('5 filtros ativos: badge = 5 (contagem real, sem teto 9+)', () => {
+    const html = renderHtml({
+      savedPlansSearch: 'a',
+      savedPlansFilterDisc: 'Matemática',
+      savedPlansFilterClass: 'a',
+      savedPlansSort: 'az',
+      savedPlansDateFilter: '30d',
+    });
+    expect(badgeCount(html)).toBe(5);
+    expect(html).not.toContain('9+');
+  });
+
   // ---------- compatibilidade com props antigas ----------
   test('props antigas (sem sort/date) renderizam sem erro com fallback', () => {
     const props = baseProps({});

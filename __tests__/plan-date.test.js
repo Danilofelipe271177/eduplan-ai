@@ -418,3 +418,49 @@ describe('plan-date.js — formatPlanDate (Agente Exibição)', () => {
     expect(window.formatPlanDate({ data: '2026-02-10T14:30:00' })).toBe('10/02/2026');
   });
 });
+
+// Task 2 — período custom: range em strings 'YYYY-MM-DD' vindas do input type=date.
+describe('plan-date.js — matchDatePreset "custom" (Task 2)', () => {
+  const RANGE = { start: '2026-02-10', end: '2026-02-20' };
+
+  test('range filtra: dentro do intervalo = true, fora = false', () => {
+    expect(window.matchDatePreset({ data: '15/02/2026' }, 'custom', RANGE)).toBe(true);
+    expect(window.matchDatePreset({ data: '2026-02-21' }, 'custom', RANGE)).toBe(false);
+    expect(window.matchDatePreset({ data: '2026-02-09' }, 'custom', RANGE)).toBe(false);
+  });
+
+  test('limites do range são inclusivos (início e fim valem)', () => {
+    expect(window.matchDatePreset({ data: '2026-02-10' }, 'custom', RANGE)).toBe(true);
+    expect(window.matchDatePreset({ data: '10/02/2026' }, 'custom', RANGE)).toBe(true);
+    expect(window.matchDatePreset({ data: '2026-02-20' }, 'custom', RANGE)).toBe(true);
+    expect(window.matchDatePreset({ data: '20/02/2026' }, 'custom', RANGE)).toBe(true);
+  });
+
+  test('plano sem data parseável fica VISÍVEL em custom (diferente de hoje/7d/30d/mes)', () => {
+    expect(window.matchDatePreset({ data: 'lixo' }, 'custom', RANGE)).toBe(true);
+    expect(window.matchDatePreset({}, 'custom', RANGE)).toBe(true);
+    ['hoje', '7d', '30d', 'mes'].forEach((preset) => {
+      expect(window.matchDatePreset({ data: 'lixo' }, preset)).toBe(false);
+    });
+  });
+
+  test('range ausente/incompleto não filtra (não esconde nada)', () => {
+    expect(window.matchDatePreset({ data: '2026-01-01' }, 'custom')).toBe(true);
+    expect(window.matchDatePreset({ data: '2026-01-01' }, 'custom', undefined)).toBe(true);
+    expect(window.matchDatePreset({ data: '2026-01-01' }, 'custom', {})).toBe(true);
+    expect(window.matchDatePreset({ data: '2026-01-01' }, 'custom', { start: '', end: '' })).toBe(true);
+    expect(window.matchDatePreset({ data: '2026-01-01' }, 'custom', { start: '2026-02-10', end: undefined })).toBe(true);
+  });
+
+  test('aceita Date no range (compat com estado antigo)', () => {
+    const range = { start: new Date(2026, 1, 10), end: new Date(2026, 1, 20) };
+    expect(window.matchDatePreset({ data: '2026-02-15' }, 'custom', range)).toBe(true);
+    expect(window.matchDatePreset({ data: '2026-02-21' }, 'custom', range)).toBe(false);
+  });
+
+  test('range invertido (início depois do fim) não casa datas parseáveis', () => {
+    const inverted = { start: '2026-02-20', end: '2026-02-10' };
+    expect(window.matchDatePreset({ data: '2026-02-15' }, 'custom', inverted)).toBe(false);
+    expect(window.matchDatePreset({ data: 'lixo' }, 'custom', inverted)).toBe(true);
+  });
+});

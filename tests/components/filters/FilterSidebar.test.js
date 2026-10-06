@@ -306,40 +306,33 @@ describe('FilterSidebar', () => {
     });
   });
 
-  describe('Presets Section', () => {
-    test('renders presets section when presets exist', () => {
-      const presets = [
-        { id: '1', name: 'Matemática 7º Ano', createdAt: '2024-01-15T10:00:00Z', shortcut: 1, filters: {} },
-      ];
+  // Task 2: a seção de predefinições foi removida do FilterSidebar — a lista
+  // canônica é <SavedFilterPresets> injetada como children em SavedPlans.
+  describe('Presets Section (removida — canônica em SavedFilterPresets)', () => {
+    const presets = [
+      { id: '1', name: 'Matemática 7º Ano', createdAt: '2024-01-15T10:00:00Z', shortcut: 1, filters: {} },
+    ];
+
+    test('não renderiza a seção "Predefinições" mesmo com presets', () => {
       renderSidebar({ presets });
-      expect(screen.getByText('Predefinições')).toBeInTheDocument();
-      expect(screen.getByText('Matemática 7º Ano')).toBeInTheDocument();
-      // shortcut is in a specific styled span
-      const shortcutSpan = screen.getByText('1', { selector: '.inline-flex.items-center.justify-center.w-5.h-5.rounded' });
-      expect(shortcutSpan).toBeInTheDocument();
+      expect(screen.queryByText('Predefinições')).not.toBeInTheDocument();
+      expect(screen.queryByText('Matemática 7º Ano')).not.toBeInTheDocument();
     });
 
-    test('preset load button calls onLoadPreset', () => {
-      const presets = [
-        { id: '1', name: 'Test Preset', createdAt: '2024-01-15T10:00:00Z', filters: {} },
-      ];
+    test('não há botões de carregar/excluir por preset (sem duplicação)', () => {
       renderSidebar({ presets });
-      const loadBtn = screen.getByLabelText(/carregar predefinição test preset/i);
-      fireEvent.click(loadBtn);
-      expect(defaultProps.onLoadPreset).toHaveBeenCalledWith(presets[0]);
+      expect(screen.queryByLabelText(/carregar predefinição/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/excluir predefinição/i)).not.toBeInTheDocument();
+      expect(defaultProps.onLoadPreset).not.toHaveBeenCalled();
+      expect(defaultProps.onDeletePreset).not.toHaveBeenCalled();
     });
 
-    test('preset delete button calls onDeletePreset', () => {
-      const presets = [
-        { id: '1', name: 'Test Preset', createdAt: '2024-01-15T10:00:00Z', filters: {} },
-      ];
+    test('grupo aria "Predefinições salvas" não existe no sidebar', () => {
       renderSidebar({ presets });
-      const deleteBtn = screen.getByLabelText(/excluir predefinição test preset/i);
-      fireEvent.click(deleteBtn);
-      expect(defaultProps.onDeletePreset).toHaveBeenCalledWith('1');
+      expect(screen.queryByRole('group', { name: 'Predefinições salvas' })).not.toBeInTheDocument();
     });
 
-    test('presets section hidden when no presets', () => {
+    test('sem presets também não há seção (comportamento preservado)', () => {
       renderSidebar({ presets: [] });
       expect(screen.queryByText('Predefinições')).not.toBeInTheDocument();
     });
