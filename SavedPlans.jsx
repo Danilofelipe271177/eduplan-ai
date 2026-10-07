@@ -35,7 +35,6 @@ const ActiveFiltersBar = W.ActiveFiltersBar || function ActiveFiltersBarFallback
   return null;
 };
 
-const FilterPopover = W.FilterPopover || null;
 const MobileFilterSheet = W.MobileFilterSheet || null;
 const SavedFilterPresets = W.SavedFilterPresets || null;
 const VirtualizedPlanList = W.VirtualizedPlanList || null;
@@ -481,7 +480,6 @@ function SavedPlansInner(props) {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isBundleLoaded, setIsBundleLoaded] = useState(() => typeof window !== 'undefined' && typeof window.FilterSidebar === 'function');
   useEffect(() => {
@@ -496,10 +494,10 @@ function SavedPlansInner(props) {
     return () => clearInterval(id);
   }, [isBundleLoaded]);
   useEffect(() => {
-    // Bidirecional: sem fechar a sheet, ela ficaria montada (lg:hidden) com
-    // document.body.style.overflow = 'hidden' e a página pararia de rolar.
+    // Sem fechar a sheet ao cruzar para desktop, ela ficaria montada
+    // (lg:hidden) com document.body.style.overflow = 'hidden' e a página
+    // pararia de rolar.
     if (isDesktop) setIsSheetOpen(false);
-    else setIsPopoverOpen(false);
   }, [isDesktop]);
 
   const filterSidebarProps = useMemo(() => ({
@@ -586,23 +584,21 @@ function SavedPlansInner(props) {
     setIsSheetOpen(false);
   }, []);
 
-  // Único gatilho da página — roteia pelo breakpoint:
-  //   desktop  -> popover ancorado na busca
-  //   <1024px  -> bottom sheet (comportamento do drawer tablet movido p/ cá)
+  // Único gatilho da página — só existe abaixo de 1024px e abre a sheet.
+  // No desktop os filtros vivem na linha horizontal inline (sempre visível).
   const handleToggleFilters = useCallback(() => {
-    if (isDesktop) setIsPopoverOpen(o => !o);
-    else setIsSheetOpen(true);
-  }, [isDesktop]);
+    setIsSheetOpen(true);
+  }, []);
 
-  const filtersTrigger = NEW_FILTERS_ENABLED ? (
+  const filtersTrigger = (NEW_FILTERS_ENABLED && !isDesktop) ? (
     <button
       onClick={handleToggleFilters}
       type="button"
       className="relative flex items-center justify-center gap-1.5 rounded-full border border-border px-4 min-h-[44px] min-w-[44px] font-semibold text-xs text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:outline-none"
       aria-label="Abrir filtros"
       aria-haspopup="dialog"
-      aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
-      aria-controls={isDesktop ? 'saved-plans-filter-popover' : 'saved-plans-filter-sheet'}
+      aria-expanded={isSheetOpen}
+      aria-controls="saved-plans-filter-sheet"
       data-filter-trigger=""
     >
       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">filter_list</span>
@@ -632,17 +628,6 @@ function SavedPlansInner(props) {
         onSkillSelect={(skill) => actions.addRecentSearch(skill)}
         filtersTrigger={filtersTrigger}
       />
-      {NEW_FILTERS_ENABLED && isDesktop && FilterPopover && (
-        <FilterPopover
-          id="saved-plans-filter-popover"
-          isOpen={isPopoverOpen}
-          onClose={() => setIsPopoverOpen(false)}
-          activeFilterCount={activeFilterCount}
-          {...filterSidebarProps}
-        >
-          {presetNode}
-        </FilterPopover>
-      )}
     </div>
   );
 
@@ -922,34 +907,24 @@ function SavedPlansInner(props) {
             {(isMobile || isTablet) && savedPlans.length > 0 && (
               <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 lg:hidden">
                 {searchBar}
+                {activeFiltersBar}
               </div>
             )}
 
-            {/* Desktop: Filter bar with search */}
+            {/* Desktop: linha horizontal única — busca + pills + painel inline */}
             {!isMobile && !isTablet && savedPlans.length > 0 && (
               <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
                 {searchBar}
                 {activeFiltersBar}
                 {isDesktop && isBundleLoaded && window.FilterSidebar && (
                   <div className="pt-4 border-t border-border" aria-label="Filtros de planos de aula">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">filter_list</span>
-                        <span className="font-label-md text-label-md text-foreground font-semibold">Filtros</span>
-                        {isFiltering && (
-                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                            {activeFilterCount}
-                          </span>
-                        )}
-                      </div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">filter_list</span>
+                      <span className="font-label-md text-label-md text-foreground font-semibold">Filtros</span>
                       {isFiltering && (
-                        <button
-                          onClick={clearAll}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition-colors cursor-pointer"
-                        >
-                          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">filter_alt_off</span>
-                          <span>Limpar todos os filtros</span>
-                        </button>
+                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                          {activeFilterCount}
+                        </span>
                       )}
                     </div>
                     <window.FilterSidebar variant="panel" {...filterSidebarProps} />
