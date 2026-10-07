@@ -9,6 +9,7 @@
  */
 import React from 'react';
 import { render, screen, fireEvent, cleanup, act, within, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 global.React = React;
@@ -327,5 +328,103 @@ describe('SavedPlans — escopo de busca (Task 4)', () => {
     expect(screen.getByRole('button', { name: 'Ver detalhes do plano Erosão' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ver detalhes do plano Cartografia' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ver detalhes do plano Clima' })).toBeNull();
+  });
+});
+
+describe('SavedPlans — resumo expansível dentro do card (Task 3)', () => {
+  const LONG_RESUMO =
+    'Nesta aula os estudantes investigam as transformações provocadas pela Revolução Industrial, analisando fontes históricas, gráficos de produção e relatos de trabalhadores para compreender as mudanças sociais e econômicas que moldaram o mundo contemporâneo em que vivemos hoje e continuam moldando.';
+
+  const EXP_PLANS = [
+    { id: 'e1', tema: 'Fotossíntese', disciplina: 'Ciências', serie: '4º Ano', class_name: 'Turma A', data: '2026-10-01', duracao: '50 min', habilidades: [], visao_geral: LONG_RESUMO },
+    { id: 'e2', tema: 'Plano curto', disciplina: 'Matemática', serie: '1º Ano', class_name: 'Turma B', data: '2026-10-02', duracao: '50 min', habilidades: [] },
+  ];
+
+  function renderExpandable() {
+    expect(LONG_RESUMO.length).toBeGreaterThan(200);
+    return renderPlans({
+      savedPlans: EXP_PLANS,
+      viewPlanDetail: jest.fn(),
+      exportPlanToA4PDF: jest.fn(),
+    });
+  }
+
+  function cardOf(container, planId) {
+    return container.querySelector(`#plan-title-${planId}`).closest('article');
+  }
+
+  test('resumo longo mostra botão "ver mais" com aria-expanded=false e aria-controls no <p> do resumo', () => {
+    const { container } = renderExpandable();
+    const card = cardOf(container, 'e1');
+    const btn = within(card).getByRole('button', { name: 'ver mais' });
+    expect(btn.tagName).toBe('BUTTON');
+    expect(btn).toHaveAttribute('type', 'button');
+    expect(btn).toHaveAttribute('aria-expanded', 'false');
+    expect(btn.getAttribute('aria-controls')).toBe('plan-resumo-e1');
+    const resumo = card.querySelector('#plan-resumo-e1');
+    expect(resumo).not.toBeNull();
+    expect(resumo.tagName).toBe('P');
+    expect(resumo).toHaveTextContent(LONG_RESUMO);
+    expect(resumo.className).toContain('line-clamp-3');
+    // alvo ≥44px + estilo da spec
+    expect(btn.className).toContain('text-primary');
+    expect(btn.className).toContain('text-xs');
+    expect(btn.className).toContain('font-semibold');
+    expect(btn.className).toContain('min-h-[44px]');
+  });
+
+  test('click expande com scroll interno sem mudar a altura do card; "ver menos" recolhe', () => {
+    const { container } = renderExpandable();
+    const card = cardOf(container, 'e1');
+    fireEvent.click(within(card).getByRole('button', { name: 'ver mais' }));
+
+    const menos = within(card).getByRole('button', { name: 'ver menos' });
+    expect(menos).toHaveAttribute('aria-expanded', 'true');
+    expect(menos.getAttribute('aria-controls')).toBe('plan-resumo-e1');
+    const resumo = card.querySelector('#plan-resumo-e1');
+    expect(resumo.className).not.toContain('line-clamp-3');
+    expect(resumo.className).toContain('max-h-[66px]');
+    expect(resumo.className).toContain('overflow-y-auto');
+    expect(resumo).toHaveTextContent(LONG_RESUMO);
+    // card mantém altura fixa — sem reflow da página
+    expect(card.className).toContain('h-[312px]');
+    expect(card.className).toContain('overflow-hidden');
+
+    fireEvent.click(menos);
+    const mais = within(card).getByRole('button', { name: 'ver mais' });
+    expect(mais).toHaveAttribute('aria-expanded', 'false');
+    expect(card.querySelector('#plan-resumo-e1').className).toContain('line-clamp-3');
+    expect(card.className).toContain('h-[312px]');
+  });
+
+  test('card sem visao_geral não mostra botão ver mais/ver menos (placeholder reservado)', () => {
+    const { container } = renderExpandable();
+    const card = cardOf(container, 'e2');
+    expect(within(card).queryByRole('button', { name: /ver mais|ver menos/ })).toBeNull();
+    // placeholder vazio mantém o ritmo + card mantém altura fixa
+    const slot = card.querySelector('p[aria-hidden="true"]');
+    expect(slot).not.toBeNull();
+    expect(slot.textContent).toBe('');
+    expect(card.className).toContain('h-[312px]');
+  });
+
+  test('teclado Tab+Enter alterna a expansão; PDF/opções mantêm stopPropagation', async () => {
+    const { container, props } = renderExpandable();
+    const card = cardOf(container, 'e1');
+    const user = userEvent.setup();
+    const btn = within(card).getByRole('button', { name: 'ver mais' });
+    btn.focus();
+    expect(btn).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(within(card).getByRole('button', { name: 'ver menos' })).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard(' ');
+    expect(within(card).getByRole('button', { name: 'ver mais' })).toHaveAttribute('aria-expanded', 'false');
+
+    // PDF e opções: stopPropagation preservado (não abrem detalhe, não mexem no resumo)
+    const pdf = within(card).getByRole('button', { name: 'Baixar PDF do plano Fotossíntese' });
+    fireEvent.click(pdf);
+    expect(props.exportPlanToA4PDF).toHaveBeenCalledWith(expect.objectContaining({ id: 'e1' }));
+    expect(props.viewPlanDetail).not.toHaveBeenCalled();
+    expect(card.querySelector('#plan-resumo-e1').className).toContain('line-clamp-3');
   });
 });

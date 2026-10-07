@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useRef, useCallback } from 'react';
+import { useRef, useState, useCallback } from 'react';
 // Util compartilhado da página (mesmo formatter seguro de SavedPlans:
 // _formatPlanDate). Import com efeito colateral → window.formatPlanDate
 // existe mesmo quando o bundle carrega sem plan-date.js clássico.
@@ -39,6 +39,23 @@ function VirtualizedPlanList({
 }) {
   const parentRef = useRef(null);
 
+  // Task 3 — expansão do resumo é local por card (Set de ids): o <p> troca
+  // line-clamp-3 por max-h + overflow-y-auto internos e o article mantém
+  // h-[312px], sem reflow da página. Troca instantânea de classes (sem
+  // transição) → sem conflito com prefers-reduced-motion.
+  const [expandedIds, setExpandedIds] = useState(() => new Set());
+  const toggleResumo = useCallback((id) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+
   const virtualizer = useVirtualizer({
     count: plans.length,
     getScrollElement: () => parentRef.current,
@@ -70,6 +87,8 @@ function VirtualizedPlanList({
         const colors = getSubjectColors(plan.disciplina);
         const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
         const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
+        const isExpanded = expandedIds.has(plan.id);
+        const resumoId = `plan-resumo-${plan.id}`;
 
         return (
           <div
@@ -122,9 +141,25 @@ function VirtualizedPlanList({
                 </h3>
 
                 {plan.visao_geral ? (
-                  <p className="block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5">
-                    {plan.visao_geral}
-                  </p>
+                  <>
+                    <p
+                      id={resumoId}
+                      className={isExpanded
+                        ? 'block px-4 text-xs text-muted-foreground leading-[22px] min-h-[66px] max-h-[66px] break-words overflow-y-auto mt-0.5'
+                        : 'block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5'}
+                    >
+                      {plan.visao_geral}
+                    </p>
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={resumoId}
+                      onClick={() => toggleResumo(plan.id)}
+                      className="mx-4 self-start text-primary text-xs font-semibold min-h-[44px] px-1 rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    >
+                      {isExpanded ? 'ver menos' : 'ver mais'}
+                    </button>
+                  </>
                 ) : (
                   <p aria-hidden="true" className="block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5" />
                 )}
