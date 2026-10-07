@@ -42,7 +42,7 @@ function VirtualizedPlanList({
   const virtualizer = useVirtualizer({
     count: plans.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 248,
+    estimateSize: () => 324,
     overscan: 5,
   });
 
@@ -65,36 +65,21 @@ function VirtualizedPlanList({
       role="list"
       aria-label="Lista de planos de aula"
     >
-      <div
-        style={{
-          height: virtualizer.getTotalSize(),
-          width: '100%',
-          position: 'relative',
-        }}
-      >
-        {virtualItems.map((virtualRow) => {
-          const plan = plans[virtualRow.index];
-          const colors = getSubjectColors(plan.disciplina);
-          const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
-          const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
+      {virtualItems.map((virtualRow) => {
+        const plan = plans[virtualRow.index];
+        const colors = getSubjectColors(plan.disciplina);
+        const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
+        const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
 
-          return (
-            <div
-              key={plan.id}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: virtualRow.size,
-                transform: `translateY(${virtualRow.start}px)`,
-              }}
-              className="box-border px-1 pt-1 pb-2 w-full min-w-0 max-w-full z-10 overflow-hidden"
-              role="listitem"
-            >
+        return (
+          <div
+            key={plan.id}
+            role="listitem"
+            className="min-w-0"
+          >
               <article
                 aria-labelledby={`plan-title-${plan.id}`}
-                className={`group flex flex-col rounded-xl border border-border border-l-[5px] ${colors.border} bg-card shadow-xs hover:shadow-md transition-shadow w-full min-w-0 overflow-hidden`}
+                className={`group plan-card-fixed flex flex-col h-[312px] rounded-xl border border-border border-l-[5px] ${colors.border} bg-card shadow-xs hover:shadow-md transition-shadow w-full min-w-0 overflow-hidden`}
               >
                 <div className="flex items-center gap-2.5 px-4 pt-3">
                   <div aria-hidden="true" className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text}`}>
@@ -130,16 +115,18 @@ function VirtualizedPlanList({
                     id={`plan-title-${plan.id}`}
                     aria-label={`Ver detalhes do plano ${plan.tema}`}
                     onClick={() => onViewDetail(plan)}
-                    className="block w-full text-left font-bold text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded"
+                    className="block w-full text-left font-bold text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer line-clamp-2 break-words min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded"
                   >
                     {plan.tema}
                   </button>
                 </h3>
 
-                {plan.visao_geral && (
-                  <p className="block px-4 text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                {plan.visao_geral ? (
+                  <p className="block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5">
                     {plan.visao_geral}
                   </p>
+                ) : (
+                  <p aria-hidden="true" className="block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5" />
                 )}
 
                 <div className="px-4 flex items-center gap-2 mt-1 text-xs text-muted-foreground min-w-0">
@@ -180,10 +167,9 @@ function VirtualizedPlanList({
                   </button>
                 </div>
               </article>
-            </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
