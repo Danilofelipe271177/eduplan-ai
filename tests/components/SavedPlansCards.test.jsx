@@ -108,7 +108,9 @@ describe('PlainPlanListFallback — cards acessíveis por teclado (Task 3)', () 
     title.focus();
     expect(title).toHaveFocus();
     expect(title.className).toContain('focus-visible:ring-2');
-    expect(title.className).toContain('min-h-[44px]');
+    // alvo ≥44px em classe min-h ÚNICA (48px; sem conflito de especificidade)
+    expect(title.className).toContain('min-h-[48px]');
+    expect(title.className).not.toContain('min-h-[44px]');
     expect(title.closest('[role="listitem"]')).not.toBeNull();
     expect(title.closest('[role="list"]')).not.toBeNull();
     // contêiner do card não é mais widget (role=button explícito sumiu)
@@ -251,9 +253,12 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 
     expect(title.tagName).toBe('BUTTON');
     expect(title.className).toContain('line-clamp-2');
     expect(title.className).toContain('break-words');
+    // min-h ÚNICO de 48px (ruling: 48≥44 cumpre a11y; sem min-h-[44px] conflitante)
     expect(title.className).toContain('min-h-[48px]');
-    // a11y preservada: alvo ≥44px + aria-label congelado
-    expect(title.className).toContain('min-h-[44px]');
+    expect(title.className).not.toContain('min-h-[44px]');
+    const minHPx = Number(title.className.match(/min-h-\[(\d+)px\]/)[1]);
+    expect(minHPx).toBeGreaterThanOrEqual(44);
+    // aria-label congelado intacto
     expect(title).toHaveAttribute('aria-label', `Ver detalhes do plano ${LONG_TITLE}`);
   });
 
@@ -277,6 +282,25 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 
     expect(shortCard.textContent).not.toContain(LONG_RESUMO);
     expect(shortCard.className).toContain('h-[312px]');
     expect(shortCard.className).toContain('plan-card-fixed');
+  });
+
+  test('card sem visao_geral reserva o miolo com placeholder aria-hidden (ritmo interno)', () => {
+    const { container } = renderFixedCards();
+    const shortCard = container.querySelector('#plan-title-c2').closest('article');
+    // um único slot de resumo: placeholder vazio, fora da a11y tree, com as
+    // mesmas classes de clamp/min-h do resumo real
+    const slots = shortCard.querySelectorAll('p');
+    expect(slots).toHaveLength(1);
+    const slot = slots[0];
+    expect(slot).toHaveAttribute('aria-hidden', 'true');
+    expect(slot.textContent).toBe('');
+    expect(slot.className).toContain('line-clamp-3');
+    expect(slot.className).toContain('leading-[22px]');
+    expect(slot.className).toContain('min-h-[66px]');
+    expect(slot.className).toContain('break-words');
+    expect(slot.className).toContain('overflow-hidden');
+    // footer continua ancorado no fim do card (mt-auto) com o miolo reservado
+    expect(shortCard.querySelector('.mt-auto')).not.toBeNull();
   });
 
   test('série mantém truncate (sem estourar o card)', () => {

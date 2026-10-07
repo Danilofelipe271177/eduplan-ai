@@ -245,16 +245,18 @@ function PlainPlanListFallback({
                   id={`plan-title-${plan.id}`}
                   aria-label={`Ver detalhes do plano ${plan.tema}`}
                   onClick={() => onViewDetail(plan)}
-                  className="block w-full text-left font-bold text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer line-clamp-2 break-words min-h-[44px] min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded"
+                  className="block w-full text-left font-bold text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer line-clamp-2 break-words min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded"
                 >
                   {plan.tema}
                 </button>
               </h3>
 
-              {plan.visao_geral && (
+              {plan.visao_geral ? (
                 <p className="block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5">
                   {plan.visao_geral}
                 </p>
+              ) : (
+                <p aria-hidden="true" className="block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5" />
               )}
 
               <div className="px-4 flex items-center gap-2 mt-1 text-xs text-muted-foreground min-w-0">
