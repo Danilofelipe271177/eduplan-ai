@@ -19,11 +19,11 @@ const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback
       onKeyDown: (e) => e.key === 'Enter' && props.onSubmit(e.target.value),
       placeholder: 'Buscar por tema, disciplina, série ou habilidade...',
       disabled: props.disabled,
-      className: `w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all`,
+      className: `w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-12 rounded-xl bg-[var(--surface-container-low,#EBF6F4)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all`,
     }),
     props.value && React.createElement('button', {
       onClick: () => { props.onChange(''); props.onSubmit(''); },
-      className: `absolute ${hasTrigger ? 'right-14' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`,
+      className: `absolute ${hasTrigger ? 'right-[68px]' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`,
       title: 'Limpar busca',
       'aria-label': 'Limpar busca',
     }, React.createElement('span', { className: 'material-symbols-outlined text-[16px]', 'aria-hidden': 'true' }, 'close')),
@@ -197,7 +197,7 @@ function PlainPlanListFallback({
 }) {
   return (
     <div
-      className="flex flex-col gap-2.5 w-full min-w-0 max-w-full"
+      className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full min-w-0 max-w-full"
       role="list"
       aria-label="Lista de planos de aula"
     >
@@ -207,86 +207,80 @@ function PlainPlanListFallback({
         const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
 
         return (
-          <div key={plan.id} role="listitem">
-            <div
-              onClick={() => onViewDetail(plan)}
-              className={`group relative flex items-center justify-between gap-3 rounded-xl border border-border border-l-[5px] ${colors.border} bg-card px-4 py-3.5 shadow-xs hover:shadow-md transition-all cursor-pointer w-full min-w-0 max-w-full z-10 overflow-hidden`}
+          <div key={plan.id} role="listitem" className="min-w-0">
+            <article
+              aria-labelledby={`plan-title-${plan.id}`}
+              className={`group flex flex-col rounded-xl border border-border border-l-[5px] ${colors.border} bg-card shadow-xs hover:shadow-md transition-shadow w-full min-w-0 overflow-hidden`}
             >
-              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden">
-                <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text} transition-transform group-hover:scale-105`}>
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px] sm:text-[20px]">{colors.icon || 'school'}</span>
+              <div className="flex items-center gap-2.5 px-4 pt-3">
+                <div aria-hidden="true" className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text}`}>
+                  <span className="material-symbols-outlined text-[20px]">{colors.icon || 'school'}</span>
                 </div>
-
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
-                    {bnccCode && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0">
-                        {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
-                      </span>
-                    )}
-                    <span className={`text-xs sm:text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
-                      {plan.disciplina || 'Geral'}
+                <div className="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap">
+                  {bnccCode && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0">
+                      {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
                     </span>
-
-                    {matchedClassName && (
-                      <>
-                        <span aria-hidden="true" className="text-muted-foreground">•</span>
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0">
-                          <span>{matchedClassName}</span>
-                        </span>
-                      </>
-                    )}
-
-                    <span aria-hidden="true" className="text-muted-foreground">•</span>
-                    <span className="text-xs text-muted-foreground font-medium shrink-0">
-                      {_formatPlanDate(plan)}
-                    </span>
-                  </div>
-
-                  <h3>
-                    <button
-                      type="button"
-                      aria-label={`Ver detalhes do plano ${plan.tema}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onViewDetail(plan);
-                      }}
-                      className="block w-full text-left truncate font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer min-h-[44px] leading-[44px] md:min-h-[48px] md:leading-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    >
-                      {plan.tema}
-                    </button>
-                  </h3>
-
-                  {plan.visao_geral && (
-                    <p className="block text-xs text-muted-foreground line-clamp-2 mt-0.5">
-                      {plan.visao_geral}
-                    </p>
                   )}
-
-                  <div className="flex items-center gap-2 mt-0.5 text-xs sm:text-xs text-muted-foreground min-w-0 truncate">
-                    <span>{plan.serie}</span>
-                    <span aria-hidden="true" className="text-muted-foreground">•</span>
-                    <span>{plan.duracao}</span>
-                    {plan.habilidades?.length > 0 && (
-                      <>
-                        <span aria-hidden="true" className="text-muted-foreground">•</span>
-                        <span>{plan.habilidades.length} hab.</span>
-                      </>
-                    )}
-                  </div>
+                  <span className={`text-xs font-bold uppercase tracking-wider ${colors.text} truncate`}>
+                    {plan.disciplina || 'Geral'}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="px-4 pt-1.5 flex items-center gap-1.5 flex-wrap">
+                {matchedClassName && (
+                  <span className="inline-flex items-center px-1.5 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0">
+                    {matchedClassName}
+                  </span>
+                )}
+                <span aria-hidden="true" className="text-muted-foreground">•</span>
+                <time className="text-xs text-muted-foreground font-medium shrink-0">
+                  {_formatPlanDate(plan)}
+                </time>
+              </div>
+
+              <h3 className="px-4 mt-1 min-w-0">
+                <button
+                  type="button"
+                  id={`plan-title-${plan.id}`}
+                  aria-label={`Ver detalhes do plano ${plan.tema}`}
+                  onClick={() => onViewDetail(plan)}
+                  className="block w-full text-left font-bold text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded"
+                >
+                  {plan.tema}
+                </button>
+              </h3>
+
+              {plan.visao_geral && (
+                <p className="block px-4 text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                  {plan.visao_geral}
+                </p>
+              )}
+
+              <div className="px-4 flex items-center gap-2 mt-1 text-xs text-muted-foreground min-w-0">
+                <span className="truncate">{plan.serie}</span>
+                <span aria-hidden="true" className="text-muted-foreground">•</span>
+                <span className="shrink-0">{plan.duracao}</span>
+                {plan.habilidades?.length > 0 && (
+                  <>
+                    <span aria-hidden="true" className="text-muted-foreground">•</span>
+                    <span className="shrink-0">{plan.habilidades.length} hab.</span>
+                  </>
+                )}
+              </div>
+
+              <div className="px-3 pb-2 pt-1 mt-auto flex items-center justify-end gap-1">
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     onExportPDF(plan);
                   }}
-                  className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title="Baixar PDF (.pdf)"
+                  aria-label={`Baixar PDF do plano ${plan.tema}`}
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
                 </button>
 
                 <button
@@ -294,19 +288,15 @@ function PlainPlanListFallback({
                     e.stopPropagation();
                     onOpenOptions(plan);
                   }}
-                  className="p-1.5 sm:p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title="Mais opções"
                   aria-label={`Mais opções para ${plan.tema}`}
                   aria-haspopup="dialog"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">more_vert</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">more_vert</span>
                 </button>
-
-                <span aria-hidden="true" className="material-symbols-outlined text-border group-hover:text-primary group-hover:translate-x-1 transition-all text-[20px] ml-1">
-                  chevron_right
-                </span>
               </div>
-            </div>
+            </article>
           </div>
         );
       })}
@@ -480,7 +470,13 @@ function SavedPlansInner(props) {
 
   const isFiltering = search.trim() !== '' || disciplines.length > 0 || classes.length > 0 || sort !== 'recentes' || period !== 'todos';
 
-  const activeFilterCount = (disciplines.length > 0 ? 1 : 0) + (classes.length > 0 ? 1 : 0) + (search.trim() ? 1 : 0) + (sort !== 'recentes' ? 1 : 0) + (period !== 'todos' ? 1 : 0);
+  // Contagem real de pills (espelha ActiveFiltersBar). Sem limite, sem "9+".
+  const activeFilterCount =
+    disciplines.length +
+    classes.length +
+    (search.trim() ? 1 : 0) +
+    (sort !== 'recentes' ? 1 : 0) +
+    (period !== 'todos' ? 1 : 0);
 
   const isMobile = useMediaQuery('(max-width: 767px)');
   const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
@@ -510,11 +506,10 @@ function SavedPlansInner(props) {
     disciplines: uniqueDisciplinas,
     classes: classesList,
     activeFilters: { search, disciplines, classes, sort, period, periodStart: customPeriod?.start, periodEnd: customPeriod?.end },
+    activeFilterCount,
     onFilterChange: (filters) => {
       // Período custom: os dois limites viajam JUNTOS (Aplicar) em strings
-      // 'YYYY-MM-DD'. Aplica em uma única chamada — o caminho antigo entrava
-      // em periodStart/periodEnd com `customPeriod?.start || new Date()`,
-      // descartando o valor do input e gravando Date em vez de string.
+      // 'YYYY-MM-DD' (input type=date). Aplica em uma única chamada.
       const hasStart = typeof filters.periodStart === 'string' && filters.periodStart !== '';
       const hasEnd = typeof filters.periodEnd === 'string' && filters.periodEnd !== '';
       if (hasStart && hasEnd) {
@@ -523,12 +518,6 @@ function SavedPlansInner(props) {
       Object.entries(filters).forEach(([key, value]) => {
         switch (key) {
           case 'search': setSearch(value); break;
-          // FilterSidebar envia o array COMPLETO desejado (semântica de set),
-          // mas toggleDiscipline/toggleClass são operações unitárias: iterar
-          // sobre o array completo desmarcava o que acabava de ser marcado
-          // (E2E 2: multi-select Geografia+Ciências virava só Ciências).
-          // Calcula o delta entre o estado atual e o alvo e só altera o que
-          // difere — assim "Todas" (__all__ -> []) também limpa a seleção.
           case 'disciplines': {
             const target = value.map(d => String(d).toLowerCase());
             const current = disciplines.map(d => String(d).toLowerCase());
@@ -568,7 +557,7 @@ function SavedPlansInner(props) {
     classesList,
     isFiltering,
     onClearAll: clearAll,
-  }), [uniqueDisciplinas, classesList, search, disciplines, classes, sort, period, customPeriod, collapsedSections, actions, getSubjectColors, savedPlans, isFiltering, clearAll, setSearch, toggleDiscipline, toggleClass, setSort, setPeriod]);
+  }), [uniqueDisciplinas, classesList, search, disciplines, classes, sort, period, customPeriod, collapsedSections, actions, getSubjectColors, savedPlans, isFiltering, activeFilterCount, clearAll, setSearch, toggleDiscipline, toggleClass, setSort, setPeriod]);
 
   // Task 10 — Bug 3: <SavedFilterPresets> nunca era montado (E2E 3/5 pedem o
   // botão "Salvar filtros atuais como predefinição"). Montado em desktop,
@@ -605,19 +594,20 @@ function SavedPlansInner(props) {
     else setIsSheetOpen(true);
   }, [isDesktop]);
 
-  const filtersTrigger = (NEW_FILTERS_ENABLED && !isDesktop) ? (
+  const filtersTrigger = NEW_FILTERS_ENABLED ? (
     <button
       onClick={handleToggleFilters}
-      className="relative flex items-center justify-center gap-1.5 rounded-full border border-border px-3 h-10 font-semibold text-xs text-foreground hover:bg-muted transition-colors cursor-pointer"
+      type="button"
+      className="relative flex items-center justify-center gap-1.5 rounded-full border border-border px-4 min-h-[44px] min-w-[44px] font-semibold text-xs text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:outline-none"
       aria-label="Abrir filtros"
       aria-haspopup="dialog"
-      aria-expanded={isSheetOpen}
-      aria-controls="saved-plans-filter-sheet"
+      aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
+      aria-controls={isDesktop ? 'saved-plans-filter-popover' : 'saved-plans-filter-sheet'}
       data-filter-trigger=""
     >
       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">filter_list</span>
       {isFiltering && (
-        <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+        <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center" aria-hidden="true">
           {activeFilterCount}
         </span>
       )}
@@ -642,6 +632,17 @@ function SavedPlansInner(props) {
         onSkillSelect={(skill) => actions.addRecentSearch(skill)}
         filtersTrigger={filtersTrigger}
       />
+      {NEW_FILTERS_ENABLED && isDesktop && FilterPopover && (
+        <FilterPopover
+          id="saved-plans-filter-popover"
+          isOpen={isPopoverOpen}
+          onClose={() => setIsPopoverOpen(false)}
+          activeFilterCount={activeFilterCount}
+          {...filterSidebarProps}
+        >
+          {presetNode}
+        </FilterPopover>
+      )}
     </div>
   );
 
@@ -732,7 +733,7 @@ function SavedPlansInner(props) {
       ) : (
         <div className="w-full min-w-0 space-y-4">
           {/* ── Grid header (mock: "Planos Encontrados") ── */}
-          <div className="flex items-center justify-between gap-3 flex-wrap w-full min-w-0">
+          <div className="flex items-center justify-between gap-3 flex-wrap w-full min-w-0" aria-live="polite" aria-atomic="true">
             <h2 className="font-bold text-base sm:text-lg text-foreground">
               Planos Encontrados
               <span className="ml-2 text-xs font-semibold text-muted-foreground">
@@ -748,7 +749,7 @@ function SavedPlansInner(props) {
 
           {/* ── Pagination footer (mock) ── */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border">
-            <span className="text-xs text-muted-foreground">
+            <span role="status" aria-live="polite" aria-atomic="true" className="text-xs text-muted-foreground">
               Mostrando <strong className="text-foreground">{(pageSafe - 1) * PLANS_PER_PAGE + 1}</strong> a{' '}
               <strong className="text-foreground">
                 {Math.min(pageSafe * PLANS_PER_PAGE, filteredSavedPlans.length)}
@@ -762,9 +763,9 @@ function SavedPlansInner(props) {
                   onClick={() => setPage(Math.max(1, pageSafe - 1))}
                   disabled={pageSafe <= 1}
                   aria-label="Página anterior"
-                  className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-11 h-11 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">chevron_left</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">chevron_left</span>
                 </button>
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
                   <button
@@ -772,7 +773,7 @@ function SavedPlansInner(props) {
                     onClick={() => setPage(n)}
                     aria-label={`Página ${n}`}
                     aria-current={n === pageSafe ? 'page' : undefined}
-                    className={`w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center transition cursor-pointer ${
+                    className={`w-11 h-11 rounded-lg text-xs font-bold flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       n === pageSafe
                         ? 'bg-primary text-primary-foreground'
                         : 'text-foreground hover:bg-muted'
@@ -785,9 +786,9 @@ function SavedPlansInner(props) {
                   onClick={() => setPage(Math.min(totalPages, pageSafe + 1))}
                   disabled={pageSafe >= totalPages}
                   aria-label="Próxima página"
-                  className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-11 h-11 rounded-lg border border-border flex items-center justify-center text-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">chevron_right</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">chevron_right</span>
                 </button>
               </nav>
             )}
@@ -798,7 +799,7 @@ function SavedPlansInner(props) {
   );
 
   return (
-    <div key="saved-plans-view" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-5 pb-40 md:pb-12">
+    <div key="saved-plans-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-5 pb-12">
 
       {/* ── MODAL "MAIS OPÇÕES" (primeiro filho: não ganha margin do space-y) ── */}
       {optionsPlan && window.PlanOptionsModal && (
@@ -816,8 +817,10 @@ function SavedPlansInner(props) {
       {/* ── MOBILE BOTTOM SHEET (flag ON) ── */}
       {NEW_FILTERS_ENABLED && MobileFilterSheet && (
         <MobileFilterSheet
+          id="saved-plans-filter-sheet"
           isOpen={isSheetOpen}
           onClose={handleCloseFilters}
+          activeFilterCount={activeFilterCount}
           {...filterSidebarProps}
         >
           {presetNode}
@@ -832,7 +835,7 @@ function SavedPlansInner(props) {
           title="Meus Planos de Aula"
           titleId="saved-plans-title"
           breadcrumb={[
-            { label: 'EduPlan BNCC', href: '#' },
+            { label: 'EduPlan BNCC' },
             { label: 'Planos de Aula', current: true },
             { label: disciplines[0] || 'Acervo Pessoal', accent: true },
           ]}
@@ -1198,7 +1201,7 @@ function SavedPlansInner(props) {
 
               {/* Feedback de Resultados */}
               {isFiltering && (
-                <div className="flex items-center justify-between pt-2 border-t border-border">
+                <div className="flex items-center justify-between pt-2 border-t border-border" role="status" aria-live="polite" aria-atomic="true">
                   <span className="font-body-sm text-body-sm text-muted-foreground">
                     Exibindo <strong className="text-foreground">{filteredSavedPlans.length}</strong> de <strong className="text-foreground">{savedPlans.length}</strong> plano{savedPlans.length > 1 ? 's' : ''}
                   </span>

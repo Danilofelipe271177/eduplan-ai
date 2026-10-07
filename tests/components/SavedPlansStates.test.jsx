@@ -260,15 +260,22 @@ describe('SavedPlans — empty states (inline no new filter stack)', () => {
 });
 
 describe('SavedPlans — aria-controls por breakpoint (Task 4)', () => {
-  test('desktop (≥1024px): painel inline sempre montado (sem trigger "Abrir filtros", sem #saved-plans-filter-popover, seções Disciplinas/Turmas/Ordenação/Período visíveis)', () => {
+  test('desktop (≥1024px): gatilho "Abrir filtros" aponta para o popover; painel inline + popover sob demanda', () => {
     viewport = 'desktop';
     window.NEW_FILTERS_ENABLED = true;
     renderPlans();
 
-    // No trigger "Abrir filtros" on desktop
-    expect(screen.queryByRole('button', { name: 'Abrir filtros' })).toBeNull();
-    // No popover
+    // Trigger existe no desktop e aponta para o popover
+    const trigger = screen.getByRole('button', { name: 'Abrir filtros' });
+    expect(trigger).toHaveAttribute('aria-controls', 'saved-plans-filter-popover');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    // Popover fechado inicialmente
     expect(document.getElementById('saved-plans-filter-popover')).toBeNull();
+    // Abre o popover ao clicar
+    act(() => {
+      fireEvent.click(trigger);
+    });
+    expect(document.getElementById('saved-plans-filter-popover')).not.toBeNull();
     // Filter sections visible inline (via FilterSidebar variant="panel")
     // The stub doesn't render sections, but the inline panel structure exists
     expect(screen.getByText('Filtros')).toBeInTheDocument();

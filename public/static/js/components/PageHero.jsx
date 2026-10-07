@@ -25,8 +25,10 @@ window.PageHero = function PageHero({
                 <span className="text-foreground font-semibold truncate">{crumb.label}</span>
               ) : crumb.accent ? (
                 <span className="text-primary font-medium truncate">{crumb.label}</span>
+              ) : crumb.href ? (
+                <a href={crumb.href} className="hover:text-primary transition-colors truncate">{crumb.label}</a>
               ) : (
-                <a href={crumb.href || '#'} className="hover:text-primary transition-colors truncate">{crumb.label}</a>
+                <span className="truncate">{crumb.label}</span>
               )}
             </span>
           ))}

@@ -126,10 +126,13 @@ describe('VirtualizedPlanList — Task 3 (cards, datas e separadores)', () => {
     expect(props.onViewDetail).toHaveBeenCalledTimes(1);
   });
 
-  test('clique do mouse no resto do card também abre o detalhe', () => {
+  test('clique do mouse no resto do card NÃO abre o detalhe (só o botão-título abre; sem nested-interactive)', () => {
     const { props } = renderList();
     const listitem = screen.getAllByRole('listitem')[0];
     fireEvent.click(listitem.firstElementChild);
+    expect(props.onViewDetail).not.toHaveBeenCalled();
+    // o botão-título continua sendo o único ponto de abertura
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' }));
     expect(props.onViewDetail).toHaveBeenCalledTimes(1);
     expect(props.onViewDetail).toHaveBeenCalledWith(PLANS[0]);
   });

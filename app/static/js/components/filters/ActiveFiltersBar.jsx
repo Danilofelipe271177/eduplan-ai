@@ -124,7 +124,7 @@ function ActiveFiltersBar({
             key={filter.key}
             type="button"
             onClick={() => handleRemove(filter)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full h-11 min-h-[48px] md:min-h-[44px] bg-[var(--primary-container)] text-[var(--on-primary-container)] text-xs font-semibold border border-transparent shadow-xs transition-all duration-200 hover:shadow-sm hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full h-11 min-h-[48px] md:min-h-[44px] bg-[var(--primary-container,#CCFBF1)] text-[var(--on-primary-container,#0B3B33)] text-xs font-semibold border border-transparent shadow-xs transition-all duration-200 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus-visible:ring-2 focus-visible:ring-[#0F766E] cursor-pointer whitespace-nowrap shrink-0"
             aria-label={filter.ariaLabel}
           >
             <span className="truncate max-w-[160px]">{filter.display}</span>
@@ -144,7 +144,7 @@ function ActiveFiltersBar({
         <button
           type="button"
           onClick={onClearAll}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full h-11 min-h-[48px] md:min-h-[44px] bg-transparent text-[var(--on-primary-container)] text-xs font-semibold border border-[var(--primary-container)] transition-all duration-200 hover:bg-[var(--primary-container)] hover:text-[var(--on-primary-container)] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer whitespace-nowrap shrink-0 ml-auto md:ml-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full h-11 min-h-[48px] md:min-h-[44px] bg-transparent text-[var(--on-primary-container,#0B3B33)] text-xs font-semibold border border-[var(--primary-container,#CCFBF1)] transition-all duration-200 hover:bg-[var(--primary-container,#CCFBF1)] hover:text-[var(--on-primary-container,#0B3B33)] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus-visible:ring-2 focus-visible:ring-[#DC2626] cursor-pointer whitespace-nowrap shrink-0 ml-auto md:ml-0"
           aria-label="Limpar todos os filtros"
         >
           <span aria-hidden="true" className="material-symbols-outlined text-[16px] flex-shrink-0">clear_all</span>

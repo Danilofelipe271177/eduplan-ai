@@ -6,11 +6,12 @@ function FilterPopover({
   id,
   isOpen,
   onClose,
+  activeFilterCount = 0,
   children = null,
   ...sidebarProps
 }) {
   const wrapperRef = useRef(null);
-  const { isFiltering = false, activeFilters = {} } = sidebarProps;
+  const { isFiltering = false } = sidebarProps;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -77,8 +78,8 @@ function FilterPopover({
           <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">filter_list</span>
           <span className="font-label-lg text-label-lg text-foreground font-semibold">Filtros</span>
           {isFiltering && (
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-              {Object.values(activeFilters).filter(v => Array.isArray(v) ? v.length > 0 : v).length}
+            <span className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold" aria-label={`${activeFilterCount} filtros ativos`}>
+              {activeFilterCount}
             </span>
           )}
         </div>

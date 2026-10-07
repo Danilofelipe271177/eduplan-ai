@@ -122,8 +122,8 @@ describe('ActiveFiltersBar', () => {
   test('pills have correct visual design classes', () => {
     render(<ActiveFiltersBar {...defaultProps} filters={{ ...defaultProps.filters, search: 'teste' }} />);
     const pill = screen.getByRole('button', { name: /remover filtro busca: teste/i });
-    expect(pill).toHaveClass('bg-[var(--primary-container)]');
-    expect(pill).toHaveClass('text-[var(--on-primary-container)]');
+    expect(pill).toHaveClass('bg-[var(--primary-container,#CCFBF1)]');
+    expect(pill).toHaveClass('text-[var(--on-primary-container,#0B3B33)]');
     expect(pill).toHaveClass('rounded-full');
     expect(pill).toHaveClass('h-11');
     expect(pill).toHaveClass('min-h-[48px]');

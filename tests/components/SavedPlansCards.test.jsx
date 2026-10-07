@@ -158,10 +158,12 @@ describe('PlainPlanListFallback — cards acessíveis por teclado (Task 3)', () 
     expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
   });
 
-  test('clique do mouse no resto do card também abre o detalhe', () => {
+  test('clique do mouse no resto do card NÃO abre o detalhe (só o botão-título abre; sem nested-interactive)', () => {
     const { props } = renderPlans();
     const title = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
     fireEvent.click(title.closest('[role="listitem"]').firstElementChild);
+    expect(props.viewPlanDetail).not.toHaveBeenCalled();
+    fireEvent.click(title);
     expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
     expect(props.viewPlanDetail).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
   });
@@ -171,7 +173,7 @@ describe('PlainPlanListFallback — cards acessíveis por teclado (Task 3)', () 
     // ordem da lista vem do sort "recentes" — localizar pelo card, não pelo índice
     const card = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
     const firstCard = card.closest('[role="listitem"]');
-    const pdfButton = within(firstCard).getByRole('button', { name: 'Baixar PDF (.pdf)' });
+    const pdfButton = within(firstCard).getByRole('button', { name: 'Baixar PDF do plano Abelha' });
 
     fireEvent.click(pdfButton);
     expect(props.exportPlanToA4PDF).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));

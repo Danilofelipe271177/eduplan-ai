@@ -108,10 +108,11 @@ describe('UnifiedSearchBar', () => {
       expect(screen.queryByLabelText('Limpar busca')).not.toBeInTheDocument();
     });
 
-    test('applies correct styles: h-14 (56px), rounded-xl', () => {
+    test('applies correct styles: h-12 (48px, alvo >=44px), rounded-xl', () => {
       renderComponent();
       const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
-      expect(input).toHaveClass('h-14');
+      expect(input).toHaveClass('h-12');
+      expect(input).toHaveClass('min-h-[44px]');
       expect(input).toHaveClass('rounded-xl');
     });
   });
@@ -489,12 +490,12 @@ describe('filtersTrigger', () => {
     expect(screen.getByLabelText('Limpar busca')).toHaveClass('right-3');
   });
 
-  test('com a prop: input ganha pr-24, limpar vira right-14 e o nó aparece', () => {
+  test('com a prop: input ganha pr-24, limpar vira right-[68px] (sem sobrepor o trigger 44px) e o nó aparece', () => {
     renderComponent({ value: 'teste', filtersTrigger });
 
     const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
     expect(input).toHaveClass('pr-24');
-    expect(screen.getByLabelText('Limpar busca')).toHaveClass('right-14');
+    expect(screen.getByLabelText('Limpar busca')).toHaveClass('right-[68px]');
     expect(screen.getByRole('button', { name: 'Abrir filtros' })).toBeInTheDocument();
   });
 

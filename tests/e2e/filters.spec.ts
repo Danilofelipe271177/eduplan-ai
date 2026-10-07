@@ -457,18 +457,23 @@ test.describe('E2E Critical Flows', () => {
     await newPage.close();
   });
 
-  test('7. Breakpoint routing: desktop inline panel always visible, no popover, no trigger; mobile sheet opens/closes via trigger; crossing breakpoint closes sheet and page scrolls', async ({ page }) => {
+  test('7. Breakpoint routing: desktop inline panel + trigger abre popover; mobile sheet opens/closes via trigger; crossing breakpoint closes sheet and page scrolls', async ({ page }) => {
     // ── Desktop (≥1024px) ──────────────────────────────────────────────
     if (isDesktopView(page)) {
       // Painel inline SEMPRE visível
       const panel = filterPanel(page);
       await expect(panel).toBeVisible();
 
-      // NÃO existe #saved-plans-filter-popover (o antigo popover)
-      await expect(page.locator('#saved-plans-filter-popover')).toHaveCount(0);
+      // Gatilho "Abrir filtros" existe e aponta para o popover
+      const trigger = filterTrigger(page);
+      await expect(trigger).toBeVisible();
+      await expect(trigger).toHaveAttribute('aria-controls', 'saved-plans-filter-popover');
 
-      // NÃO existe gatilho "Abrir filtros" no desktop
-      await expect(filterTrigger(page)).toHaveCount(0);
+      // Popover abre/fecha via gatilho
+      await trigger.click();
+      await expect(page.locator('#saved-plans-filter-popover')).toBeVisible();
+      await trigger.click();
+      await expect(page.locator('#saved-plans-filter-popover')).toHaveCount(0);
     }
 
     // ── Mobile/Tablet (<1024px) ────────────────────────────────────────
@@ -488,7 +493,7 @@ test.describe('E2E Critical Flows', () => {
       await expect(sheet).toBeHidden();
 
       // C1 — gatilho × "Limpar busca" não se sobrepõem (teste apenas em <1024px,
-      // pois o gatilho não existe no desktop)
+      // pois no desktop o gatilho ancora o popover fora do input)
       await searchInput(page).fill('História');
       const clearButton = page.getByRole('button', { name: 'Limpar busca' });
       await expect(clearButton).toBeVisible();

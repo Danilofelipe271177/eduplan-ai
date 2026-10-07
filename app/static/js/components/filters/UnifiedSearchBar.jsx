@@ -283,12 +283,12 @@ function UnifiedSearchBar({
           aria-controls="search-suggestions"
           aria-activedescendant={highlightedIndex >= 0 ? `suggestion-${highlightedIndex}` : undefined}
           aria-expanded={isOpen}
-          className={`w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all`}
+          className={`w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-12 min-h-[44px] rounded-xl bg-[var(--surface-container-low,#EBF6F4)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:outline-none outline-none transition-all`}
         />
         {localValue && (
           <button
             onClick={() => { setLocalValue(''); onChange(''); }}
-            className={`absolute ${hasTrigger ? 'right-14' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`}
+            className={`absolute ${hasTrigger ? 'right-[68px]' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`}
             title="Limpar busca"
             aria-label="Limpar busca"
           >
@@ -326,12 +326,12 @@ function UnifiedSearchBar({
         aria-controls="search-suggestions"
         aria-activedescendant={highlightedIndex >= 0 ? `suggestion-${highlightedIndex}` : undefined}
         aria-expanded={isOpen}
-        className={`w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-14 rounded-xl bg-[var(--surface-container-low)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all`}
+        className={`w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-12 min-h-[44px] rounded-xl bg-[var(--surface-container-low,#EBF6F4)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:outline-none outline-none transition-all`}
       />
       {localValue && (
         <button
           onClick={() => { setLocalValue(''); onChange(''); }}
-          className={`absolute ${hasTrigger ? 'right-14' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`}
+          className={`absolute ${hasTrigger ? 'right-[68px]' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`}
           title="Limpar busca"
           aria-label="Limpar busca"
         >
