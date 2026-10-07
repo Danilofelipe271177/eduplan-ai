@@ -49,13 +49,18 @@ const presetDialog = (page: Page) => page.getByRole('dialog', { name: 'Salvar pr
 
 const filterTrigger = (page: Page) => page.getByRole('button', { name: 'Abrir filtros' });
 
-// Desktop (≥1024px): inline panel (FilterSidebar variant="panel") → div/section with
-// aria-label="Filtros de planos de aula", role=complementary (NOT role=dialog).
+// Desktop (≥1024px): inline panel (FilterSidebar variant="panel") → div with
+// aria-label="Filtros de planos de aula" (NO role — not a landmark).
 // Mobile/Tablet (<1024px): bottom sheet (MobileFilterSheet) → role=dialog with
 // aria-label="Filtros de planos de aula", aria-modal="true", lg:hidden.
-// Both share the same aria-label; we match by visibility + aria-label.
-const filterPanel = (page: Page) =>
-  page.locator('[aria-label="Filtros de planos de aula"]').filter({ visible: true });
+// Due to media query hydration, both may exist in DOM simultaneously; we select
+// by aria-label + visibility per viewport.
+const filterPanel = (page: Page) => {
+  const isDesktop = isDesktopView(page);
+  // Inline panel has no role; sheet has role=dialog. Both have aria-label.
+  // Filter by visibility to handle hydration overlap.
+  return page.locator('[aria-label="Filtros de planos de aula"]').filter({ visible: true });
+};
 
 const navToSavedPlans = (page: Page) =>
   page.getByRole('button', { name: 'Planos' }).filter({ visible: true }).first();
@@ -108,17 +113,17 @@ async function openSavedPlans(page: Page, opts: { freshLoad?: boolean } = {}): P
 /**
  * Abre o painel de filtros conforme o breakpoint:
  * - Desktop (≥1024px): painel inline SEMPRE visível — aguarda aparecer (pode haver
- *   delay na avaliação do useMediaQuery no primeiro render).
+ *   delay na avaliação do useMediaQuery + isBundleLoaded no primeiro render).
  * - Mobile/Tablet (<1024px): clica no gatilho "Abrir filtros" e aguarda a sheet.
- * Cuidado: em mobile o painel inline existe no DOM (FilterSidebar variant="panel")
- * mas está oculto via lg:hidden no container pai — usamos .filter({ visible: true })
- * no locator para não pegar o errado.
+ *   O painel inline NÃO é renderizado em <1024px (guarda isDesktop no SavedPlans),
+ *   então não há risco de pegar o errado — .filter({ visible: true }) no locator
+ *   já garante que só casamos o painel visível.
  */
 async function openFilterPanel(page: Page) {
   const panel = filterPanel(page);
   // Desktop: painel inline deve estar visível (sem gatilho). Aguarda até aparecer.
   if (isDesktopView(page)) {
-    await expect(panel).toBeVisible({ timeout: 10_000 });
+    await expect(panel).toBeVisible({ timeout: 15_000 });
     return panel;
   }
   // Mobile/Tablet: se já há painel visível (sheet aberta), retorna
@@ -169,7 +174,10 @@ async function savePresetViaUI(page: Page, name: string, shortcut?: number): Pro
   if (!panelWasOpen) {
     // o painel foi aberto por esta função — fecha nas duas viewports
     await page.keyboard.press('Escape');
-    await expect(filterPanel(page)).toBeHidden();
+    if (!isDesktopView(page)) {
+      // Desktop: painel inline NÃO fecha — só fecha sheet mobile/tablet
+      await expect(filterPanel(page)).toBeHidden();
+    }
   }
 }
 
@@ -211,9 +219,9 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   test('FilterPanel has 0 violations', async ({ page }) => {
     await openFilterPanel(page);
     await expect(disciplineChip(page, 'Geografia')).toBeVisible();
-    // Desktop: inline panel (role=complementary), Mobile: sheet (role=dialog)
+    // Desktop: inline panel (sem role), Mobile: sheet (role=dialog)
     const panelLocator = isDesktopView(page)
-      ? '[role="complementary"][aria-label="Filtros de planos de aula"]'
+      ? '[aria-label="Filtros de planos de aula"]'
       : '[role="dialog"][aria-label="Filtros de planos de aula"]';
     await auditPage(page, 'FilterPanel', [panelLocator]);
   });
@@ -461,9 +469,6 @@ test.describe('E2E Critical Flows', () => {
 
       // NÃO existe gatilho "Abrir filtros" no desktop
       await expect(filterTrigger(page)).toHaveCount(0);
-
-      // C1 — verificação de sobreposição movida para mobile/tablet (<1024px)
-      // pois o gatilho só existe lá. No desktop não há gatilho para sobrepor.
     }
 
     // ── Mobile/Tablet (<1024px) ────────────────────────────────────────
@@ -482,7 +487,8 @@ test.describe('E2E Critical Flows', () => {
       await sheet.getByRole('button', { name: 'Fechar filtros' }).click();
       await expect(sheet).toBeHidden();
 
-      // C1 — gatilho × "Limpar busca" não se sobrepõem (teste em <1024px)
+      // C1 — gatilho × "Limpar busca" não se sobrepõem (teste apenas em <1024px,
+      // pois o gatilho não existe no desktop)
       await searchInput(page).fill('História');
       const clearButton = page.getByRole('button', { name: 'Limpar busca' });
       await expect(clearButton).toBeVisible();
@@ -506,11 +512,13 @@ test.describe('E2E Critical Flows', () => {
     // Começa em mobile com sheet aberta
     await page.setViewportSize({ width: 390, height: 844 });
     await openFilterPanel(page);
-    await expect(filterPanel(page)).toBeVisible(); // sheet aberta
+    const mobileSheet = page.locator('[role="dialog"][aria-label="Filtros de planos de aula"]').filter({ visible: true });
+    await expect(mobileSheet).toBeVisible(); // sheet aberta
 
     // Cruza para desktop
     await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(filterPanel(page)).toBeHidden(); // sheet fecha sozinha (useEffect no SavedPlans)
+    // Sheet (dialog) deve fechar
+    await expect(mobileSheet).toBeHidden({ timeout: 5_000 });
 
     // Página volta a rolar (a sheet travava document.body.style.overflow = 'hidden')
     await expect
@@ -519,6 +527,10 @@ test.describe('E2E Critical Flows', () => {
         timeout: 5_000,
       })
       .not.toBe('hidden');
+
+    // Painel inline desktop AGORA visível (sem role, isBundleLoaded pode demorar)
+    const desktopPanel = page.locator('[aria-label="Filtros de planos de aula"]').filter({ visible: true });
+    await expect(desktopPanel).toBeVisible({ timeout: 15_000 });
 
     // ── Voltar para mobile: sheet NÃO reabre automaticamente ─────────────
     await page.setViewportSize({ width: 390, height: 844 });

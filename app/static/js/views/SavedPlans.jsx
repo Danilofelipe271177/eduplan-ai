@@ -928,7 +928,7 @@ function SavedPlansInner(props) {
                 {searchBar}
                 {activeFiltersBar}
                 {isDesktop && isBundleLoaded && window.FilterSidebar && (
-                  <div className="pt-4 border-t border-border">
+                  <div className="pt-4 border-t border-border" aria-label="Filtros de planos de aula">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
                         <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">filter_list</span>
