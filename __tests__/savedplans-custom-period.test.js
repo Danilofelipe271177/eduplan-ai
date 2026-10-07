@@ -26,6 +26,14 @@ eval(planDateSrc);
 // ---- 2. stubs da pilha moderna ----
 window.NEW_FILTERS_ENABLED = true;
 
+// Mock useMediaQuery para desktop (>=1024px)
+window.useMediaQuery = function useMediaQueryStub(query) {
+  if (query === '(min-width: 1024px)') return true; // isDesktop
+  if (query === '(max-width: 767px)') return false; // isMobile
+  if (query === '(min-width: 768px) and (max-width: 1023px)') return false; // isTablet
+  return false;
+};
+
 window.PageHero = function PageHeroStub(p) {
   return React.createElement('div', null, p.title);
 };
@@ -72,9 +80,20 @@ window.useFilters = function useFiltersStub() {
 
 let sidebarProps = null;
 let searchBarProps = null;
-window.FilterPopover = function FilterPopoverStub(props) {
+window.FilterSidebar = function FilterSidebarStub(props) {
   sidebarProps = props;
   return null;
+};
+// Filtros vivem dentro do popover ancorado na busca (tela limpa):
+// o popover repassa tudo ao FilterSidebar interno.
+window.FilterPopover = function FilterPopoverStub(props) {
+  const { isOpen, onClose, children, ...sidebarPropsInner } = props;
+  if (!isOpen) {
+    // Mesmo fechado, expõe as props para os testes de wiring do adaptador.
+    sidebarProps = sidebarPropsInner;
+    return null;
+  }
+  return React.createElement(window.FilterSidebar, sidebarPropsInner);
 };
 window.UnifiedSearchBar = function UnifiedSearchBarStub(props) {
   searchBarProps = props;

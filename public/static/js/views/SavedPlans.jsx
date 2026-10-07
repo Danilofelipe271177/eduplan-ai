@@ -36,6 +36,7 @@ const ActiveFiltersBar = W.ActiveFiltersBar || function ActiveFiltersBarFallback
 };
 
 const MobileFilterSheet = W.MobileFilterSheet || null;
+const FilterPopover = W.FilterPopover || null;
 const SavedFilterPresets = W.SavedFilterPresets || null;
 const VirtualizedPlanList = W.VirtualizedPlanList || null;
 
@@ -517,11 +518,12 @@ function SavedPlansInner(props) {
   const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [isBundleLoaded, setIsBundleLoaded] = useState(() => typeof window !== 'undefined' && typeof window.FilterSidebar === 'function');
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [isBundleLoaded, setIsBundleLoaded] = useState(() => typeof window !== 'undefined' && (typeof window.FilterPopover === 'function' || typeof window.FilterSidebar === 'function'));
   useEffect(() => {
     if (isBundleLoaded) return;
     const check = () => {
-      if (typeof window !== 'undefined' && typeof window.FilterSidebar === 'function') {
+      if (typeof window !== 'undefined' && (typeof window.FilterPopover === 'function' || typeof window.FilterSidebar === 'function')) {
         setIsBundleLoaded(true);
       }
     };
@@ -532,8 +534,9 @@ function SavedPlansInner(props) {
   useEffect(() => {
     // Sem fechar a sheet ao cruzar para desktop, ela ficaria montada
     // (lg:hidden) com document.body.style.overflow = 'hidden' e a página
-    // pararia de rolar.
+    // pararia de rolar. Popover só vive no desktop: fecha ao sair dele.
     if (isDesktop) setIsSheetOpen(false);
+    else setIsPopoverOpen(false);
   }, [isDesktop]);
 
   const filterSidebarProps = useMemo(() => ({
@@ -618,23 +621,26 @@ function SavedPlansInner(props) {
 
   const handleCloseFilters = useCallback(() => {
     setIsSheetOpen(false);
+    setIsPopoverOpen(false);
   }, []);
 
-  // Único gatilho da página — só existe abaixo de 1024px e abre a sheet.
-  // No desktop os filtros vivem na linha horizontal inline (sempre visível).
+  // Gatilho único dentro da busca (todos os breakpoints): desktop abre o
+  // popover ancorado; mobile/tablet abre a bottom sheet. As 4 seções
+  // (Disciplinas, Turmas, Ordenação, Período) vivem só dentro desses painéis.
   const handleToggleFilters = useCallback(() => {
-    setIsSheetOpen(true);
-  }, []);
+    if (isDesktop) setIsPopoverOpen((o) => !o);
+    else setIsSheetOpen(true);
+  }, [isDesktop]);
 
-  const filtersTrigger = (NEW_FILTERS_ENABLED && !isDesktop) ? (
+  const filtersTrigger = NEW_FILTERS_ENABLED ? (
     <button
       onClick={handleToggleFilters}
       type="button"
       className="relative flex items-center justify-center gap-1.5 rounded-full border border-border px-4 min-h-[44px] min-w-[44px] font-semibold text-xs text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:outline-none"
       aria-label="Abrir filtros"
       aria-haspopup="dialog"
-      aria-expanded={isSheetOpen}
-      aria-controls="saved-plans-filter-sheet"
+      aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
+      aria-controls={isDesktop ? 'saved-plans-filter-popover' : 'saved-plans-filter-sheet'}
       data-filter-trigger=""
     >
       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">filter_list</span>
@@ -664,6 +670,17 @@ function SavedPlansInner(props) {
         onSkillSelect={(skill) => actions.addRecentSearch(skill)}
         filtersTrigger={filtersTrigger}
       />
+      {NEW_FILTERS_ENABLED && FilterPopover && isDesktop && (
+        <FilterPopover
+          id="saved-plans-filter-popover"
+          isOpen={isPopoverOpen}
+          onClose={() => setIsPopoverOpen(false)}
+          activeFilterCount={activeFilterCount}
+          {...filterSidebarProps}
+        >
+          {presetNode}
+        </FilterPopover>
+      )}
     </div>
   );
 
@@ -939,7 +956,7 @@ function SavedPlansInner(props) {
 
           {/* ── MAIN CONTENT ── */}
           <main className="w-full min-w-0 flex-1 lg:min-w-0">
-            {/* Mobile/Tablet: Search bar in header area */}
+            {/* Mobile/Tablet: busca + pills (filtros na sheet) */}
             {(isMobile || isTablet) && savedPlans.length > 0 && (
               <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 lg:hidden">
                 {searchBar}
@@ -947,26 +964,11 @@ function SavedPlansInner(props) {
               </div>
             )}
 
-            {/* Desktop: linha horizontal única — busca + pills + painel inline */}
+            {/* Desktop/SSR: busca + pills — Disciplinas/Turmas/Ordenação/Período só no popover */}
             {!isMobile && !isTablet && savedPlans.length > 0 && (
               <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
                 {searchBar}
                 {activeFiltersBar}
-                {isDesktop && isBundleLoaded && window.FilterSidebar && (
-                  <div className="pt-4 border-t border-border" aria-label="Filtros de planos de aula">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">filter_list</span>
-                      <span className="font-label-md text-label-md text-foreground font-semibold">Filtros</span>
-                      {isFiltering && (
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                          {activeFilterCount}
-                        </span>
-                      )}
-                    </div>
-                    <window.FilterSidebar variant="panel" {...filterSidebarProps} />
-                    {presetNode}
-                  </div>
-                )}
               </div>
             )}
 

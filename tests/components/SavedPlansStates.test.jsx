@@ -100,9 +100,16 @@ window.MobileFilterSheet = function MobileFilterSheetStub({ isOpen, children }) 
   );
 };
 
-window.FilterPopover = function FilterPopoverStub({ id, isOpen, children }) {
+window.FilterPopover = function FilterPopoverStub(props) {
+  const { id, isOpen, children, ...sidebarProps } = props;
   if (!isOpen) return null;
-  return React.createElement('div', { id, role: 'dialog' }, children);
+  // Espelha o real: FilterSidebar variant="panel" + presets (children) dentro
+  return React.createElement(
+    'div',
+    { id, role: 'dialog' },
+    React.createElement(window.FilterSidebar, { variant: 'panel', ...sidebarProps }),
+    children
+  );
 };
 
 window.FilterSidebar = function FilterSidebarStub({ variant, ...props }) {
@@ -261,20 +268,32 @@ describe('SavedPlans — empty states (inline no new filter stack)', () => {
 });
 
 describe('SavedPlans — aria-controls por breakpoint (Task 4)', () => {
-  test('desktop (≥1024px): linha horizontal única — painel inline sempre visível, sem trigger "Abrir filtros", sem #saved-plans-filter-popover', () => {
+  test('desktop (≥1024px): tela limpa — filtros só no popover ancorado na busca', async () => {
     viewport = 'desktop';
     window.NEW_FILTERS_ENABLED = true;
     renderPlans();
 
-    // Linha única: nenhum trigger em nenhum breakpoint do desktop
-    expect(screen.queryByRole('button', { name: 'Abrir filtros' })).toBeNull();
-    // Nenhum popover no DOM
+    // Gatilho único dentro da busca aponta para o popover
+    const trigger = screen.getByRole('button', { name: 'Abrir filtros' });
+    expect(trigger).toHaveAttribute('aria-controls', 'saved-plans-filter-popover');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    // Popover fechado: nada no DOM; nenhum painel inline na página
     expect(document.getElementById('saved-plans-filter-popover')).toBeNull();
-    // Painel inline visível na linha horizontal (header + sidebar stub)
-    expect(screen.getByText('Filtros')).toBeInTheDocument();
-    expect(screen.getByTestId('filter-sidebar-stub')).toBeInTheDocument();
-    // A lista de planos continua visível abaixo da linha de filtros
+    expect(screen.queryByTestId('filter-sidebar-stub')).toBeNull();
+    // A lista de planos continua visível abaixo da busca
     expect(screen.getByRole('list', { name: 'Lista de planos de aula' })).toBeInTheDocument();
+
+    // Abrir: popover monta com o FilterSidebar (4 seções) dentro
+    act(() => {
+      fireEvent.click(trigger);
+    });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await waitFor(() => {
+      const popover = document.getElementById('saved-plans-filter-popover');
+      expect(popover).not.toBeNull();
+      expect(popover.getAttribute('role')).toBe('dialog');
+    });
+    expect(screen.getByTestId('filter-sidebar-stub')).toBeInTheDocument();
   });
 
   test('mobile (<1024px): gatilho aponta para o id da sheet e ela monta dentro dele', async () => {
