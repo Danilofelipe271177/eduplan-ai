@@ -9,7 +9,6 @@ const { useState, useEffect, useMemo, useCallback } = React;
 const W = typeof window !== 'undefined' ? window : {};
 
 const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback(props) {
-  const hasTrigger = Boolean(props.filtersTrigger);
   return React.createElement('div', { className: 'relative w-full min-w-0' },
     React.createElement('span', { className: 'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none', 'aria-hidden': 'true' }, 'search'),
     React.createElement('input', {
@@ -19,15 +18,14 @@ const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback
       onKeyDown: (e) => e.key === 'Enter' && props.onSubmit(e.target.value),
       placeholder: 'Buscar por tema, disciplina, série ou habilidade...',
       disabled: props.disabled,
-      className: `w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-12 rounded-xl bg-[var(--surface-container-low,#EBF6F4)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all`,
+      className: 'w-full pl-10 pr-10 h-12 rounded-xl bg-[var(--surface-container-low,#EBF6F4)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all',
     }),
     props.value && React.createElement('button', {
       onClick: () => { props.onChange(''); props.onSubmit(''); },
-      className: `absolute ${hasTrigger ? 'right-[68px]' : 'right-3'} top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer`,
+      className: 'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer',
       title: 'Limpar busca',
       'aria-label': 'Limpar busca',
-    }, React.createElement('span', { className: 'material-symbols-outlined text-[16px]', 'aria-hidden': 'true' }, 'close')),
-    hasTrigger && React.createElement('span', { className: 'absolute right-2 top-1/2 -translate-y-1/2' }, props.filtersTrigger)
+    }, React.createElement('span', { className: 'material-symbols-outlined text-[16px]', 'aria-hidden': 'true' }, 'close'))
   );
 };
 
@@ -624,51 +622,34 @@ function SavedPlansInner(props) {
     setIsPopoverOpen(false);
   }, []);
 
-  // Gatilho único dentro da busca (todos os breakpoints): desktop abre o
-  // popover ancorado; mobile/tablet abre a bottom sheet. As 4 seções
-  // (Disciplinas, Turmas, Ordenação, Período) vivem só dentro desses painéis.
-  const handleToggleFilters = useCallback(() => {
-    if (isDesktop) setIsPopoverOpen((o) => !o);
+  // Sem botão de filtros: o foco/clique na busca abre o painel —
+  // popover ancorado no desktop, bottom sheet no mobile/tablet.
+  // No caminho moderno o dropdown de sugestões é desligado (só filtros);
+  // o legado mantém as sugestões e os chips como antes.
+  const handleSearchFocus = useCallback(() => {
+    if (!NEW_FILTERS_ENABLED) return;
+    if (isDesktop) setIsPopoverOpen(true);
     else setIsSheetOpen(true);
-  }, [isDesktop]);
-
-  const filtersTrigger = NEW_FILTERS_ENABLED ? (
-    <button
-      onClick={handleToggleFilters}
-      type="button"
-      className="relative flex items-center justify-center gap-1.5 rounded-full border border-border px-4 min-h-[44px] min-w-[44px] font-semibold text-xs text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:outline-none"
-      aria-label="Abrir filtros"
-      aria-haspopup="dialog"
-      aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
-      aria-controls={isDesktop ? 'saved-plans-filter-popover' : 'saved-plans-filter-sheet'}
-      data-filter-trigger=""
-    >
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">filter_list</span>
-      {isFiltering && (
-        <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center" aria-hidden="true">
-          {activeFilterCount}
-        </span>
-      )}
-    </button>
-  ) : null;
+  }, [NEW_FILTERS_ENABLED, isDesktop]);
 
   const searchBar = (
-    <div className="relative">
+    <div className="relative" onFocus={NEW_FILTERS_ENABLED ? handleSearchFocus : undefined}>
       <UnifiedSearchBar
         value={search}
         onChange={setSearch}
         onSubmit={setSearch}
-        suggestions={{
-          disciplines: uniqueDisciplinas,
-          classes: classesList,
-          skills: uniqueSkills,
-        }}
-        recentSearches={recentSearches}
+        suggestions={NEW_FILTERS_ENABLED
+          ? { disciplines: [], classes: [], skills: [] }
+          : {
+            disciplines: uniqueDisciplinas,
+            classes: classesList,
+            skills: uniqueSkills,
+          }}
+        recentSearches={NEW_FILTERS_ENABLED ? [] : recentSearches}
         onRemoveRecentSearch={() => actions.clearRecentSearches()}
         onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
         onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
         onSkillSelect={(skill) => actions.addRecentSearch(skill)}
-        filtersTrigger={filtersTrigger}
       />
       {NEW_FILTERS_ENABLED && FilterPopover && isDesktop && (
         <FilterPopover

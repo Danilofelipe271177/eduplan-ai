@@ -47,18 +47,13 @@ const savePresetButton = (page: Page) =>
 
 const presetDialog = (page: Page) => page.getByRole('dialog', { name: 'Salvar predefinição' });
 
-const filterTrigger = (page: Page) => page.getByRole('button', { name: 'Abrir filtros' });
-
-// Desktop (≥1024px): inline panel (FilterSidebar variant="panel") → div with
-// aria-label="Filtros de planos de aula" (NO role — not a landmark).
-// Mobile/Tablet (<1024px): bottom sheet (MobileFilterSheet) → role=dialog with
-// aria-label="Filtros de planos de aula", aria-modal="true", lg:hidden.
-// Due to media query hydration, both may exist in DOM simultaneously; we select
-// by aria-label + visibility per viewport.
+// Sem botão de filtros: o foco/clique na busca abre o painel.
+// Desktop (≥1024px): FilterPopover → role=dialog com
+// aria-label="Filtros de planos de aula", id="saved-plans-filter-popover".
+// Mobile/Tablet (<1024px): bottom sheet (MobileFilterSheet) → role=dialog com
+// aria-label="Filtros de planos de aula", id="saved-plans-filter-sheet".
+// Seleciona por aria-label + visibilidade.
 const filterPanel = (page: Page) => {
-  const isDesktop = isDesktopView(page);
-  // Inline panel has no role; sheet has role=dialog. Both have aria-label.
-  // Filter by visibility to handle hydration overlap.
   return page.locator('[aria-label="Filtros de planos de aula"]').filter({ visible: true });
 };
 
@@ -111,25 +106,17 @@ async function openSavedPlans(page: Page, opts: { freshLoad?: boolean } = {}): P
 }
 
 /**
- * Abre o painel de filtros conforme o breakpoint:
- * - Desktop (≥1024px): painel inline SEMPRE visível — aguarda aparecer (pode haver
- *   delay na avaliação do useMediaQuery + isBundleLoaded no primeiro render).
- * - Mobile/Tablet (<1024px): clica no gatilho "Abrir filtros" e aguarda a sheet.
- *   O painel inline NÃO é renderizado em <1024px (guarda isDesktop no SavedPlans),
- *   então não há risco de pegar o errado — .filter({ visible: true }) no locator
- *   já garante que só casamos o painel visível.
+ * Abre o painel de filtros: foca a busca (sem botão — o foco/clique na
+ * barra de pesquisa abre o painel em todos os breakpoints).
+ * - Desktop (≥1024px): popover ancorado (#saved-plans-filter-popover).
+ * - Mobile/Tablet (<1024px): bottom sheet (#saved-plans-filter-sheet).
  */
 async function openFilterPanel(page: Page) {
   const panel = filterPanel(page);
-  // Desktop: painel inline deve estar visível (sem gatilho). Aguarda até aparecer.
-  if (isDesktopView(page)) {
-    await expect(panel).toBeVisible({ timeout: 15_000 });
-    return panel;
-  }
-  // Mobile/Tablet: se já há painel visível (sheet aberta), retorna
+  // Se já há painel visível, retorna (idempotente)
   if ((await panel.count()) > 0) return panel;
-  // Caso contrário, clica no gatilho
-  await filterTrigger(page).click();
+  // Caso contrário, foca a busca para abrir o painel
+  await searchInput(page).click();
   await expect(panel).toBeVisible({ timeout: 5_000 });
   return panel;
 }
@@ -204,14 +191,14 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
     await openSavedPlans(page);
   });
 
-  test('UnifiedSearchBar has 0 violations (suggestions open)', async ({ page }) => {
+  test('UnifiedSearchBar has 0 violations (filtros abrem no foco, sem dropdown de sugestões)', async ({ page }) => {
     await searchInput(page).click();
     await searchInput(page).fill('Geo');
-    await expect(suggestionsList(page)).toBeVisible();
-    await expect(page.getByRole('option').first()).toBeVisible();
+    // Caminho moderno: sem dropdown de sugestões — só o painel de filtros
+    await expect(suggestionsList(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Limpar busca' })).toBeVisible();
     await auditPage(page, 'UnifiedSearchBar', [
       'input[placeholder^="Buscar"]',
-      '#search-suggestions',
       'button[aria-label="Limpar busca"]',
     ]);
   });
@@ -219,7 +206,7 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   test('FilterPanel has 0 violations', async ({ page }) => {
     await openFilterPanel(page);
     await expect(disciplineChip(page, 'Geografia')).toBeVisible();
-    // Desktop: inline panel (sem role), Mobile: sheet (role=dialog)
+    // Desktop: popover (role=dialog), Mobile: sheet (role=dialog)
     const panelLocator = isDesktopView(page)
       ? '[aria-label="Filtros de planos de aula"]'
       : '[role="dialog"][aria-label="Filtros de planos de aula"]';
@@ -231,7 +218,7 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
     await openFilterPanel(page);
     await disciplineChip(page, 'Geografia').click();
     if (isDesktopView(page)) {
-      // Desktop: painel inline NÃO fecha ao selecionar chip
+      // Desktop: popover NÃO fecha ao selecionar chip
       // Não fazemos expect(filterPanel(page)).toBeHidden()
     } else {
       // Tablet: sheet fecha (comportamento anterior do drawer)
@@ -457,29 +444,25 @@ test.describe('E2E Critical Flows', () => {
     await newPage.close();
   });
 
-  test('7. Breakpoint routing: desktop linha horizontal única (painel inline, sem trigger, sem popover); mobile sheet opens/closes via trigger; crossing breakpoint closes sheet and page scrolls', async ({ page }) => {
+  test('7. Breakpoint routing: sem botão — foco na busca abre popover (desktop) / sheet (mobile); crossing breakpoint closes sheet and page scrolls', async ({ page }) => {
+    // ── Sem botão "Abrir filtros" em nenhum breakpoint ─────────────────
+    await expect(page.getByRole('button', { name: 'Abrir filtros' })).toHaveCount(0);
+
     // ── Desktop (≥1024px) ──────────────────────────────────────────────
     if (isDesktopView(page)) {
-      // Linha horizontal única SEMPRE visível (busca + pills + painel inline)
-      const panel = filterPanel(page);
-      await expect(panel).toBeVisible();
-
-      // NÃO existe #saved-plans-filter-popover (removido na dedup)
-      await expect(page.locator('#saved-plans-filter-popover')).toHaveCount(0);
-
-      // NÃO existe gatilho "Abrir filtros" no desktop (só <1024px)
-      await expect(filterTrigger(page)).toHaveCount(0);
+      // Foco na busca abre o popover ancorado
+      await searchInput(page).click();
+      await expect(page.locator('#saved-plans-filter-popover')).toBeVisible();
+      await expect(filterPanel(page)).toBeVisible();
+      // Fecha com Escape para seguir o fluxo
+      await page.keyboard.press('Escape');
+      await expect(filterPanel(page)).toBeHidden();
     }
 
     // ── Mobile/Tablet (<1024px) ────────────────────────────────────────
     if (!isDesktopView(page)) {
-      // Gatilho "Abrir filtros" existe e tem aria-controls="saved-plans-filter-sheet"
-      const trigger = filterTrigger(page);
-      await expect(trigger).toBeVisible();
-      await expect(trigger).toHaveAttribute('aria-controls', 'saved-plans-filter-sheet');
-
-      // Sheet abre ao clicar no gatilho
-      await trigger.click();
+      // Sheet abre ao focar a busca
+      await searchInput(page).click();
       const sheet = filterPanel(page);
       await expect(sheet).toBeVisible();
 
@@ -487,23 +470,10 @@ test.describe('E2E Critical Flows', () => {
       await sheet.getByRole('button', { name: 'Fechar filtros' }).click();
       await expect(sheet).toBeHidden();
 
-      // C1 — gatilho × "Limpar busca" não se sobrepõem (teste apenas em <1024px,
-      // pois no desktop não há gatilho: filtros vivem na linha inline)
+      // "Limpar busca" continua clicável (sem gatilho para sobrepor)
       await searchInput(page).fill('História');
       const clearButton = page.getByRole('button', { name: 'Limpar busca' });
       await expect(clearButton).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      const clearBox = await clearButton.boundingBox();
-      const triggerBox = await trigger.boundingBox();
-      expect(clearBox, '"Limpar busca" deve ter bounding box').not.toBeNull();
-      expect(triggerBox, 'gatilho "Abrir filtros" deve ter bounding box').not.toBeNull();
-      const [left, right] =
-        clearBox!.x <= triggerBox!.x ? [clearBox!, triggerBox!] : [triggerBox!, clearBox!];
-      expect(
-        left.x + left.width <= right.x,
-        `gatilho e "Limpar busca" não podem se sobrepor ` +
-          `(clear=${JSON.stringify(clearBox)}, trigger=${JSON.stringify(triggerBox)})`
-      ).toBe(true);
       await clearButton.click(); // clique real: falha se outro elemento intercepta
       await expect(searchInput(page)).toHaveValue('');
     }
@@ -528,12 +498,14 @@ test.describe('E2E Critical Flows', () => {
       })
       .not.toBe('hidden');
 
-    // Painel inline desktop AGORA visível (sem role, isBundleLoaded pode demorar)
-    const desktopPanel = page.locator('[aria-label="Filtros de planos de aula"]').filter({ visible: true });
+    // No desktop o painel NÃO reabre sozinho — só no foco da busca
+    await expect(filterPanel(page)).toBeHidden({ timeout: 5_000 });
+    await searchInput(page).click();
+    const desktopPanel = page.locator('#saved-plans-filter-popover');
     await expect(desktopPanel).toBeVisible({ timeout: 15_000 });
 
     // ── Voltar para mobile: sheet NÃO reabre automaticamente ─────────────
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(filterPanel(page)).toBeHidden(); // continua fechado até o usuário clicar
+    await expect(filterPanel(page)).toBeHidden(); // continua fechado até o usuário focar a busca
   });
 });

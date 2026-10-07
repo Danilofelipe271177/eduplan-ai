@@ -268,26 +268,24 @@ describe('SavedPlans — empty states (inline no new filter stack)', () => {
 });
 
 describe('SavedPlans — aria-controls por breakpoint (Task 4)', () => {
-  test('desktop (≥1024px): tela limpa — filtros só no popover ancorado na busca', async () => {
+  test('desktop (≥1024px): sem botão — foco na busca abre o popover com os filtros', async () => {
     viewport = 'desktop';
     window.NEW_FILTERS_ENABLED = true;
     renderPlans();
 
-    // Gatilho único dentro da busca aponta para o popover
-    const trigger = screen.getByRole('button', { name: 'Abrir filtros' });
-    expect(trigger).toHaveAttribute('aria-controls', 'saved-plans-filter-popover');
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    // Sem botão "Abrir filtros" em nenhum breakpoint
+    expect(screen.queryByRole('button', { name: 'Abrir filtros' })).toBeNull();
     // Popover fechado: nada no DOM; nenhum painel inline na página
     expect(document.getElementById('saved-plans-filter-popover')).toBeNull();
     expect(screen.queryByTestId('filter-sidebar-stub')).toBeNull();
     // A lista de planos continua visível abaixo da busca
     expect(screen.getByRole('list', { name: 'Lista de planos de aula' })).toBeInTheDocument();
 
-    // Abrir: popover monta com o FilterSidebar (4 seções) dentro
+    // Foco na busca abre o popover com o FilterSidebar (4 seções) dentro
+    const searchbox = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
     act(() => {
-      fireEvent.click(trigger);
+      fireEvent.focus(searchbox);
     });
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await waitFor(() => {
       const popover = document.getElementById('saved-plans-filter-popover');
       expect(popover).not.toBeNull();
@@ -296,19 +294,18 @@ describe('SavedPlans — aria-controls por breakpoint (Task 4)', () => {
     expect(screen.getByTestId('filter-sidebar-stub')).toBeInTheDocument();
   });
 
-  test('mobile (<1024px): gatilho aponta para o id da sheet e ela monta dentro dele', async () => {
+  test('mobile (<1024px): sem botão — foco na busca abre a sheet', async () => {
     viewport = 'mobile';
     window.NEW_FILTERS_ENABLED = true;
     renderPlans();
 
-    const trigger = screen.getByRole('button', { name: 'Abrir filtros' });
-    expect(trigger).toHaveAttribute('aria-controls', 'saved-plans-filter-sheet');
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    // Sem botão "Abrir filtros"
+    expect(screen.queryByRole('button', { name: 'Abrir filtros' })).toBeNull();
 
+    const searchbox = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
     act(() => {
-      fireEvent.click(trigger);
+      fireEvent.focus(searchbox);
     });
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await waitFor(() => {
       const wrapper = document.getElementById('saved-plans-filter-sheet');
       expect(wrapper).not.toBeNull();

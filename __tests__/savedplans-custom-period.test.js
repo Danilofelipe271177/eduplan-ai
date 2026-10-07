@@ -210,10 +210,13 @@ describe('SavedPlans — período custom (Task 2)', () => {
     expect(setCustomPeriod).not.toHaveBeenCalled();
   });
 
-  test('UnifiedSearchBar recebe recentSearches do context e onRemoveRecentSearch', () => {
+  test('UnifiedSearchBar com dropdown desligado (só filtros): recentSearches=[]', () => {
     renderHtml();
     expect(searchBarProps).not.toBeNull();
-    expect(searchBarProps.recentSearches).toEqual(['geografia']);
+    // Sem botão e sem dropdown de sugestões: o clique na busca abre só o
+    // painel de filtros — recentSearches vai vazio no caminho moderno.
+    expect(searchBarProps.recentSearches).toEqual([]);
+    expect(searchBarProps.suggestions).toEqual({ disciplines: [], classes: [], skills: [] });
     expect(typeof searchBarProps.onRemoveRecentSearch).toBe('function');
   });
 });

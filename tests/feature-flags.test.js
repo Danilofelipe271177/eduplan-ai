@@ -263,17 +263,16 @@ describe('SavedPlans — flag OFF (NEW_FILTERS_ENABLED=false): DOM legado, zero 
 describe('SavedPlans — flag ON (NEW_FILTERS_ENABLED=true): pilha moderna', () => {
   const html = () => renderWithFlag(true);
 
-  test('sem FilterPopover; gatilho renderiza para sheet (test env: isDesktop=false)', () => {
+  test('sem botão de filtros; foco na busca abre o painel (test env: isDesktop=false)', () => {
     const out = html();
     // No ambiente de teste (sem window.matchMedia), useMediaQuery retorna false:
     // isDesktop=false, isMobile=false, isTablet=false
     // → bloco desktop (!isMobile && !isTablet) renderiza
-    // → filtersTrigger condição !isDesktop = true → gatilho renderiza (para sheet)
-    // → inline panel guardado por isDesktop=false → NÃO renderiza
-    // → FilterPopover removido
-    expect(out).toContain('aria-label="Abrir filtros"');
-    expect(out).toContain('aria-controls="saved-plans-filter-sheet"');
-    expect(out).toContain('data-filter-trigger');
+    // → sem botão "Abrir filtros": o painel abre no foco da busca
+    // → popover guardado por isDesktop=false → NÃO renderiza no SSR
+    expect(out).toContain('Buscar por tema, disciplina, série ou habilidade...');
+    expect(out.includes('Abrir filtros')).toBe(false);
+    expect(out.includes('data-filter-trigger')).toBe(false);
     expect(out.includes('filter-popover-stub')).toBe(false);
     expect(out.includes('filter-sidebar-stub')).toBe(false);
     expect(out.includes('saved-filter-presets-stub')).toBe(false);

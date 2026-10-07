@@ -1,16 +1,23 @@
 /**
- * Filtros apenas dentro da busca — Meus Planos de Aula.
- * Tela limpa: DISCIPLINAS/TURMAS/ORDENAÇÃO/PERÍODO vivem no FilterPopover
- * (desktop) / MobileFilterSheet (mobile), ancorados na UnifiedSearchBar.
- * Nenhum <window.FilterSidebar> inline direto na página.
+ * Filtros abrem no clique da busca — Meus Planos de Aula.
+ * Sem botão "Abrir filtros": o foco/clique na barra de pesquisa abre o
+ * painel (FilterPopover no desktop, MobileFilterSheet no mobile/tablet).
+ * No caminho moderno não há dropdown de sugestões — apenas os filtros
+ * (Disciplinas/Turmas/Ordenação/Período). Legado preservado.
  */
 const fs = require('fs');
 const path = require('path');
 
 const ler = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
-describe('SavedPlans — filtros só dentro da busca (tela limpa)', () => {
+describe('SavedPlans — filtros abrem no clique da busca (sem botão)', () => {
   const src = () => ler('SavedPlans.jsx');
+
+  test('NÃO há botão Abrir filtros', () => {
+    const s = src();
+    expect(s.includes('Abrir filtros')).toBe(false);
+    expect(s.includes('filtersTrigger')).toBe(false);
+  });
 
   test('monta FilterPopover ancorado na busca (id saved-plans-filter-popover)', () => {
     const s = src();
@@ -23,23 +30,23 @@ describe('SavedPlans — filtros só dentro da busca (tela limpa)', () => {
     expect(s.includes('<window.FilterSidebar')).toBe(false);
   });
 
-  test('gatilho existe em todos os breakpoints (sem restrição !isDesktop)', () => {
+  test('foco na busca abre o painel (roteia por breakpoint)', () => {
     const s = src();
-    // O gatilho deve existir com flag ON, sem gate exclusivo de mobile
-    expect(s).toContain('aria-label="Abrir filtros"');
-    expect(s.includes('NEW_FILTERS_ENABLED && !isDesktop')).toBe(false);
+    expect(s).toContain('onFocus');
+    expect(s).toContain('setIsPopoverOpen(true)');
+    expect(s).toContain('setIsSheetOpen(true)');
   });
 
-  test('roteia por breakpoint: popover no desktop, sheet no mobile', () => {
+  test('caminho moderno: sem dropdown de sugestões (só filtros)', () => {
     const s = src();
-    expect(s).toContain('isPopoverOpen');
-    expect(s).toContain('MobileFilterSheet');
-    expect(s).toContain('saved-plans-filter-sheet');
+    expect(s).toContain('disciplines: []');
+    expect(s).toContain('NEW_FILTERS_ENABLED ? [] : recentSearches');
   });
 
-  test('caminho legado intocado', () => {
+  test('caminho legado intocado (sugestões + chips preservados)', () => {
     const s = src();
     expect(s).toContain('DOM LEGADO');
     expect(s).toContain('aria-pressed');
+    expect(s).toContain('disciplines: uniqueDisciplinas');
   });
 });
