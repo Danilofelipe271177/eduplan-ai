@@ -65,7 +65,7 @@ function FilterSection({
 
   const headerClasses = `
     flex items-center justify-between gap-2
-    px-2 py-2.5
+    px-1.5 py-2
     rounded-lg
     cursor-pointer
     select-none
@@ -122,7 +122,7 @@ function FilterSection({
         hidden={isCollapsed}
         data-testid="filter-section-panel"
       >
-        <div ref={innerRef} className="px-2 pb-3 pt-1 space-y-1.5" style={{ willChange: 'max-height, opacity' }}>
+        <div ref={innerRef} className="px-1.5 pb-2 pt-0.5 space-y-1" style={{ willChange: 'max-height, opacity' }}>
           {children}
         </div>
       </div>

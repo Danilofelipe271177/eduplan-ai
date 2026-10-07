@@ -71,9 +71,9 @@ function FilterPopover({
       ref={wrapperRef}
       role="dialog"
       aria-label="Filtros de planos de aula"
-      className="absolute z-50 left-0 right-0 top-full mt-2 w-full sm:max-w-[480px] max-h-[70vh] overflow-y-auto bg-popover border border-border rounded-xl shadow-lg p-4"
+      className="absolute z-50 left-0 right-0 mx-auto top-full mt-2 w-[min(400px,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-popover border border-border rounded-2xl shadow-lg p-3"
     >
-      <div className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
+      <div className="flex items-center justify-between px-1 pb-2 border-b border-border flex-shrink-0">
         <div className="flex items-center gap-2">
           <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">filter_list</span>
           <span className="font-label-lg text-label-lg text-foreground font-semibold">Filtros</span>

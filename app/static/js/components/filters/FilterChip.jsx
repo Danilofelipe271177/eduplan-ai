@@ -47,8 +47,8 @@ function FilterChip({
   }, [ariaLabel, label, count, disabled]);
 
   const baseClasses = `
-    inline-flex items-center gap-1.5
-    px-3 py-1.5
+    inline-flex items-center gap-1
+    px-2.5 py-1
     rounded-full
     text-xs font-semibold
     transition-all duration-200

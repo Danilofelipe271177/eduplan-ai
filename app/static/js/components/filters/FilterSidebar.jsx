@@ -278,7 +278,7 @@ function FilterSidebar({
 
   return (
     <RootTag {...rootProps}>
-      <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4 min-w-0">
+      <div className="px-1 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-3 min-w-0">
         <FilterSection
           title="Disciplinas"
           sectionKey="disciplinas"
