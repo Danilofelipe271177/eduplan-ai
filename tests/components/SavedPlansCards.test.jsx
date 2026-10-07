@@ -209,3 +209,79 @@ describe('PlainPlanListFallback — cards acessíveis por teclado (Task 3)', () 
     expect(container.textContent).toContain('24/10/2026');
   });
 });
+
+describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 resumo-3)', () => {
+  const LONG_TITLE =
+    'Revolução Industrial e suas consequências sociais e econômicas no Brasil contemporâneo e no mundo globalizado atual em debate';
+  const LONG_RESUMO =
+    'Nesta aula os estudantes investigam as transformações provocadas pela Revolução Industrial, analisando fontes históricas, gráficos de produção e relatos de trabalhadores para compreender as mudanças sociais e econômicas que moldaram o mundo contemporâneo em que vivemos hoje.';
+  const LONG_SERIE = '3º Ano do Ensino Fundamental — Turma Extraordinária Longa';
+
+  function renderFixedCards() {
+    return renderPlans({
+      savedPlans: [
+        { id: 'c1', tema: LONG_TITLE, disciplina: 'História', serie: LONG_SERIE, class_name: 'Turma A', data: '2026-10-24', duracao: '50 min', habilidades: [], visao_geral: LONG_RESUMO },
+        { id: 'c2', tema: 'Plano curto', disciplina: 'Ciências', serie: '1º Ano', class_name: 'Turma B', data: '2026-10-23', duracao: '50 min', habilidades: [] },
+      ],
+    });
+  }
+
+  test('cards têm altura fixa igual (h-[312px] flex flex-col overflow-hidden)', () => {
+    expect(LONG_TITLE.length).toBeGreaterThan(120);
+    expect(LONG_RESUMO.length).toBeGreaterThan(200);
+    const { container } = renderFixedCards();
+    const articles = Array.from(container.querySelectorAll('article'));
+    expect(articles).toHaveLength(2);
+    articles.forEach((article) => {
+      expect(article.className).toContain('h-[312px]');
+      expect(article.className).toContain('plan-card-fixed');
+      expect(article.className).toContain('flex');
+      expect(article.className).toContain('flex-col');
+      expect(article.className).toContain('overflow-hidden');
+    });
+    // mesma altura para conteúdos diferentes (sem CLS entre cards)
+    expect(articles[0].className).toContain('h-[312px]');
+    expect(articles[1].className).toContain('h-[312px]');
+  });
+
+  test('título com 120+ chars corta em 2 linhas (line-clamp-2, min-h 48px, a11y intacta)', () => {
+    const { container } = renderFixedCards();
+    const title = container.querySelector('#plan-title-c1');
+    expect(title).not.toBeNull();
+    expect(title.tagName).toBe('BUTTON');
+    expect(title.className).toContain('line-clamp-2');
+    expect(title.className).toContain('break-words');
+    expect(title.className).toContain('min-h-[48px]');
+    // a11y preservada: alvo ≥44px + aria-label congelado
+    expect(title.className).toContain('min-h-[44px]');
+    expect(title).toHaveAttribute('aria-label', `Ver detalhes do plano ${LONG_TITLE}`);
+  });
+
+  test('resumo com 200+ chars corta em 3 linhas (line-clamp-3, min-h 66px)', () => {
+    renderFixedCards();
+    const resumo = screen.getByText(LONG_RESUMO);
+    expect(resumo.tagName).toBe('P');
+    expect(resumo.className).toContain('line-clamp-3');
+    expect(resumo.className).not.toContain('line-clamp-2');
+    expect(resumo.className).toContain('leading-[22px]');
+    expect(resumo.className).toContain('min-h-[66px]');
+    expect(resumo.className).toContain('break-words');
+    expect(resumo.className).toContain('overflow-hidden');
+  });
+
+  test('card sem visao_geral mantém a mesma altura fixa (espaço reservado, sem CLS)', () => {
+    const { container } = renderFixedCards();
+    const articles = Array.from(container.querySelectorAll('article'));
+    expect(articles).toHaveLength(2);
+    const shortCard = container.querySelector('#plan-title-c2').closest('article');
+    expect(shortCard.textContent).not.toContain(LONG_RESUMO);
+    expect(shortCard.className).toContain('h-[312px]');
+    expect(shortCard.className).toContain('plan-card-fixed');
+  });
+
+  test('série mantém truncate (sem estourar o card)', () => {
+    renderFixedCards();
+    const serie = screen.getByText(LONG_SERIE);
+    expect(serie.className).toContain('truncate');
+  });
+});
