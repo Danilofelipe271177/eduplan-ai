@@ -4,7 +4,6 @@
 window.DeleteConfirmModal = function DeleteConfirmModal({
   deleteConfirmPlan,
   setDeleteConfirmPlan,
-  setSavedPlans,
   showNotification
 }) {
   if (!deleteConfirmPlan) return null;
@@ -38,10 +37,26 @@ window.DeleteConfirmModal = function DeleteConfirmModal({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setSavedPlans(prev => prev.filter(p => p.id !== deleteConfirmPlan.id));
-              showNotification('Plano de aula excluído com sucesso!');
+            onClick={async () => {
               setDeleteConfirmPlan(null);
+              showNotification('Excluindo plano...', { status: 'info' });
+              try {
+                const response = await fetch(`/api/plans/${deleteConfirmPlan.id}`, {
+                  method: 'DELETE',
+                  headers: {
+                    'Content-Type': 'application/json',
+                  },
+                  credentials: 'include',
+                });
+                if (!response.ok) {
+                  const errorData = await response.json();
+                  throw new Error(errorData.detail || 'Erro ao excluir plano');
+                }
+                const result = await response.json();
+ showNotification('Plano de aula excluído com sucesso!', { status: 'success' });
+              } catch (error: any) {
+                showNotification(error.message || 'Erro ao excluir plano', { status: 'error' });
+              }
             }}
             className="px-5 py-2.5 rounded-full bg-destructive hover:brightness-95 text-white font-bold text-sm transition flex items-center gap-1.5 cursor-pointer"
           >

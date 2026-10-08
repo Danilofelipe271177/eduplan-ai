@@ -264,6 +264,22 @@ def get_plan(plan_id: str) -> Optional[Dict[str, Any]]:
             conn.close()
 
 
+def delete_plan(plan_id: str, owner: str) -> bool:
+    init_db()
+    owner = (owner or "anonymous").strip() or "anonymous"
+    with _db_lock:
+        conn = _connect()
+        try:
+            cur = conn.execute(
+                "DELETE FROM plans WHERE id = ? AND owner = ?",
+                (plan_id, owner),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+        finally:
+            conn.close()
+
+
 def list_plans(owner: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
     init_db()
     limit = max(1, min(int(limit or 50), 200))

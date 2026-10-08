@@ -14,6 +14,7 @@ from app.services.docx_generator import (
 from app.services.pdf_generator import generate_pdf_plan
 from app.core.rate_limiter import rate_limit
 from app.core.auth import require_auth
+from app.core.store import list_plans as store_list_plans
 
 router = APIRouter(tags=["Exportação & Planos"])
 
@@ -219,8 +220,20 @@ def export_material_docx(body: MaterialDocxRequest):
         raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}")
 
 @router.get("/api/plans", dependencies=[Depends(rate_limit(60, 60))])
-def list_plans():
-    return {"status": "success", "plans": saved_plans}
+def list_plans(user: Dict[str, Any] = Depends(require_auth)):
+    owner = (user.get("sub") or user.get("username") or "anonymous").strip() or "anonymous"
+    plans = store_list_plans(owner=owner, limit=200)
+    return {"status": "success", "plans": plans}
+
+
+@router.delete("/api/plans/{plan_id}", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
+def delete_plan(plan_id: str, user: Dict[str, Any] = Depends(require_auth)):
+    owner = (user.get("sub") or user.get("username") or "anonymous").strip() or "anonymous"
+    from app.core.store import delete_plan as _delete_plan
+    success = _delete_plan(plan_id, owner)
+    if not success:
+        raise HTTPException(status_code=404, detail="Plano não encontrado ou não pertence ao usuário")
+    return {"success": True}
 
 
 @router.get("/api/materials", dependencies=[Depends(rate_limit(60, 60))])
