@@ -2,7 +2,7 @@ window.LessonPlan = function LessonPlan({
   setCurrentView, activePlanView, normalizePlanData, allLocalSkills,
   exportStudentWorksheetDocx, exportTeacherGuideDocx, exportPlanToA4PDF,
   exportPlanToDocx, handleOpenEditPlan,
-  onGenerateSupportMaterial, supportLoadingId
+  onGenerateSupportMaterial, supportLoadingId, supportAiReady
 }) {
   if (!activePlanView) return null;
   const poolSkills = (Array.isArray(allLocalSkills) && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
@@ -428,7 +428,7 @@ window.LessonPlan = function LessonPlan({
                         key={b.id}
                         type="button"
                         title={b.title}
-                        disabled={supportLoadingId === b.id}
+                        disabled={!supportAiReady || supportLoadingId === b.id}
                         onClick={() => { if (typeof onGenerateSupportMaterial === 'function') onGenerateSupportMaterial(b.id, activePlanView); }}
                         className="px-3.5 py-2 rounded-full border border-border bg-background hover:bg-accent text-foreground text-xs font-bold transition flex items-center gap-1.5 cursor-pointer min-h-[44px] disabled:opacity-60"
                       >

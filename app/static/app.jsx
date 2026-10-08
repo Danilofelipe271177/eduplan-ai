@@ -10,7 +10,7 @@ const normalizeAiProvider = (value) => {
   const raw = (value || '').toString().trim().toLowerCase();
   if (AI_PROVIDERS.indexOf(raw) !== -1) return raw;
   if (raw === 'ollama') return 'local';
-  return 'auto';
+  return 'chrome';
 };
 
 const toObjectiveLines = (list) => {
@@ -1339,6 +1339,32 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   const [supportMaterial, setSupportMaterial] = useState(null);
   const [supportPreset, setSupportPreset] = useState(null);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const [geminiNanoReady, setGeminiNanoReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const chrome = typeof window !== 'undefined' ? window.ChromeAI : null;
+        if (chrome && typeof chrome.detectCapabilities === 'function') {
+          const caps = await chrome.detectCapabilities();
+          if (!cancelled) {
+            setGeminiNanoReady(
+              !!(caps && caps.supported && caps.prompt && caps.prompt.availability === 'available')
+            );
+          }
+        } else if (typeof window !== 'undefined' && typeof window.checkChromeAICapabilities === 'function') {
+          const caps = await window.checkChromeAICapabilities();
+          if (!cancelled) {
+            setGeminiNanoReady(!!(caps && caps.supported && caps.available === 'readily'));
+          }
+        }
+      } catch (err) {
+        if (!cancelled) setGeminiNanoReady(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const SUPPORT_PRESETS = {
     dever_casa: { label: 'Dever de casa', icon: 'home_work', material_type: 'exercises', num_questions: 5, num_options: 4, custom_prompt: 'Crie uma atividade de dever de casa que ajude a absorver o conteúdo desta aula, com orientações claras para o estudante fazer em casa e critérios de conclusão.' },
@@ -1392,29 +1418,16 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       const payload = buildSupportPayload(presetId, plan);
       const factory = await getEduPlanFactory();
       if (!factory || typeof factory.generateMaterial !== 'function') {
-        throw new Error('Factory de IA indisponível — cai para backend.');
+        console.warn('[support-material] factory Gemini Nano indisponível.');
+        return;
       }
       const data = await factory.generateMaterial(payload);
       setSupportMaterial(data);
       setIsSupportOpen(true);
-      showNotification(`Material "${preset.label}" gerado via ${data.ai_engine || 'IA'}!`);
+      showNotification(`Material "${preset.label}" gerado via ${data.ai_engine || 'Gemini Nano'}!`);
     } catch (err) {
-      console.warn('[support-material] factory falhou, tentando backend:', err);
-      try {
-        const payload = buildSupportPayload(presetId, plan);
-        const response = await checkedFetch('/api/ai/generate-material', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!response.ok) throw new Error(`Servidor retornou ${response.status}`);
-        const data = await response.json();
-        setSupportMaterial(data);
-        setIsSupportOpen(true);
-        showNotification(`Material "${preset.label}" gerado (backend)!`);
-      } catch (err2) {
-        console.error('[support-material]', err2);
-        showNotification('Erro ao gerar material. Tente novamente.');
-      }
+      // Falha silenciosa: Gemini Nano é o único provedor; sem fallback para backend.
+      console.warn('[support-material] Gemini Nano indisponível ou falhou:', err);
     } finally {
       setSupportLoadingId(null);
     }
@@ -1615,6 +1628,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             exportPlanToA4PDF={exportPlanToA4PDF} exportPlanToDocx={exportPlanToDocx}
             handleOpenEditPlan={handleOpenEditPlan}
             onGenerateSupportMaterial={handleGenerateSupportMaterial} supportLoadingId={supportLoadingId}
+            supportAiReady={geminiNanoReady}
           />
         )}
 

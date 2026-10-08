@@ -1,6 +1,6 @@
-// AIFactory — Cadeia de providers de IA: chrome (Gemini Nano) → cloud (backend) → local (fallback pedagógico)
-// chrome: Prompt API do navegador; cloud: nuvem/backend; local: regras pedagógicas BNCC determinísticas.
-// O fallback local é o último recurso e responde sempre que a nuvem falhar (offline).
+// AIFactory — Provedor de IA: chrome (Gemini Nano via Prompt API do navegador), sem fallback.
+// As preferências 'auto' e 'chrome' resolvem exclusivamente o ChromeAIProvider.
+// 'local' e 'cloud' permanecem disponíveis apenas via preferência explícita do usuário.
 
 import { LocalAI } from './local-ai.js';
 import { OBJECTIVE_SCHEMA, LESSON_PLAN_SCHEMA, MATERIAL_SCHEMA } from '../schemas/pedagogical-schemas.js';
@@ -57,8 +57,8 @@ function percentile(values, p) {
 const CHROME_AI_CHAIN_DEFAULT = 'chrome';
 
 const DECISION_CHAINS = {
-  auto: ['chrome', AIProviderName.CLOUD, AIProviderName.LOCAL],
-  chrome: ['chrome', AIProviderName.CLOUD, AIProviderName.LOCAL],
+  auto: ['chrome'],
+  chrome: ['chrome'],
   local: [AIProviderName.LOCAL, AIProviderName.CLOUD],
   cloud: [AIProviderName.CLOUD],
 };
