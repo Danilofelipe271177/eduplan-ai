@@ -48,6 +48,20 @@ const useMediaQuery = (typeof W.useMediaQuery === 'function')
 // Só são chamados quando NEW_FILTERS_ENABLED=true (aí o FilterProvider existe).
 const useFiltersHook = typeof W.useFilters === 'function' ? W.useFilters : null;
 
+// H1 — fallback do hero: se o entry não carregou PageHero.jsx (bundle sem o
+// componente, ordem de <script> trocada), renderiza hero mínimo em vez de
+// throw "Element type is invalid" (tela branca em saved_plans).
+const PageHero = W.PageHero || function PageHeroFallback(props) {
+  const p = props || {};
+  return React.createElement('div', { className: 'w-full min-w-0 pb-4 mb-5 border-b border-border' },
+    p.badge && React.createElement('div', { className: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-accent text-accent-foreground rounded-full text-xs font-semibold' },
+      React.createElement('span', null, p.badge)),
+    React.createElement('h2', { id: p.titleId || 'saved-plans-title', className: 'font-extrabold text-xl sm:text-2xl md:text-3xl tracking-tight text-foreground leading-tight' }, p.title || 'Meus Planos de Aula'),
+    p.subtitle && React.createElement('p', { className: 'text-muted-foreground text-xs sm:text-sm leading-relaxed' }, p.subtitle),
+    p.actions && React.createElement('div', { className: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto' }, p.actions)
+  );
+};
+
 const FALLBACK_STATE = {
   search: '',
   disciplines: [],
@@ -940,7 +954,7 @@ const listContent = renderListContent();
 
       {/* ── HEADER RESPONSIVO ── */}
       <div className="w-full min-w-0">
-        <window.PageHero
+        <PageHero
           badgeIcon="collections_bookmark"
           badge="Acervo Pessoal"
           title="Meus Planos de Aula"
