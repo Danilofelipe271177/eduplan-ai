@@ -55,7 +55,10 @@ def _jwt_secret() -> str:
         if not secret or secret == DEV_DEFAULT_SECRET:
             raise RuntimeError(
                 "EDUPLAN_JWT_SECRET ausente ou inseguro (default dev) em produção. "
-                "Configure um segredo forte via env EDUPLAN_JWT_SECRET."
+                "Configure um segredo forte via env EDUPLAN_JWT_SECRET "
+                "(Vercel: Project Settings > Environment Variables). "
+                "Gere um com: python -c \"import secrets; print(secrets.token_hex(32))\". "
+                "Boot abortado (fail-closed) para não servir auth insegura."
             )
         return secret
     if not secret:

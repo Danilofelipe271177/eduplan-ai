@@ -136,6 +136,42 @@ const AREA_CROSS_MAP = window.AREA_CROSS_MAP || {
   'matematica': 'matematica e suas tecnologias',
 };
 
+class SavedPlansErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, retry: 0 };
+    this.handleRetry = this.handleRetry.bind(this);
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error, info) {
+    if (typeof console !== 'undefined' && typeof console.error === 'function') {
+      console.error('[SavedPlansErrorBoundary]', error, info);
+    }
+  }
+  handleRetry() {
+    this.setState((s) => ({ hasError: false, retry: (s.retry || 0) + 1 }));
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="w-full min-w-0 p-6 text-center" role="alert">
+          <h2 id="saved-plans-title" className="font-extrabold text-xl text-foreground">Meus Planos de Aula</h2>
+          <p className="text-muted-foreground text-sm mt-2">Não foi possível carregar Meus Planos.</p>
+          <button
+            onClick={this.handleRetry}
+            className="mt-4 rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 cursor-pointer min-h-[44px]"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      );
+    }
+    return <React.Fragment key={this.state.retry}>{this.props.children}</React.Fragment>;
+  }
+};
+
 function App() {
   // Views: 'explorer' | 'novo_plano' (fluxo interno) | 'lesson_plan' (fluxo interno) | 'saved_plans' | 'edit_plan' (fluxo interno) | 'second_brain'
   const [currentView, setCurrentView] = useState('explorer');
@@ -1544,6 +1580,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
 
         {/* TELA: SAVED PLANS */}
         {currentView === 'saved_plans' && (
+          <SavedPlansErrorBoundary>
           <window.SavedPlans
             currentView={currentView} setCurrentView={setCurrentView}
             savedPlans={savedPlans} setSavedPlans={setSavedPlans}
@@ -1560,6 +1597,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             setIsBackupModalOpen={setIsBackupModalOpen} exportPlanToA4PDF={exportPlanToA4PDF}
             getSubjectColors={window.getSubjectColors || getSubjectColors}
           />
+          </SavedPlansErrorBoundary>
         )}
 
         {/* RAG Preview Modal */}
