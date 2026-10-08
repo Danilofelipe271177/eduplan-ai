@@ -1,4 +1,4 @@
-const { useState, useEffect, useMemo, useCallback } = React;
+const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
 // Task 10 — resolução de componentes da pilha moderna.
 // Os componentes chegam via filters.bundle.js (window.*) ANTES desta view.
@@ -74,6 +74,12 @@ const FALLBACK_STATE = {
   recentSearches: [],
   presets: [],
 };
+
+// Janela anti-reabertura: fechar o painel devolve o foco ao campo de busca
+// (cleanup do FilterPopover/FocusTrap) e esse refoco programático borbulha
+// no onFocus do wrapper da busca. Sem a supressão, o painel reabria na
+// mesma hora e o X parecia não funcionar.
+const FILTER_REOPEN_SUPPRESS_MS = 500;
 
 const NOOP_ACTIONS = {
   setSearch: () => {},
@@ -531,6 +537,8 @@ function SavedPlansInner(props) {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  // Timestamp do último fechamento explícito (X / Escape / clique fora).
+  const suppressReopenRef = useRef(0);
   const [isBundleLoaded, setIsBundleLoaded] = useState(() => typeof window !== 'undefined' && (typeof window.FilterPopover === 'function' || typeof window.FilterSidebar === 'function'));
   useEffect(() => {
     if (isBundleLoaded) return;
@@ -632,6 +640,7 @@ function SavedPlansInner(props) {
   ) : null;
 
   const handleCloseFilters = useCallback(() => {
+    suppressReopenRef.current = Date.now();
     setIsSheetOpen(false);
     setIsPopoverOpen(false);
   }, []);
@@ -642,6 +651,9 @@ function SavedPlansInner(props) {
   // o legado mantém as sugestões e os chips como antes.
   const handleSearchFocus = useCallback(() => {
     if (!NEW_FILTERS_ENABLED) return;
+    // Ignora o refoco programático que o fechamento provoca (devolução de
+    // foco do popover/sheet). Foco real do usuário após a janela reabre.
+    if (Date.now() - suppressReopenRef.current < FILTER_REOPEN_SUPPRESS_MS) return;
     if (isDesktop) setIsPopoverOpen(true);
     else setIsSheetOpen(true);
   }, [NEW_FILTERS_ENABLED, isDesktop]);
@@ -728,7 +740,7 @@ function SavedPlansInner(props) {
         <FilterPopover
           id="saved-plans-filter-popover"
           isOpen={isPopoverOpen}
-          onClose={() => setIsPopoverOpen(false)}
+          onClose={handleCloseFilters}
           activeFilterCount={activeFilterCount}
           {...filterSidebarProps}
         >
