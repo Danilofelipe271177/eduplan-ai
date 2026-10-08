@@ -52,8 +52,8 @@ def test_update_job_status_without_result_keeps_result(_tmp_data):
 def test_update_job_status_missing_returns_none(_tmp_data):
     assert store.update_job_status("job-ghost", "done") is None
 
-
 # -- plans --------------------------------------------------------------
+
 
 def test_save_get_plan_roundtrip(_tmp_data):
     store.save_plan("plan-1", "alice", {"tema": "Frações"})
@@ -80,6 +80,32 @@ def test_save_plan_anonymous_owner_default(_tmp_data):
     store.save_plan("plan-anon", "", {"tema": "X"})
     got = store.get_plan("plan-anon")
     assert got["owner"] == "anonymous"
+
+
+def test_delete_plan_idempotent(_tmp_data):
+    # Inserir e excluir
+    store.save_plan("plan-del", "alice", {"tema": "Teste de exclusao"})
+    result = store.delete_plan("plan-del", "alice")
+    assert result is True
+    # Plano deve sumir da lista
+    plans = store.list_plans(owner="alice")
+    assert not any(p["id"] == "plan-del" for p in plans)
+
+
+def test_delete_plan_nonexistent_idempotent(_tmp_data):
+    # Excluir plano que nunca existiu — deve ser idempotente (retornar True)
+    result = store.delete_plan("plan-never-existed", "alice")
+    assert result is True
+
+
+def test_delete_plan_wrong_owner(_tmp_data):
+    store.save_plan("plan-other", "bob", {"tema": "Outro"})
+    # Tentar excluir de outro dono — deve ser idempotente, não quebrar
+    result = store.delete_plan("plan-other", "alice")
+    assert result is True
+    # O plano do bob ainda deve estar lá
+    plans = store.list_plans(owner="bob")
+    assert any(p["id"] == "plan-other" for p in plans)
 
 
 # -- disk cache ---------------------------------------------------------

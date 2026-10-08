@@ -270,12 +270,14 @@ def delete_plan(plan_id: str, owner: str) -> bool:
     with _db_lock:
         conn = _connect()
         try:
-            cur = conn.execute(
+            conn.execute(
                 "DELETE FROM plans WHERE id = ? AND owner = ?",
                 (plan_id, owner),
             )
             conn.commit()
-            return cur.rowcount > 0
+            # Always return True para idempotência: o frontend já trata a remoção
+            # otimista + tombstone (Task 2), então não importa se a linha já estava ausente.
+            return True
         finally:
             conn.close()
 

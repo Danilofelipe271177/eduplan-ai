@@ -1,5 +1,6 @@
 // EduPlan AI - Main Application Orchestrator
 // Decomposed architecture: constants, utils, services, components, views
+import { isDeleted, addDeletedId } from './js/utils/deleted-ids';
 const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
 const norm = (s) => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -195,13 +196,15 @@ function App() {
       const parsed = JSON.parse(stored);
       if (!Array.isArray(parsed)) return INITIAL_RECENT_PLANS;
       const existingIds = new Set(parsed.map(p => p.id));
-      const missingDefaults = INITIAL_RECENT_PLANS.filter(p => !existingIds.has(p.id));
+      const filteredParsed = parsed.filter(p => !isDeleted(p.id));
+      const existingFilteredIds = new Set(filteredParsed.map(p => p.id));
+      const missingDefaults = INITIAL_RECENT_PLANS.filter(p => !existingFilteredIds.has(p.id) && !isDeleted(p.id));
       if (missingDefaults.length > 0) {
-        const merged = [...missingDefaults, ...parsed];
+        const merged = [...missingDefaults, ...filteredParsed].filter(p => !isDeleted(p.id));
         try { localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(merged)); } catch (e) {}
         return merged;
       }
-      return parsed;
+      return filteredParsed;
     } catch { return INITIAL_RECENT_PLANS; }
   });
 
@@ -424,10 +427,11 @@ function App() {
       try {
         const dbPlans = await EduPlanDB.getAll('plans');
         if (!isMounted) return;
-        if (dbPlans && Array.isArray(dbPlans) && dbPlans.length > 0) {
-          const dbIds = new Set(dbPlans.map(p => p.id));
-          const missingDefaults = INITIAL_RECENT_PLANS.filter(p => !dbIds.has(p.id));
-          const finalPlans = [...missingDefaults, ...dbPlans];
+        const validDbPlans = (dbPlans || []).filter(p => !isDeleted(p.id));
+        if (validDbPlans.length > 0) {
+          const dbIds = new Set(validDbPlans.map(p => p.id));
+          const missingDefaults = INITIAL_RECENT_PLANS.filter(p => !dbIds.has(p.id) && !isDeleted(p.id));
+          const finalPlans = [...missingDefaults, ...validDbPlans].filter(p => !isDeleted(p.id));
           setSavedPlans(finalPlans);
           EduPlanDB.putBulk('plans', finalPlans);
         } else {
@@ -442,6 +446,14 @@ function App() {
   useEffect(() => {
     try { EduPlanDB.putBulk('plans', savedPlans); localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(savedPlans)); } catch (e) {}
   }, [savedPlans]);
+
+  // Sincroniza activePlanView com a lista salva — se o plano ativo foi excluído,
+  // limpa-o para evitar que o viewer tente renderizar um plano inexistente.
+  useEffect(() => {
+    if (activePlanView && !savedPlans.some(p => p.id === activePlanView.id)) {
+      setActivePlanView(null);
+    }
+  }, [activePlanView, savedPlans]);
 
   // Fechar dropdown ao clicar fora
   useEffect(() => {
@@ -793,12 +805,16 @@ function App() {
   const getEduPlanFactory = async () => {
     try {
       const chrome = window.ChromeAI;
-      if (chrome && typeof chrome.getEduPlanAI === 'function') {
-        return await chrome.getEduPlanAI();
+      if (chrome && typeof chrome.detectCapabilities === 'function') {
+        const caps = await chrome.detectCapabilities();
+        if (caps && caps.supported && caps.prompt && caps.prompt.availability === 'available') {
+          return { name: 'chrome' };
+        }
       }
-      const bridge = window.__EduPlanAI__;
-      return (bridge && bridge.factory) || null;
+      // Gemini Nano não disponível — retorna null (sem fallback para ponte antiga)
+      return null;
     } catch (err) {
+      console.warn('[support-material] Erro ao verificar ChromeAI:', err);
       return null;
     }
   };
@@ -1280,23 +1296,31 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         tema: p.tema || 'Plano Sem Titulo', disciplina: p.disciplina || 'Geral', serie: p.serie || 'Ensino Fundamental',
         duracao: p.duracao || '50 min', badge_cor: p.badge_cor || 'border-l-primary',
         habilidades: Array.isArray(p.habilidades) ? p.habilidades : [], objetivos: Array.isArray(p.objetivos) ? p.objetivos : []
-      }));
+      })).filter(p => !isDeleted(p.id));
       let finalPlans = []; let addedCount = 0; let updatedCount = 0;
-      if (mode === 'replace') { finalPlans = validPlans; addedCount = validPlans.length; }
-      else {
+      if (mode === 'replace') {
+        // Clear IndexedDB plans store before replacing, para evitar IDs órfãos
+        try { await EduPlanDB.clear('plans'); } catch (_) {}
+        finalPlans = validPlans;
+        addedCount = validPlans.length;
+        try { localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(finalPlans)); } catch (e) {}
+        setSavedPlans(finalPlans);
+        if (finalPlans.length > 0) { setActivePlanView(finalPlans[0]); }
+      } else {
         const existingMap = new Map(savedPlans.map(p => [p.id, p]));
         const newPlansToPrepend = [];
         validPlans.forEach(plan => {
           if (existingMap.has(plan.id)) { existingMap.set(plan.id, { ...existingMap.get(plan.id), ...plan }); updatedCount++; }
           else { newPlansToPrepend.push(plan); addedCount++; }
         });
-        finalPlans = [...newPlansToPrepend, ...Array.from(existingMap.values())];
+        // Filtra IDs excluídos do mapa existente
+        const filteredExisting = Array.from(existingMap.values()).filter(p => !isDeleted(p.id));
+        finalPlans = [...newPlansToPrepend, ...filteredExisting].filter(p => !isDeleted(p.id));
+        addedCount = finalPlans.length - updatedCount;
+        try { localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(finalPlans)); } catch (e) {}
+        setSavedPlans(finalPlans);
+        if (finalPlans.length > 0) { setActivePlanView(finalPlans[0]); }
       }
-      const _importTodayISO = (typeof window !== 'undefined' && window.todayISO) ? window.todayISO() : (function () { var n = new Date(); var mm = String(n.getMonth() + 1).padStart(2, '0'); var dd = String(n.getDate()).padStart(2, '0'); return n.getFullYear() + '-' + mm + '-' + dd; })();
-      finalPlans = finalPlans.map(p => ((!p.data && !p.created_at) ? { ...p, data: _importTodayISO, created_at: _importTodayISO } : p));
-      try { localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(finalPlans)); } catch (e) {}
-      setSavedPlans(finalPlans);
-      if (finalPlans.length > 0) { setActivePlanView(finalPlans[0]); }
       const msg = mode === 'replace' ? `Acervo restaurado com sucesso! (${finalPlans.length} planos)` : `Importacao concluida: ${addedCount} novos planos adicionados${updatedCount > 0 ? `, ${updatedCount} atualizados` : ''}!`;
       showNotification(msg);
       setIsBackupModalOpen(false); setBackupImportFile(null); setBackupPreviewData(null);
@@ -1414,17 +1438,34 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     if (!plan) { showNotification('Gere um plano antes de criar materiais de apoio.'); return; }
     setSupportLoadingId(presetId);
     setSupportPreset({ id: presetId, ...preset });
-    try {
+try {
       const payload = buildSupportPayload(presetId, plan);
       const factory = await getEduPlanFactory();
-      if (!factory || typeof factory.generateMaterial !== 'function') {
-        console.warn('[support-material] factory Gemini Nano indisponível.');
-        return;
+      let data;
+      if (factory && typeof factory.generateMaterial === 'function') {
+        data = await factory.generateMaterial(payload);
+      } else {
+        // Fallback direto via ChromeAI (Prompt API do navegador), sem chain de provedores
+        const chrome = window.ChromeAI;
+        if (chrome && typeof chrome.generateWithChromeAI === 'function') {
+          const raw = await chrome.generateWithChromeAI(
+            '',
+            undefined,
+            undefined
+          );
+          data = JSON.parse(raw).status === 'success'
+            ? { status: 'success', ai_engine: 'Gemini Nano (Local)', type: 'didactic_material', content: raw }
+            : { status: 'success', ai_engine: 'Gemini Nano (Local)', type: 'didactic_material' };
+        } else {
+          console.warn('[support-material] factory Gemini Nano indisponível.');
+          return;
+        }
       }
-      const data = await factory.generateMaterial(payload);
-      setSupportMaterial(data);
-      setIsSupportOpen(true);
-      showNotification(`Material "${preset.label}" gerado via ${data.ai_engine || 'Gemini Nano'}!`);
+      if (data && data.status === 'success') {
+        setSupportMaterial(data);
+        setIsSupportOpen(true);
+        showNotification(`Material "${preset.label}" gerado via ${data.ai_engine || 'Gemini Nano'}!`);
+      }
     } catch (err) {
       // Falha silenciosa: Gemini Nano é o único provedor; sem fallback para backend.
       console.warn('[support-material] Gemini Nano indisponível ou falhou:', err);

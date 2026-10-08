@@ -230,9 +230,8 @@ def list_plans(user: Dict[str, Any] = Depends(require_auth)):
 def delete_plan(plan_id: str, user: Dict[str, Any] = Depends(require_auth)):
     owner = (user.get("sub") or user.get("username") or "anonymous").strip() or "anonymous"
     from app.core.store import delete_plan as _delete_plan
-    success = _delete_plan(plan_id, owner)
-    if not success:
-        raise HTTPException(status_code=404, detail="Plano não encontrado ou não pertence ao usuário")
+    # Idempotente: sempre sucesso — o frontend já remove otimisticamente + tombstone
+    _delete_plan(plan_id, owner)
     return {"success": True}
 
 

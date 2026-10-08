@@ -1,5 +1,5 @@
 // ============================================================
-// MODAL DE CONFIRMAÇÃO DE EXCLUSÃO — Twitter/X
+// MODAL DE CONFIRMAÇÃO DE EXCLUSÃO DE PLANO DE AULA
 // ============================================================
 window.DeleteConfirmModal = function DeleteConfirmModal({
   deleteConfirmPlan,
@@ -38,10 +38,52 @@ window.DeleteConfirmModal = function DeleteConfirmModal({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setSavedPlans(prev => prev.filter(p => p.id !== deleteConfirmPlan.id));
-              showNotification('Plano de aula excluído com sucesso!');
+            onClick={async () => {
+              const planId = deleteConfirmPlan.id;
+
+              // Ottimista: remove da lista imediatamente (also triggers useEffect[savedPlans] -> IDB + localStorage sync)
+              setSavedPlans(prev => prev.filter(p => p.id !== planId));
               setDeleteConfirmPlan(null);
+              showNotification('Excluindo plano...');
+
+              // Exclusão explícita no IndexedDB (complementar ao setSavedPlans + useEffect)
+              try {
+                await EduPlanDB.delete('plans', planId);
+              } catch (dbError) {
+                console.warn('[DeleteConfirmModal] Erro ao deletar do IndexedDB:', dbError);
+              }
+
+              // Exclusão no backend com retry simples (1 tentativa)
+              let backendSuccess = false;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  const response = await fetch(`/api/plans/${planId}`, {
+                    method: 'DELETE',
+                    headers: {
+                      'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                  });
+                  if (response.ok) {
+                    backendSuccess = true;
+                    break;
+                  }
+                  const errorData = await response.json();
+                  throw new Error(errorData.detail || 'Erro ao excluir plano');
+                } catch (fetchError) {
+                  if (attempt === 0) {
+                    // Pausa curta antes de retry
+                    await new Promise(r => setTimeout(r, 500));
+                  }
+                }
+              }
+
+              // Toast final: sucesso ou aviso (backend falhou, mas UI já foi otimisticamente atualizada)
+              if (backendSuccess) {
+                showNotification('Plano de aula excluído com sucesso!');
+              } else {
+                showNotification('Plano excluído localmente. Sincronização pendente.');
+              }
             }}
             className="px-5 py-2.5 rounded-full bg-destructive hover:brightness-95 text-white font-bold text-sm transition flex items-center gap-1.5 cursor-pointer"
           >
