@@ -469,6 +469,8 @@ class GenerateMaterialRequest(BaseModel):
     bloom_level: str = "compreender"
     num_questions: int = Field(default=5, ge=1, le=20)
     num_slides: int = Field(default=6, ge=3, le=15)
+    num_options: int = Field(default=4, ge=4, le=5)
+    custom_prompt: str = ""
     duration: str = "1 Aula (50 min)"
     methodology: str = "Investigativa"
     rag_context: str = ""  # truncado em 4000 chars no endpoint
@@ -490,6 +492,8 @@ async def generate_material(req: GenerateMaterialRequest):
             bloom_level=req.bloom_level,
             num_questions=req.num_questions,
             num_slides=req.num_slides,
+            num_options=req.num_options,
+            custom_prompt=(req.custom_prompt or "")[:2000],
             duration=req.duration,
             methodology=req.methodology,
             rag_context=(req.rag_context or "")[:4000],

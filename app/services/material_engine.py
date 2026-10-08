@@ -134,10 +134,11 @@ def _safe_int(value: Any, default: int, minimum: int = 1, maximum: int = 20) -> 
 # ---------------------------------------------------------------------------
 
 def _fallback_exercises(theme: str, education_level: str, skills_data: Any,
-                        bloom_level: str, num_questions: int) -> dict:
+                        bloom_level: str, num_questions: int, num_options: int = 4) -> dict:
     code, habilidade, componente, unidade, objeto = _skill_summary(skills_data)
     base_theme = (theme or objeto or unidade or habilidade[:60]).strip() or "o tema da aula"
     bloom_name, _ = _resolve_bloom_anchor(bloom_level)
+    num_options = _safe_int(num_options, 4, 4, 5)
     questions = []
     answer_key = []
     for i in range(1, num_questions + 1):
@@ -151,6 +152,10 @@ def _fallback_exercises(theme: str, education_level: str, skills_data: Any,
             f"Alternativa C — Interpretação parcial de {base_theme}, sem considerar {unidade}.",
             f"Alternativa D — Afirmação incompatível com {base_theme}.",
         ]
+        if num_options >= 5:
+            options.append(
+                f"Alternativa E — Generalização apressada sobre {base_theme}, sem evidência em {unidade}."
+            )
         questions.append({
             "statement": statement,
             "options": options,
@@ -327,19 +332,25 @@ async def generate_exercises_async(skills_data: Any = None, theme: str = "",
                                    education_level: str = "", tone: str = "neutro",
                                    bloom_level: str = "compreender", num_questions: int = 5,
                                    rag_context: str = "", provider: str = "auto",
+                                   num_options: int = 4, custom_prompt: str = "",
                                    **kwargs) -> Tuple[dict, str]:
-    num_questions = _safe_int(num_questions, 5, 1, 10)
+    num_questions = _safe_int(num_questions, 5, 1, 20)
+    num_options = _safe_int(num_options if num_options else kwargs.get("num_options", 4), 4, 4, 5)
     code, habilidade, componente, unidade, _ = _skill_summary(skills_data)
     base_theme = (theme or "").strip() or "o tema da aula"
     bloom_name, bloom_verbs = _resolve_bloom_anchor(bloom_level)
     tone_txt = _tone_instruction(tone)
+    extra_instruction = (custom_prompt or kwargs.get("custom_prompt", "") or "").strip()
+    safe_extra = _sanitize_rag_input(extra_instruction, max_chars=2000) if extra_instruction else ""
     safe_rag = _sanitize_rag_input(rag_context or kwargs.get("custom_instructions", "") or "", max_chars=4000)
+    extra_block = f"\n- Instrução adicional do professor: {safe_extra}" if safe_extra else ""
 
     system = (
         "Você é um especialista em pedagogia brasileira, BNCC e avaliação formativa. "
         "Gere exercícios de múltipla escolha rigorosos e alinhados à BNCC. "
         "Responda APENAS com JSON puro válido, sem markdown ou texto adicional."
     )
+    letters = ["A", "B", "C", "D", "E"][:num_options]
     prompt = f"""Gere {num_questions} questões de múltipla escolha em PT-BR, em JSON válido.
 
 - Tema: {base_theme}
@@ -347,7 +358,7 @@ async def generate_exercises_async(skills_data: Any = None, theme: str = "",
 - Habilidade BNCC: [{code}] {habilidade}
 - Componente: {componente} | Unidade temática/Eixo: {unidade}
 - Tom de voz: {tone}. {tone_txt}
-- Nível da Taxonomia de Bloom: {bloom_name} (verbos âncora: {', '.join(bloom_verbs)}). Todas as questões DEVEM priorizar esse nível cognitivo.
+- Nível da Taxonomia de Bloom: {bloom_name} (verbos âncora: {', '.join(bloom_verbs)}). Todas as questões DEVEM priorizar esse nível cognitivo.{extra_block}
 {_rag_block(safe_rag)}
 
 Estrutura JSON obrigatória:
@@ -363,7 +374,7 @@ Estrutura JSON obrigatória:
   "answer_key": [{{"number": 1, "answer": "Resposta", "comment": "Comentário do gabarito"}}]
 }}
 
-Gere EXATAMENTE {num_questions} questões, cada uma com 4 alternativas (options com 4 itens).
+Gere EXATAMENTE {num_questions} questões, cada uma com {num_options} alternativas (options com {num_options} itens, letras {', '.join(letters)}).
 Responda APENAS com JSON puro válido."""
 
     raw, engine = await _aexecute_universal_ai(prompt=prompt, system=system, temperature=0.7, provider=provider, **kwargs)
@@ -385,7 +396,7 @@ Responda APENAS com JSON puro válido."""
             parsed["_ai_engine"] = engine
             return parsed, engine
     logger.warning("[material-engine] IA indisponível/inválida p/ exercises — usando fallback determinístico.")
-    fallback = _fallback_exercises(base_theme, education_level, skills_data, bloom_level, num_questions)
+    fallback = _fallback_exercises(base_theme, education_level, skills_data, bloom_level, num_questions, num_options)
     fallback["_ai_engine"] = "fallback/deterministic_bncc"
     return fallback, "fallback/deterministic_bncc"
 
@@ -393,11 +404,14 @@ Responda APENAS com JSON puro válido."""
 async def generate_summary_async(skills_data: Any = None, theme: str = "",
                                  education_level: str = "", tone: str = "neutro",
                                  bloom_level: str = "compreender", rag_context: str = "",
-                                 provider: str = "auto", **kwargs) -> Tuple[dict, str]:
+                                 provider: str = "auto", custom_prompt: str = "",
+                                 **kwargs) -> Tuple[dict, str]:
     code, habilidade, componente, unidade, _ = _skill_summary(skills_data)
     base_theme = (theme or "").strip() or "o tema da aula"
     bloom_name, bloom_verbs = _resolve_bloom_anchor(bloom_level)
     tone_txt = _tone_instruction(tone)
+    _extra = (custom_prompt or kwargs.get("custom_prompt", "") or "").strip()
+    _extra_block = f"\n- Instrução adicional do professor: {_sanitize_rag_input(_extra, max_chars=2000)}" if _extra else ""
     safe_rag = _sanitize_rag_input(rag_context or kwargs.get("custom_instructions", "") or "", max_chars=4000)
 
     system = (
@@ -412,7 +426,7 @@ async def generate_summary_async(skills_data: Any = None, theme: str = "",
 - Habilidade BNCC: [{code}] {habilidade}
 - Componente: {componente} | Unidade temática/Eixo: {unidade}
 - Tom de voz: {tone}. {tone_txt}
-- Nível da Taxonomia de Bloom: {bloom_name} (verbos âncora: {', '.join(bloom_verbs)}). O resumo DEVE priorizar esse nível cognitivo.
+- Nível da Taxonomia de Bloom: {bloom_name} (verbos âncora: {', '.join(bloom_verbs)}). O resumo DEVE priorizar esse nível cognitivo.{_extra_block}
 {_rag_block(safe_rag)}
 
 Estrutura JSON obrigatória:
@@ -449,11 +463,14 @@ async def generate_lesson_script_async(skills_data: Any = None, theme: str = "",
                                        duration: str = "1 Aula (50 min)",
                                        methodology: str = "Investigativa",
                                        rag_context: str = "", provider: str = "auto",
+                                       custom_prompt: str = "",
                                        **kwargs) -> Tuple[dict, str]:
     code, habilidade, componente, unidade, _ = _skill_summary(skills_data)
     base_theme = (theme or "").strip() or "o tema da aula"
     bloom_name, bloom_verbs = _resolve_bloom_anchor(bloom_level)
     tone_txt = _tone_instruction(tone)
+    _extra = (custom_prompt or kwargs.get("custom_prompt", "") or "").strip()
+    _extra_block = f"\n- Instrução adicional do professor: {_sanitize_rag_input(_extra, max_chars=2000)}" if _extra else ""
     safe_rag = _sanitize_rag_input(rag_context or kwargs.get("custom_instructions", "") or "", max_chars=4000)
 
     system = (
@@ -469,7 +486,7 @@ async def generate_lesson_script_async(skills_data: Any = None, theme: str = "",
 - Componente: {componente} | Unidade temática/Eixo: {unidade}
 - Duração: {duration} | Metodologia: {methodology}
 - Tom de voz: {tone}. {tone_txt}
-- Nível da Taxonomia de Bloom: {bloom_name} (verbos âncora: {', '.join(bloom_verbs)}). Objetivo, timeline e avaliação DEVEM priorizar esse nível cognitivo.
+- Nível da Taxonomia de Bloom: {bloom_name} (verbos âncora: {', '.join(bloom_verbs)}). Objetivo, timeline e avaliação DEVEM priorizar esse nível cognitivo.{_extra_block}
 {_rag_block(safe_rag)}
 
 Estrutura JSON obrigatória:
@@ -504,12 +521,15 @@ async def generate_presentation_async(skills_data: Any = None, theme: str = "",
                                       education_level: str = "", tone: str = "neutro",
                                       bloom_level: str = "compreender", num_slides: int = 6,
                                       rag_context: str = "", provider: str = "auto",
+                                      custom_prompt: str = "",
                                       **kwargs) -> Tuple[dict, str]:
     num_slides = _safe_int(num_slides, 6, 2, 15)
     code, habilidade, componente, unidade, _ = _skill_summary(skills_data)
     base_theme = (theme or "").strip() or "o tema da aula"
     bloom_name, bloom_verbs = _resolve_bloom_anchor(bloom_level)
     tone_txt = _tone_instruction(tone)
+    _extra = (custom_prompt or kwargs.get("custom_prompt", "") or "").strip()
+    _extra_block = f"\n- Instrução adicional do professor: {_sanitize_rag_input(_extra, max_chars=2000)}" if _extra else ""
     safe_rag = _sanitize_rag_input(rag_context or kwargs.get("custom_instructions", "") or "", max_chars=4000)
 
     system = (
@@ -524,7 +544,7 @@ async def generate_presentation_async(skills_data: Any = None, theme: str = "",
 - Habilidade BNCC: [{code}] {habilidade}
 - Componente: {componente} | Unidade temática/Eixo: {unidade}
 - Tom de voz: {tone}. {tone_txt}
-- Nível da Taxonomia de Bloom: {bloom_name} (verbos âncora: {', '.join(bloom_verbs)}). Os slides DEVEM priorizar esse nível cognitivo.
+- Nível da Taxonomia de Bloom: {bloom_name} (verbos âncora: {', '.join(bloom_verbs)}). Os slides DEVEM priorizar esse nível cognitivo.{_extra_block}
 {_rag_block(safe_rag)}
 
 Estrutura JSON obrigatória:
@@ -566,6 +586,7 @@ async def generate_material_async(material_type: str = "exercises", skills_data:
                                   duration: str = "1 Aula (50 min)",
                                   methodology: str = "Investigativa",
                                   rag_context: str = "", provider: str = "auto",
+                                  num_options: int = 4, custom_prompt: str = "",
                                   **kwargs) -> Tuple[dict, str]:
     """Gera um material didático do tipo solicitado via IA (com fallback determinístico).
 
@@ -578,33 +599,39 @@ async def generate_material_async(material_type: str = "exercises", skills_data:
         normalized = "exercises"
 
     clean_rag = _sanitize_rag_input(rag_context or "", max_chars=4000)
+    custom_prompt = (custom_prompt or kwargs.pop("custom_prompt", "") or "").strip()
+    if custom_prompt:
+        custom_prompt = _sanitize_rag_input(str(custom_prompt), max_chars=2000)
     if "custom_instructions" in kwargs and kwargs["custom_instructions"]:
         kwargs["custom_instructions"] = _sanitize_rag_input(str(kwargs["custom_instructions"]), max_chars=2000)
+    num_options = _safe_int(num_options if num_options else kwargs.pop("num_options", 4), 4, 4, 5)
+    num_questions = _safe_int(num_questions, 5, 1, 20)
 
     if normalized == "summary":
         material, engine = await generate_summary_async(
             skills_data=skills_data, theme=theme, education_level=education_level,
             tone=tone, bloom_level=bloom_level, rag_context=clean_rag,
-            provider=provider, **kwargs,
+            provider=provider, custom_prompt=custom_prompt, **kwargs,
         )
     elif normalized == "lesson_plan":
         material, engine = await generate_lesson_script_async(
             skills_data=skills_data, theme=theme, education_level=education_level,
             tone=tone, bloom_level=bloom_level, duration=duration,
             methodology=methodology, rag_context=clean_rag,
-            provider=provider, **kwargs,
+            provider=provider, custom_prompt=custom_prompt, **kwargs,
         )
     elif normalized == "presentation":
         material, engine = await generate_presentation_async(
             skills_data=skills_data, theme=theme, education_level=education_level,
             tone=tone, bloom_level=bloom_level, num_slides=num_slides,
-            rag_context=clean_rag, provider=provider, **kwargs,
+            rag_context=clean_rag, provider=provider, custom_prompt=custom_prompt, **kwargs,
         )
     else:
         material, engine = await generate_exercises_async(
             skills_data=skills_data, theme=theme, education_level=education_level,
             tone=tone, bloom_level=bloom_level, num_questions=num_questions,
-            rag_context=clean_rag, provider=provider, **kwargs,
+            rag_context=clean_rag, provider=provider, num_options=num_options,
+            custom_prompt=custom_prompt, **kwargs,
         )
 
     if not isinstance(material, dict):

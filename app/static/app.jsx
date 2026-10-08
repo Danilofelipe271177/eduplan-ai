@@ -1334,6 +1334,92 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
 
   const viewPlanDetail = (plan) => { setActivePlanView(plan); setCurrentView('lesson_plan'); };
 
+  // === Materiais de apoio ao professor (5 botões pós-plano) ===
+  const [supportLoadingId, setSupportLoadingId] = useState(null);
+  const [supportMaterial, setSupportMaterial] = useState(null);
+  const [supportPreset, setSupportPreset] = useState(null);
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
+
+  const SUPPORT_PRESETS = {
+    dever_casa: { label: 'Dever de casa', icon: 'home_work', material_type: 'exercises', num_questions: 5, num_options: 4, custom_prompt: 'Crie uma atividade de dever de casa que ajude a absorver o conteúdo desta aula, com orientações claras para o estudante fazer em casa e critérios de conclusão.' },
+    mais_opcoes: { label: 'Mais opções', icon: 'diversity_3', material_type: 'lesson_plan', custom_prompt: 'Inclua mais opções para os estudantes (diferenciação, DUA e AEE): varie níveis de dificuldade, formatos de registro e agrupamentos para a mesma aula.' },
+    avaliacoes_formativas: { label: 'Avaliações formativas', icon: 'quiz', material_type: 'lesson_plan', custom_prompt: 'Desenvolva avaliações formativas (por exemplo, atividades de conclusão, enquetes rápidas) para cada atividade deste plano, com tempo estimado e critério de êxito.' },
+    ganchos: { label: 'Mais ganchos', icon: 'bolt', material_type: 'lesson_plan', custom_prompt: 'Criar mais ganchos: aberturas engajadoras de 5 a 10 minutos (pergunta disparadora, curiosidade, desafio ou conexão com o cotidiano) para cada momento desta aula.' },
+    teste_10x5: { label: 'Teste 10x5', icon: 'assignment', material_type: 'exercises', num_questions: 10, num_options: 5, custom_prompt: 'Crie um teste com 10 perguntas, cada pergunta com 5 alternativas (A a E), apenas uma correta, com gabarito comentado ao final.' },
+  };
+
+  const buildSupportPayload = (presetId, plan) => {
+    const preset = SUPPORT_PRESETS[presetId];
+    const p = plan || activePlanView || {};
+    const habilidades = Array.isArray(p.habilidades) ? p.habilidades : [];
+    const bncc_code = (habilidades[0] && habilidades[0].codigo) || '';
+    const contextParts = [
+      `Tema: ${p.tema || ''}`,
+      `Série: ${p.serie || ''}`,
+      `Componente: ${p.disciplina || ''}`,
+      `Duração: ${p.duracao || ''}`,
+      `Metodologia: ${p.metodologia || ''}`,
+      `Habilidades: ${habilidades.map(h => `${h.codigo}: ${h.descricao || ''}`).join(' | ').slice(0, 1200)}`,
+      `Visão geral: ${String(p.visao_geral || '').slice(0, 800)}`,
+      `Atividades: ${Array.isArray(p.atividades) ? p.atividades.map((a, i) => `${i + 1}. ${a.titulo || ''} — ${String(a.descricao || a.visao_geral || '').slice(0, 300)}`).join(' | ').slice(0, 1500) : ''}`,
+    ];
+    return {
+      material_type: preset.material_type || 'exercises',
+      theme: p.tema || '',
+      education_level: p.serie || '',
+      bncc_code,
+      tone: 'neutro',
+      bloom_level: p.bloom_level || 'compreender',
+      num_questions: preset.num_questions || 5,
+      num_slides: 6,
+      num_options: preset.num_options || 4,
+      custom_prompt: preset.custom_prompt || '',
+      duration: typeof p.duracao === 'string' ? p.duracao : '1 Aula (50 min)',
+      methodology: typeof p.metodologia === 'string' ? p.metodologia.split('(')[0].trim() : 'Investigativa',
+      rag_context: contextParts.join('\n').slice(0, 4000),
+      provider: (typeof aiSettings !== 'undefined' && aiSettings.provider) || 'auto',
+    };
+  };
+
+  const handleGenerateSupportMaterial = async (presetId, planOverride) => {
+    const preset = SUPPORT_PRESETS[presetId];
+    if (!preset) return;
+    const plan = planOverride || activePlanView;
+    if (!plan) { showNotification('Gere um plano antes de criar materiais de apoio.'); return; }
+    setSupportLoadingId(presetId);
+    setSupportPreset({ id: presetId, ...preset });
+    try {
+      const payload = buildSupportPayload(presetId, plan);
+      const factory = await getEduPlanFactory();
+      if (!factory || typeof factory.generateMaterial !== 'function') {
+        throw new Error('Factory de IA indisponível — cai para backend.');
+      }
+      const data = await factory.generateMaterial(payload);
+      setSupportMaterial(data);
+      setIsSupportOpen(true);
+      showNotification(`Material "${preset.label}" gerado via ${data.ai_engine || 'IA'}!`);
+    } catch (err) {
+      console.warn('[support-material] factory falhou, tentando backend:', err);
+      try {
+        const payload = buildSupportPayload(presetId, plan);
+        const response = await checkedFetch('/api/ai/generate-material', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!response.ok) throw new Error(`Servidor retornou ${response.status}`);
+        const data = await response.json();
+        setSupportMaterial(data);
+        setIsSupportOpen(true);
+        showNotification(`Material "${preset.label}" gerado (backend)!`);
+      } catch (err2) {
+        console.error('[support-material]', err2);
+        showNotification('Erro ao gerar material. Tente novamente.');
+      }
+    } finally {
+      setSupportLoadingId(null);
+    }
+  };
+
   const handleOpenEditPlan = (planToEdit) => {
     const plan = planToEdit || activePlanView;
     if (!plan) return;
@@ -1528,6 +1614,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             exportStudentWorksheetDocx={exportStudentWorksheetDocx} exportTeacherGuideDocx={exportTeacherGuideDocx}
             exportPlanToA4PDF={exportPlanToA4PDF} exportPlanToDocx={exportPlanToDocx}
             handleOpenEditPlan={handleOpenEditPlan}
+            onGenerateSupportMaterial={handleGenerateSupportMaterial} supportLoadingId={supportLoadingId}
           />
         )}
 
@@ -1687,6 +1774,91 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         isAiRefining={isAiRefining} handleAiRefineField={handleAiRefineField}
         handleSaveFieldModal={handleSaveFieldModal}
       />
+      {isSupportOpen && supportMaterial && (
+        <window.ModalBase onClose={() => setIsSupportOpen(false)} size="lg" labelledBy="support-material-title">
+          <div className="p-5 sm:p-6 flex flex-col max-h-[85vh]">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <h3 id="support-material-title" className="font-bold text-base text-foreground">{supportPreset ? supportPreset.label : 'Material de apoio'} — {supportMaterial.title || activePlanView?.tema || ''}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">Gerado a partir do plano ativo{ supportMaterial.ai_engine ? ` • Motor: ${supportMaterial.ai_engine}` : ''}</p>
+              </div>
+              <button onClick={() => setIsSupportOpen(false)} aria-label="Fechar" className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0">
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto border border-border rounded-xl bg-muted p-4 text-sm text-foreground space-y-4">
+              {Array.isArray(supportMaterial.questions) && supportMaterial.questions.length > 0 ? (
+                <ol className="space-y-4 list-decimal list-inside">
+                  {supportMaterial.questions.map((q, qi) => (
+                    <li key={qi} className="bg-card border border-border rounded-xl p-3">
+                      <p className="font-semibold mb-2">{qi + 1}. {q.statement}</p>
+                      <ul className="space-y-1 ml-4 list-[upper-alpha]">
+                        {(q.options || []).map((opt, oi) => (
+                          <li key={oi} className="text-[13px]"><strong>{String.fromCharCode(65 + oi)})</strong> {String(opt).replace(/^[A-E]\)\s*|^Alternativa [A-E]\s*[—–-]\s*/i, '')}</li>
+                        ))}
+                      </ul>
+                      {q.explanation && <p className="text-xs text-muted-foreground mt-2 italic">Comentário: {q.explanation}</p>}
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              {Array.isArray(supportMaterial.answer_key) && supportMaterial.answer_key.length > 0 ? (
+                <div className="bg-card border border-border rounded-xl p-3">
+                  <h4 className="font-bold text-sm mb-2">Gabarito</h4>
+                  <ul className="space-y-1 text-[13px]">
+                    {supportMaterial.answer_key.map((g, gi) => (
+                      <li key={gi}><strong>{g.number || gi + 1}.</strong> {typeof g.answer === 'string' ? g.answer.slice(0, 160) : JSON.stringify(g.answer)}{g.comment ? <span className="text-muted-foreground"> — {String(g.comment).slice(0, 200)}</span> : null}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {supportMaterial.objective && <div><h4 className="font-bold text-sm mb-1">Objetivo</h4><p className="text-[13px]">{supportMaterial.objective}</p></div>}
+              {Array.isArray(supportMaterial.timeline) && supportMaterial.timeline.length > 0 && (
+                <div className="space-y-2">
+                  {supportMaterial.timeline.map((t, ti) => (
+                    <div key={ti} className="bg-card border border-border rounded-xl p-3 text-[13px]"><p className="font-bold">{t.time || `Momento ${ti + 1}`}</p><p><strong>Professor:</strong> {t.teacher_action}</p><p><strong>Estudante:</strong> {t.student_activity}</p></div>
+                  ))}
+                </div>
+              )}
+              {supportMaterial.formative_eval && <div className="bg-card border border-border rounded-xl p-3 text-[13px]"><strong>Avaliação formativa:</strong> {supportMaterial.formative_eval}</div>}
+              {supportMaterial.overview && <p className="text-[13px] whitespace-pre-line">{supportMaterial.overview}</p>}
+              {!supportMaterial.questions && !supportMaterial.timeline && !supportMaterial.overview && (
+                <pre className="text-xs whitespace-pre-wrap font-mono">{JSON.stringify(supportMaterial, null, 2).slice(0, 6000)}</pre>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 mt-4">
+              <button type="button" onClick={() => {
+                try {
+                  const parts = [];
+                  if (supportMaterial.title) parts.push(supportMaterial.title);
+                  (supportMaterial.questions || []).forEach((q, i) => { parts.push(`${i + 1}. ${q.statement}`); (q.options || []).forEach((o, j) => parts.push(`   ${String.fromCharCode(65 + j)}) ${o}`)); });
+                  if (Array.isArray(supportMaterial.answer_key)) { parts.push('GABARITO:'); supportMaterial.answer_key.forEach(g => parts.push(`${g.number}: ${typeof g.answer === 'string' ? g.answer.slice(0, 200) : ''}`)); }
+                  if (supportMaterial.objective) parts.push(`Objetivo: ${supportMaterial.objective}`);
+                  if (supportMaterial.formative_eval) parts.push(`Avaliação formativa: ${supportMaterial.formative_eval}`);
+                  navigator.clipboard.writeText(parts.join('\n'));
+                  showNotification('Material copiado!');
+                } catch (e) { showNotification('Não foi possível copiar.'); }
+              }} className="px-3.5 py-2 border border-border hover:bg-accent rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer min-h-[44px]">
+                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">content_copy</span><span>Copiar</span>
+              </button>
+              <button type="button" onClick={async () => {
+                try {
+                  showNotification('Gerando DOCX do material...');
+                  const resp = await checkedFetch('/api/export/material-docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ material_type: supportMaterial.type || 'exercises', material_data: supportMaterial }) });
+                  if (!resp.ok) throw new Error(`status ${resp.status}`);
+                  const blob = await resp.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement('a'); a.href = url; a.download = `material-${supportPreset ? supportPreset.id : 'apoio'}.docx`; document.body.appendChild(a); a.click(); a.remove(); window.URL.revokeObjectURL(url);
+                  showNotification('Download concluído!');
+                } catch (e) { showNotification('Falha ao exportar DOCX.'); }
+              }} className="px-3.5 py-2 bg-primary text-primary-foreground hover:brightness-110 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer min-h-[44px]">
+                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">download</span><span>Baixar DOCX</span>
+              </button>
+              <button type="button" onClick={() => setIsSupportOpen(false)} className="px-4 py-2 border border-border rounded-xl text-xs font-semibold cursor-pointer min-h-[44px]">Fechar</button>
+            </div>
+          </div>
+        </window.ModalBase>
+      )}
 
       {/* MOBILE NAVIGATION — 3 abas */}
       <window.MobileNav currentView={currentView} setCurrentView={setCurrentView} savedPlans={savedPlans} />
