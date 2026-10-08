@@ -8,6 +8,7 @@ import {
   saveRecentSearches,
   clearRecentSearches,
 } from '../hooks/useRecentSearches';
+import { loadFilterPresets } from '../hooks/useFilterPresets';
 
 const FilterContext = createContext(null);
 
@@ -157,14 +158,35 @@ function filterReducer(state, action) {
   }
 }
 
+// Task 2 (F2) — initializer resiliente: cada loader tem try/catch próprio e
+// cai em [] se o storage estiver corrompido (JSON.parse de '{bad json' ou
+// 'undefined' lança SyntaxError). Shape do state inalterado.
+function initFilterState(preloaded) {
+  let recentSearches = [];
+  let presets = [];
+  try {
+    recentSearches = loadRecentSearches();
+  } catch (e) {
+    console.warn('[FilterProvider] Failed to hydrate recentSearches:', e);
+    recentSearches = [];
+  }
+  try {
+    presets = loadFilterPresets();
+  } catch (e) {
+    console.warn('[FilterProvider] Failed to hydrate presets:', e);
+    presets = [];
+  }
+  return { ...preloaded, recentSearches, presets };
+}
+
 function FilterProvider({ children, initialState = {}, classesList = [] }) {
-  const [state, dispatch] = useReducer(filterReducer, {
-    ...INITIAL_STATE,
-    ...initialState,
-    // Hidratação: lê o histórico do localStorage em TODO mount (recarregar a
-    // página = "reload" e o histórico continua lá).
-    recentSearches: loadRecentSearches(),
-  });
+  const [state, dispatch] = useReducer(
+    filterReducer,
+    // Hidratação: lê o histórico e os presets do localStorage em TODO mount
+    // (recarregar a página = "reload" e os dados continuam lá).
+    { ...INITIAL_STATE, ...initialState },
+    initFilterState
+  );
 
   // Persistência: grava a lista a cada mudança real. A primeira passagem é a
   // hidratação acima — não regrava o storage que acabou de ser lido.
