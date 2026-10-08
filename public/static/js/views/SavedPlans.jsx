@@ -632,8 +632,18 @@ function SavedPlansInner(props) {
     else setIsSheetOpen(true);
   }, [NEW_FILTERS_ENABLED, isDesktop]);
 
+  // F2: atalhos deep-link para abrir o painel na seção desejada
+  const handleShortcutClick = useCallback((section) => {
+    if (!NEW_FILTERS_ENABLED) return;
+    // Abre o painel e expande a seção correspondente
+    if (isDesktop) setIsPopoverOpen(true);
+    else setIsSheetOpen(true);
+    // A seção é controlada via collapsedSections no FilterContext
+    actions.toggleSection(section);
+  }, [NEW_FILTERS_ENABLED, isDesktop, actions]);
+
   const searchBar = (
-    <div className="relative" onFocus={NEW_FILTERS_ENABLED ? handleSearchFocus : undefined}>
+    <div className="relative shadow-md focus-within:ring-2 focus-within:ring-primary/20" onFocus={NEW_FILTERS_ENABLED ? handleSearchFocus : undefined}>
       <UnifiedSearchBar
         value={search}
         onChange={setSearch}
@@ -651,6 +661,55 @@ function SavedPlansInner(props) {
         onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
         onSkillSelect={(skill) => actions.addRecentSearch(skill)}
       />
+      {/* F2: linha de atalhos para filtros (deep-link por seção) */}
+      {NEW_FILTERS_ENABLED && (
+        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Atalhos para filtros">
+          <button
+            type="button"
+            onClick={() => handleShortcutClick('disciplinas')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]"
+            data-section="disciplinas"
+            aria-label="Filtrar por Disciplina"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">menu_book</span>
+            <span>Disciplina</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">expand_more</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleShortcutClick('turmas')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]"
+            data-section="turmas"
+            aria-label="Filtrar por Turma"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">groups</span>
+            <span>Turma</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">expand_more</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleShortcutClick('ordenacao')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]"
+            data-section="ordenacao"
+            aria-label="Ordenar planos"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">sort</span>
+            <span>Ordenar</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">expand_more</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleShortcutClick('periodo')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]"
+            data-section="periodo"
+            aria-label="Filtrar por Período"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">calendar_month</span>
+            <span>Período</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">expand_more</span>
+          </button>
+        </div>
+      )}
       {NEW_FILTERS_ENABLED && FilterPopover && isDesktop && (
         <FilterPopover
           id="saved-plans-filter-popover"
@@ -717,9 +776,10 @@ function SavedPlansInner(props) {
         onOpenOptions={setOptionsPlan}
       />;
 
-  const listBlock = (
-    <div className="w-full min-w-0">
-      {savedPlans.length === 0 ? (
+// Render condicional extraído para evitar ternário aninhado no JSX
+  const renderListContent = () => {
+    if (savedPlans.length === 0) {
+      return (
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center w-full min-w-0">
           <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 shadow-xs">
             <span aria-hidden="true" className="material-symbols-outlined text-[36px] text-primary">description</span>
@@ -736,32 +796,62 @@ function SavedPlansInner(props) {
           </button>
           </div>
         </div>
-      ) : filteredSavedPlans.length === 0 ? (
+      );
+    }
+    if (filteredSavedPlans.length === 0) {
+      return (
         <div className="bg-card rounded-xl border border-border p-8 text-center shadow-xs w-full min-w-0 space-y-3">
           <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-muted-foreground">search_off</span>
           <h3 className="font-bold text-sm text-foreground">Nenhum plano encontrado</h3>
           <p className="text-muted-foreground text-xs">Ajuste os filtros ou o termo de busca.</p>
-          <button
-            onClick={clearAll}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-foreground text-xs font-bold transition hover:bg-muted cursor-pointer min-h-[48px]"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">restart_alt</span>
-            <span>Restaurar todos</span>
-          </button>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+            <button
+              onClick={clearAll}
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-bold transition hover:brightness-95 cursor-pointer min-h-[48px]"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">restart_alt</span>
+              <span>Restaurar todos</span>
+            </button>
+            <button
+              onClick={() => setCurrentView('novo_plano')}
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-full border border-border text-foreground text-xs font-bold transition hover:bg-muted cursor-pointer min-h-[48px]"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">add</span>
+              <span>Criar novo plano</span>
+            </button>
+          </div>
         </div>
-      ) : (
-        <div className="w-full min-w-0 space-y-4">
-          {/* ── Grid header (mock: "Planos Encontrados") ── */}
-          <div className="flex items-center justify-between gap-3 flex-wrap w-full min-w-0" aria-live="polite" aria-atomic="true">
+      );
+    }
+    return (
+      <div className="w-full min-w-0 space-y-4">
+          {/* ── Grid header (F3: header "Planos Encontrados" com select nativo) ── */}
+          <div className="flex flex-wrap items-center justify-between gap-3 w-full min-w-0" aria-live="polite" aria-atomic="true">
             <h2 className="font-bold text-base sm:text-lg text-foreground">
               Planos Encontrados
               <span className="ml-2 text-xs font-semibold text-muted-foreground">
                 {filteredSavedPlans.length}
               </span>
             </h2>
-            <span className="text-xs text-outline">
-              Ordenado por {sort === 'recentes' ? 'mais recentes' : sort === 'antigos' ? 'mais antigos' : sort}
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <label htmlFor="sort-select" className="text-xs text-outline whitespace-nowrap">
+                Ordenado por
+              </label>
+              <select
+                id="sort-select"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                className="min-h-[44px] min-w-[44px] px-3 py-2 text-sm border border-border rounded-lg bg-white text-foreground focus:ring-2 focus:ring-ring focus:outline-none cursor-pointer"
+                aria-label="Ordenar planos"
+              >
+                <option value="recentes">Mais recentes</option>
+                <option value="antigos">Mais antigos</option>
+                <option value="az">A-Z</option>
+                <option value="za">Z-A</option>
+                <option value="disciplina">Por disciplina</option>
+                <option value="serie">Por série</option>
+              </select>
+            </div>
           </div>
 
           {listRenderer}
@@ -812,7 +902,6 @@ function SavedPlansInner(props) {
               </nav>
             )}
           </div>
-        </div>
       )}
     </div>
   );
@@ -879,55 +968,33 @@ function SavedPlansInner(props) {
         />
       </div>
 
-      {/* ── CURRICULAR STATISTICS BENTO (mock) ── */}
+      {/* ── STATS INLINE (F1: compactar bento em 1 linha com role=status) ── */}
       {savedPlans.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full min-w-0">
-          <div className="bg-card p-4 rounded-xl border border-border shadow-xs flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <span className="text-xs text-outline">Habilidades BNCC Cobertas</span>
-              <div className="text-xl font-bold text-foreground mt-1">{stats.skills}</div>
-              <span className="text-[12px] text-tertiary font-semibold flex items-center gap-0.5 mt-0.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">trending_up</span>
-                Em {stats.total} plano{stats.total > 1 ? 's' : ''}
-              </span>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
-              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">checklist</span>
-            </div>
-          </div>
-
-          <div className="bg-card p-4 rounded-xl border border-border shadow-xs flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <span className="text-xs text-outline">Carga Horária Estimada</span>
-              <div className="text-xl font-bold text-foreground mt-1">{stats.hours} Horas/Aula</div>
-              <span className="text-[12px] text-on-surface-variant font-medium mt-0.5 block">
-                Distribuídas em {stats.turmas} turma{stats.turmas > 1 ? 's' : ''}
-              </span>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
-              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">schedule</span>
-            </div>
-          </div>
-
-          <div className="bg-card p-4 rounded-xl border border-border shadow-xs flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <span className="text-xs text-outline">Disciplinas no Acervo</span>
-              <div className="text-xl font-bold text-foreground mt-1">{stats.disciplines}</div>
-              <span className="text-[12px] text-tertiary font-semibold flex items-center gap-0.5 mt-0.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">verified</span>
-                {uniqueDisciplinas.slice(0, 2).map((disciplina, i) => (
-                  <React.Fragment key={disciplina}>
-                    {i > 0 && <span aria-hidden="true">•</span>}
-                    <span>{disciplina}</span>
-                  </React.Fragment>
-                ))}
-                {uniqueDisciplinas.length > 2 ? ` +${uniqueDisciplinas.length - 2}` : ''}
-              </span>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
-              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">menu_book</span>
-            </div>
-          </div>
+        <div
+          role="status"
+          aria-atomic="true"
+          aria-live="polite"
+          className="flex flex-wrap items-center gap-3 text-sm font-semibold text-muted-foreground"
+        >
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">checklist</span>
+            <span>Habilidades: <span className="text-foreground font-bold">{stats.skills}</span></span>
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground">•</span>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">schedule</span>
+            <span>Carga: <span className="text-foreground font-bold">{stats.hours}h</span></span>
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground">•</span>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">menu_book</span>
+            <span>Disciplinas: <span className="text-foreground font-bold">{stats.disciplines}</span></span>
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground">•</span>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">description</span>
+            <span>Planos: <span className="text-foreground font-bold">{stats.total}</span></span>
+          </span>
         </div>
       )}
 
