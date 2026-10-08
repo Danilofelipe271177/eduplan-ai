@@ -905,6 +905,9 @@ function SavedPlansInner(props) {
       )}
     </div>
   );
+};
+
+const listContent = renderListContent();
 
   return (
     <div key="saved-plans-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-5 pb-12">
@@ -1020,7 +1023,7 @@ function SavedPlansInner(props) {
               </div>
             )}
 
-            {listBlock}
+            {listContent}
           </main>
         </div>
       ) : (
@@ -1271,7 +1274,7 @@ function SavedPlansInner(props) {
             </div>
           )}
 
-          {listBlock}
+          {listContent}
         </>
       )}
     </div>
