@@ -916,8 +916,7 @@ function SavedPlansInner(props) {
               </nav>
             )}
           </div>
-      )}
-    </div>
+        </div>
   );
 };
 
