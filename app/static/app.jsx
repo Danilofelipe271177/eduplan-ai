@@ -1,6 +1,7 @@
 // EduPlan AI - Main Application Orchestrator
 // Decomposed architecture: constants, utils, services, components, views
-import { isDeleted, addDeletedId } from './js/utils/deleted-ids';
+// Tombstone à prova de falha: se deleted-ids.js não carregar, nada é filtrado (sem crash).
+const { isDeleted = () => false } = (window.DeletedIds || {});
 const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
 const norm = (s) => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
