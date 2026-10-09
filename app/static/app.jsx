@@ -805,16 +805,29 @@ function App() {
   const getEduPlanFactory = async () => {
     try {
       const chrome = window.ChromeAI;
+      // 1) Só devolve factory se o Gemini Nano estiver realmente disponível.
       if (chrome && typeof chrome.detectCapabilities === 'function') {
         const caps = await chrome.detectCapabilities();
-        if (caps && caps.supported && caps.prompt && caps.prompt.availability === 'available') {
-          return { name: 'chrome' };
+        const ready = !!(caps && caps.supported && caps.prompt && caps.prompt.availability === 'available');
+        if (!ready) return null;
+      } else {
+        return null;
+      }
+      // 2) Devolve a factory real (AIFactory com generateSupportMaterial) via ponte.
+      if (typeof chrome.getEduPlanAI === 'function') {
+        const factory = await chrome.getEduPlanAI();
+        if (factory && (typeof factory.generateSupportMaterial === 'function' || typeof factory.generateMaterial === 'function')) {
+          return factory;
         }
       }
-      // Gemini Nano não disponível — retorna null (sem fallback para ponte antiga)
+      const bridge = window.__EduPlanAI__;
+      const b = bridge && bridge.factory;
+      if (b && (typeof b.generateSupportMaterial === 'function' || typeof b.generateMaterial === 'function')) {
+        return b;
+      }
       return null;
     } catch (err) {
-      console.warn('[support-material] Erro ao verificar ChromeAI:', err);
+      console.warn('[support-material] Erro ao obter factory Gemini Nano:', err);
       return null;
     }
   };
@@ -1364,30 +1377,65 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   const [supportPreset, setSupportPreset] = useState(null);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [geminiNanoReady, setGeminiNanoReady] = useState(false);
+  const [geminiNanoMessage, setGeminiNanoMessage] = useState('');
+
+  const GEMINI_NANO_HINT = 'Gemini Nano indisponível — use Chrome 131+ (desktop) e ative em chrome://flags/#optimization-guide-on-device-model.';
+
+  // Reavalia a disponibilidade do Gemini Nano e atualiza a mensagem.
+  const refreshGeminiNanoState = async () => {
+    try {
+      const chrome = typeof window !== 'undefined' ? window.ChromeAI : null;
+      let availability = null;
+      let supported = false;
+      if (chrome && typeof chrome.detectCapabilities === 'function') {
+        const caps = await chrome.detectCapabilities();
+        supported = !!(caps && caps.supported);
+        availability = (caps && caps.prompt && caps.prompt.availability) || null;
+      } else if (typeof window !== 'undefined' && typeof window.checkChromeAICapabilities === 'function') {
+        const caps = await window.checkChromeAICapabilities();
+        supported = !!(caps && caps.supported);
+        availability = (caps && caps.available) || null;
+        if (availability === 'readily') availability = 'available';
+      }
+      const ready = supported && availability === 'available';
+      setGeminiNanoReady(ready);
+      if (ready) {
+        setGeminiNanoMessage('');
+      } else if (availability === 'downloadable' || availability === 'downloading' || availability === 'after-download') {
+        setGeminiNanoMessage('Gemini Nano está baixando o modelo (~4 GB). Aguarde a conclusão para gerar materiais de apoio.');
+      } else {
+        setGeminiNanoMessage(GEMINI_NANO_HINT);
+      }
+      return ready;
+    } catch (err) {
+      setGeminiNanoReady(false);
+      setGeminiNanoMessage(GEMINI_NANO_HINT);
+      return false;
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const chrome = typeof window !== 'undefined' ? window.ChromeAI : null;
-        if (chrome && typeof chrome.detectCapabilities === 'function') {
-          const caps = await chrome.detectCapabilities();
-          if (!cancelled) {
-            setGeminiNanoReady(
-              !!(caps && caps.supported && caps.prompt && caps.prompt.availability === 'available')
-            );
-          }
-        } else if (typeof window !== 'undefined' && typeof window.checkChromeAICapabilities === 'function') {
-          const caps = await window.checkChromeAICapabilities();
-          if (!cancelled) {
-            setGeminiNanoReady(!!(caps && caps.supported && caps.available === 'readily'));
-          }
-        }
-      } catch (err) {
-        if (!cancelled) setGeminiNanoReady(false);
+    let recheckTimer = null;
+    refreshGeminiNanoState();
+    // Reavalia quando o download do modelo termina (evento de progresso do ChromeAI).
+    const onProgress = (e) => {
+      const detail = e && e.detail;
+      if (!detail || detail.type !== 'download') return;
+      if (detail.percent !== undefined && detail.percent < 100) return;
+      clearTimeout(recheckTimer);
+      recheckTimer = setTimeout(() => { if (!cancelled) refreshGeminiNanoState(); }, 1500);
+    };
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('chromeai:progress', onProgress);
+    }
+    return () => {
+      cancelled = true;
+      clearTimeout(recheckTimer);
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('chromeai:progress', onProgress);
       }
-    })();
-    return () => { cancelled = true; };
+    };
   }, []);
 
   const SUPPORT_PRESETS = {
@@ -1427,7 +1475,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       duration: typeof p.duracao === 'string' ? p.duracao : '1 Aula (50 min)',
       methodology: typeof p.metodologia === 'string' ? p.metodologia.split('(')[0].trim() : 'Investigativa',
       rag_context: contextParts.join('\n').slice(0, 4000),
-      provider: (typeof aiSettings !== 'undefined' && aiSettings.provider) || 'auto',
+      // Materiais de apoio: SEMPRE Gemini Nano (navegador). Nunca cloud/local.
+      provider: 'chrome',
     };
   };
 
@@ -1438,29 +1487,15 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     if (!plan) { showNotification('Gere um plano antes de criar materiais de apoio.'); return; }
     setSupportLoadingId(presetId);
     setSupportPreset({ id: presetId, ...preset });
-try {
+    try {
       const payload = buildSupportPayload(presetId, plan);
       const factory = await getEduPlanFactory();
-      let data;
-      if (factory && typeof factory.generateMaterial === 'function') {
-        data = await factory.generateMaterial(payload);
-      } else {
-        // Fallback direto via ChromeAI (Prompt API do navegador), sem chain de provedores
-        const chrome = window.ChromeAI;
-        if (chrome && typeof chrome.generateWithChromeAI === 'function') {
-          const raw = await chrome.generateWithChromeAI(
-            '',
-            undefined,
-            undefined
-          );
-          data = JSON.parse(raw).status === 'success'
-            ? { status: 'success', ai_engine: 'Gemini Nano (Local)', type: 'didactic_material', content: raw }
-            : { status: 'success', ai_engine: 'Gemini Nano (Local)', type: 'didactic_material' };
-        } else {
-          console.warn('[support-material] factory Gemini Nano indisponível.');
-          return;
-        }
+      // Materiais de apoio: SEMPRE Gemini Nano — sem fallback para backend/cloud/local.
+      if (!factory || typeof factory.generateSupportMaterial !== 'function') {
+        console.warn('[support-material] Gemini Nano indisponível.');
+        return;
       }
+      const data = await factory.generateSupportMaterial(payload);
       if (data && data.status === 'success') {
         setSupportMaterial(data);
         setIsSupportOpen(true);
@@ -1468,6 +1503,7 @@ try {
       }
     } catch (err) {
       // Falha silenciosa: Gemini Nano é o único provedor; sem fallback para backend.
+      // Sem toast de erro — LessonPlan já exibe dica inline via supportAiMessage.
       console.warn('[support-material] Gemini Nano indisponível ou falhou:', err);
     } finally {
       setSupportLoadingId(null);
@@ -1669,7 +1705,7 @@ try {
             exportPlanToA4PDF={exportPlanToA4PDF} exportPlanToDocx={exportPlanToDocx}
             handleOpenEditPlan={handleOpenEditPlan}
             onGenerateSupportMaterial={handleGenerateSupportMaterial} supportLoadingId={supportLoadingId}
-            supportAiReady={geminiNanoReady}
+            supportAiReady={geminiNanoReady} supportAiMessage={geminiNanoMessage}
           />
         )}
 

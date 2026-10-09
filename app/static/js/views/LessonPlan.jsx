@@ -2,7 +2,7 @@ window.LessonPlan = function LessonPlan({
   setCurrentView, activePlanView, normalizePlanData, allLocalSkills,
   exportStudentWorksheetDocx, exportTeacherGuideDocx, exportPlanToA4PDF,
   exportPlanToDocx, handleOpenEditPlan,
-  onGenerateSupportMaterial, supportLoadingId, supportAiReady
+  onGenerateSupportMaterial, supportLoadingId, supportAiReady, supportAiMessage
 }) {
   if (!activePlanView) return null;
   const poolSkills = (Array.isArray(allLocalSkills) && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
@@ -437,6 +437,11 @@ window.LessonPlan = function LessonPlan({
                       </button>
                     ))}
                   </div>
+                  {!supportAiReady && supportAiMessage && (
+                    <p className="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2" role="status">
+                      {supportAiMessage}
+                    </p>
+                  )}
                 </section>
 
                 {/* ── ASSINATURAS & VALIDAÇÃO INSTITUCIONAL ── */}

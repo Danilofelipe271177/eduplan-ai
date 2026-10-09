@@ -1,5 +1,5 @@
 import { AIProvider } from './ai-provider.js';
-import { OBJECTIVE_SCHEMA, LESSON_PLAN_SCHEMA } from '../schemas/pedagogical-schemas.js';
+import { OBJECTIVE_SCHEMA, LESSON_PLAN_SCHEMA, EXERCISES_SCHEMA, SUMMARY_SCHEMA } from '../schemas/pedagogical-schemas.js';
 
 export const CHROME_AI_ENGINE = 'Gemini Nano (Local)';
 
@@ -320,8 +320,232 @@ export class ChromeAIProvider extends AIProvider {
     return this._normalizePlan(parsed, params);
   }
 
-  async generateMaterial() {
-    throw notSupported('Material didático fica com o backend nesta fase.');
+  async generateMaterial(params = {}) {
+    const materialType = (params.material_type || '').toLowerCase().trim();
+    const chrome = getChromeAI();
+    if (!chrome || typeof chrome.generateWithChromeAI !== 'function') {
+      throw new Error('window.ChromeAI.generateWithChromeAI indisponível neste navegador.');
+    }
+
+    // Build context from params
+    const theme = params.theme || params.tema || '';
+    const educationLevel = params.education_level || params.serie || '';
+    const bnccCode = params.bncc_code || '';
+    const customPrompt = (params.custom_prompt || params.instruction || '').trim();
+    const ragContext = (params.rag_context || '').trim();
+    const numQuestions = params.num_questions || 5;
+    const numOptions = params.num_options || 4;
+
+    // Bloco de contexto comum — injeta a instrução específica do preset
+    // (custom_prompt) e o conteúdo do plano ativo (rag_context). Sem isso o
+    // material de apoio vira um tema genérico em vez de derivar do plano.
+    const contextLines = [];
+    if (customPrompt) {
+      contextLines.push('INSTRUÇÃO ESPECÍFICA (siga exatamente):', customPrompt, '');
+    }
+    if (ragContext) {
+      contextLines.push('CONTEXTO DO PLANO DE AULA (use como base):', ragContext, '');
+    }
+    const contextBlock = contextLines.join('\n');
+
+    // Build prompt based on material type
+    const prompts = {
+      exercises: `
+Gere ${numQuestions} questões de múltipla escolha em PT-BR, em JSON válido.
+
+- Tipo: Exercícios de BNCC
+- Tema: ${theme}
+- Série: ${educationLevel}
+- Codigo BNCC: ${bnccCode}
+- Numero de alternativas por questao: ${numOptions}
+- Nivel da Taxonomia de Bloom: ${params.bloom_level || 'compreender'}
+
+${contextBlock}
+Estrutura JSON obrigatoria:
+{
+  "type": "exercises",
+  "title": "Titulo do material",
+  "questions": [
+    {
+      "statement": "Enunciado da questao",
+      "options": ["Alternativa A", "Alternativa B", "Alternativa C", "Alternativa D", "Alternativa E"],
+      "correct_answer": "Alternativa correta",
+      "explanation": "Explicacao detalhada"
+    }
+  ],
+  "answer_key": [
+    {"number": 1, "answer": "Alternativa correta", "comment": "Comentario do gabarito"}
+  ]
+}
+
+O array "options" deve ter EXATAMENTE ${numOptions} strings (a primeira e a alternativa A).
+Gere EXATAMENTE ${numQuestions} questoes.
+Responda APENAS com JSON puro valido.
+      `.trim(),
+
+      summary: `
+Gere um resumo didatico em PT-BR, em JSON valido.
+
+- Tema: ${theme}
+- Serie: ${educationLevel}
+- Codigo BNCC: ${bnccCode}
+- Nivel da Taxonomia de Bloom: ${params.bloom_level || 'compreender'}
+
+${contextBlock}
+Estrutura JSON obrigatoria:
+{
+  "type": "summary",
+  "title": "Titulo do resumo",
+  "overview": "Visao geral em 4-6 linhas",
+  "core_concepts": [
+    {"term": "Termo", "definition": "Definicao clara"}
+  ],
+  "mind_map": "Mapa mental em texto hierarquico",
+  "study_tips": ["Dica 1", "Dica 2", "Dica 3"]
+}
+
+Inclua no minimo 3 conceitos centrais (core_concepts) e 3 dicas de estudo (study_tips).
+Responda APENAS com JSON puro valido.
+      `.trim(),
+
+      lesson_plan: `
+Gere um complemento de roteiro de aula em PT-BR, em JSON valido.
+
+Este material e um COMPLEMENTO de um plano de aula ja existente (veja o
+CONTEXTO DO PLANO abaixo). Nao repita o plano inteiro: produza apenas o
+complemento pedido na INSTRUCAO ESPECIFICA.
+
+- Tema: ${theme}
+- Serie: ${educationLevel}
+- Codigo BNCC: ${bnccCode}
+- Duracao: ${params.duration || '1 Aula (50 min)'}
+- Metodologia: ${params.methodology || 'Investigativa'}
+- Nivel da Taxonomia de Bloom: ${params.bloom_level || 'compreender'}
+
+${contextBlock}
+Estrutura JSON obrigatoria:
+{
+  "type": "lesson_plan",
+  "title": "Titulo do complemento",
+  "objective": "Objetivo de aprendizagem mensuravel",
+  "materials": ["Material 1", "Material 2"],
+  "timeline": [
+    {"time": "0-10 min", "teacher_action": "Acao do professor", "student_activity": "Atividade do estudante"}
+  ],
+  "formative_eval": "Descricao da avaliacao formativa"
+}
+
+Inclua no minimo 3 momentos na timeline (abertura, desenvolvimento, fechamento).
+Responda APENAS com JSON puro valido.
+      `.trim(),
+
+      default: `
+Gere um material didatico em PT-BR, em JSON valido.
+
+- Tema: ${theme}
+- Serie: ${educationLevel}
+- Codigo BNCC: ${bnccCode}
+- Tipo: ${params.material_type || 'didactic_material'}
+
+${contextBlock}
+Responda APENAS com JSON puro valido.
+      `.trim(),
+    };
+
+    const prompt = (prompts[materialType] || prompts.default).trim();
+
+    // Selecionar schema baseado no tipo
+    const schemaMap = {
+      exercises: EXERCISES_SCHEMA,
+      summary: SUMMARY_SCHEMA,
+      lesson_plan: LESSON_PLAN_SCHEMA,
+    };
+    const schema = schemaMap[materialType] || MATERIAL_SCHEMA;
+
+    try {
+      const raw = await this._generate(prompt, schema);
+      const parsed = parseModelJson(raw);
+
+      // Normalizar resultado baseado no tipo
+      if (materialType === 'exercises') {
+        const questions = parsed.questions || [];
+        const answerKey = parsed.answer_key || [];
+        return {
+          status: 'success',
+          type: 'exercises',
+          title: parsed.title || `${theme} - Exercícios`,
+          questions: questions.map((q, i) => ({
+            statement: q.statement || `Questão ${i + 1}`,
+            options: q.options || ['A', 'B', 'C', 'D'],
+            correct_answer: q.correct_answer || q.answer || '',
+            explanation: q.explanation || '',
+          })),
+          answer_key: answerKey.map((k) => ({
+            number: k.number || k,
+            answer: typeof k.answer === 'string' ? k.answer : '',
+            comment: k.comment || '',
+          })),
+          ai_engine: CHROME_AI_ENGINE,
+        };
+      }
+
+      if (materialType === 'summary') {
+        return {
+          status: 'success',
+          type: 'summary',
+          title: parsed.title || `${theme} - Resumo`,
+          overview: parsed.overview || '',
+          core_concepts: parsed.core_concepts || [],
+          mind_map: parsed.mind_map || '',
+          study_tips: parsed.study_tips || [],
+          ai_engine: CHROME_AI_ENGINE,
+        };
+      }
+
+      if (materialType === 'lesson_plan') {
+        // Prioriza a timeline no formato do prompt (time/teacher_action/student_activity).
+        let timeline = [];
+        if (Array.isArray(parsed.timeline) && parsed.timeline.length > 0) {
+          // Normaliza cada item com fallbacks legados (etapa→time, descricao→teacher_action).
+          timeline = parsed.timeline.map((t, i) => ({
+            time: t.time || t.etapa || `Momento ${i + 1}`,
+            teacher_action: t.teacher_action || t.descricao || '',
+            student_activity: t.student_activity || '',
+          }));
+        } else {
+          // Fallback: mapeia activities do LESSON_PLAN_SCHEMA para o formato do render.
+          const activities = parsed.activities || [];
+          timeline = activities.map((a, i) => ({
+            time: `Etapa ${i + 1} — ${a.titulo || 'Atividade'}`,
+            teacher_action: [a.visao_geral, a.descricao].filter(Boolean).join(' — '),
+            student_activity: a.diferenciacao || '',
+          }));
+        }
+        // Retorna sempre o contrato esperado pelo render (app.jsx).
+        return {
+          status: 'success',
+          type: 'lesson_plan',
+          title: parsed.title || `${theme} — Complemento`,
+          overview: parsed.overview || '',
+          objective: parsed.objective || (parsed.objectives && parsed.objectives[0] && parsed.objectives[0].descricao) || '',
+          timeline,
+          formative_eval: parsed.formative_eval || (parsed.assessment && parsed.assessment.tarefa) || '',
+          ai_engine: CHROME_AI_ENGINE,
+        };
+      }
+
+      return {
+        status: 'success',
+        type: parsed.type || 'didactic_material',
+        title: parsed.title || theme,
+        content: parsed.content || '',
+        metadata: parsed.metadata || {},
+        ai_engine: CHROME_AI_ENGINE,
+      };
+    } catch (err) {
+      console.error(`[chrome-ai] generateMaterial falhou para ${materialType}:`, err);
+      throw new Error(`Falha ao gerar material via Gemini Nano: ${err.message}`);
+    }
   }
 
   async refineField(params = {}) {

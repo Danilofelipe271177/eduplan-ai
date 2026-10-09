@@ -2,7 +2,7 @@ window.LessonPlan = function LessonPlan({
   setCurrentView, activePlanView, normalizePlanData, allLocalSkills,
   exportStudentWorksheetDocx, exportTeacherGuideDocx, exportPlanToA4PDF,
   exportPlanToDocx, handleOpenEditPlan,
-  onGenerateSupportMaterial, supportLoadingId
+  onGenerateSupportMaterial, supportLoadingId, supportAiReady, supportAiMessage
 }) {
   if (!activePlanView) return null;
   const poolSkills = (Array.isArray(allLocalSkills) && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
@@ -118,7 +118,7 @@ window.LessonPlan = function LessonPlan({
               className="px-2.5 py-1.5 rounded-full border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground text-xs sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer"
               title="Baixar DOCX"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-blue-600">description</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">description</span>
               <span>Word</span>
             </button>
             <button 
@@ -428,7 +428,7 @@ window.LessonPlan = function LessonPlan({
                         key={b.id}
                         type="button"
                         title={b.title}
-                        disabled={supportLoadingId === b.id}
+                        disabled={!supportAiReady || supportLoadingId === b.id}
                         onClick={() => { if (typeof onGenerateSupportMaterial === 'function') onGenerateSupportMaterial(b.id, activePlanView); }}
                         className="px-3.5 py-2 rounded-full border border-border bg-background hover:bg-accent text-foreground text-xs font-bold transition flex items-center gap-1.5 cursor-pointer min-h-[44px] disabled:opacity-60"
                       >
@@ -437,6 +437,11 @@ window.LessonPlan = function LessonPlan({
                       </button>
                     ))}
                   </div>
+                  {!supportAiReady && supportAiMessage && (
+                    <p className="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2" role="status">
+                      {supportAiMessage}
+                    </p>
+                  )}
                 </section>
 
                 {/* ── ASSINATURAS & VALIDAÇÃO INSTITUCIONAL ── */}

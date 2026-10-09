@@ -227,6 +227,147 @@ export const MATERIAL_SCHEMA = {
   description: 'Schema para material didático gerado pelo Gemini Nano',
 };
 
+ /**
+  * EXERCISES_SCHEMA — Formato de exercícios gerados pelo Gemini Nano.
+  * Used by: generateMaterial() via Chrome AI
+  * 
+  * Constraints:
+  - type: deve ser "exercises"
+  - questions: array de objetos com statement, options (5 itens: A-E), correct_answer, explanation
+  - answer_key: array opcional com número e gabarito
+  - maximum 10 questions per call
+  */
+ export const EXERCISES_SCHEMA = {
+   type: 'object',
+   properties: {
+     type: {
+       type: 'string',
+       enum: ['exercises'],
+       description: 'Tipo de material: exercises',
+     },
+     title: {
+       type: 'string',
+       minLength: 3,
+       maxLength: 150,
+       description: 'Título do material',
+     },
+     questions: {
+       type: 'array',
+       minItems: 1,
+       maxItems: 10,
+       items: {
+         type: 'object',
+         properties: {
+           statement: {
+             type: 'string',
+             description: 'Enunciado da questão',
+           },
+           options: {
+             type: 'array',
+             minItems: 4,
+             maxItems: 5,
+               items: {
+                 type: 'string',
+                 description: 'Alternativa (A, B, C, D ou E)',
+               },
+             },
+           correct_answer: {
+             type: 'string',
+             description: 'Texto da alternativa correta (deve estar em options)',
+           },
+           explanation: {
+             type: 'string',
+             description: 'Explicação detalhada do gabarito',
+           },
+         },
+         required: ['statement', 'options', 'correct_answer'],
+       },
+       additionalProperties: false,
+     },
+     answer_key: {
+       type: 'array',
+       minItems: 1,
+       maxItems: 10,
+       items: {
+         type: 'object',
+         properties: {
+           number: { type: 'integer', minimum: 1, maximum: 10 },
+           answer: { type: 'string', description: 'Texto da alternativa correta' },
+           comment: { type: 'string', description: 'Comentário do gabarito' },
+         },
+         required: ['number', 'answer'],
+       },
+       description: 'Gabarito comentado das questões',
+     },
+   },
+   required: ['type', 'title', 'questions'],
+   additionalProperties: false,
+   description: 'Schema para exercícios gerados pelo Gemini Nano',
+ };
+
+ /**
+  * SUMMARY_SCHEMA — Formato de resumo gerado pelo Gemini Nano.
+  * Used by: generateMaterial() via Chrome AI
+  * 
+  * Constraints:
+  - type: deve ser "summary"
+  - title: string não-vazio
+  - overview: string 4-6 linhas
+  - core_concepts: array mínimo 3 itens com term e definition
+  - mind_map: texto hierárquico com indentação
+  - study_tips: array mínimo 3 dicas
+  */
+ export const SUMMARY_SCHEMA = {
+   type: 'object',
+   properties: {
+     type: {
+       type: 'string',
+       enum: ['summary'],
+       description: 'Tipo de material: summary',
+     },
+     title: {
+       type: 'string',
+       minLength: 3,
+       maxLength: 150,
+       description: 'Título do resumo',
+     },
+     overview: {
+       type: 'string',
+       minLength: 10,
+       maxLength: 500,
+       description: 'Visão geral em 4-6 linhas',
+     },
+     core_concepts: {
+       type: 'array',
+       minItems: 3,
+       maxItems: 6,
+       items: {
+         type: 'object',
+         properties: {
+           term: { type: 'string', description: 'Termo/conceito' },
+           definition: { type: 'string', description: 'Definição clara' },
+         },
+         required: ['term', 'definition'],
+       },
+       description: 'Conceitos centrais do resumo',
+     },
+     mind_map: {
+       type: 'string',
+       description: 'Mapa mental em texto hierárquico (use indentação/├── └──)',
+     },
+     study_tips: {
+       type: 'array',
+       minItems: 3,
+       maxItems: 6,
+       items: { type: 'string', description: 'Dica de estudo' },
+       description: 'Dicas de estudo',
+     },
+   },
+   required: ['type', 'title', 'overview', 'core_concepts', 'study_tips'],
+   additionalProperties: false,
+   description: 'Schema para resumo gerado pelo Gemini Nano',
+ };
+
 /**
  * Schema de Resultado da Sessão (para telemetria/recordSessionResult)
  * Used internamente pelo AIFactory para tracking de decisões
