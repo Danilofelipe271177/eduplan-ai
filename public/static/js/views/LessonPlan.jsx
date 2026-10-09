@@ -1,7 +1,8 @@
 window.LessonPlan = function LessonPlan({
   setCurrentView, activePlanView, normalizePlanData, allLocalSkills,
   exportStudentWorksheetDocx, exportTeacherGuideDocx, exportPlanToA4PDF,
-  exportPlanToDocx, handleOpenEditPlan
+  exportPlanToDocx, handleOpenEditPlan,
+  onGenerateSupportMaterial, supportLoadingId, supportAiReady, supportAiMessage
 }) {
   if (!activePlanView) return null;
   const poolSkills = (Array.isArray(allLocalSkills) && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
@@ -406,6 +407,41 @@ window.LessonPlan = function LessonPlan({
                       {plan.avaliacao?.resposta_exemplar || 'O aluno deve argumentar demonstrando domínio conceitual e relacionando causas e consequências com fundamentação crítica.'}
                     </p>
                   </div>
+                </section>
+
+                {/* ── MATERIAIS DE APOIO AO PROFESSOR (5 botões pós-plano) ── */}
+                <section className="mb-6 p-5 bg-muted rounded-2xl border border-border page-break-inside-avoid" aria-label="Materiais de apoio ao professor">
+                  <h2 className="text-base font-bold text-foreground mb-1 flex items-center gap-2">
+                    <span aria-hidden="true" className="material-symbols-outlined text-primary text-[18px]">auto_awesome</span>
+                    <span>Materiais de apoio ao professor</span>
+                  </h2>
+                  <p className="text-xs text-muted-foreground mb-3">Clique para gerar um material a partir deste plano. O resultado abre em um modal com copiar e baixar DOCX.</p>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { id: 'dever_casa', label: 'Dever de casa', icon: 'home_work', title: 'Crie uma atividade de dever de casa que ajude a absorver o conteúdo desta aula' },
+                      { id: 'mais_opcoes', label: 'Mais opções', icon: 'diversity_3', title: 'Inclua mais opções para os estudantes.' },
+                      { id: 'avaliacoes_formativas', label: 'Avaliações formativas', icon: 'quiz', title: 'Desenvolva avaliações formativas (por exemplo, atividades de conclusão, enquetes rápidas) para cada atividade.' },
+                      { id: 'ganchos', label: 'Mais ganchos', icon: 'bolt', title: 'Criar mais ganchos' },
+                      { id: 'teste_10x5', label: 'Teste 10x5', icon: 'assignment', title: 'Crie um teste com 10 perguntas, cada pergunta com 5 alternativas' },
+                    ].map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        title={b.title}
+                        disabled={!supportAiReady || supportLoadingId === b.id}
+                        onClick={() => { if (typeof onGenerateSupportMaterial === 'function') onGenerateSupportMaterial(b.id, activePlanView); }}
+                        className="px-3.5 py-2 rounded-full border border-border bg-background hover:bg-accent text-foreground text-xs font-bold transition flex items-center gap-1.5 cursor-pointer min-h-[44px] disabled:opacity-60"
+                      >
+                        <span aria-hidden="true" className={'material-symbols-outlined text-[16px] text-primary' + (supportLoadingId === b.id ? ' animate-spin' : '')}>{supportLoadingId === b.id ? 'progress_activity' : b.icon}</span>
+                        <span>{supportLoadingId === b.id ? 'Gerando...' : b.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {!supportAiReady && supportAiMessage && (
+                    <p className="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2" role="status">
+                      {supportAiMessage}
+                    </p>
+                  )}
                 </section>
 
                 {/* ── ASSINATURAS & VALIDAÇÃO INSTITUCIONAL ── */}

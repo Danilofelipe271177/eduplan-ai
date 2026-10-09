@@ -11,7 +11,7 @@ const normalizeAiProvider = (value) => {
   const raw = (value || '').toString().trim().toLowerCase();
   if (AI_PROVIDERS.indexOf(raw) !== -1) return raw;
   if (raw === 'ollama') return 'local';
-  return 'auto';
+  return 'chrome';
 };
 
 const toObjectiveLines = (list) => {
@@ -195,6 +195,7 @@ function App() {
       if (!stored) return INITIAL_RECENT_PLANS;
       const parsed = JSON.parse(stored);
       if (!Array.isArray(parsed)) return INITIAL_RECENT_PLANS;
+      const existingIds = new Set(parsed.map(p => p.id));
       const filteredParsed = parsed.filter(p => !isDeleted(p.id));
       const existingFilteredIds = new Set(filteredParsed.map(p => p.id));
       const missingDefaults = INITIAL_RECENT_PLANS.filter(p => !existingFilteredIds.has(p.id) && !isDeleted(p.id));
@@ -804,12 +805,29 @@ function App() {
   const getEduPlanFactory = async () => {
     try {
       const chrome = window.ChromeAI;
-      if (chrome && typeof chrome.getEduPlanAI === 'function') {
-        return await chrome.getEduPlanAI();
+      // 1) Só devolve factory se o Gemini Nano estiver realmente disponível.
+      if (chrome && typeof chrome.detectCapabilities === 'function') {
+        const caps = await chrome.detectCapabilities();
+        const ready = !!(caps && caps.supported && caps.prompt && caps.prompt.availability === 'available');
+        if (!ready) return null;
+      } else {
+        return null;
+      }
+      // 2) Devolve a factory real (AIFactory com generateSupportMaterial) via ponte.
+      if (typeof chrome.getEduPlanAI === 'function') {
+        const factory = await chrome.getEduPlanAI();
+        if (factory && (typeof factory.generateSupportMaterial === 'function' || typeof factory.generateMaterial === 'function')) {
+          return factory;
+        }
       }
       const bridge = window.__EduPlanAI__;
-      return (bridge && bridge.factory) || null;
+      const b = bridge && bridge.factory;
+      if (b && (typeof b.generateSupportMaterial === 'function' || typeof b.generateMaterial === 'function')) {
+        return b;
+      }
+      return null;
     } catch (err) {
+      console.warn('[support-material] Erro ao obter factory Gemini Nano:', err);
       return null;
     }
   };
@@ -1358,6 +1376,67 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   const [supportMaterial, setSupportMaterial] = useState(null);
   const [supportPreset, setSupportPreset] = useState(null);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const [geminiNanoReady, setGeminiNanoReady] = useState(false);
+  const [geminiNanoMessage, setGeminiNanoMessage] = useState('');
+
+  const GEMINI_NANO_HINT = 'Gemini Nano indisponível — use Chrome 131+ (desktop) e ative em chrome://flags/#optimization-guide-on-device-model.';
+
+  // Reavalia a disponibilidade do Gemini Nano e atualiza a mensagem.
+  const refreshGeminiNanoState = async () => {
+    try {
+      const chrome = typeof window !== 'undefined' ? window.ChromeAI : null;
+      let availability = null;
+      let supported = false;
+      if (chrome && typeof chrome.detectCapabilities === 'function') {
+        const caps = await chrome.detectCapabilities();
+        supported = !!(caps && caps.supported);
+        availability = (caps && caps.prompt && caps.prompt.availability) || null;
+      } else if (typeof window !== 'undefined' && typeof window.checkChromeAICapabilities === 'function') {
+        const caps = await window.checkChromeAICapabilities();
+        supported = !!(caps && caps.supported);
+        availability = (caps && caps.available) || null;
+        if (availability === 'readily') availability = 'available';
+      }
+      const ready = supported && availability === 'available';
+      setGeminiNanoReady(ready);
+      if (ready) {
+        setGeminiNanoMessage('');
+      } else if (availability === 'downloadable' || availability === 'downloading' || availability === 'after-download') {
+        setGeminiNanoMessage('Gemini Nano está baixando o modelo (~4 GB). Aguarde a conclusão para gerar materiais de apoio.');
+      } else {
+        setGeminiNanoMessage(GEMINI_NANO_HINT);
+      }
+      return ready;
+    } catch (err) {
+      setGeminiNanoReady(false);
+      setGeminiNanoMessage(GEMINI_NANO_HINT);
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    let recheckTimer = null;
+    refreshGeminiNanoState();
+    // Reavalia quando o download do modelo termina (evento de progresso do ChromeAI).
+    const onProgress = (e) => {
+      const detail = e && e.detail;
+      if (!detail || detail.type !== 'download') return;
+      if (detail.percent !== undefined && detail.percent < 100) return;
+      clearTimeout(recheckTimer);
+      recheckTimer = setTimeout(() => { if (!cancelled) refreshGeminiNanoState(); }, 1500);
+    };
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('chromeai:progress', onProgress);
+    }
+    return () => {
+      cancelled = true;
+      clearTimeout(recheckTimer);
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('chromeai:progress', onProgress);
+      }
+    };
+  }, []);
 
   const SUPPORT_PRESETS = {
     dever_casa: { label: 'Dever de casa', icon: 'home_work', material_type: 'exercises', num_questions: 5, num_options: 4, custom_prompt: 'Crie uma atividade de dever de casa que ajude a absorver o conteúdo desta aula, com orientações claras para o estudante fazer em casa e critérios de conclusão.' },
@@ -1396,7 +1475,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       duration: typeof p.duracao === 'string' ? p.duracao : '1 Aula (50 min)',
       methodology: typeof p.metodologia === 'string' ? p.metodologia.split('(')[0].trim() : 'Investigativa',
       rag_context: contextParts.join('\n').slice(0, 4000),
-      provider: (typeof aiSettings !== 'undefined' && aiSettings.provider) || 'auto',
+      // Materiais de apoio: SEMPRE Gemini Nano (navegador). Nunca cloud/local.
+      provider: 'chrome',
     };
   };
 
@@ -1410,30 +1490,21 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     try {
       const payload = buildSupportPayload(presetId, plan);
       const factory = await getEduPlanFactory();
-      if (!factory || typeof factory.generateMaterial !== 'function') {
-        throw new Error('Factory de IA indisponível — cai para backend.');
+      // Materiais de apoio: SEMPRE Gemini Nano — sem fallback para backend/cloud/local.
+      if (!factory || typeof factory.generateSupportMaterial !== 'function') {
+        console.warn('[support-material] Gemini Nano indisponível.');
+        return;
       }
-      const data = await factory.generateMaterial(payload);
-      setSupportMaterial(data);
-      setIsSupportOpen(true);
-      showNotification(`Material "${preset.label}" gerado via ${data.ai_engine || 'IA'}!`);
-    } catch (err) {
-      console.warn('[support-material] factory falhou, tentando backend:', err);
-      try {
-        const payload = buildSupportPayload(presetId, plan);
-        const response = await checkedFetch('/api/ai/generate-material', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!response.ok) throw new Error(`Servidor retornou ${response.status}`);
-        const data = await response.json();
+      const data = await factory.generateSupportMaterial(payload);
+      if (data && data.status === 'success') {
         setSupportMaterial(data);
         setIsSupportOpen(true);
-        showNotification(`Material "${preset.label}" gerado (backend)!`);
-      } catch (err2) {
-        console.error('[support-material]', err2);
-        showNotification('Erro ao gerar material. Tente novamente.');
+        showNotification(`Material "${preset.label}" gerado via ${data.ai_engine || 'Gemini Nano'}!`);
       }
+    } catch (err) {
+      // Falha silenciosa: Gemini Nano é o único provedor; sem fallback para backend.
+      // Sem toast de erro — LessonPlan já exibe dica inline via supportAiMessage.
+      console.warn('[support-material] Gemini Nano indisponível ou falhou:', err);
     } finally {
       setSupportLoadingId(null);
     }
@@ -1634,6 +1705,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             exportPlanToA4PDF={exportPlanToA4PDF} exportPlanToDocx={exportPlanToDocx}
             handleOpenEditPlan={handleOpenEditPlan}
             onGenerateSupportMaterial={handleGenerateSupportMaterial} supportLoadingId={supportLoadingId}
+            supportAiReady={geminiNanoReady} supportAiMessage={geminiNanoMessage}
           />
         )}
 
