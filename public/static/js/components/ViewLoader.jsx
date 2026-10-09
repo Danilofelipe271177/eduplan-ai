@@ -76,20 +76,32 @@ window.useLazyView = function(viewName) {
 
     setState(prev => ({ ...prev, loading: true }));
 
-    const script = document.createElement('script');
-    script.src = scriptPath;
-    script.type = 'text/babel';
-    
-    script.onload = () => {
-      window.__LOADED_SCRIPTS[scriptPath] = true;
-      setState({ loaded: true, loading: false, error: null });
+    const inject = () => {
+      const script = document.createElement('script');
+      script.src = scriptPath;
+      script.type = 'text/babel';
+
+      script.onload = () => {
+        window.__LOADED_SCRIPTS[scriptPath] = true;
+        setState({ loaded: true, loading: false, error: null });
+      };
+
+      script.onerror = () => {
+        setState({ loaded: false, loading: false, error: `Falha ao carregar ${viewName}` });
+      };
+
+      document.head.appendChild(script);
     };
 
-    script.onerror = () => {
-      setState({ loaded: false, loading: false, error: `Falha ao carregar ${viewName}` });
-    };
-
-    document.head.appendChild(script);
+    // Pre-flight anti-tela-branca: nunca injeta text/babel sem verificar que
+    // o src existe e não é fallback HTML (ver __verifyLazyScript).
+    if (typeof window.__verifyLazyScript === 'function') {
+      window.__verifyLazyScript(scriptPath).then(inject, (err) => {
+        setState({ loaded: false, loading: false, error: (err && err.message) || `Falha ao carregar ${viewName}` });
+      });
+    } else {
+      inject();
+    }
   }, [viewName, scriptPath]);
 
   const retry = React.useCallback(() => {
