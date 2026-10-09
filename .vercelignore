@@ -14,3 +14,22 @@ env/
 *.docx
 ATTRIBUTION.md
 CHANGELOG.md
+# Excluídos do bundle serverless (dev/QA/build — nunca usados em runtime)
+*.exe
+cloudflared.exe
+playwright-report/
+test-results/
+coverage/
+_qa_screenshots/
+temp-skill/
+backup/
+dist/
+storybook-static/
+results/
+__tests__/
+tests/
+PDFs Treino/
+*.bak
+tmp_*.txt
+pytest_store_out.txt
+results.json
