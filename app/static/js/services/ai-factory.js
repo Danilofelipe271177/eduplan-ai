@@ -260,9 +260,9 @@ export class AIFactory {
     return DECISION_CHAINS[this._providerPreference] || DECISION_CHAINS.auto;
   }
 
-  async _resolveProviders() {
+  async _resolveProviders(names) {
     const chain = [];
-    for (const name of this._chainNames()) {
+    for (const name of (names || this._chainNames())) {
       try {
         const instance = await this._instantiate(name);
         if (instance) chain.push({ name, instance });
@@ -302,9 +302,14 @@ export class AIFactory {
     return null;
   }
 
-  async _withFallback(method, params) {
+  // _withFallback(method, params, options)
+  // options.chainNames — sobrescreve a chain de provedores (ex.: ['chrome']).
+  // options.persist   — se false, NÃO grava a preferência do usuário em
+  //                     localStorage (usado por generateSupportMaterial, que
+  //                     força o Gemini Nano sem alterar o provedor global).
+  async _withFallback(method, params, options = {}) {
     const start = nowMs();
-    const chain = await this._resolveProviders();
+    const chain = await this._resolveProviders(options.chainNames);
     if (!chain.length) {
       this.recordSessionResult({
         method,
@@ -325,7 +330,7 @@ export class AIFactory {
           throw new Error(`Provedor ${entry.name} não implementa ${method}().`);
         }
         const result = await entry.instance[method](params);
-        await this._finishProviderChoice(entry.name, entry.instance);
+        await this._finishProviderChoice(entry.name, entry.instance, { persist: options.persist !== false });
         this.recordSessionResult({
           method,
           provider: entry.name,
@@ -388,6 +393,16 @@ export class AIFactory {
     return await this._withFallback('generateMaterial', params);
   }
 
+  // Material de apoio ao professor — SEMPRE via Gemini Nano (Prompt API).
+  // Chain travada em ['chrome']; sem fallback para cloud/local/backend e sem
+  // persistir a preferência do usuário (o provedor global não muda).
+  async generateSupportMaterial(params) {
+    return await this._withFallback('generateMaterial', params, {
+      chainNames: ['chrome'],
+      persist: false,
+    });
+  }
+
   async uploadContext(params) {
     return await this._withFallback('uploadContext', params);
   }
@@ -421,7 +436,7 @@ export class AIFactory {
     this._writeSettings({ provider: this._providerPreference });
   }
 
-  async _finishProviderChoice(providerName, instance) {
+  async _finishProviderChoice(providerName, instance, options = {}) {
     // Atualizar telemetria baseada na decisão final
     this._telemetry.totalSessions++;
     if (providerName === AIProviderName.LOCAL) {
@@ -435,8 +450,10 @@ export class AIFactory {
     this.name = providerName;
     this._userPrefersLocal = providerName === AIProviderName.LOCAL;
 
-    // Salvar preferência do usuário
-    this._saveUserPreference();
+    // Salvar preferência do usuário (a menos que a chamada peça para não persistir)
+    if (options.persist !== false) {
+      this._saveUserPreference();
+    }
 
     const meta = DECISION_META[providerName] || { reason: `Provedor ${providerName}`, confidence: 0.9 };
     const decision = {
