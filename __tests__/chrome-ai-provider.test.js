@@ -236,11 +236,17 @@ describe('chrome-ai-provider.js', () => {
   });
 
   describe('recursos não suportados', () => {
-    test('generateMaterial lança com code not-supported', async () => {
-      const error = await provider.generateMaterial({}).catch((e) => e);
+    test('generateMaterial resolve com JSON v├ílido', async () => {
+      setMockState({ promptReply: JSON.stringify({ type: 'exercises', title: 'Teste', questions: [{ statement: 'Q1', options: ['A','B','C','D','E'], correct_answer: 'A', explanation: 'Exp1' }], answer_key: [{ number: 1, answer: 'A', comment: 'Exp1' }] }) });
+      const result = await provider.generateMaterial({ material_type: 'exercises', theme: 'Teste', education_level: '9┤ Ano', bncc_code: 'EF07CI07', num_questions: 1, num_options: 5 });
+      expect(result).toBeDefined();
+      expect(result.type).toBe('exercises');
+      expect(result.ai_engine).toBe('Gemini Nano (Local)');
+    });
 
-      expect(error).toBeInstanceOf(Error);
-      expect(error.code).toBe('not-supported');
+    test('generateMaterial rejeita quando Gemini Nano indispon├­vel', async () => {
+      setMockState({ prompt: 'unavailable' });
+      await expect(provider.generateMaterial({ material_type: 'exercises', theme: 'T' })).rejects.toThrow();
     });
 
     test('uploadContext lança com code not-supported', async () => {
@@ -248,6 +254,64 @@ describe('chrome-ai-provider.js', () => {
 
       expect(error).toBeInstanceOf(Error);
       expect(error.code).toBe('not-supported');
+    });
+  });
+
+  describe('generateMaterial lesson_plan', () => {
+    test('timeline no formato time/teacher_action/student_activity retorna contrato do render', async () => {
+      setMockState({
+        promptReply: JSON.stringify({
+          type: 'lesson_plan',
+          title: 'T',
+          overview: 'O',
+          objective: 'Obj',
+          timeline: [
+            { time: '0-10 min', teacher_action: 'Prof', student_activity: 'Aluno' },
+          ],
+          formative_eval: 'Aval',
+        }),
+      });
+
+      const result = await provider.generateMaterial({ material_type: 'lesson_plan', theme: 'T', education_level: '9 Ano' });
+
+      expect(result.status).toBe('success');
+      expect(result.type).toBe('lesson_plan');
+      expect(typeof result.overview).toBe('string');
+      expect(Array.isArray(result.timeline)).toBe(true);
+      expect(result.timeline).toHaveLength(1);
+      expect(result.timeline[0]).toEqual(
+        expect.objectContaining({
+          time: '0-10 min',
+          teacher_action: 'Prof',
+          student_activity: 'Aluno',
+        })
+      );
+      expect(typeof result.formative_eval).toBe('string');
+      expect(result.formative_eval).toBe('Aval');
+      expect(result.ai_engine).toBe('Gemini Nano (Local)');
+    });
+
+    test('fallback via activities mapeia titulo/visao_geral/descricao/diferenciacao para timeline', async () => {
+      setMockState({
+        promptReply: JSON.stringify({
+          type: 'lesson_plan',
+          title: 'T',
+          activities: [
+            { titulo: 'Abertura', visao_geral: 'Visao', descricao: 'Desc', diferenciacao: 'Dif' },
+          ],
+        }),
+      });
+
+      const result = await provider.generateMaterial({ material_type: 'lesson_plan', theme: 'T', education_level: '9 Ano' });
+
+      expect(result.status).toBe('success');
+      expect(Array.isArray(result.timeline)).toBe(true);
+      expect(result.timeline).toHaveLength(1);
+      expect(result.timeline[0].time).toMatch(/Abertura/);
+      expect(result.timeline[0].teacher_action).toMatch(/Visao/);
+      expect(result.timeline[0].teacher_action).toMatch(/Desc/);
+      expect(result.timeline[0].student_activity).toBe('Dif');
+      expect(result.ai_engine).toBe('Gemini Nano (Local)');
     });
   });
 });
