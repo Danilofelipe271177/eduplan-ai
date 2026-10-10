@@ -3,6 +3,17 @@
 (function () {
   let readyState = null;
 
+  // Prompt API exige idioma de entrada/saída explícito (qualidade + safety).
+  // Sem expectedOutputs o Chrome avisa: "No output language was specified...".
+  // Forma da spec (Chrome 148): expectedInputs/expectedOutputs com type + languages.
+  var OUTPUT_LANGUAGE = 'pt-BR';
+  var EXPECTED_IO = [{ type: 'text', languages: [OUTPUT_LANGUAGE] }];
+  var EXPECTED_INPUTS = { expectedInputs: EXPECTED_IO };
+  var EXPECTED_INPUTS_OUTPUTS = {
+    expectedInputs: EXPECTED_IO,
+    expectedOutputs: EXPECTED_IO,
+  };
+
   function getApi(name) {
     if (typeof globalThis !== 'undefined' && name in globalThis && globalThis[name]) return globalThis[name];
     if (typeof window !== 'undefined' && name in window && window[name]) return window[name];
@@ -404,16 +415,23 @@
   async function createSession(api, systemPrompt, monitor, constraint) {
     const baseForms = [];
     if (systemPrompt) {
-      baseForms.push({ initialPrompts: [{ role: 'system', content: systemPrompt }] });
-      baseForms.push({ systemPrompt });
+      baseForms.push(Object.assign({ initialPrompts: [{ role: 'system', content: systemPrompt }] }, EXPECTED_INPUTS_OUTPUTS));
+      baseForms.push(Object.assign({ systemPrompt }, EXPECTED_INPUTS_OUTPUTS));
     } else {
-      baseForms.push({});
+      baseForms.push(Object.assign({}, EXPECTED_INPUTS_OUTPUTS));
     }
     const attempts = [];
     if (constraint) {
       for (const form of baseForms) attempts.push(Object.assign({}, form, { responseConstraint: constraint }));
     }
     for (const form of baseForms) attempts.push(Object.assign({}, form));
+    // Compat: Chrome sem suporte a expectedInputs/expectedOutputs rejeita os campos — retenta sem eles.
+    for (const form of baseForms) {
+      const legacy = Object.assign({}, form);
+      delete legacy.expectedInputs;
+      delete legacy.expectedOutputs;
+      attempts.push(legacy);
+    }
     let lastError = null;
     for (const options of attempts) {
       if (typeof monitor === 'function') options.monitor = monitor;
@@ -638,7 +656,10 @@
       if (raw === null || raw === undefined) raw = 'available';
       if (toModernAvailability(raw) === 'unavailable') return null;
 
-      const createOptions = { monitor: buildMonitor(onProgress) };
+      const createOptions = Object.assign(
+        { monitor: buildMonitor(onProgress) },
+        EXPECTED_INPUTS_OUTPUTS
+      );
       if (opts.type) createOptions.type = opts.type;
       if (opts.format) createOptions.format = opts.format;
       if (opts.length) createOptions.length = opts.length;
@@ -689,7 +710,7 @@
       if (raw === null || raw === undefined) raw = 'available';
       if (toModernAvailability(raw) === 'unavailable') return null;
 
-      const createOptions = { monitor: buildMonitor(null) };
+      const createOptions = Object.assign({ monitor: buildMonitor(null) }, EXPECTED_INPUTS);
       if (opts.sharedContext) createOptions.sharedContext = opts.sharedContext;
 
       let rewriter;
@@ -737,7 +758,7 @@
       if (raw === null || raw === undefined) raw = 'available';
       if (toModernAvailability(raw) === 'unavailable') return null;
 
-      const createOptions = { monitor: buildMonitor(null) };
+      const createOptions = Object.assign({ monitor: buildMonitor(null) }, EXPECTED_INPUTS);
       const sharedContext = opts.sharedContext || (typeof context === 'string' ? context : null);
       if (sharedContext) createOptions.sharedContext = sharedContext;
 
@@ -783,7 +804,7 @@
       if (raw === null || raw === undefined) raw = 'available';
       if (toModernAvailability(raw) === 'unavailable') return null;
 
-      const createOptions = { monitor: buildMonitor(null) };
+      const createOptions = Object.assign({ monitor: buildMonitor(null) }, EXPECTED_INPUTS);
       if (sourceLanguage) createOptions.sourceLanguage = sourceLanguage;
       if (targetLanguage) createOptions.targetLanguage = targetLanguage;
 
