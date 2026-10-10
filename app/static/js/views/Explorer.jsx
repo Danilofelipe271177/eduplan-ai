@@ -236,7 +236,7 @@ window.Explorer = function Explorer(props) {
                       setActiveQuickChip('');
                       setCurrentPage(1);
                     }}
-                    className="w-full sm:w-auto mt-2 px-3 py-1 rounded-full text-xs font-semibold text-destructive bg-[#e0245e]/10 border border-[#e0245e]/20 hover:bg-[#e0245e]/15 transition flex items-center justify-center gap-1 cursor-pointer"
+                    className="w-full sm:w-auto mt-2 px-3 py-1 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <span aria-hidden="true" className="material-symbols-outlined text-[14px]">filter_alt_off</span>
                     <span>Limpar Filtros</span>

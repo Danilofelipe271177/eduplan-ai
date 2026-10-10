@@ -1,11 +1,18 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    "./app/**/*.{js,jsx,ts,tsx}",
-    "./app/static/js/**/*.{js,jsx,ts,tsx}",
-    "./index.html"
+    "./public/index.html",
+    "./app/static/index.html",
+    "./index.html",
+    "./src/**/*.{js,jsx}",
+    "./app/static/js/**/*.{js,jsx}",
+    "./public/static/js/**/*.{js,jsx}"
   ],
   darkMode: 'class',
+  plugins: [
+    require('@tailwindcss/forms'),
+    require('@tailwindcss/container-queries'),
+  ],
   theme: {
     extend: {
       colors: {
@@ -187,5 +194,4 @@ module.exports = {
       },
     },
   },
-  plugins: [],
 }
