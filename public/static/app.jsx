@@ -1936,7 +1936,15 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
               <button type="button" onClick={async () => {
                 try {
                   showNotification('Gerando DOCX do material...');
-                  const resp = await checkedFetch('/api/export/material-docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ material_type: supportMaterial.type || 'exercises', material_data: supportMaterial }) });
+                  const typeMap = {
+                    exercises: 'exercises',
+                    lesson_plan: 'lesson_script',
+                    summary: 'summary',
+                    lesson_script: 'lesson_script',
+                    presentation: 'presentation',
+                  };
+                  const materialType = typeMap[supportMaterial.type || 'exercises'] || 'exercises';
+                  const resp = await checkedFetch('/api/export/material-docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ material_type: materialType, material_data: supportMaterial }) });
                   if (!resp.ok) throw new Error(`status ${resp.status}`);
                   const blob = await resp.blob();
                   const url = window.URL.createObjectURL(blob);
