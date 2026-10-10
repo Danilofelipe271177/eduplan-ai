@@ -1,5 +1,5 @@
-// Service Worker do EduPlan AI PWA v1.8.0 (login visível + purga de cache antigo)
-const CACHE_NAME = 'docenteia-pwa-v1.9.1';
+// Service Worker do EduPlan AI PWA v1.10.1 (login visível + purga de cache antigo)
+const CACHE_NAME = 'docenteia-pwa-v1.10.1';
 const BNCC_DATA_CACHE = 'eduplan-bncc-data-v2';
 
 // Assets fundamentais para funcionamento offline do App Shell
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   '/index.html',
   '/manifest.json',
   '/static/styles.css',
+  '/static/css/tailwind.css',
   '/static/app.jsx',
   '/static/bncc_all_skills.json',
   '/icon-192-docenteia.png',
@@ -24,7 +25,6 @@ const CDN_ASSETS = [
   'https://unpkg.com/react@18.3.1/umd/react.production.min.js',
   'https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js',
   'https://unpkg.com/@babel/standalone@8.0.5/babel.min.js',
-  'https://cdn.tailwindcss.com?plugins=forms,container-queries',
   'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'
 ];
 
@@ -42,7 +42,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      console.log('[EduPlan PWA v1.5] Pré-armazenando App Shell em cache...');
+      console.debug('[EduPlan PWA v1.5] Pré-armazenando App Shell em cache...');
 
       // Cache local assets - one by one, skip failures
       for (const asset of STATIC_ASSETS) {
@@ -75,13 +75,38 @@ self.addEventListener('activate', (event) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME && key !== BNCC_DATA_CACHE) {
-            console.log('[EduPlan PWA] Removendo cache antigo:', key);
+            console.debug('[EduPlan PWA] Removendo cache antigo:', key);
             return caches.delete(key);
           }
         })
       );
     }).then(() => self.clients.claim())
   );
+});
+
+ // Atualização do Service Worker: avisa quando uma nova versão está ativa
+self.addEventListener('controllerchange', () => {
+  const toast = document.createElement('div');
+  toast.style.cssText = `
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f766e;
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 8px;
+    z-index: 9999;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 1rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  `;
+  toast.textContent = 'Nova versão disponível, recarregar';
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 5000);
+  window.addEventListener('click', () => {
+    window.location.reload();
+  }, { once: true });
 });
 
 // Estratégia Inteligente de Interceptação de Requisições (Fetch)
@@ -140,7 +165,6 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('fonts.googleapis.com') ||
     url.hostname.includes('fonts.gstatic.com') ||
     url.hostname.includes('unpkg.com') ||
-    url.hostname.includes('cdn.tailwindcss.com') ||
     url.hostname.includes('cdnjs.cloudflare.com')
   ) {
     event.respondWith(

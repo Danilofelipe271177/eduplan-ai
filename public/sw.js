@@ -1,5 +1,5 @@
-// Service Worker do EduPlan AI PWA v1.8.0 (login visível + purga de cache antigo)
-const CACHE_NAME = 'docenteia-pwa-v1.10.0';
+// Service Worker do EduPlan AI PWA v1.10.1 (login visível + purga de cache antigo)
+const CACHE_NAME = 'docenteia-pwa-v1.10.1';
 const BNCC_DATA_CACHE = 'eduplan-bncc-data-v2';
 
 // Assets fundamentais para funcionamento offline do App Shell
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   '/index.html',
   '/manifest.json',
   '/static/styles.css',
+  '/static/css/tailwind.css',
   '/static/app.jsx',
   '/static/bncc_all_skills.json',
   '/icon-192-docenteia.png',
