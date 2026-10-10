@@ -27,8 +27,8 @@ delete window.FilterProvider;
 window.NEW_FILTERS_ENABLED = false;
 global.React = React;
 
-// ---- 3. SavedPlans.jsx (raiz — espelho de app/static/js/views/) ----
-require('../SavedPlans.jsx');
+// ---- 3. SavedPlans.jsx (canônico: app/static/js/views/) ----
+require('../app/static/js/views/SavedPlans.jsx');
 
 const noop = () => {};
 

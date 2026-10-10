@@ -67,7 +67,7 @@ def _load_instructional_rubrica() -> dict:
     global _INSTRUCTIONAL_DESIGN_RUBRICA
     if _INSTRUCTIONAL_DESIGN_RUBRICA is not None:
         return _INSTRUCTIONAL_DESIGN_RUBRICA
-    rubrica_path = os.path.join(os.path.dirname(__file__), "..", "..", "instructional_design_rubrica.json")
+    rubrica_path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "instructional_design_rubrica.json")
     try:
         with open(rubrica_path, "r", encoding="utf-8") as f:
             _INSTRUCTIONAL_DESIGN_RUBRICA = json.load(f)

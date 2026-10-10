@@ -16,7 +16,7 @@ COPY bncc_mcp/ ./bncc_mcp/
 # Garante dados curriculares mesmo com .dockerignore restritivo
 COPY bncc_mcp/data/ ./bncc_mcp/data/
 COPY api/ ./api/
-COPY bncc_all_skills.json ./
+COPY app/static/bncc_all_skills.json ./bncc_all_skills.json
 
 # M4: não rodar como root
 RUN useradd -m -u 10001 eduplan && chown -R eduplan:eduplan /app

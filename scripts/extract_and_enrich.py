@@ -284,7 +284,7 @@ def main():
 def _sync_mirrors():
     import subprocess
     import sys as _sys
-    sync = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scripts', 'sync_bncc_data.py')
+    sync = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sync_bncc_data.py')
     if os.path.exists(sync):
         r = subprocess.run([_sys.executable, sync], capture_output=True, text=True)
         print(r.stdout.strip())

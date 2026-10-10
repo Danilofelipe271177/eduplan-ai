@@ -9,7 +9,7 @@ const path = require('path');
 const ler = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
 describe('SavedPlans — redesign estrutural (F1-F5)', () => {
-  const src = () => ler('SavedPlans.jsx');
+  const src = () => ler('app/static/js/views/SavedPlans.jsx');
 
   // ── F1: Hero enxuto + stats inline (compactar bento) ───────────────
   test('F1: bento 3-cards REMOVIDO — stats inline em 1 linha (role=status)', () => {

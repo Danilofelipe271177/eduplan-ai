@@ -1320,7 +1320,7 @@ window.SavedPlans = function SavedPlans(props) {
       if (typeof setSavedPlans === "function") {
         setSavedPlans(data.plans || []);
       }
-    } catch (error: any) {
+    } catch (error) {
       showNotification(error.message || "Erro ao recarregar planos", { status: "error" });
     }
   };

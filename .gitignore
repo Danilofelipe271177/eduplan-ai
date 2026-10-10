@@ -23,6 +23,8 @@ env/
 *.log
 *.exe
 babel.min.js
+*.bak
+temp-skill/
 test_*.js
 test_*.py
 test_output.txt

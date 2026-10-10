@@ -11,7 +11,7 @@ const path = require('path');
 const ler = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
 describe('SavedPlans — filtros abrem no clique da busca (sem botão)', () => {
-  const src = () => ler('SavedPlans.jsx');
+  const src = () => ler('app/static/js/views/SavedPlans.jsx');
 
   test('NÃO há botão Abrir filtros', () => {
     const s = src();

@@ -66,10 +66,9 @@ describe('seed-data — datas ISO (Task 3)', () => {
     });
   });
 
-  test('app/, public/ e a cópia da raiz são byte-idênticos', () => {
+  test('app/ e public/ são byte-idênticos', () => {
     const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
     const pub = read('public/static/js/constants/seed-data.js');
     expect(pub).toBe(read('app/static/js/constants/seed-data.js'));
-    expect(read('seed-data.js')).toBe(pub);
   });
 });

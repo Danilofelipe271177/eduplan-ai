@@ -6,7 +6,7 @@ Enriquecimento contextual do catálogo BNCC (script canônico — B1).
 - Preserva mapa_foco existente com conteúdo (Reúna ou já enriquecido).
 - Faz backup .bak antes de escrever e replica espelhos via scripts/sync_bncc_data.py.
 
-Uso: python enrich_bncc.py
+Uso: python scripts/enrich_bncc.py
 """
 import json
 import os
@@ -15,7 +15,8 @@ import shutil
 import subprocess
 import sys
 
-CANONICAL = os.path.join("app", "static", "bncc_all_skills.json")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CANONICAL = os.path.join(ROOT, "app", "static", "bncc_all_skills.json")
 MIN_CONTENT_LEN = 15
 
 
@@ -155,7 +156,7 @@ def main():
         json.dump(skills, f, ensure_ascii=False, indent=2)
 
     print(f"Canônico atualizado (backup em {backup}). Sincronizando espelhos...")
-    sync = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scripts', 'sync_bncc_data.py')
+    sync = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sync_bncc_data.py')
     r = subprocess.run([sys.executable, sync], capture_output=True, text=True)
     print(r.stdout.strip())
     if r.returncode != 0:

@@ -18,7 +18,7 @@ EXPECTED_HEADERS = ["codigo", "ano", "eixo", "objeto", "habilidade"]
 
 def parse_args():
     p = argparse.ArgumentParser(description="Converter xlsx de habilidades inéditas do RN para JSON")
-    p.add_argument("--xlsx", default="habilidades_ineditas_rn.xlsx", help="Arquivo xlsx de entrada")
+    p.add_argument("--xlsx", default=os.path.join("data", "fontes", "habilidades_ineditas_rn.xlsx"), help="Arquivo xlsx de entrada")
     p.add_argument("--out", default=os.path.join("bncc_mcp", "data", "diretrizes_rn_ineditas.json"),
                    help="JSON de saída")
     return p.parse_args()

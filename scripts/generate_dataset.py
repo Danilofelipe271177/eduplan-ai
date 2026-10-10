@@ -6,8 +6,10 @@ Formato Alpaca: {instruction, input, output}
 """
 import json, os, re
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # Carregar corpus
-with open('pdf_corpus.json', 'r', encoding='utf-8') as f:
+with open(os.path.join(BASE_DIR, '..', 'data', 'rag', 'pdf_corpus.json'), 'r', encoding='utf-8') as f:
     corpus = json.load(f)
 
 pairs = []
@@ -50,10 +52,9 @@ for filename, text in corpus.items():
                 count += 1
 
 # Salvar dataset
-with open('rn_finetune_dataset.jsonl', 'w', encoding='utf-8') as out:
+with open(os.path.join(BASE_DIR, '..', 'data', 'finetune', 'rn_finetune_dataset.jsonl'), 'w', encoding='utf-8') as out:
     for p in pairs:
         out.write(json.dumps(p, ensure_ascii=False) + '\n')
 
 print(f'Total pairs: {len(pairs)}')
 print(f'Unique sources: {len(used_sources)}')
-PYEOF

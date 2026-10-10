@@ -82,14 +82,14 @@ window.PageHero = function PageHeroStub(p) {
 };
 global.React = React;
 
-// ---- 4. SavedPlans.jsx (raiz) via require direto ----
+// ---- 4. SavedPlans.jsx (canônico: app/static/js/views/) via require direto ----
 // O babel-jest transforma o .jsx com o babel.config.js do repo
 // (@babel/preset-env + @babel/preset-react). Tentativa anterior com
 // babel.transformSync em tempo de teste foi descartada: o
 // @babel/preset-react local é v8 ESM-only e o jest-runtime (CJS)
 // não consegue carregá-lo — mas o babel-jest roda em Node nativo
 // e resolve o preset sem problema. Nenhuma dependência nova instalada.
-require('../SavedPlans.jsx');
+require('../app/static/js/views/SavedPlans.jsx');
 
 // ---- helpers de data ----
 function pad2(n) {

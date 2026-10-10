@@ -100,8 +100,8 @@ window.UnifiedSearchBar = function UnifiedSearchBarStub(props) {
   return null;
 };
 
-// ---- 3. SavedPlans (raiz) ----
-require('../SavedPlans.jsx');
+// ---- 3. SavedPlans (canônico: app/static/js/views/) ----
+require('../app/static/js/views/SavedPlans.jsx');
 
 // ---- fixture: range 10/02/2026 – 20/02/2026 ----
 const PLANS = [

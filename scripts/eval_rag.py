@@ -3,7 +3,7 @@
 
 Uso baseline (motor TF-IDF em memória):
     python scripts/eval_rag.py
-    -> gera eval_rag_baseline.md na raiz do repo
+    -> gera docs/rag-evals/eval_rag_baseline.md
 
 Uso com índice novo (TODO para o time de retrieval):
     from scripts.eval_rag import run_eval
@@ -233,7 +233,7 @@ def eval_item(item: dict, search_fn, k: int = 5) -> dict:
     }
 
 
-def run_eval(search_fn=None, k: int = 5, out_md: str = "eval_rag_baseline.md",
+def run_eval(search_fn=None, k: int = 5, out_md: str = "docs/rag-evals/eval_rag_baseline.md",
              golden_path: str = GOLDEN_PATH, backend: str = "baseline") -> dict:
     search_fn = search_fn or BACKENDS.get(backend, baseline_search_fn)
     backend_label = BACKEND_LABELS.get(backend, backend)
@@ -320,7 +320,8 @@ if __name__ == "__main__":
     ap.add_argument("--out-md", default=None)
     ap.add_argument("--golden", default=GOLDEN_PATH)
     args = ap.parse_args()
-    default_out = "eval_rag_baseline.md" if args.backend == "baseline" else "eval_rag_depois.md"
+    default_out = ("docs/rag-evals/eval_rag_baseline.md" if args.backend == "baseline"
+                   else "docs/rag-evals/eval_rag_depois.md")
     out = run_eval(search_fn=BACKENDS[args.backend], k=args.k,
                    out_md=args.out_md or default_out,
                    golden_path=args.golden, backend=args.backend)

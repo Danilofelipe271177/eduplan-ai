@@ -38,8 +38,8 @@ except ImportError:  # pragma: no cover
 BASE = Path(__file__).resolve().parent.parent
 CANONICO = BASE / "app" / "static" / "bncc_all_skills.json"
 OFICIAL_CSV = BASE / "bncc_mcp" / "data" / "bncc_habilidades.csv"
-XLSX_EF = BASE / "habilidades_curriculoRN_ensinofundamental.xlsx"
-XLSX_EM = BASE / "habilidades_curriculoRN_ensinomedio.xlsx"
+XLSX_EF = BASE / "data" / "fontes" / "habilidades_curriculoRN_ensinofundamental.xlsx"
+XLSX_EM = BASE / "data" / "fontes" / "habilidades_curriculoRN_ensinomedio.xlsx"
 DIR_RN = BASE / "bncc_mcp" / "data" / "diretrizes_rn.json"
 DIR_INEDITAS = BASE / "bncc_mcp" / "data" / "diretrizes_rn_ineditas.json"
 

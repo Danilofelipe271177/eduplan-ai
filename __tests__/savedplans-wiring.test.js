@@ -40,16 +40,10 @@ describe('savedplans wiring — app.jsx <-> SavedPlans <-> plan-date.js', () => 
     expect(bloco).toContain('setSavedPlansDateFilter={setSavedPlansDateFilter}');
   });
 
-  test('2x SavedPlans.jsx source files byte-idênticos', () => {
-    const a = ler('SavedPlans.jsx');
-    const b = ler('app/static/js/views/SavedPlans.jsx');
+  test('app/ e public/ SavedPlans.jsx byte-idênticos', () => {
+    const a = ler('app/static/js/views/SavedPlans.jsx');
+    const b = ler('public/static/js/views/SavedPlans.jsx');
     expect(b).toBe(a);
-  });
-
-  test('3x SavedPlans.jsx (raiz, app/ e public/) byte-idênticos', () => {
-    const a = ler('SavedPlans.jsx');
-    expect(ler('app/static/js/views/SavedPlans.jsx')).toBe(a);
-    expect(ler('public/static/js/views/SavedPlans.jsx')).toBe(a);
   });
 
   test('2x plan-date.js idênticos', () => {

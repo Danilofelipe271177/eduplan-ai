@@ -134,17 +134,17 @@ def _safe_int(value: Any, default: int, minimum: int = 1, maximum: int = 20) -> 
 # ---------------------------------------------------------------------------
 
 def _fallback_base(theme: str, education_level: str, skills_data: Any,
-                   bloom_level: str, title_prefix: str) -> tuple[str, str, str, str, str]:
+                   bloom_level: str, title_prefix: str) -> tuple[str, str, str, str, str, str, str]:
     """Lógica comum de fallback: skill summary + bloom level normalization."""
     code, habilidade, componente, unidade, objeto = _skill_summary(skills_data)
     base_theme = (theme or objeto or unidade or habilidade[:60]).strip() or "o tema da aula"
     bloom_name, _ = _resolve_bloom_anchor(bloom_level)
-    return code, base_theme, bloom_name, componente, habilidade
+    return code, base_theme, bloom_name, componente, habilidade, unidade, objeto
 
 
 def _fallback_exercises(theme: str, education_level: str, skills_data: Any,
                         bloom_level: str, num_questions: int, num_options: int = 4) -> dict:
-    code, base_theme, bloom_name, componente, habilidade = _fallback_base(theme, education_level, skills_data, bloom_level, "")
+    code, base_theme, bloom_name, componente, habilidade, unidade, objeto = _fallback_base(theme, education_level, skills_data, bloom_level, "")
     num_options = _safe_int(num_options, 4, 4, 5)
     questions = []
     answer_key = []
@@ -190,7 +190,7 @@ def _fallback_exercises(theme: str, education_level: str, skills_data: Any,
 
 def _fallback_summary(theme: str, education_level: str, skills_data: Any,
                       bloom_level: str) -> dict:
-    code, base_theme, bloom_name, componente, habilidade = _fallback_base(theme, education_level, skills_data, bloom_level, "")
+    code, base_theme, bloom_name, componente, habilidade, unidade, objeto = _fallback_base(theme, education_level, skills_data, bloom_level, "")
     return {
         "type": "summary",
         "title": f"Resumo: {base_theme} ({code})",
@@ -225,7 +225,7 @@ def _fallback_summary(theme: str, education_level: str, skills_data: Any,
 
 def _fallback_lesson_script(theme: str, education_level: str, skills_data: Any,
                             bloom_level: str, duration: str, methodology: str) -> dict:
-    code, base_theme, bloom_name, componente, habilidade = _fallback_base(theme, education_level, skills_data, bloom_level, "")
+    code, base_theme, bloom_name, componente, habilidade, unidade, objeto = _fallback_base(theme, education_level, skills_data, bloom_level, "")
     return {
         "type": "lesson_plan",
         "title": f"Roteiro de aula: {base_theme} ({code})",
@@ -269,7 +269,7 @@ def _fallback_lesson_script(theme: str, education_level: str, skills_data: Any,
 
 def _fallback_presentation(theme: str, education_level: str, skills_data: Any,
                            bloom_level: str, num_slides: int) -> dict:
-    code, base_theme, bloom_name, componente, habilidade = _fallback_base(theme, education_level, skills_data, bloom_level, "")
+    code, base_theme, bloom_name, componente, habilidade, unidade, objeto = _fallback_base(theme, education_level, skills_data, bloom_level, "")
     slides = [
         {
             "number": 1,
