@@ -416,7 +416,7 @@ window.LessonPlan = function LessonPlan({
                     <span>Materiais de apoio ao professor</span>
                   </h2>
                   <p className="text-xs text-muted-foreground mb-3">Clique para gerar um material a partir deste plano. O resultado abre em um modal com copiar e baixar DOCX.</p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-nowrap w-full overflow-x-auto">
                     {[
                       { id: 'dever_casa', label: 'Dever de casa', icon: 'home_work', title: 'Crie uma atividade de dever de casa que ajude a absorver o conteúdo desta aula' },
                       { id: 'mais_opcoes', label: 'Mais opções', icon: 'diversity_3', title: 'Inclua mais opções para os estudantes.' },
@@ -430,9 +430,9 @@ window.LessonPlan = function LessonPlan({
                         title={b.title}
                         disabled={!supportAiReady || supportLoadingId === b.id}
                         onClick={() => { if (typeof onGenerateSupportMaterial === 'function') onGenerateSupportMaterial(b.id, activePlanView); }}
-                        className="px-3.5 py-2 rounded-full border border-border bg-background hover:bg-accent text-foreground text-xs font-bold transition flex items-center gap-1.5 cursor-pointer min-h-[44px] disabled:opacity-60"
+                        className="flex-1 px-3.5 py-2 rounded-none bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer min-h-[44px] border-r border-white/20 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60"
                       >
-                        <span aria-hidden="true" className={'material-symbols-outlined text-[16px] text-primary' + (supportLoadingId === b.id ? ' animate-spin' : '')}>{supportLoadingId === b.id ? 'progress_activity' : b.icon}</span>
+                        <span aria-hidden="true" className={'material-symbols-outlined text-[16px] text-white' + (supportLoadingId === b.id ? ' animate-spin' : '')}>{supportLoadingId === b.id ? 'progress_activity' : b.icon}</span>
                         <span>{supportLoadingId === b.id ? 'Gerando...' : b.label}</span>
                       </button>
                     ))}
