@@ -206,7 +206,6 @@
   <script crossorigin="anonymous" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./static/styles.css?v=8.0">
   
   <style>
     .material-symbols-outlined {
@@ -263,7 +262,8 @@
       }
       .page-break-inside-avoid {
         page-break-inside: avoid !important;
-        break-inside: avoid !important;
+        -moz-column-break-inside: avoid !important;
+             break-inside: avoid !important;
       }
       @page {
         size: A4 portrait;
@@ -271,69 +271,18 @@
       }
     }
   </style>
+  <script type="module" crossorigin src="/assets/index-Bw_kXpJh.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/vendor-DfSJUp79.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-CUsOskyy.css">
 </head>
 <body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex selection:bg-primary-fixed selection:text-on-primary-fixed">
 
   <!-- Root React Container -->
   <div id="root" class="flex-1 flex flex-col w-full min-h-screen"></div>
 
-  <!-- Constants -->
-  <script src="./static/js/constants/presets.js?v=6.0"></script>
-  <script src="./static/js/constants/seed-data.js?v=6.0"></script>
-  <script src="./static/js/constants/concepts.js?v=6.2"></script>
-
-  <!-- Utils -->
-  <script src="./static/js/utils/deleted-ids.js?v=1.0"></script>
-  <script src="./static/js/utils/formatters.js?v=6.1"></script>
-  <script src="./static/js/utils/semantic-search.js?v=6.0"></script>
-  <script src="./static/js/utils/plan-normalizer.js?v=6.0"></script>
-  <script src="./static/js/utils/plan-date.js?v=6.0"></script>
-  <script src="./static/js/utils/json-parser.js?v=6.0"></script>
-
-  <!-- Services -->
-  <script src="./static/js/services/indexeddb.js?v=6.0"></script>
-  <script src="./static/js/services/chrome-ai.js?v=7.2"></script>
-  <script type="module" src="./static/js/services/ai-bootstrap.js?v=7.0"></script>
-  <script src="./static/js/services/api.js?v=6.0"></script>
-  <script src="./static/js/services/exports.js?v=6.1"></script>
-  <script src="./static/js/services/recursos-selector.js?v=1.1"></script>
-
-  <!-- Task 10 — bundle de filtros (feature flag + context/hooks/components/filters).
-       Precisa carregar ANTES dos componentes/views: SavedPlans.jsx lê
-       window.FilterProvider/window.FilterSidebar/etc. no eval do módulo. -->
-  <script src="./static/js/filters.bundle.js?v=10.0"></script>
-
-  <!-- Components -->
-  <script type="text/babel" src="./static/js/components/Icon.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/ModalBase.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/Dropdown.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/GraphContextMenu.jsx?v=1.0"></script>
-  <script type="text/babel" src="./static/js/components/PageHero.jsx?v=6.0"></script>
-<script type="text/babel" src="./static/js/components/PlanOptionsModal.jsx?v=1.0"></script>
-  <script type="text/babel" src="./static/js/components/ViewLoader.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/EduPlanLogo.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/ThemeToggle.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/SkillDetailModal.jsx?v=6.1"></script>
-  <script type="text/babel" src="./static/js/components/BackupModal.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/AiSettingsModal.jsx?v=6.2"></script>
-  <script type="text/babel" src="./static/js/components/EditFieldModal.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/SharePlanModal.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/DeleteConfirmModal.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/Toast.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/LoginModal.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/Sidebar.jsx?v=6.1"></script>
-  <script type="text/babel" src="./static/js/components/MobileNav.jsx?v=6.0"></script>
-
-  <!-- Views - 3 abas + fluxo interno (novo_plano/lesson_plan/edit_plan) -->
-  <script type="text/babel" src="./static/js/views/Explorer.jsx?v=7.0"></script>
-  <script type="text/babel" src="./static/js/views/NovoPlano.jsx?v=6.1"></script>
-  <script type="text/babel" src="./static/js/views/EditPlan.jsx?v=6.2"></script>
-  <script type="text/babel" src="./static/js/views/LessonPlan.jsx?v=7.0"></script>
-  <script type="text/babel" src="./static/js/views/SecondBrain.jsx?v=7.3"></script>
-  <script type="text/babel" src="./static/js/views/SavedPlans.jsx?v=6.1"></script>
-
-  <!-- Main App (orchestrator) -->
-  <script type="text/babel" src="./static/app.jsx?v=7.0"></script>
+  <!-- Vite entry — Task 10: o bridge em src/main.jsx carrega React/ReactDOM/Babel (já no <head> acima),
+       os scripts clássicos (constants/utils/services), o filters.bundle.js e então os text/babel
+       (componentes -> views -> app.jsx) na ordem correta. Use ?shell=1 para o shell Vite puro. -->
 
   <!-- PWA Service Worker Registration & Installation Prompt -->
   <script>

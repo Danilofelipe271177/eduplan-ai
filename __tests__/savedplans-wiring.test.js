@@ -61,12 +61,16 @@ describe('savedplans wiring — app.jsx <-> SavedPlans <-> plan-date.js', () => 
     expect(iPlan).toBeLessThan(iSaved);
   });
 
-  test('public/index.html carrega plan-date.js ANTES de SavedPlans.jsx', () => {
-    const html = ler('public/index.html');
-    const iPlan = html.indexOf('plan-date.js');
-    const iSaved = html.indexOf('SavedPlans.jsx');
-    expect(iPlan).toBeGreaterThan(-1);
-    expect(iSaved).toBeGreaterThan(-1);
-    expect(iPlan).toBeLessThan(iSaved);
+  test('bridge (src/main.jsx) carrega plan-date.js ANTES de SavedPlans.jsx', () => {
+    // public/index.html built não tem mais scripts inline: quem orquestra a
+    // ordem é o bridge do bundle Vite (CLASSIC_SCRIPTS -> BABEL_FILES).
+    const src = ler('src/main.jsx');
+    const iClassic = src.indexOf('const CLASSIC_SCRIPTS');
+    const iPlan = src.indexOf('/static/js/utils/plan-date.js');
+    const iBabel = src.indexOf('const BABEL_FILES');
+    const iSaved = src.indexOf('/static/js/views/SavedPlans.jsx');
+    expect(iPlan).toBeGreaterThan(iClassic);
+    expect(iPlan).toBeLessThan(iBabel);
+    expect(iSaved).toBeGreaterThan(iBabel);
   });
 });

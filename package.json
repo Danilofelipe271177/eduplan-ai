@@ -10,7 +10,7 @@
     "test:a11y": "playwright test --grep \"A11y\"",
     "test:e2e": "playwright test --grep \"E2E Critical Flows\"",
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && xcopy dist\\* public\\* /s /e /y",
     "build:filters": "vite build --config vite.filters.config.js",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.64.0",
     "@storybook/react-vite": "^10.6.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -48,6 +48,8 @@
     "verbose": true
   },
   "dependencies": {
+    "@tailwindcss/forms": "^0.5.11",
+    "@tailwindcss/postcss": "^4.3.3",
     "@tanstack/react-virtual": "^3.14.13"
   }
 }

@@ -1309,10 +1309,26 @@ const listContent = renderListContent();
 window.SavedPlans = function SavedPlans(props) {
   const flagOn = typeof window !== 'undefined' && window.NEW_FILTERS_ENABLED === true;
 
+  // Função para recarregar planos da API (após exclusão, etc.)
+  const refreshPlans = async () => {
+    try {
+      const response = await fetch("/api/plans", {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Erro ao carregar planos");
+      const data = await response.json();
+      if (typeof setSavedPlans === "function") {
+        setSavedPlans(data.plans || []);
+      }
+    } catch (error) {
+      showNotification(error.message || "Erro ao recarregar planos", { status: "error" });
+    }
+  };
+
   // Flag OFF (ou bundle sem FilterProvider — Bug 5) renderiza o caminho
   // legado com props antigas: nenhuma dependência do context.
   if (!flagOn || typeof window.FilterProvider !== 'function') {
-    return <SavedPlansInner {...props} NEW_FILTERS_ENABLED={false} />;
+    return <SavedPlansInner {...props} NEW_FILTERS_ENABLED={false} refreshPlans={refreshPlans} />;
   }
 
   return (
@@ -1326,7 +1342,7 @@ window.SavedPlans = function SavedPlans(props) {
       }}
       classesList={props.classesList || []}
     >
-      <SavedPlansInner {...props} NEW_FILTERS_ENABLED={true} />
+      <SavedPlansInner {...props} NEW_FILTERS_ENABLED={true} refreshPlans={refreshPlans} />
     </window.FilterProvider>
   );
 };

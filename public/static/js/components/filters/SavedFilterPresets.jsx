@@ -8,6 +8,7 @@ function SavedFilterPresets({
   presets = [],
   currentFilters,
   onSavePreset,
+  onRenamePreset,
   onLoadPreset,
   onDeletePreset,
   getNextShortcut,
@@ -22,7 +23,6 @@ function SavedFilterPresets({
   }, [presets, getNextShortcut]);
 
   const handleSaveClick = useCallback(() => {
-    const defaultName = `Filtro salvo em ${new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
     setShowModal(true);
   }, []);
 
@@ -52,11 +52,13 @@ function SavedFilterPresets({
 
   const handleRenameModalSave = useCallback((name, shortcut) => {
     if (presetToRename) {
-      onSavePreset?.(name, { ...presetToRename.filters }, shortcut);
+      // Task 2: renomear altera a MESMA predefinição (antes chamava
+      // onSavePreset e criava uma duplicata com os filtros antigos).
+      onRenamePreset?.(presetToRename.id, name, shortcut);
     }
     setShowRenameModal(false);
     setPresetToRename(null);
-  }, [onSavePreset, presetToRename]);
+  }, [onRenamePreset, presetToRename]);
 
   const handleRenameModalClose = useCallback(() => {
     setShowRenameModal(false);
@@ -124,7 +126,7 @@ function SavedFilterPresets({
             </button>
             <button
               onClick={() => handleDeletePreset(preset.id)}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-[#f4245e]/10 transition-colors min-h-[44px] md:min-h-[48px] min-w-[44px] md:min-w-[48px] flex items-center justify-center"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors min-h-[44px] md:min-h-[48px] min-w-[44px] md:min-w-[48px] flex items-center justify-center"
               aria-label={`Excluir predefinição ${preset.name}`}
               title="Excluir"
             >

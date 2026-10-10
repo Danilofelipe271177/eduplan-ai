@@ -155,13 +155,13 @@ function MobileFilterSheet({
       <FocusTrap isActive={isOpen} onDeactivate={onClose}>
         <div
           ref={sheetRef}
-          className="fixed bottom-0 left-0 right-0 h-[70vh] max-h-[70vh] bg-surface/95 backdrop-blur-md border-t border-border rounded-t-2xl shadow-2xl flex flex-col"
+          className="fixed bottom-0 left-0 right-0 mx-auto w-full sm:max-w-[420px] h-[70vh] max-h-[70vh] bg-surface/95 backdrop-blur-md border-t border-border rounded-t-2xl shadow-2xl flex flex-col"
           style={sheetStyle}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          <div className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
             <div className="flex items-center gap-2">
               <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">filter_list</span>
               <span className="font-label-lg text-label-lg text-foreground font-semibold">Filtros</span>

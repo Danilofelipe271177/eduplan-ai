@@ -3,6 +3,10 @@
 (function () {
   let readyState = null;
 
+  // Prompt API exige idioma de saída explícito (qualidade + safety).
+  // Sem ele o Chrome avisa: "No output language was specified...".
+  var OUTPUT_LANGUAGE = 'pt-BR';
+
   function getApi(name) {
     if (typeof globalThis !== 'undefined' && name in globalThis && globalThis[name]) return globalThis[name];
     if (typeof window !== 'undefined' && name in window && window[name]) return window[name];
@@ -404,16 +408,22 @@
   async function createSession(api, systemPrompt, monitor, constraint) {
     const baseForms = [];
     if (systemPrompt) {
-      baseForms.push({ initialPrompts: [{ role: 'system', content: systemPrompt }] });
-      baseForms.push({ systemPrompt });
+      baseForms.push({ initialPrompts: [{ role: 'system', content: systemPrompt }], outputLanguage: OUTPUT_LANGUAGE });
+      baseForms.push({ systemPrompt, outputLanguage: OUTPUT_LANGUAGE });
     } else {
-      baseForms.push({});
+      baseForms.push({ outputLanguage: OUTPUT_LANGUAGE });
     }
     const attempts = [];
     if (constraint) {
       for (const form of baseForms) attempts.push(Object.assign({}, form, { responseConstraint: constraint }));
     }
     for (const form of baseForms) attempts.push(Object.assign({}, form));
+    // Compat: Chrome sem suporte a outputLanguage rejeita o campo — retenta sem ele.
+    for (const form of baseForms) {
+      const legacy = Object.assign({}, form);
+      delete legacy.outputLanguage;
+      attempts.push(legacy);
+    }
     let lastError = null;
     for (const options of attempts) {
       if (typeof monitor === 'function') options.monitor = monitor;
@@ -638,7 +648,7 @@
       if (raw === null || raw === undefined) raw = 'available';
       if (toModernAvailability(raw) === 'unavailable') return null;
 
-      const createOptions = { monitor: buildMonitor(onProgress) };
+      const createOptions = { monitor: buildMonitor(onProgress), outputLanguage: OUTPUT_LANGUAGE };
       if (opts.type) createOptions.type = opts.type;
       if (opts.format) createOptions.format = opts.format;
       if (opts.length) createOptions.length = opts.length;

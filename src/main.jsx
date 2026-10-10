@@ -26,6 +26,8 @@
 // o bridge NÃO monta React sobre o #root no modo legado.
 import React, { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
+import SecondBrain from './views/SecondBrain.jsx';
+import RubricaView from './components/RubricaView.jsx';
 
 const CDN_SCRIPTS = [
   {
@@ -97,7 +99,6 @@ const BABEL_FILES = [
   '/static/js/views/NovoPlano.jsx',
   '/static/js/views/EditPlan.jsx',
   '/static/js/views/LessonPlan.jsx',
-  '/static/js/views/SecondBrain.jsx',
   '/static/js/views/SavedPlans.jsx',
   '/static/app.jsx',
 ];
@@ -239,6 +240,14 @@ function ViteShell() {
     </div>
   );
 }
+
+const SecondBrainLazy = React.lazy(() => import('./views/SecondBrain.jsx'));
+const RubricaViewLazy = React.lazy(() => import('./components/RubricaView.jsx'));
+
+const lazyViews = {
+  second_brain: () => <SecondBrainLazy fallback={<window.ViewLoader label="Carregando…" />} />,
+  rubrica: () => <RubricaViewLazy fallback={<window.ViewLoader label="Carregando…" />} />,
+};
 
 const params = new URLSearchParams(window.location.search);
 const shellMode = params.has('shell');

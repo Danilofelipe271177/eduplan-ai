@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
-const STORAGE_KEY = 'eduplan:recent-searches';
+// Task 2: helpers exportados para o FilterContext persistir/hidratar o
+// histórico com a MESMA chave e o MESMO formato ({value, timestamp}).
+export const STORAGE_KEY = 'eduplan:recent-searches';
 const MAX_RECENT = 10;
 const TTL_DAYS = 30;
 const TTL_MS = TTL_DAYS * 24 * 60 * 60 * 1000;
 
-function loadRecentSearches() {
+export function loadRecentSearches() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return [];
@@ -24,13 +26,21 @@ function loadRecentSearches() {
   }
 }
 
-function saveRecentSearches(searches) {
+export function saveRecentSearches(searches) {
   try {
     const now = Date.now();
     const withTimestamps = searches.map(value => ({ value, timestamp: now }));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(withTimestamps));
   } catch (e) {
     console.warn('[useRecentSearches] Failed to save recent searches:', e);
+  }
+}
+
+export function clearRecentSearches() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (e) {
+    console.warn('[useRecentSearches] Failed to clear recent searches:', e);
   }
 }
 
@@ -56,11 +66,7 @@ export function useRecentSearches() {
 
   const clear = useCallback(() => {
     setRecentSearches([]);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (e) {
-      console.warn('[useRecentSearches] Failed to clear recent searches:', e);
-    }
+    clearRecentSearches();
   }, []);
 
   return { recentSearches, add, getAll, clear };

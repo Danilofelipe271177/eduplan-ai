@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'eduplan:saved-presets';
 
-function loadPresets() {
+// Task 2 (F2) — loader exportado com try/catch: storage corrompido
+// ('{bad json', 'undefined') retorna [] e nunca lança.
+export function loadFilterPresets() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return [];
@@ -34,7 +36,7 @@ export function useFilterPresets() {
   const [presets, setPresets] = useState([]);
 
   useEffect(() => {
-    setPresets(loadPresets());
+    setPresets(loadFilterPresets());
   }, []);
 
   const savePreset = useCallback((name, filters, shortcut = null) => {

@@ -12,6 +12,7 @@ function PlanOptionsModal({
   onExportPDF,
   onShare,
   onDelete,
+  refreshPlans,
 }) {
   if (!plan) return null;
 

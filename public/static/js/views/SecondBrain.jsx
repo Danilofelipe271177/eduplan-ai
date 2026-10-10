@@ -1668,19 +1668,46 @@ window.SecondBrain = function SecondBrain(props) {
                             <span>Centralizar</span>
                           </button>
                           <button
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               const svg = e.currentTarget.closest('.nb-graph-canvas').querySelector('svg');
                               if (!svg) return;
-                              const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
-                              const url = URL.createObjectURL(blob);
-                              const a = document.createElement('a');
-                              a.href = url;
-                              a.download = `grafo-${cls.id || 'turma'}.svg`;
-                              a.click();
-                              setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+                              // Calcula fit idêntico ao botão PDF (viewport exato dos nós visíveis)
+                              let fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
+                              filteredNodes.forEach((n) => {
+                                const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
+                                fMinX = Math.min(fMinX, p.x - 115); fMaxX = Math.max(fMaxX, p.x + 115);
+                                fMinY = Math.min(fMinY, p.y - 70);  fMaxY = Math.max(fMaxY, p.y + 85);
+                              });
+                              if (!isFinite(fMinX)) { fMinX = 40; fMinY = 40; fMaxX = 860; fMaxY = 520; }
+                              const fW = Math.max(fMaxX - fMinX, 50), fH = Math.max(fMaxY - fMinY, 50);
+                              const fFit = Math.min(Math.max(Math.min(900 / fW, 560 / fH), 0.4), 2.2);
+                              const fCx = (fMinX + fMaxX) / 2, fCy = (fMinY + fMaxY) / 2;
+                              const fit = { zoom: fFit, panX: 450 - fCx * fFit, panY: 280 - fCy * fFit };
+
+                              if (window._exportGraphSvg) {
+                                try {
+                                  const svgString = await window._exportGraphSvg(svg, fit);
+                                  const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                                  const url = URL.createObjectURL(blob);
+                                  const a = document.createElement('a');
+                                  a.href = url;
+                                  const clean = String(cls.id || 'turma').replace(/[/\\?%*:|"<> ]+/g, '_').toLowerCase();
+                                  const today = new Date().toISOString().slice(0, 10);
+                                  a.download = `grafo-${clean}-${today}.svg`;
+                                  a.click();
+                                  setTimeout(() => URL.revokeObjectURL(url), 2000);
+                                  showNotification('SVG do grafo exportado com sucesso!');
+                                } catch (err) {
+                                  console.error('Erro ao exportar SVG:', err);
+                                  showNotification('Falha ao exportar SVG.');
+                                }
+                              } else {
+                                showNotification('Função de exportação SVG não disponível.');
+                              }
                             }}
                             className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
-                            title="Exportar grafo como SVG"
+                            title="Exportar grafo como SVG (vetorial, fidelidade 1:1)"
                             aria-label="Exportar grafo como SVG"
                           >
                             <span aria-hidden="true" className="material-symbols-outlined text-[14px]">download</span>
