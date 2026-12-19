@@ -34,6 +34,12 @@ window.SecondBrain = function SecondBrain(props) {
     try { return JSON.parse(localStorage.getItem('eduplan_profile') || '{}'); } catch (_) { return {}; }
   });
   const [isReportCfgOpen, setIsReportCfgOpen] = React.useState(false);
+  const [graphSearchQuery, setGraphSearchQuery] = React.useState('');
+  const [hoveredGraphNodeId, setHoveredGraphNodeId] = React.useState(null);
+  const [isGraphFullscreen, setIsGraphFullscreen] = React.useState(false);
+  const [isExportMenuOpen, setIsExportMenuOpen] = React.useState(false);
+  const [isLegendOpen, setIsLegendOpen] = React.useState(false);
+  const [synapseTick, setSynapseTick] = React.useState(0);
   // Menu de contexto (botão direito) — {x, y, node|null, bgPos?}
   // node null = fundo vazio (a seleção volta ao Núcleo pelo caller com nodes[0])
   const [ctxMenu, setCtxMenu] = React.useState(null);
@@ -184,11 +190,17 @@ window.SecondBrain = function SecondBrain(props) {
     setSelectedGraphClass(cls);
     setActiveGraphNode(null);
     setGraphFilterType('all');
+    setGraphSearchQuery('');
+    setHoveredGraphNodeId(null);
+    setIsExportMenuOpen(false);
   };
 
   const closeGraph = () => {
     setSelectedGraphClass(null);
     setActiveGraphNode(null);
+    setHoveredGraphNodeId(null);
+    setIsExportMenuOpen(false);
+    setIsGraphFullscreen(false);
     if (typeof document !== 'undefined') {
       document.body.style.overflow = '';
       const t = openGraph._trigger;
@@ -790,17 +802,40 @@ window.SecondBrain = function SecondBrain(props) {
                 pulseSpeed: 1.8
               });
 
-              // 5. Sinapse Cruzada Inter-Cluster (Maker ➔ DUA)
+              // 5. Sinapses Cruzadas Inter-Cluster (Obsidian Neural Network)
               edges.push({
                 id: 'cross-maker-dua',
                 source: 'mth-maker',
                 target: 'dua-gamificacao',
-                color: '#1c9cf0',
+                color: '#2dd4bf',
                 gradientId: 'grad-cross',
                 type: 'cross',
                 curvature: 28,
                 pulseSpeed: 2.2
               });
+
+              if (taughtSkills.length > 0) {
+                edges.push({
+                  id: 'cross-bncc0-maker',
+                  source: `bncc-${taughtSkills[0]}`,
+                  target: 'mth-maker',
+                  color: '#38bdf8',
+                  type: 'cross',
+                  curvature: -24,
+                  pulseSpeed: 2.6
+                });
+              }
+              if (taughtSkills.length > 1) {
+                edges.push({
+                  id: 'cross-bncc1-dua',
+                  source: `bncc-${taughtSkills[1]}`,
+                  target: 'dua-gamificacao',
+                  color: '#10b981',
+                  type: 'cross',
+                  curvature: 22,
+                  pulseSpeed: 2.4
+                });
+              }
 
               // 6. Injeta Notas e Subnotas Personalizadas da Turma
               // Paleta única do Design System (visível no papel claro e no canvas escuro)
@@ -861,6 +896,66 @@ window.SecondBrain = function SecondBrain(props) {
               });
 
               const activeNodeData = activeGraphNode || nodes[0];
+              const normalizedSearch = graphSearchQuery.trim().toLowerCase();
+              const matchesSearch = (n) => {
+                if (!normalizedSearch) return true;
+                return (
+                  (n.title && n.title.toLowerCase().includes(normalizedSearch)) ||
+                  (n.code && n.code.toLowerCase().includes(normalizedSearch)) ||
+                  (n.badge && n.badge.toLowerCase().includes(normalizedSearch)) ||
+                  (n.desc && n.desc.toLowerCase().includes(normalizedSearch))
+                );
+              };
+
+              // Foco estilo Obsidian: hover ou nó explicitamente selecionado ilumina vizinhos e esmaece o resto
+              const focusedNodeId = hoveredGraphNodeId || (activeGraphNode ? activeGraphNode.id : null);
+              const connectedIds = new Set();
+              if (focusedNodeId) {
+                connectedIds.add(focusedNodeId);
+                filteredEdges.forEach((e) => {
+                  if (e.source === focusedNodeId) connectedIds.add(e.target);
+                  if (e.target === focusedNodeId) connectedIds.add(e.source);
+                });
+              }
+
+              // Helper único de fit ao bounding box dos nós visíveis
+              const computeFitViewport = () => {
+                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                filteredNodes.forEach((n) => {
+                  const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
+                  minX = Math.min(minX, p.x - 105); maxX = Math.max(maxX, p.x + 105);
+                  minY = Math.min(minY, p.y - 65); maxY = Math.max(maxY, p.y + 75);
+                });
+                if (!isFinite(minX)) { minX = 40; minY = 40; maxX = 860; maxY = 520; }
+                const w = Math.max(maxX - minX, 50), h = Math.max(maxY - minY, 50);
+                const fit = Math.min(Math.max(Math.min(860 / w, 520 / h), 0.45), 1.85);
+                const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+                return { zoom: fit, panX: 450 - cx * fit, panY: 280 - cy * fit };
+              };
+
+              const fitNetworkToView = () => {
+                const fit = computeFitViewport();
+                setGraphZoom(fit.zoom);
+                setGraphPanOffset({ x: fit.panX, y: fit.panY });
+              };
+
+              const shuffleGraphLayout = () => {
+                const nextPos = { root: { x: 450, y: 280 } };
+                const satellites = nodes.filter((n) => n.type !== 'root');
+                const baseAngle = Math.random() * Math.PI * 2;
+                satellites.forEach((n, idx) => {
+                  const angle = baseAngle + (idx / Math.max(satellites.length, 1)) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+                  const dist = 145 + (idx % 2) * 55 + Math.random() * 28;
+                  nextPos[n.id] = {
+                    x: Math.min(Math.max(Math.round(450 + dist * Math.cos(angle)), 90), 810),
+                    y: Math.min(Math.max(Math.round(280 + dist * 0.82 * Math.sin(angle)), 75), 485)
+                  };
+                });
+                setGraphNodePositions(nextPos);
+                setGraphZoom(1.0);
+                setGraphPanOffset({ x: 0, y: 0 });
+                setSynapseTick((t) => t + 1);
+              };
 
               // Impressão WYSIWYG: ajusta o viewport ao conteúdo, imprime versão clara, restaura tudo
               const handlePrintGraph = () => {
@@ -1029,7 +1124,7 @@ window.SecondBrain = function SecondBrain(props) {
               return (
                 <div
                   id="nb-graph-print"
-                  className="nb-graph-overlay fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none"
+                  className={`nb-graph-overlay fixed inset-0 z-50 flex items-center justify-center ${isGraphFullscreen ? 'p-0' : 'p-2 sm:p-4'} bg-black/75 backdrop-blur-md animate-fade-in select-none`}
                   onKeyDown={(e) => { if (e.key === 'Escape') closeGraph(); }}
                 >
                   <div
@@ -1038,7 +1133,11 @@ window.SecondBrain = function SecondBrain(props) {
                     aria-labelledby="nb-graph-title"
                     tabIndex={-1}
                     ref={(el) => { if (el) el.focus(); }}
-                    className={`nb-graph-modal notebook-spiral ${clsCover} rounded-2xl max-w-6xl w-full h-[92vh] max-h-[880px] shadow-2xl flex flex-col overflow-hidden relative`}
+                    className={`nb-graph-modal obsidian-graph-shell flex flex-col overflow-hidden relative shadow-2xl ${
+                      isGraphFullscreen
+                        ? 'w-screen h-screen max-w-none max-h-none rounded-none'
+                        : 'rounded-2xl max-w-[1320px] w-full h-[92vh] max-h-[880px]'
+                    }`}
                   >
                     
                     {/* Título compacto só da impressão (versão clara do papel) */}
@@ -1048,97 +1147,51 @@ window.SecondBrain = function SecondBrain(props) {
                     </div>
 
                     {/* ============================================================ */}
-                    {/* TOP HEADER: TURMA & FILTROS POR PÍLULAS (fora da impressão) */}
+                    {/* TOP HEADER: OBSIDIAN DARK + SELETOR DE TURMA + FECHAR */}
                     {/* ============================================================ */}
-                    <div className={`no-print nb-modal__cover nb-graph-cover ${clsCover} flex-col sm:flex-row justify-between gap-4 shrink-0 border-b border-white/10`}>
-                      <div className="relative z-10 flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white relative">
-                          <span aria-hidden="true" className="material-symbols-outlined text-[24px] text-white">psychology</span>
+                    <div className="no-print px-4 sm:px-6 py-3.5 bg-[#091113] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.2)] shrink-0">
+                          <span aria-hidden="true" className="material-symbols-outlined text-[22px]">hub</span>
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
-                              REDE NEURAL DE APRENDIZAGEM •
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-white/10 text-white text-xs font-semibold border border-white/15">
-                              {cls.subject} • {cls.shift}
-                            </span>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.14em] leading-tight">
+                            REDE NEURAL DE APRENDIZAGEM
                           </div>
-                          <h2 id="nb-graph-title" className="font-extrabold text-xl sm:text-2xl text-white tracking-tight">
+                          <h2 id="nb-graph-title" className="font-extrabold text-base sm:text-lg text-white tracking-tight truncate">
                             {cls.name}
                           </h2>
                         </div>
                       </div>
 
-                      {/* Filtros em Pílulas & Botão Fechar (Direita) */}
-                      <div className="relative z-10 flex items-center gap-2 flex-wrap">
-                        <div role="tablist" aria-label="Filtrar nós do grafo" className="bg-slate-900/80 p-1 rounded-full border border-white/15 flex items-center gap-1 shadow-inner overflow-x-auto max-w-full">
-                          <button
-                            onClick={() => setGraphFilterType('all')}
-                            role="tab"
-                            aria-selected={graphFilterType === 'all'}
-                            aria-label={`Mostrar todos os nós, ${nodes.length} itens`}
-                            className={`nb-graph-filter px-3 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                              graphFilterType === 'all' ? 'bg-primary text-primary-foreground shadow-md' : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">hub</span>
-                            <span>Todos ({nodes.length})</span>
-                          </button>
-                          <button
-                            onClick={() => setGraphFilterType('bncc')}
-                            role="tab"
-                            aria-selected={graphFilterType === 'bncc'}
-                            aria-label={`Filtrar por BNCC, ${nodes.filter((n) => n.type === 'bncc').length} itens`}
-                            className={`nb-graph-filter px-2.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                              graphFilterType === 'bncc' ? 'bg-sky-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-sky-400"></span>
-                            <span>BNCC ({nodes.filter((n) => n.type === 'bncc').length})</span>
-                          </button>
-                          <button
-                            onClick={() => setGraphFilterType('dua')}
-                            role="tab"
-                            aria-selected={graphFilterType === 'dua'}
-                            aria-label={`Filtrar por DUA, ${nodes.filter((n) => n.type === 'dua').length} itens`}
-                            className={`nb-graph-filter px-2.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                              graphFilterType === 'dua' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            <span>DUA ({nodes.filter((n) => n.type === 'dua').length})</span>
-                          </button>
-                          <button
-                            onClick={() => setGraphFilterType('methodology')}
-                            role="tab"
-                            aria-selected={graphFilterType === 'methodology'}
-                            aria-label={`Filtrar por métodos, ${nodes.filter((n) => n.type === 'methodology').length} itens`}
-                            className={`nb-graph-filter px-2.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                              graphFilterType === 'methodology' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-amber-400"></span>
-                            <span>Métodos ({nodes.filter((n) => n.type === 'methodology').length})</span>
-                          </button>
-                          <button
-                            onClick={() => setGraphFilterType('notes')}
-                            role="tab"
-                            aria-selected={graphFilterType === 'notes'}
-                            aria-label={`Filtrar por notas, ${classNotes.length} itens`}
-                            className={`nb-graph-filter px-2.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                              graphFilterType === 'notes' ? 'bg-[#e0245e] text-white shadow-md' : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-pink-400"></span>
-                            <span>Notas ({classNotes.length})</span>
-                          </button>
-                        </div>
+                      {/* Seletor Rápido de Turma & Botão Fechar */}
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        {Array.isArray(classesList) && classesList.length > 0 && (
+                          <div className="relative">
+                            <select
+                              aria-label="Selecionar turma"
+                              value={cls.id}
+                              onChange={(e) => {
+                                const target = classesList.find((c) => c && c.id === e.target.value);
+                                if (target) openGraph(target);
+                              }}
+                              className="appearance-none bg-[#101c1f] hover:bg-[#142327] border border-white/10 text-slate-200 text-xs font-semibold rounded-xl pl-3 pr-8 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-400/50 transition max-w-[190px] truncate"
+                            >
+                              {classesList.map((c) => (
+                                <option key={c.id} value={c.id} className="bg-[#0b1315] text-slate-200">
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-slate-400 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2">
+                              expand_more
+                            </span>
+                          </div>
+                        )}
 
-                        {/* Botão Fechar Redondo */}
                         <button
                           onClick={closeGraph}
-                          className="nb-modal__close"
+                          className="w-9 h-9 rounded-xl bg-[#101c1f] hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer"
                           title="Fechar"
                           aria-label="Fechar grafo"
                         >
@@ -1148,29 +1201,27 @@ window.SecondBrain = function SecondBrain(props) {
                     </div>
 
                     {/* ============================================================ */}
-                    {/* CORPO: CANVAS ESPACIAL COM FÍSICA & MOVIMENTAÇÃO + PAINEL LATERAL */}
+                    {/* CORPO: CANVAS OBSIDIAN COM SINAPSES ANIMADAS + PAINEL LATERAL */}
                     {/* ============================================================ */}
-                    <div className="nb-graph-body flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+                    <div className="nb-graph-body flex-1 flex flex-col lg:flex-row overflow-hidden relative bg-[#070c0e]">
                       
-                      {/* CANVAS DA REDE NEURAL (ILHA ESCURA DE FOCO + SHELL CLARO) */}
+                      {/* CANVAS DA REDE NEURAL ESTILO OBSIDIAN */}
                       <div 
-                        className={`nb-graph-canvas flex-1 bg-[#0b1120] relative overflow-hidden flex items-center justify-center p-2 ${
-                          graphDraggingNodeId ? 'cursor-grabbing' : (isPanningGraph ? 'cursor-grabbing' : 'cursor-crosshair')
+                        className={`nb-graph-canvas obsidian-graph-canvas flex-1 bg-[#070c0e] relative overflow-hidden flex items-center justify-center ${
+                          graphDraggingNodeId ? 'cursor-grabbing' : (isPanningGraph ? 'cursor-grabbing' : 'cursor-grab')
                         }`}
                         style={{ touchAction: 'none' }}
                         onMouseDown={(e) => {
-                          // Botão direito abre o menu de contexto, não inicia pan.
-                          // Só inicia pan se o clique foi no fundo (não em um nó — nós dão stopPropagation)
                           if (e.button === 2) return;
                           if (ctxMenu) setCtxMenu(null);
+                          if (isExportMenuOpen) setIsExportMenuOpen(false);
                           setIsPanningGraph(true);
                           setPanStartCoords({ x: e.clientX, y: e.clientY });
                         }}
                         onContextMenu={(e) => {
-                          // Fundo vazio: menu próprio + posição convertida p/ viewBox
                           if (e.target && e.target.closest && e.target.closest('g[role="button"]')) return;
                           e.preventDefault();
-                          setActiveGraphNode(nodes[0]);
+                          setActiveGraphNode(null);
                           let bgPos = null;
                           try {
                             const svgElem = e.currentTarget.querySelector('svg');
@@ -1187,7 +1238,6 @@ window.SecondBrain = function SecondBrain(props) {
                           openCtxMenu(null, e.clientX, e.clientY, bgPos);
                         }}
                         onMouseMove={(e) => {
-                          // 1. Drag do Nó Selecionado (conversão viewBox correta)
                           if (graphDraggingNodeId) {
                             const svgElem = e.currentTarget.querySelector('svg');
                             if (svgElem) {
@@ -1196,10 +1246,8 @@ window.SecondBrain = function SecondBrain(props) {
                               const scaleY = svgRect.height / 560;
                               const rawX = (e.clientX - svgRect.left) / scaleX;
                               const rawY = (e.clientY - svgRect.top) / scaleY;
-                              // Inverso de translate(pan) scale(zoom) com origem 0,0
                               const adjustedX = Math.round((rawX - graphPanOffset.x) / graphZoom);
                               const adjustedY = Math.round((rawY - graphPanOffset.y) / graphZoom);
-                              
                               setGraphNodePositions(prev => ({
                                 ...prev,
                                 [graphDraggingNodeId]: {
@@ -1211,7 +1259,6 @@ window.SecondBrain = function SecondBrain(props) {
                             return;
                           }
 
-                          // 2. Pan do Canvas (convertido para unidades viewBox)
                           if (isPanningGraph) {
                             const svgElem = e.currentTarget.querySelector('svg');
                             const scaleX = svgElem ? (svgElem.getBoundingClientRect().width / 900) : 1;
@@ -1224,11 +1271,9 @@ window.SecondBrain = function SecondBrain(props) {
                           }
                         }}
                         onMouseUp={(e) => {
-                          // Clique no fundo vazio (sem arrasto) volta a seleção ao Núcleo.
-                          // Press iniciado em nó tem stopPropagation no mousedown (graphDraggingNodeId setado) => ignora.
                           if (!graphDraggingNodeId && panStartCoords) {
                             const moved = Math.hypot(e.clientX - panStartCoords.x, e.clientY - panStartCoords.y);
-                            if (moved < 5 && nodes[0]) setActiveGraphNode(nodes[0]);
+                            if (moved < 5) setActiveGraphNode(null);
                           }
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
@@ -1236,11 +1281,11 @@ window.SecondBrain = function SecondBrain(props) {
                         onMouseLeave={() => {
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
+                          setHoveredGraphNodeId(null);
                         }}
                         onWheel={(e) => {
-                          // Sem preventDefault: handler React é passivo no Chrome; overlay fixed já bloqueia scroll da página
                           const delta = e.deltaY < 0 ? 0.1 : -0.1;
-                          setGraphZoom(prev => Math.min(Math.max(prev + delta, 0.4), 2.2));
+                          setGraphZoom(prev => Math.min(Math.max(prev + delta, 0.4), 2.4));
                         }}
                         onTouchStart={(e) => {
                           if (e.touches.length === 1) {
@@ -1260,76 +1305,301 @@ window.SecondBrain = function SecondBrain(props) {
                           }
                         }}
                         onTouchEnd={(e) => {
-                          // Tap no fundo vazio (sem arrasto) volta a seleção ao Núcleo
                           try {
                             const t = e.changedTouches && e.changedTouches[0];
-                            if (t && !graphDraggingNodeId && panStartCoords && nodes[0]) {
+                            if (t && !graphDraggingNodeId && panStartCoords) {
                               const moved = Math.hypot(t.clientX - panStartCoords.x, t.clientY - panStartCoords.y);
-                              if (moved < 8) setActiveGraphNode(nodes[0]);
+                              if (moved < 8) setActiveGraphNode(null);
                             }
                           } catch (err) { /* mantém seleção atual */ }
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
                         }}
                       >
-                        
+
+                        {/* BARRA SUPERIOR DO CANVAS: BUSCA + FILTROS + AÇÕES OBSIDIAN (fora da impressão) */}
+                        <div
+                          className="no-print absolute top-3 left-3 right-3 z-20 pointer-events-none flex flex-col gap-2"
+                          onMouseDown={(e) => e.stopPropagation()}
+                        >
+                          <div className="pointer-events-auto bg-[#0c1518]/90 backdrop-blur-md border border-white/[0.08] rounded-2xl p-2 shadow-xl flex flex-col gap-2">
+                            {/* Linha 1: Busca + Pílulas de Filtro + Centralizar */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              {/* Input Buscar Nó */}
+                              <div className="relative flex-1 min-w-[160px] max-w-[230px]">
+                                <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                  search
+                                </span>
+                                <input
+                                  type="text"
+                                  value={graphSearchQuery}
+                                  onChange={(e) => setGraphSearchQuery(e.target.value)}
+                                  placeholder="Buscar nó..."
+                                  aria-label="Buscar nó no grafo"
+                                  className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-[#070c0e] border border-white/10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-teal-400/60 focus:ring-1 focus:ring-teal-400/30 transition"
+                                />
+                                {graphSearchQuery && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setGraphSearchQuery('')}
+                                    aria-label="Limpar busca"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                                  >
+                                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">close</span>
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* Filtros em Pílulas */}
+                              <div role="tablist" aria-label="Filtrar nós do grafo" className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
+                                {[
+                                  { id: 'all', label: `Todos (${nodes.length})`, dot: null },
+                                  { id: 'bncc', label: `BNCC (${nodes.filter((n) => n.type === 'bncc').length})`, dot: 'bg-sky-400' },
+                                  { id: 'dua', label: `DUA (${nodes.filter((n) => n.type === 'dua').length})`, dot: 'bg-emerald-400' },
+                                  { id: 'methodology', label: `Métodos (${nodes.filter((n) => n.type === 'methodology').length})`, dot: 'bg-amber-400' },
+                                  { id: 'notes', label: `Notas (${classNotes.length})`, dot: 'bg-pink-500' }
+                                ].map((tab) => {
+                                  const active = graphFilterType === tab.id;
+                                  return (
+                                    <button
+                                      key={tab.id}
+                                      onClick={() => setGraphFilterType(tab.id)}
+                                      role="tab"
+                                      aria-selected={active}
+                                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                                        active
+                                          ? 'bg-[#5eead4] text-[#042f2e] shadow-[0_0_12px_rgba(94,234,212,0.35)]'
+                                          : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                                      }`}
+                                    >
+                                      {tab.dot && <span aria-hidden="true" className={`w-2 h-2 rounded-full ${active ? 'bg-[#042f2e]' : tab.dot}`}></span>}
+                                      <span>{tab.label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={fitNetworkToView}
+                                className="ml-auto w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/10 text-slate-300 hover:text-teal-300 flex items-center justify-center transition cursor-pointer shrink-0"
+                                title="Centralizar e ajustar rede"
+                                aria-label="Centralizar rede"
+                              >
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">my_location</span>
+                              </button>
+                            </div>
+
+                            {/* Linha 2: Ações Rápidas (Ajustar rede, Embaralhar, Tela Cheia, Exportar) */}
+                            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={fitNetworkToView}
+                                  className="px-2.5 py-1 rounded-lg hover:bg-white/[0.07] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                                  title="Ajustar todos os nós na tela"
+                                >
+                                  <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-teal-400">center_focus_strong</span>
+                                  <span>Ajustar rede</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={shuffleGraphLayout}
+                                  className="px-2.5 py-1 rounded-lg hover:bg-white/[0.07] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                                  title="Reorganizar nós organicamente"
+                                  aria-label="Reorganizar nós"
+                                >
+                                  <span aria-hidden="true" className="material-symbols-outlined text-[15px]">shuffle</span>
+                                  <span className="hidden sm:inline">Reorganizar</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setIsGraphFullscreen((v) => !v)}
+                                  className="px-2.5 py-1 rounded-lg hover:bg-white/[0.07] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                                  title={isGraphFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+                                  aria-label={isGraphFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+                                >
+                                  <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
+                                    {isGraphFullscreen ? 'fullscreen_exit' : 'fullscreen'}
+                                  </span>
+                                </button>
+
+                                {/* Menu Exportar (SVG, PDF, Imprimir, Relatório A4) */}
+                                <div className="relative">
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsExportMenuOpen((v) => !v)}
+                                    className={`px-2.5 py-1 rounded-lg hover:bg-white/[0.07] text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                                      isExportMenuOpen ? 'bg-white/10 text-teal-300' : 'text-slate-300 hover:text-white'
+                                    }`}
+                                    title="Exportar e Imprimir"
+                                    aria-label="Opções de exportação"
+                                    aria-expanded={isExportMenuOpen}
+                                  >
+                                    <span aria-hidden="true" className="material-symbols-outlined text-[15px]">download</span>
+                                    <span className="hidden sm:inline">Exportar</span>
+                                  </button>
+
+                                  {isExportMenuOpen && (
+                                    <div className="absolute left-0 top-9 w-48 bg-[#0e191c] border border-white/15 rounded-xl shadow-2xl p-1.5 z-30 space-y-0.5">
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          setIsExportMenuOpen(false);
+                                          const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
+                                          if (!svg) return;
+                                          const fit = computeFitViewport();
+                                          if (window._exportGraphSvg) {
+                                            try {
+                                              const svgString = await window._exportGraphSvg(svg, fit);
+                                              const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                                              const url = URL.createObjectURL(blob);
+                                              const a = document.createElement('a');
+                                              a.href = url;
+                                              const clean = String(cls.id || 'turma').replace(/[/\\?%*:|"<> ]+/g, '_').toLowerCase();
+                                              const today = new Date().toISOString().slice(0, 10);
+                                              a.download = `grafo-${clean}-${today}.svg`;
+                                              a.click();
+                                              setTimeout(() => URL.revokeObjectURL(url), 2000);
+                                              showNotification('SVG do grafo exportado com sucesso!');
+                                            } catch (err) {
+                                              console.error('Erro ao exportar SVG:', err);
+                                              showNotification('Falha ao exportar SVG.');
+                                            }
+                                          } else {
+                                            showNotification('Função de exportação SVG não disponível.');
+                                          }
+                                        }}
+                                        className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-2 cursor-pointer text-left"
+                                      >
+                                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-teal-400">download</span>
+                                        <span>Exportar SVG</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setIsExportMenuOpen(false);
+                                          const fit = computeFitViewport();
+                                          const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
+                                          if (window.exportGraphToPDF) {
+                                            window.exportGraphToPDF({
+                                              svgEl: svg,
+                                              meta: {
+                                                clsId: cls.id, clsName: cls.name, subject: cls.subject, grade: cls.grade,
+                                                nodesCount: filteredNodes.length,
+                                                fit
+                                              }
+                                            });
+                                          } else { showNotification('Biblioteca de PDF ainda carregando, tente de novo.'); }
+                                        }}
+                                        className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-2 cursor-pointer text-left"
+                                      >
+                                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-rose-400">picture_as_pdf</span>
+                                        <span>Exportar PDF</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => { setIsExportMenuOpen(false); handlePrintGraph(); }}
+                                        className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-2 cursor-pointer text-left"
+                                      >
+                                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-sky-400">print</span>
+                                        <span>Imprimir Grafo</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => { setIsExportMenuOpen(false); setIsReportCfgOpen((v) => !v); }}
+                                        className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-2 cursor-pointer text-left"
+                                      >
+                                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-amber-400">description</span>
+                                        <span>Relatório A4</span>
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <span className="hidden md:inline-flex items-center gap-1.5 text-[10px] font-mono text-teal-400/80 px-2">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span>
+                                <span>{filteredEdges.length} sinapses ativas</span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
                         {/* SVG Canvas: fundo estático + viewport interno com pan/zoom */}
                         <svg
                           viewBox="0 0 900 560"
-                          className="w-full h-full max-h-[630px] select-none"
+                          className="w-full h-full select-none"
                         >
                           <defs>
-                            {/* Grade pontilhada sutil sobre canvas escuro */}
-                            <pattern id="modern-dot-grid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
-                              <circle cx="14" cy="14" r="1.1" fill="#38bdf8" fillOpacity="0.14" />
+                            {/* Grade pontilhada sutil estilo Obsidian */}
+                            <pattern id="modern-dot-grid" x="0" y="0" width="26" height="26" patternUnits="userSpaceOnUse">
+                              <circle cx="13" cy="13" r="0.9" fill="#2dd4bf" fillOpacity="0.12" />
                             </pattern>
 
-                            <filter id="soft-glow" x="-20%" y="-20%" width="140%" height="140%">
-                              <feGaussianBlur stdDeviation="2.5" result="blur" />
+                            {/* Glow suave para nós ativos */}
+                            <filter id="soft-glow" x="-40%" y="-40%" width="180%" height="180%">
+                              <feGaussianBlur stdDeviation="3.5" result="blur" />
                               <feMerge>
                                 <feMergeNode in="blur" />
                                 <feMergeNode in="SourceGraphic" />
                               </feMerge>
                             </filter>
 
+                            {/* Glow intenso para impulsos sinápticos */}
+                            <filter id="synapse-glow" x="-100%" y="-100%" width="300%" height="300%">
+                              <feGaussianBlur stdDeviation="2.8" result="blur1" />
+                              <feGaussianBlur stdDeviation="5.5" result="blur2" />
+                              <feMerge>
+                                <feMergeNode in="blur2" />
+                                <feMergeNode in="blur1" />
+                                <feMergeNode in="SourceGraphic" />
+                              </feMerge>
+                            </filter>
+
+                            <radialGradient id="obsidian-vignette" cx="50%" cy="50%" r="65%">
+                              <stop offset="0%" stopColor="#0f1d21" stopOpacity="0.55" />
+                              <stop offset="100%" stopColor="#060a0c" stopOpacity="0.95" />
+                            </radialGradient>
+
                             {/* Gradientes Lineares Dinâmicos dos Axônios */}
                             <linearGradient id="grad-root-bncc1" x1="0%" y1="100%" x2="0%" y2="0%">
-                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
-                              <stop offset="100%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.85" />
+                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-bncc2" x1="100%" y1="50%" x2="0%" y2="50%">
-                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
-                              <stop offset="100%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.85" />
+                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-maker" x1="0%" y1="50%" x2="100%" y2="50%">
-                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
-                              <stop offset="100%" stopColor="#f7b928" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.85" />
+                              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-dua" x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
-                              <stop offset="100%" stopColor="#00b87a" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.85" />
+                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-cross" x1="50%" y1="0%" x2="50%" y2="100%">
-                              <stop offset="0%" stopColor="#f7b928" stopOpacity="0.85" />
-                              <stop offset="100%" stopColor="#00b87a" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.7" />
+                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.85" />
                             </linearGradient>
                           </defs>
 
-                          {/* Fundo canvas escuro (ilha de foco) + grade + margem */}
-                          <rect width="100%" height="100%" fill="#0b1120" rx="12" className="graph-bg-base pointer-events-none" />
+                          {/* Fundo canvas Obsidian */}
+                          <rect width="100%" height="100%" fill="#070c0e" className="graph-bg-base pointer-events-none" />
+                          <rect width="100%" height="100%" fill="url(#obsidian-vignette)" className="graph-bg-base pointer-events-none" />
                           <rect width="100%" height="100%" fill="url(#modern-dot-grid)" className="graph-bg-grid pointer-events-none" />
-                          <line x1="47" y1="0" x2="47" y2="560" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1" className="graph-bg-margin pointer-events-none" />
 
                           {/* Viewport pan/zoom: só nós e arestas transformam, fundo fica fixo */}
                           <g
                             className="graph-viewport"
                             transform={`translate(${graphPanOffset.x}, ${graphPanOffset.y}) scale(${graphZoom})`}
                           >
-                          {/* 1. Conexões em traço único (minimalista) */}
+                          {/* 1. Conexões Axônicas + Animação de Sinapses */}
                           <g className="neural-axons">
                             {filteredEdges.map((edge, edgeIdx) => {
                               const sBase = nodes.find(n => n.id === edge.source);
@@ -1339,8 +1609,12 @@ window.SecondBrain = function SecondBrain(props) {
                               const s = graphNodePositions[sBase.id] || { x: sBase.x, y: sBase.y };
                               const t = graphNodePositions[tBase.id] || { x: tBase.x, y: tBase.y };
 
-                              const isHighlighted = activeNodeData && (activeNodeData.id === tBase.id || activeNodeData.id === sBase.id);
-                              
+                              const isEdgeFocused = focusedNodeId
+                                ? (edge.source === focusedNodeId || edge.target === focusedNodeId)
+                                : false;
+                              const isDimmedByFocus = focusedNodeId && !isEdgeFocused;
+                              const isDimmedBySearch = normalizedSearch && !matchesSearch(sBase) && !matchesSearch(tBase);
+
                               const dx = t.x - s.x;
                               const dy = t.y - s.y;
                               const len = Math.hypot(dx, dy) || 1;
@@ -1349,38 +1623,78 @@ window.SecondBrain = function SecondBrain(props) {
                               const curve = edge.curvature || 0;
                               const cx = (s.x + t.x) / 2 + nx * curve;
                               const cy = (s.y + t.y) / 2 + ny * curve;
-                              
-                              const pathD = curve !== 0 
+
+                              const pathD = curve !== 0
                                 ? `M ${s.x} ${s.y} Q ${cx} ${cy} ${t.x} ${t.y}`
                                 : `M ${s.x} ${s.y} L ${t.x} ${t.y}`;
 
                               const strokeColor = edge.gradientId ? `url(#${edge.gradientId})` : edge.color;
+                              const durSec = ((edge.pulseSpeed || 1.9) * (isEdgeFocused ? 0.65 : 0.95)).toFixed(2);
+                              const beginOffset = `${((edgeIdx * 0.43) % 1.8).toFixed(2)}s`;
+                              const echoBegin = `${(((edgeIdx * 0.43) + parseFloat(durSec) * 0.5) % 2.4).toFixed(2)}s`;
 
                               return (
-                                <g key={edge.id} className="axon-branch">
+                                <g
+                                  key={`${edge.id}-${synapseTick}`}
+                                  className="axon-branch transition-opacity duration-300"
+                                  style={{ opacity: (isDimmedByFocus || isDimmedBySearch) ? 0.14 : 1 }}
+                                >
+                                  {/* Trilha base do axônio (estilo fino Obsidian) */}
                                   <path
                                     id={`axon-${edge.id}`}
                                     d={pathD}
                                     fill="none"
                                     stroke={strokeColor}
-                                    strokeOpacity={isHighlighted ? 0.95 : 0.7}
-                                    strokeWidth={isHighlighted ? 3 : 2}
-                                    strokeDasharray={edge.type === 'cross' ? '6 4' : undefined}
+                                    strokeOpacity={isEdgeFocused ? 0.85 : 0.32}
+                                    strokeWidth={isEdgeFocused ? 2.1 : 1.25}
+                                    strokeDasharray={edge.type === 'cross' ? '4 4' : undefined}
                                     strokeLinecap="round"
-                                    className={isHighlighted ? 'syn-edge-active' : undefined}
-                                    style={isHighlighted ? { color: edge.color } : undefined}
+                                    className={isEdgeFocused ? 'syn-edge-active' : undefined}
+                                    style={isEdgeFocused ? { color: edge.color } : undefined}
                                   />
-                                  {/* Pulso sináptico (SMIL): dot viaja pelo path. */}
+
+                                  {/* Fluxo elétrico contínuo sutil sobre a ligação */}
+                                  <path
+                                    d={pathD}
+                                    fill="none"
+                                    stroke={edge.color}
+                                    strokeOpacity={isEdgeFocused ? 0.55 : 0.22}
+                                    strokeWidth={isEdgeFocused ? 2 : 1.2}
+                                    strokeLinecap="round"
+                                    className="syn-axon-flow"
+                                  />
+
+                                  {/* Impulso Sináptico Principal (Potencial de Ação) */}
                                   <circle
                                     className="syn-dot"
-                                    r={edge.type === 'cross' ? 3.5 : 4.5}
+                                    r={isEdgeFocused ? 4.2 : (edge.type === 'cross' ? 2.6 : 3.2)}
                                     fill="#ffffff"
                                     stroke={edge.color}
                                     strokeWidth="2"
+                                    filter="url(#synapse-glow)"
                                     style={{ color: edge.color }}
                                   >
                                     <animateMotion
-                                      dur={`${((edge.pulseSpeed || 1.8) * 0.8).toFixed(2)}s`}
+                                      dur={`${durSec}s`}
+                                      begin={beginOffset}
+                                      repeatCount="indefinite"
+                                    >
+                                      <mpath href={`#axon-${edge.id}`} />
+                                    </animateMotion>
+                                  </circle>
+
+                                  {/* Segundo Impulso Sináptico (Eco / Bidirecionalidade visual) */}
+                                  <circle
+                                    className="syn-dot syn-dot-echo"
+                                    r={isEdgeFocused ? 2.8 : 2.0}
+                                    fill={edge.color}
+                                    fillOpacity="0.85"
+                                    filter="url(#synapse-glow)"
+                                    style={{ color: edge.color }}
+                                  >
+                                    <animateMotion
+                                      dur={`${durSec}s`}
+                                      begin={echoBegin}
                                       repeatCount="indefinite"
                                     >
                                       <mpath href={`#axon-${edge.id}`} />
@@ -1391,20 +1705,28 @@ window.SecondBrain = function SecondBrain(props) {
                             })}
                           </g>
 
-                          {/* 2. Nós Satélites com Pílulas de Texto Multilinha Completas */}
+                          {/* 2. Nós Satélites Estilo Obsidian (Esferas Luminosas + Rótulo Flutuante) */}
                           <g className="dendrite-nodes">
                             {filteredNodes.filter(n => n.type !== 'root').map((n) => {
-                              const isSelected = activeNodeData && activeNodeData.id === n.id;
+                              const isSelected = activeGraphNode && activeGraphNode.id === n.id;
+                              const isHovered = hoveredGraphNodeId === n.id;
                               const isDragging = graphDraggingNodeId === n.id;
+                              const isConnected = focusedNodeId ? connectedIds.has(n.id) : true;
+                              const isSearchMatch = matchesSearch(n);
+                              const dimmed = (focusedNodeId && !isConnected) || (normalizedSearch && !isSearchMatch);
+
                               const pos = graphNodePositions[n.id] || { x: n.x, y: n.y };
-                              const lines = n.titleLines || [n.title];
+                              const nodeRadius = n.isCustomNote ? 9.5 : 11.5;
+                              const shortLabel = (n.titleLines && n.titleLines[0]) || n.code || n.title;
 
                               return (
                                 <g
                                   key={n.id}
                                   transform={`translate(${pos.x}, ${pos.y})`}
+                                  onMouseEnter={() => setHoveredGraphNodeId(n.id)}
+                                  onMouseLeave={() => setHoveredGraphNodeId((prev) => (prev === n.id ? null : prev))}
                                   onMouseDown={(e) => {
-                                    if (e.button === 2) return; // botão direito abre menu, não arrasta
+                                    if (e.button === 2) return;
                                     e.stopPropagation();
                                     if (ctxMenu) setCtxMenu(null);
                                     setGraphDraggingNodeId(n.id);
@@ -1426,91 +1748,100 @@ window.SecondBrain = function SecondBrain(props) {
                                       setActiveGraphNode(n);
                                     }
                                   }}
-                                  className="cursor-grab active:cursor-grabbing group"
+                                  className="cursor-grab active:cursor-grabbing group transition-opacity duration-300"
+                                  style={{ opacity: dimmed ? 0.2 : 1 }}
                                 >
                                   <title>{n.title}</title>
-                                  {isSelected && (
+
+                                  {/* Halo pulsante ao selecionar ou passar o mouse */}
+                                  {(isSelected || isHovered) && (
                                     <circle
                                       className="syn-halo"
-                                      r={n.radius + 7}
+                                      r={nodeRadius + 8}
                                       fill="none"
                                       stroke={n.color}
-                                      strokeWidth="3"
+                                      strokeWidth="2"
                                     />
                                   )}
 
-                                  <g className="syn-float" style={{ animationDelay: `${n.floatOffset || 0}s` }}>
-                                  {/* Membrana do Nó (ficha clara) */}
+                                  {/* Aura suave permanente estilo Obsidian */}
                                   <circle
-                                    r={n.radius}
-                                    fill="#ffffff"
-                                    stroke={n.color}
-                                    strokeWidth={isSelected || isDragging ? 3 : 2}
-                                    className="transition-all duration-200 group-hover:scale-105"
+                                    r={nodeRadius + 4}
+                                    fill={n.color}
+                                    fillOpacity={isSelected || isHovered ? 0.26 : 0.12}
+                                    className="pointer-events-none transition-all duration-200"
                                   />
 
-                                  {/* Ícone */}
-                                  <text
-                                    textAnchor="middle"
-                                    dy="6"
-                                    className="font-['Material_Symbols_Outlined'] text-[21px] select-none pointer-events-none"
+                                  {/* Corpo do Nó Obsidian */}
+                                  <circle
+                                    r={isSelected || isHovered || isDragging ? nodeRadius + 2 : nodeRadius}
                                     fill={n.color}
+                                    stroke={isSelected || isHovered ? '#ffffff' : 'rgba(255,255,255,0.28)'}
+                                    strokeWidth={isSelected || isHovered ? 2 : 1.2}
+                                    filter={isSelected || isHovered ? 'url(#soft-glow)' : undefined}
+                                    className="transition-all duration-200"
+                                  />
+
+                                  {/* Brilho especular interno */}
+                                  <circle
+                                    cx={-nodeRadius * 0.28}
+                                    cy={-nodeRadius * 0.28}
+                                    r={nodeRadius * 0.28}
+                                    fill="#ffffff"
+                                    fillOpacity="0.4"
+                                    className="pointer-events-none"
+                                  />
+
+                                  {/* Rótulo limpo estilo Obsidian abaixo do nó */}
+                                  <text
+                                    x="0"
+                                    y={nodeRadius + 17}
+                                    textAnchor="middle"
+                                    className={`select-none pointer-events-none transition-all duration-200 ${
+                                      isSelected || isHovered ? 'text-[13px] font-bold' : 'text-[12px] font-semibold'
+                                    }`}
+                                    fill={isSelected || isHovered ? '#f8fafc' : '#cbd5e1'}
+                                    style={{ paintOrder: 'stroke', stroke: '#070c0e', strokeWidth: '4px', strokeLinejoin: 'round' }}
                                   >
-                                    {n.icon}
+                                    {shortLabel}
                                   </text>
 
-                                  {/* PÍLULA FLUTUANTE DE TEXTO COMPLETO MULTILINHA */}
-                                  <g transform={`translate(0, ${n.radius + 10})`} className="pointer-events-none">
-                                    {/* Card de Fundo Claro */}
-                                    <rect
-                                      x="-85"
-                                      y="0"
-                                      width="170"
-                                      height={lines.length > 1 ? 40 : 28}
-                                      rx="12"
-                                      fill="#ffffff"
-                                      stroke={n.color}
-                                      strokeWidth={isSelected ? '1.6' : '0.9'}
-                                      strokeOpacity={isSelected ? 0.95 : 0.45}
-                                    />
-                                    {/* Linha 1 do Texto */}
+                                  {/* Subtítulo sutil apenas quando selecionado ou em hover */}
+                                  {(isSelected || isHovered) && n.titleLines && n.titleLines[1] && (
                                     <text
                                       x="0"
-                                      y="15"
+                                      y={nodeRadius + 31}
                                       textAnchor="middle"
-                                      className="text-[11.5px] font-bold select-none fill-[#0f1419]"
+                                      className="text-[10px] font-medium select-none pointer-events-none"
+                                      fill="#94a3b8"
+                                      style={{ paintOrder: 'stroke', stroke: '#070c0e', strokeWidth: '3.5px', strokeLinejoin: 'round' }}
                                     >
-                                      {lines[0]}
+                                      {n.titleLines[1]}
                                     </text>
-                                    {/* Linha 2 do Texto (Se existir) */}
-                                    {lines[1] && (
-                                      <text
-                                        x="0"
-                                        y="29"
-                                        textAnchor="middle"
-                                        className="text-[9.5px] font-sans font-medium select-none fill-[#475569]"
-                                      >
-                                        {lines[1]}
-                                      </text>
-                                    )}
-                                  </g>
-                                </g>
+                                  )}
                                 </g>
                               );
                             })}
                           </g>
 
-                          {/* 3. Soma Cerebral Central da Turma (Neurônio Mestre com Multilinhas) */}
+                          {/* 3. Nó Central da Turma (Núcleo Obsidian Maior) */}
                           {nodes[0] && (() => {
                             const posRoot = graphNodePositions[nodes[0].id] || { x: nodes[0].x, y: nodes[0].y };
                             const isDraggingRoot = graphDraggingNodeId === nodes[0].id;
-                            const isSelected = activeNodeData && activeNodeData.id === nodes[0].id;
+                            const isSelected = activeGraphNode && activeGraphNode.id === nodes[0].id;
+                            const isHovered = hoveredGraphNodeId === nodes[0].id;
+                            const isConnected = focusedNodeId ? connectedIds.has(nodes[0].id) : true;
+                            const isSearchMatch = matchesSearch(nodes[0]);
+                            const dimmed = (focusedNodeId && !isConnected) || (normalizedSearch && !isSearchMatch);
+                            const rootR = 23;
 
                             return (
                               <g
                                 transform={`translate(${posRoot.x}, ${posRoot.y})`}
+                                onMouseEnter={() => setHoveredGraphNodeId(nodes[0].id)}
+                                onMouseLeave={() => setHoveredGraphNodeId((prev) => (prev === nodes[0].id ? null : prev))}
                                 onMouseDown={(e) => {
-                                  if (e.button === 2) return; // botão direito abre menu, não arrasta
+                                  if (e.button === 2) return;
                                   e.stopPropagation();
                                   if (ctxMenu) setCtxMenu(null);
                                   setGraphDraggingNodeId(nodes[0].id);
@@ -1532,93 +1863,70 @@ window.SecondBrain = function SecondBrain(props) {
                                     setActiveGraphNode(nodes[0]);
                                   }
                                 }}
-                                className="cursor-grab active:cursor-grabbing group"
+                                className="cursor-grab active:cursor-grabbing group transition-opacity duration-300"
+                                style={{ opacity: dimmed ? 0.25 : 1 }}
                               >
                                 <title>{nodes[0].title}</title>
-                                {/* Halo de seleção (só quando o Núcleo está ativo) */}
-                                {isSelected && (
+
+                                {/* Anel somático pulsante */}
+                                <circle
+                                  className="syn-soma-ring"
+                                  r={rootR + 9}
+                                  fill="none"
+                                  stroke="#3b82f6"
+                                  strokeWidth="1.5"
+                                />
+
+                                {/* Halo extra quando selecionado/hover */}
+                                {(isSelected || isHovered) && (
                                   <circle
                                     className="syn-halo"
-                                    r={nodes[0].radius + 7}
+                                    r={rootR + 11}
                                     fill="none"
-                                    stroke="#1565c0"
-                                    strokeWidth="3"
+                                    stroke="#60a5fa"
+                                    strokeWidth="2.5"
                                   />
                                 )}
 
-                                {/* Corpo do Núcleo: SEMPRE renderizado (pisca nunca some) */}
+                                {/* Aura radial */}
                                 <circle
-                                  r={nodes[0].radius}
-                                  fill="#ffffff"
-                                  stroke="#1565c0"
-                                  strokeWidth={isSelected || isDraggingRoot ? 3.2 : 2.4}
-                                  className="transition-all duration-200 group-hover:scale-105 syn-float"
+                                  r={rootR + 8}
+                                  fill="#3b82f6"
+                                  fillOpacity={isSelected || isHovered ? 0.28 : 0.16}
+                                  className="pointer-events-none"
                                 />
 
-                                {/* Ícone Cérebro */}
+                                {/* Corpo do Núcleo */}
+                                <circle
+                                  r={isSelected || isHovered || isDraggingRoot ? rootR + 2 : rootR}
+                                  fill="#2563eb"
+                                  stroke={isSelected || isHovered ? '#ffffff' : '#60a5fa'}
+                                  strokeWidth={isSelected || isHovered ? 2.5 : 1.8}
+                                  filter="url(#soft-glow)"
+                                  className="transition-all duration-200"
+                                />
 
-                                {/* Ícone Cérebro */}
-                                <text
-                                  textAnchor="middle"
-                                  dy="-10"
-                                  className="font-['Material_Symbols_Outlined'] text-[24px] select-none pointer-events-none"
-                                  fill="#1565c0"
-                                >
-                                  psychology
-                                </text>
+                                {/* Brilho especular */}
+                                <circle
+                                  cx={-rootR * 0.28}
+                                  cy={-rootR * 0.28}
+                                  r={rootR * 0.26}
+                                  fill="#ffffff"
+                                  fillOpacity="0.35"
+                                  className="pointer-events-none"
+                                />
 
-                                {/* Texto: Linha 1 (Grade/Série) */}
+                                {/* Rótulo principal abaixo do Núcleo */}
                                 <text
+                                  x="0"
+                                  y={rootR + 20}
                                   textAnchor="middle"
-                                  dy="11"
-                                  className="text-[11.5px] font-extrabold select-none pointer-events-none tracking-tight"
-                                  fill="#0f1419"
+                                  className="text-[13.5px] font-bold select-none pointer-events-none"
+                                  fill="#f8fafc"
+                                  style={{ paintOrder: 'stroke', stroke: '#070c0e', strokeWidth: '4.5px', strokeLinejoin: 'round' }}
                                 >
-                                  {nodes[0].gradeText}
+                                  {nodes[0].title}
                                 </text>
-                                
-                                {/* Texto: Linha 2 (Disciplina) */}
-                                <text
-                                  textAnchor="middle"
-                                  dy="24"
-                                  className="text-[9.5px] font-bold select-none pointer-events-none uppercase tracking-wider"
-                                  fill="#1565c0"
-                                >
-                                  {nodes[0].subtitle.split(' • ')[0]}
-                                </text>
-
-                                {/* Pílula Inferior com Nome Completo da Turma e Matrículas */}
-                                <g transform={`translate(0, ${nodes[0].radius + 10})`} className="pointer-events-none">
-                                  <rect
-                                    x="-95"
-                                    y="0"
-                                    width="190"
-                                    height="38"
-                                    rx="14"
-                                    fill="#ffffff"
-                                    stroke="#1565c0"
-                                    strokeWidth="1.4"
-                                    strokeOpacity="0.75"
-                                  />
-                                  <text
-                                    x="0"
-                                    y="15"
-                                    textAnchor="middle"
-                                    className="text-[11.5px] font-bold"
-                                    fill="#0f1419"
-                                  >
-                                    {nodes[0].title}
-                                  </text>
-                                  <text
-                                    x="0"
-                                    y="29"
-                                    textAnchor="middle"
-                                    className="text-[9.5px] font-mono font-medium"
-                                    fill="#475569"
-                                  >
-                                    {nodes[0].studentsText} • {cls.shift}
-                                  </text>
-                                </g>
                               </g>
                             );
                           })()}
@@ -1628,13 +1936,13 @@ window.SecondBrain = function SecondBrain(props) {
                         {/* Empty state: filtro sem nós (fora da impressão) */}
                         {filteredNodes.length <= 1 && (
                           <div className="no-print absolute inset-0 flex items-center justify-center pointer-events-none p-6">
-                            <div className="pointer-events-auto max-w-xs text-center bg-slate-900/90 border border-white/10 rounded-2xl px-5 py-4 shadow-xl">
+                            <div className="pointer-events-auto max-w-xs text-center bg-[#0c1518]/95 border border-white/10 rounded-2xl px-5 py-4 shadow-xl">
                               <p className="text-sm font-bold text-white">Nada por aqui neste filtro</p>
                               <p className="text-xs text-slate-400 mt-1">Adicione uma nota ou troque para Todos para ver a rede completa.</p>
                               <div className="mt-3 flex items-center justify-center gap-2">
                                 <button
                                   onClick={() => setGraphFilterType('all')}
-                                  className="px-3 py-2 min-h-[36px] rounded-full bg-primary text-primary-foreground text-xs font-bold cursor-pointer"
+                                  className="px-3 py-2 min-h-[36px] rounded-full bg-[#5eead4] text-[#042f2e] text-xs font-bold cursor-pointer"
                                 >
                                   Ver tudo
                                 </button>
@@ -1649,127 +1957,23 @@ window.SecondBrain = function SecondBrain(props) {
                           </div>
                         )}
 
-                        {/* Hint pan/zoom + minimap (fora da impressão) */}
-                        <div className="no-print absolute top-3 right-3 pointer-events-none">
-                          <span className="px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10 text-slate-400 text-[11px] font-medium">
-                            Arraste para navegar • Scroll para zoom
-                          </span>
-                        </div>
-
-                        {/* Toolbar: Centralizar + Imprimir + Exportar SVG (fora da impressão) */}
-                        <div className="no-print absolute top-3 left-3 flex items-center gap-1.5 z-20">
-                          <button
-                            onClick={() => { setGraphZoom(1.0); setGraphPanOffset({ x: 0, y: 0 }); }}
-                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
-                            title="Centralizar visão"
-                            aria-label="Centralizar visão"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">center_focus_strong</span>
-                            <span>Centralizar</span>
-                          </button>
-                          <button
-                            onClick={async (e) => {
-                              const svg = e.currentTarget.closest('.nb-graph-canvas').querySelector('svg');
-                              if (!svg) return;
-
-                              // Calcula fit idêntico ao botão PDF (viewport exato dos nós visíveis)
-                              let fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
-                              filteredNodes.forEach((n) => {
-                                const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
-                                fMinX = Math.min(fMinX, p.x - 115); fMaxX = Math.max(fMaxX, p.x + 115);
-                                fMinY = Math.min(fMinY, p.y - 70);  fMaxY = Math.max(fMaxY, p.y + 85);
-                              });
-                              if (!isFinite(fMinX)) { fMinX = 40; fMinY = 40; fMaxX = 860; fMaxY = 520; }
-                              const fW = Math.max(fMaxX - fMinX, 50), fH = Math.max(fMaxY - fMinY, 50);
-                              const fFit = Math.min(Math.max(Math.min(900 / fW, 560 / fH), 0.4), 2.2);
-                              const fCx = (fMinX + fMaxX) / 2, fCy = (fMinY + fMaxY) / 2;
-                              const fit = { zoom: fFit, panX: 450 - fCx * fFit, panY: 280 - fCy * fFit };
-
-                              if (window._exportGraphSvg) {
-                                try {
-                                  const svgString = await window._exportGraphSvg(svg, fit);
-                                  const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-                                  const url = URL.createObjectURL(blob);
-                                  const a = document.createElement('a');
-                                  a.href = url;
-                                  const clean = String(cls.id || 'turma').replace(/[/\\?%*:|"<> ]+/g, '_').toLowerCase();
-                                  const today = new Date().toISOString().slice(0, 10);
-                                  a.download = `grafo-${clean}-${today}.svg`;
-                                  a.click();
-                                  setTimeout(() => URL.revokeObjectURL(url), 2000);
-                                  showNotification('SVG do grafo exportado com sucesso!');
-                                } catch (err) {
-                                  console.error('Erro ao exportar SVG:', err);
-                                  showNotification('Falha ao exportar SVG.');
-                                }
-                              } else {
-                                showNotification('Função de exportação SVG não disponível.');
-                              }
-                            }}
-                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
-                            title="Exportar grafo como SVG (vetorial, fidelidade 1:1)"
-                            aria-label="Exportar grafo como SVG"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">download</span>
-                            <span>SVG</span>
-                          </button>
-                          <button
-                            onClick={handlePrintGraph}
-                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
-                            title="Imprimir grafo como aparece na tela"
-                            aria-label="Imprimir grafo"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">print</span>
-                            <span>Imprimir</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              // Fit bbox dos nós visíveis (mesma matemática do handlePrintGraph)
-                              let fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
-                              filteredNodes.forEach((n) => {
-                                const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
-                                fMinX = Math.min(fMinX, p.x - 115); fMaxX = Math.max(fMaxX, p.x + 115);
-                                fMinY = Math.min(fMinY, p.y - 70); fMaxY = Math.max(fMaxY, p.y + 85);
-                              });
-                              if (!isFinite(fMinX)) { fMinX = 40; fMinY = 40; fMaxX = 860; fMaxY = 520; }
-                              const fW = Math.max(fMaxX - fMinX, 50), fH = Math.max(fMaxY - fMinY, 50);
-                              const fFit = Math.min(Math.max(Math.min(900 / fW, 560 / fH), 0.4), 2.2);
-                              const fCx = (fMinX + fMaxX) / 2, fCy = (fMinY + fMaxY) / 2;
-                              const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
-                              if (window.exportGraphToPDF) {
-                                window.exportGraphToPDF({
-                                  svgEl: svg,
-                                  meta: {
-                                    clsId: cls.id, clsName: cls.name, subject: cls.subject, grade: cls.grade,
-                                    nodesCount: filteredNodes.length,
-                                    fit: { zoom: fFit, panX: 450 - fCx * fFit, panY: 280 - fCy * fFit }
-                                  }
-                                });
-                              } else { showNotification('Biblioteca de PDF ainda carregando, tente de novo.'); }
-                            }}
-                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
-                            title="Exportar grafo como PDF (A4 paisagem)"
-                            aria-label="Exportar grafo como PDF"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">picture_as_pdf</span>
-                            <span>PDF</span>
-                          </button>
-                          <button
-                            onClick={() => setIsReportCfgOpen((v) => !v)}
-                            className="px-2.5 h-8 rounded-full bg-slate-900/90 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer transition hover:bg-slate-800 flex items-center gap-1"
-                            title="Relatório A4 profissional do grafo"
-                            aria-label="Configurar relatório A4"
-                            aria-expanded={isReportCfgOpen}
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">description</span>
-                            <span>Relatório</span>
-                          </button>
-                        </div>
-
                         {/* Config do relatório: escola/professor + gerar (fora da impressão) */}
                         {isReportCfgOpen && (
-                          <div className="no-print absolute top-12 left-3 z-30 w-72 bg-slate-900 border border-white/10 rounded-2xl p-4 shadow-2xl space-y-3">
-                            <p className="text-xs font-bold text-white">Cabeçalho do relatório A4</p>
+                          <div
+                            onMouseDown={(e) => e.stopPropagation()}
+                            className="no-print absolute top-28 left-4 z-30 w-72 bg-[#0c1518] border border-white/15 rounded-2xl p-4 shadow-2xl space-y-3"
+                          >
+                            <div className="flex items-center justify-between">
+                              <p className="text-xs font-bold text-white">Cabeçalho do relatório A4</p>
+                              <button
+                                type="button"
+                                onClick={() => setIsReportCfgOpen(false)}
+                                className="text-slate-400 hover:text-white cursor-pointer"
+                                aria-label="Fechar configuração"
+                              >
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
+                              </button>
+                            </div>
                             <div className="space-y-1">
                               <label className="text-[11px] font-bold text-slate-400">Escola / Instituição</label>
                               <input
@@ -1777,7 +1981,7 @@ window.SecondBrain = function SecondBrain(props) {
                                 value={graphProfile.school || ''}
                                 onChange={(e) => saveGraphProfile({ school: e.target.value })}
                                 placeholder="Ex: E. M. Paulo Freire"
-                                className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs placeholder-slate-500 focus:ring-2 focus:ring-primary focus:outline-none"
+                                className="w-full px-3 py-2 rounded-xl bg-[#070c0e] border border-white/10 text-white text-xs placeholder-slate-500 focus:ring-2 focus:ring-teal-400/50 focus:outline-none"
                               />
                             </div>
                             <div className="space-y-1">
@@ -1787,22 +1991,13 @@ window.SecondBrain = function SecondBrain(props) {
                                 value={graphProfile.teacher || ''}
                                 onChange={(e) => saveGraphProfile({ teacher: e.target.value })}
                                 placeholder="Ex: Maria Silva"
-                                className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs placeholder-slate-500 focus:ring-2 focus:ring-primary focus:outline-none"
+                                className="w-full px-3 py-2 rounded-xl bg-[#070c0e] border border-white/10 text-white text-xs placeholder-slate-500 focus:ring-2 focus:ring-teal-400/50 focus:outline-none"
                               />
                             </div>
                             <button
                               onClick={() => {
                                 setIsReportCfgOpen(false);
-                                let fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
-                                filteredNodes.forEach((n) => {
-                                  const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
-                                  fMinX = Math.min(fMinX, p.x - 115); fMaxX = Math.max(fMaxX, p.x + 115);
-                                  fMinY = Math.min(fMinY, p.y - 70); fMaxY = Math.max(fMaxY, p.y + 85);
-                                });
-                                if (!isFinite(fMinX)) { fMinX = 40; fMinY = 40; fMaxX = 860; fMaxY = 520; }
-                                const fW = Math.max(fMaxX - fMinX, 50), fH = Math.max(fMaxY - fMinY, 50);
-                                const fFit = Math.min(Math.max(Math.min(900 / fW, 560 / fH), 0.4), 2.2);
-                                const fCx = (fMinX + fMaxX) / 2, fCy = (fMinY + fMaxY) / 2;
+                                const fit = computeFitViewport();
                                 const labelOf = (n) => (n && ((n.titleLines && n.titleLines[0]) || n.title)) || '';
                                 const byId = (id) => nodes.find((x) => x.id === id);
                                 const FILTER_LABELS = { all: 'Todos', bncc: 'BNCC', dua: 'DUA/Inclusão', methodology: 'Metodologias', notes: 'Notas e Insights' };
@@ -1834,12 +2029,12 @@ window.SecondBrain = function SecondBrain(props) {
                                       })),
                                       notes: classNotes.map((n) => ({ title: n.title, desc: n.desc })),
                                       aeeNotes: cls.aee_notes || '', pedStyle: cls.pedagogical_style || '',
-                                      fit: { zoom: fFit, panX: 450 - fCx * fFit, panY: 280 - fCy * fFit }
+                                      fit
                                     }
                                   });
                                 } else { showNotification('Biblioteca de PDF ainda carregando, tente de novo.'); }
                               }}
-                              className="w-full px-3 py-2 min-h-[40px] rounded-xl bg-primary text-primary-foreground text-xs font-bold cursor-pointer transition hover:brightness-110 flex items-center justify-center gap-1.5"
+                              className="w-full px-3 py-2 min-h-[40px] rounded-xl bg-[#5eead4] text-[#042f2e] text-xs font-bold cursor-pointer transition hover:bg-[#2dd4bf] flex items-center justify-center gap-1.5"
                             >
                               <span aria-hidden="true" className="material-symbols-outlined text-[16px]">download</span>
                               <span>Gerar relatório A4</span>
@@ -1847,11 +2042,14 @@ window.SecondBrain = function SecondBrain(props) {
                           </div>
                         )}
 
-                        {/* CONTROLES DE ZOOM (DOCK ESCURO, 44px touch — fora da impressão) */}
-                        <div className="no-print absolute bottom-4 left-4 bg-slate-900/90 p-1.5 rounded-2xl border border-white/10 flex items-center gap-1 shadow z-20">
+                        {/* CONTROLES DE ZOOM (DOCK ESCURO COMPACTO) */}
+                        <div
+                          onMouseDown={(e) => e.stopPropagation()}
+                          className="no-print absolute bottom-4 left-4 bg-[#0c1518]/90 backdrop-blur-md p-1 rounded-xl border border-white/10 flex items-center gap-0.5 shadow-lg z-20"
+                        >
                           <button
-                            onClick={() => setGraphZoom(prev => Math.min(prev + 0.15, 2.2))}
-                            className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-sm font-bold cursor-pointer transition"
+                            onClick={() => setGraphZoom(prev => Math.min(prev + 0.15, 2.4))}
+                            className="w-9 h-9 rounded-lg hover:bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer transition"
                             title="Aumentar Zoom"
                             aria-label="Aumentar zoom"
                           >
@@ -1863,197 +2061,191 @@ window.SecondBrain = function SecondBrain(props) {
                               setGraphPanOffset({ x: 0, y: 0 });
                               setGraphNodePositions({});
                             }}
-                            className="px-2.5 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono font-bold cursor-pointer transition flex items-center gap-1"
+                            className="px-2.5 h-9 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-mono font-bold cursor-pointer transition flex items-center gap-1"
                             title="Resetar Posições & Zoom (100%)"
                             aria-label="Resetar zoom e posições"
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">center_focus_strong</span>
-                            <span>100%</span>
+                            <span aria-hidden="true" className="material-symbols-outlined text-[13px] text-teal-400">my_location</span>
+                            <span>{Math.round(graphZoom * 100)}%</span>
                           </button>
                           <button
                             onClick={() => setGraphZoom(prev => Math.max(prev - 0.15, 0.4))}
-                            className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-sm font-bold cursor-pointer transition"
+                            className="w-9 h-9 rounded-lg hover:bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer transition"
                             title="Diminuir Zoom"
                             aria-label="Diminuir zoom"
                           >
                             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">remove</span>
                           </button>
                         </div>
+
+                        {/* Hint discreto na base */}
+                        <div className="no-print absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none hidden sm:block">
+                          <span className="px-3 py-1 rounded-full bg-[#0c1518]/85 border border-white/[0.08] text-slate-400 text-[11px] font-medium backdrop-blur-sm">
+                            Arraste para navegar • Scroll para zoom
+                          </span>
+                        </div>
                       </div>
 
-                      {/* PAINEL LATERAL DIREITO (fora da impressão: só o grafo sai no papel) */}
+                      {/* PAINEL LATERAL DIREITO OBSIDIAN (fora da impressão: só o grafo sai no papel) */}
                       {/* ============================================================ */}
-                      <div className="no-print w-full lg:w-96 bg-slate-950/95 border-t lg:border-t-0 lg:border-l border-slate-800/80 p-5 sm:p-6 flex flex-col justify-between overflow-y-auto space-y-4 shrink-0">
+                      <div className="no-print w-full lg:w-[350px] bg-[#091113] border-t lg:border-t-0 lg:border-l border-white/[0.08] p-5 flex flex-col justify-between overflow-y-auto space-y-5 shrink-0">
                         
                         <div className="space-y-4">
                           {/* Badge da Turma */}
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-accent text-primary border border-border">
-                              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">psychology</span>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-teal-500/15 text-teal-300 border border-teal-400/25">
+                              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">hub</span>
                               <span>{cls.students_count || 25} ALUNOS</span>
+                            </span>
+                            <span className="text-[11px] font-mono text-slate-500">
+                              {filteredNodes.length} nós
                             </span>
                           </div>
 
                           {/* Título & Disciplina */}
                           <div>
-                            <h3 className="font-extrabold text-xl text-white">
+                            <h3 className="font-extrabold text-lg text-white tracking-tight">
                               {cls.name}
                             </h3>
-                            <p className="text-xs text-slate-500 mt-0.5">{cls.subject} • {cls.shift}</p>
+                            <p className="text-xs text-slate-400 mt-0.5">{cls.subject} • {cls.shift}</p>
                           </div>
 
-                          {/* Card Dinâmico do Nó Selecionado */}
-                          <div className="bg-slate-900/90 rounded-2xl p-4 border border-[#2dd4bf]/40 space-y-2 shadow-lg">
-                            <div className="flex items-center justify-between gap-2">
-                              <span 
-                                className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full uppercase"
-                                style={{ backgroundColor: `${activeNodeData.color}25`, color: activeNodeData.color, border: `1px solid ${activeNodeData.color}50` }}
-                              >
-                                {activeNodeData.badge || activeNodeData.subtitle}
-                              </span>
-                              <div className="flex items-center gap-1">
-                                {activeNodeData.isCustomNote && (
-                                  <button
-                                    onClick={() => {
-                                      setCustomGraphNotes(prev => prev.filter(n => n.id !== activeNodeData.id));
-                                      setActiveGraphNode(null);
-                                      showNotification('Nota removida do grafo da turma!');
-                                    }}
-                                    className="p-1 text-rose-400 hover:text-rose-300 hover:bg-rose-950/60 rounded-md transition text-xs flex items-center gap-1 cursor-pointer"
-                                    title="Excluir esta Nota"
-                                  >
-                                    <span aria-hidden="true" className="material-symbols-outlined text-[16px]">delete</span>
-                                  </button>
-                                )}
-                                {activeGraphNode && (
+                          {/* Card Dinâmico: Empty state ou Nó Selecionado com Conexões */}
+                          {!activeGraphNode ? (
+                            <div className="bg-[#0e191c] rounded-2xl p-5 border border-white/[0.08] text-center space-y-2.5 shadow-inner">
+                              <div className="w-10 h-10 mx-auto rounded-xl bg-teal-500/10 border border-teal-400/20 flex items-center justify-center text-teal-300">
+                                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">psychology</span>
+                              </div>
+                              <h4 className="font-bold text-sm text-white">
+                                Explore a rede da turma
+                              </h4>
+                              <p className="text-xs text-slate-400 leading-relaxed">
+                                Selecione um nó no grafo para ver detalhes e conexões.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="bg-[#0e191c] rounded-2xl p-4 border border-teal-400/30 space-y-3 shadow-lg">
+                              <div className="flex items-center justify-between gap-2">
+                                <span 
+                                  className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase"
+                                  style={{ backgroundColor: `${activeNodeData.color}22`, color: activeNodeData.color, border: `1px solid ${activeNodeData.color}45` }}
+                                >
+                                  {activeNodeData.badge || activeNodeData.subtitle}
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  {activeNodeData.isCustomNote && (
+                                    <button
+                                      onClick={() => {
+                                        setCustomGraphNotes(prev => prev.filter(n => n.id !== activeNodeData.id));
+                                        setActiveGraphNode(null);
+                                        showNotification('Nota removida do grafo da turma!');
+                                      }}
+                                      className="p-1 text-rose-400 hover:text-rose-300 hover:bg-rose-950/60 rounded-md transition text-xs flex items-center gap-1 cursor-pointer"
+                                      title="Excluir esta Nota"
+                                    >
+                                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">delete</span>
+                                    </button>
+                                  )}
                                   <button 
                                     onClick={() => setActiveGraphNode(null)} 
-                                    className="text-slate-500 hover:text-white text-xs cursor-pointer p-1"
-                                    title="Desmarcar"
+                                    className="text-slate-400 hover:text-white text-xs cursor-pointer p-1 rounded-md hover:bg-white/10 transition"
+                                    title="Voltar à visão geral"
+                                    aria-label="Desmarcar nó"
                                   >
-                                    ✕
+                                    <span aria-hidden="true" className="material-symbols-outlined text-[15px]">close</span>
                                   </button>
-                                )}
+                                </div>
                               </div>
-                            </div>
-                            <h4 className="font-bold text-sm text-white flex items-center gap-1.5">
-                              {activeNodeData.title}
-                            </h4>
-                            <p className="text-xs text-slate-300 leading-relaxed">
-                              {activeNodeData.desc}
-                            </p>
-                          </div>
 
-                          {/* LEGENDA VISUAL EXPANDIDA COM NOTAS & SUBNOTAS */}
-                          <div className="space-y-3 bg-slate-900/80 p-4 rounded-2xl border border-slate-800 shadow-lg">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold uppercase text-slate-300 tracking-wider flex items-center gap-1.5">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-[#2dd4bf]">category</span>
-                                <span>LEGENDA DA REDE NEURAL</span>
+                              <div>
+                                <h4 className="font-bold text-sm text-white leading-snug">
+                                  {activeNodeData.title}
+                                </h4>
+                                <p className="text-xs text-slate-300 leading-relaxed mt-1.5">
+                                  {activeNodeData.desc}
+                                </p>
+                              </div>
+
+                              {/* Conexões Sinápticas Clicáveis */}
+                              {(() => {
+                                const neighbors = filteredEdges
+                                  .filter((e) => e.source === activeNodeData.id || e.target === activeNodeData.id)
+                                  .map((e) => {
+                                    const otherId = e.source === activeNodeData.id ? e.target : e.source;
+                                    return filteredNodes.find((n) => n.id === otherId);
+                                  })
+                                  .filter(Boolean);
+                                if (neighbors.length === 0) return null;
+                                return (
+                                  <div className="pt-2.5 border-t border-white/[0.07] space-y-1.5">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                      Conexões ({neighbors.length})
+                                    </span>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {neighbors.map((nb) => (
+                                        <button
+                                          key={nb.id}
+                                          type="button"
+                                          onClick={() => setActiveGraphNode(nb)}
+                                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/10 border border-white/10 text-[11px] text-slate-200 transition cursor-pointer"
+                                        >
+                                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: nb.color }}></span>
+                                          <span className="truncate max-w-[140px]">
+                                            {(nb.titleLines && nb.titleLines[0]) || nb.title}
+                                          </span>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          )}
+
+                          {/* LEGENDA DA REDE (EXPANSÍVEL ESTILO OBSIDIAN) */}
+                          <div className="bg-[#0e191c]/80 rounded-2xl border border-white/[0.07] overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => setIsLegendOpen((v) => !v)}
+                              aria-expanded={isLegendOpen}
+                              className="w-full px-4 py-3 flex items-center justify-between text-xs hover:bg-white/[0.03] transition cursor-pointer"
+                            >
+                              <span className="font-semibold text-slate-300 flex items-center gap-2">
+                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-slate-400">lan</span>
+                                <span>Legenda da Rede</span>
                               </span>
-                              
-                              <button
-                                onClick={() => {
-                                  setNewNoteForm({
-                                    type: 'note',
-                                    title: '',
-                                    desc: '',
-                                    parentId: activeNodeData ? activeNodeData.id : 'root'
-                                  });
-                                  setIsAddNoteModalOpen(true);
-                                }}
-                                className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-primary hover:brightness-110 text-primary-foreground flex items-center gap-1 cursor-pointer transition shadow-xs"
-                                title="Adicionar Nova Nota"
-                              >
-                                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">add</span>
-                                <span>+ Nota</span>
-                              </button>
-                            </div>
-                            
-                            <div className="grid grid-cols-1 gap-2.5 text-xs">
-                              {/* 1. Núcleo da Turma */}
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-primary flex items-center justify-center border border-[#2dd4bf]">
-                                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">psychology</span>
-                                </div>
-                                <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Núcleo da Turma</span>
-                                  <span className="text-xs text-slate-500">Soma cerebral com {cls.students_count || 25} alunos</span>
-                                </div>
-                              </div>
+                              <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                                <span>5 tipos</span>
+                                <span aria-hidden="true" className={`material-symbols-outlined text-[16px] transition-transform duration-200 ${isLegendOpen ? 'rotate-180' : ''}`}>
+                                  expand_more
+                                </span>
+                              </span>
+                            </button>
 
-                              {/* 2. Sinapse BNCC */}
-                              <div className="flex items-center gap-2.5">
-                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-sky-500 border border-sky-300"></div>
-                                <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Sinapse BNCC</span>
-                                  <span className="text-xs nb-graph-dim text-slate-500">Habilidades e competências mobilizadas</span>
-                                </div>
+                            {isLegendOpen && (
+                              <div className="px-4 pb-3.5 pt-1 space-y-2 border-t border-white/[0.06] text-xs">
+                                {[
+                                  { color: '#2563eb', label: 'Núcleo da Turma', desc: `${cls.students_count || 25} alunos` },
+                                  { color: '#1c9cf0', label: 'Sinapse BNCC', desc: 'Habilidades curriculares' },
+                                  { color: '#00b87a', label: 'Inclusão DUA / AEE', desc: 'Engajamento adaptativo' },
+                                  { color: '#f7b928', label: 'Metodologia Ativa', desc: 'Maker & projetos' },
+                                  { color: '#e0245e', label: 'Notas & Insights', desc: 'Registros e conceitos' }
+                                ].map((item) => (
+                                  <div key={item.label} className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color, boxShadow: `0 0 8px ${item.color}` }}></span>
+                                      <span className="text-slate-200 font-medium">{item.label}</span>
+                                    </div>
+                                    <span className="text-[11px] text-slate-500">{item.desc}</span>
+                                  </div>
+                                ))}
                               </div>
-
-                              {/* 3. Metodologia Ativa */}
-                              <div className="flex items-center gap-2.5">
-                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-amber-500 border border-amber-300"></div>
-                                <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Metodologia Ativa</span>
-                                  <span className="text-xs nb-graph-dim text-slate-500">Práticas Maker, Projetos e Desafios</span>
-                                </div>
-                              </div>
-
-                              {/* 4. Inclusão DUA / AEE */}
-                              <div className="flex items-center gap-2.5">
-                                <div aria-hidden="true" className="w-4 h-4 rounded-full bg-emerald-500 border border-emerald-300"></div>
-                                <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Inclusão DUA / AEE</span>
-                                  <span className="text-xs nb-graph-dim text-slate-500">Acessibilidade e engajamento adaptativo</span>
-                                </div>
-                              </div>
-
-                              {/* 5. Nota de Campo Docente */}
-                              <div className="flex items-center gap-2.5 pt-1 border-t border-slate-800/80">
-                                <div className="w-4 h-4 rounded-full bg-slate-100 border border-slate-400 flex items-center justify-center">
-                                  <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-slate-900">edit_note</span>
-                                </div>
-                                <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Nota de Campo</span>
-                                  <span className="text-xs text-slate-500">Observações e registros docentes</span>
-                                </div>
-                              </div>
-
-                              {/* 6. Subnota / Insight IA */}
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-pink-500 border border-pink-300 flex items-center justify-center">
-                                  <span className="text-[8px] text-white font-bold">●</span>
-                                </div>
-                                <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Subnota / Insight IA</span>
-                                  <span className="text-xs text-slate-500">Hipóteses e diagnósticos de aprendizagem</span>
-                                </div>
-                              </div>
-
-                              {/* 7. Conceito / Tag (#) */}
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-4 h-4 rounded-full bg-amber-400 border border-amber-200 flex items-center justify-center">
-                                  <span className="text-[8px] text-amber-950 font-bold">#</span>
-                                </div>
-                                <div className="flex flex-col">
-                                  <span className="text-slate-200 font-semibold text-xs">Conceito / Tag</span>
-                                  <span className="text-xs text-slate-500">Evidências e tópicos de interesse</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="pt-2.5 border-t border-slate-800 space-y-1.5 text-xs text-slate-500">
-                              <div className="flex items-center gap-2">
-                                <div className="w-6 h-1 rounded-full bg-sky-400"></div>
-                                <span>Feixe Axônico Curricular Ativo</span>
-                              </div>
-                            </div>
+                            )}
                           </div>
                         </div>
 
                         {/* Botões de Ação na Base */}
-                        <div className="pt-3 border-t border-slate-800/80 space-y-2">
+                        <div className="pt-4 border-t border-white/[0.08] space-y-2.5">
                           <button
                             onClick={() => {
                               const skillFocus = activeNodeData.type === 'bncc' ? [activeNodeData.code] : (cls.taught_skills || []);
@@ -2067,29 +2259,47 @@ window.SecondBrain = function SecondBrain(props) {
                               closeGraph();
                               setCurrentView('novo_plano');
                             }}
-                            className="w-full py-3 px-4 bg-primary hover:brightness-110 text-primary-foreground rounded-full text-xs sm:text-sm font-bold transition shadow-xl flex items-center justify-center gap-2 cursor-pointer hover:shadow-[#2dd4bf]/30"
+                            className="w-full py-3 px-4 bg-[#5eead4] hover:bg-[#2dd4bf] text-[#042f2e] rounded-xl text-xs sm:text-sm font-bold transition shadow-[0_0_20px_rgba(94,234,212,0.2)] flex items-center justify-center gap-2 cursor-pointer"
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">auto_awesome</span>
-                            <span>Planejar Aula com este Foco</span>
+                            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">play_arrow</span>
+                            <span>{activeGraphNode ? 'Planejar Aula com este Foco' : 'Planejar Aula da Turma'}</span>
                           </button>
 
-                          <button
-                            onClick={() => {
-                              setSelectedClassForJournal(cls);
-                              setNewJournalForm({
-                                ...newJournalForm,
-                                class_id: cls.id,
-                                theme: `Aula sobre ${activeNodeData.title}`,
-                                bncc_codes: activeNodeData.type === 'bncc' ? activeNodeData.code : (cls.taught_skills || []).join(', ')
-                              });
-                              closeGraph();
-                              setIsNewJournalModalOpen(true);
-                            }}
-                            className="w-full py-2 text-center text-xs font-semibold text-slate-400 hover:text-white underline-offset-4 hover:underline transition cursor-pointer"
-                          >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">edit_note</span>
-                            <span>Registrar Diário de Bordo</span>
-                          </button>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              onClick={() => {
+                                setSelectedClassForJournal(cls);
+                                setNewJournalForm({
+                                  ...newJournalForm,
+                                  class_id: cls.id,
+                                  theme: `Aula sobre ${activeNodeData.title}`,
+                                  bncc_codes: activeNodeData.type === 'bncc' ? activeNodeData.code : (cls.taught_skills || []).join(', ')
+                                });
+                                closeGraph();
+                                setIsNewJournalModalOpen(true);
+                              }}
+                              className="py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <span aria-hidden="true" className="material-symbols-outlined text-[15px]">menu_book</span>
+                              <span>Registrar Diário</span>
+                            </button>
+
+                            <button
+                              onClick={() => {
+                                setNewNoteForm({
+                                  type: 'note',
+                                  title: '',
+                                  desc: '',
+                                  parentId: activeNodeData ? activeNodeData.id : 'root'
+                                });
+                                setIsAddNoteModalOpen(true);
+                              }}
+                              className="py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <span aria-hidden="true" className="material-symbols-outlined text-[15px]">add</span>
+                              <span>Nota</span>
+                            </button>
+                          </div>
                         </div>
 
                       </div>

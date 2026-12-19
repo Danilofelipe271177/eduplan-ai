@@ -2400,27 +2400,24 @@ button:not(:disabled):active,
 }
 
 /* ════════════════════════════════════════════════════════════
-   GRAFO MINIMALISTA — moldura caderno clara + canvas papel (V1 Stitch Prancheta)
-   Sem glow/fótons/radar/partículas; aresta única 2px; nós ficha clara.
+   GRAFO OBSIDIAN — Rede Neural Escura + Sinapses Animadas
    ════════════════════════════════════════════════════════════ */
-.nb-graph-modal.nb-graph-modal {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  color: var(--foreground);
+.nb-graph-modal.nb-graph-modal,
+.obsidian-graph-shell {
+  background-color: #091113;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
 }
 .nb-graph-cover {
   background-image: var(--nb-cover-bg);
 }
-/* ilha de papel do canvas dentro da moldura clara */
-.nb-graph-canvas.nb-graph-canvas {
-  margin: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background-color: #fbfaf6;
-  background-image:
-    repeating-linear-gradient(to bottom,
-      transparent 0 calc(var(--nb-rule-step) - 1px),
-      var(--nb-rule) calc(var(--nb-rule-step) - 1px) var(--nb-rule-step));
+.nb-graph-canvas.nb-graph-canvas,
+.obsidian-graph-canvas {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background-color: #070c0e;
+  background-image: none;
   overflow: hidden;
 }
 /* filtros do grafo: alvo de toque 44px + etiqueta de índice */
@@ -2444,24 +2441,32 @@ button:not(:disabled):active,
   0%, 100% { opacity: 0.95; }
   50% { opacity: 1; }
 }
+@keyframes syn-axon-dash {
+  to { stroke-dashoffset: -48; }
+}
 @keyframes syn-breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
 @keyframes syn-halo {
-  0% { transform: scale(0.85); opacity: 0.7; }
-  100% { transform: scale(1.35); opacity: 0; }
+  0% { transform: scale(0.85); opacity: 0.75; }
+  100% { transform: scale(1.45); opacity: 0; }
 }
 @keyframes syn-soma-ring {
-  0% { transform: scale(0.7); opacity: 0.6; }
-  100% { transform: scale(1.5); opacity: 0; }
+  0% { transform: scale(0.82); opacity: 0.65; }
+  100% { transform: scale(1.55); opacity: 0; }
 }
 @keyframes syn-enter {
   from { opacity: 0; transform: scale(0.6); }
   to { opacity: 1; transform: scale(1); }
 }
 .syn-dot {
-  filter: drop-shadow(0 0 4px currentColor);
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.syn-axon-flow {
+  stroke-dasharray: 4 20;
+  animation: syn-axon-dash 1.8s linear infinite;
+  pointer-events: none;
 }
 .syn-float {
   animation: syn-breathe 3.2s ease-in-out infinite;
@@ -2500,7 +2505,7 @@ button:not(:disabled):active,
   .nb-card:hover, .nb-card.is-hovered { transform: none; }
   .nb-stagger > * { animation-delay: 0ms !important; }
   .nb-panel, .animate-fade-in, .animate-slide-up { animation: none !important; }
-  .syn-dot, .syn-float, .syn-halo, .syn-soma-ring, .syn-enter { animation: none !important; }
+  .syn-dot, .syn-float, .syn-halo, .syn-soma-ring, .syn-enter, .syn-axon-flow { animation: none !important; }
   .nb-card--graph-hover:hover { transform: none; box-shadow: none; }
 }
 
@@ -2597,7 +2602,8 @@ button:not(:disabled):active,
   body.graph-printing .nb-graph-modal .syn-float,
   body.graph-printing .nb-graph-modal .syn-halo,
   body.graph-printing .nb-graph-modal .syn-dot,
-  body.graph-printing .nb-graph-modal .syn-soma-ring {
+  body.graph-printing .nb-graph-modal .syn-soma-ring,
+  body.graph-printing .nb-graph-modal .syn-axon-flow {
     animation: none !important;
   }
 }
