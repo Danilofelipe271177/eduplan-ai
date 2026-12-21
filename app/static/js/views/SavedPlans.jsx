@@ -1,3 +1,4 @@
+(function () {
 const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
 // Task 10 — resolução de componentes da pilha moderna.
@@ -1346,3 +1347,4 @@ window.SavedPlans = function SavedPlans(props) {
     </window.FilterProvider>
   );
 };
+})();

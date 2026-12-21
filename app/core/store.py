@@ -32,11 +32,24 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 
 
 def get_data_dir() -> str:
-    """Diretório de dados: EDUPLAN_DATA_DIR ou <repo>/data."""
+    """Diretório de dados: EDUPLAN_DATA_DIR ou <repo>/data.
+
+    Em serverless (Vercel) o filesystem do projeto é somente leitura:
+    se o diretório não for gravável, cai para /tmp (efêmero, mas
+    funcional — persistência real é o volume do Fly)."""
     env_dir = os.environ.get("EDUPLAN_DATA_DIR", "").strip()
     base = env_dir if env_dir else os.path.join(_ROOT, "data")
-    os.makedirs(base, exist_ok=True)
-    return base
+    try:
+        os.makedirs(base, exist_ok=True)
+        probe = os.path.join(base, ".write-probe")
+        with open(probe, "w", encoding="utf-8") as fh:
+            fh.write("ok")
+        os.remove(probe)
+        return base
+    except OSError:
+        fallback = os.path.join("/tmp", "eduplan-data")
+        os.makedirs(fallback, exist_ok=True)
+        return fallback
 
 
 def get_db_path() -> str:

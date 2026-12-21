@@ -1,0 +1,33 @@
+"""Scripts clássicos do index.html compartilham o escopo global: dois
+`const` com o mesmo nome em arquivos diferentes = SyntaxError e tela
+branca (regressão do deploy no GitHub Pages, 2026-12-21)."""
+import re
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC = ROOT / "public"
+
+
+def test_sem_colisao_de_globais_entre_scripts_classicos():
+    html = (PUBLIC / "index.html").read_text(encoding="utf-8")
+    # scripts clássicos (sem type="module", que tem escopo próprio)
+    tags = re.findall(r"<script(?![^>]*type=\"module\")[^>]*src=\"(\./[^\"]+)\"", html)
+    decl = defaultdict(set)
+    for src in tags:
+        rel = src[2:].split("?")[0]
+        f = PUBLIC / rel
+        if not f.exists():
+            continue
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        if text.lstrip().startswith(("(function", "(() =>", '"use strict";\n(function')):
+            continue  # encapsulado em IIFE: sem vazamento global
+        for m in re.finditer(r"^(?:const|let|class)\s+([A-Za-z_$][\w$]*)", text, re.M):
+            decl[m.group(1)].add(rel)
+        for m in re.finditer(r"^(?:const|let)\s*\{([^}]+)\}\s*=", text, re.M):
+            for part in m.group(1).split(","):
+                name = part.split(":")[-1].split("=")[0].strip()
+                if re.fullmatch(r"[A-Za-z_$][\w$]*", name):
+                    decl[name].add(rel)
+    colisoes = {k: sorted(v) for k, v in decl.items() if len(v) > 1}
+    assert not colisoes, f"globais duplicados entre scripts: {colisoes}"
