@@ -50,3 +50,10 @@ public/
 playwright-report/
 test-results/
 storybook-static/
+
+# EDU-06: artefatos locais de QA/planejamento não são código do produto
+_qa_screenshots/
+backup/
+.superpowers/
+.opencode/
+public/stitch_*.html
