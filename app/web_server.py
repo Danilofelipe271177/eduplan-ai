@@ -54,9 +54,34 @@ app.add_middleware(
     allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "X-Request-ID"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID", "Idempotency-Key"],
 )
 app.add_middleware(RateLimitMiddleware)
+
+
+class MaxBodyMiddleware(BaseHTTPMiddleware):
+    """EDU-11: teto de corpo JSON nas rotas /api (upload multipart isento,
+    tem limite próprio). Content-Length ausente/ilegível passa; o teto por
+    campo dos modelos continua valendo."""
+
+    async def dispatch(self, request: Request, call_next):
+        if request.url.path.startswith("/api/") and request.method in ("POST", "PUT", "PATCH"):
+            ctype = request.headers.get("content-type", "")
+            if "multipart/form-data" not in ctype:
+                try:
+                    limit = int(os.environ.get("EDUPLAN_MAX_BODY_BYTES", "524288"))
+                except ValueError:
+                    limit = 524288
+                length = request.headers.get("content-length")
+                if length and length.isdigit() and int(length) > limit:
+                    return JSONResponse(
+                        status_code=413,
+                        content={"detail": "Corpo da requisição acima do limite permitido"},
+                    )
+        return await call_next(request)
+
+
+app.add_middleware(MaxBodyMiddleware)
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):

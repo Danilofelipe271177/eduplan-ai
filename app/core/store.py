@@ -477,3 +477,89 @@ def invalidate_cache(key: str) -> None:
         os.remove(_cache_path(key))
     except OSError:
         pass
+
+
+# -- quota de IA por usuário + idempotência (EDU-11) --------------------------
+
+_AI_SCHEMA = """
+CREATE TABLE IF NOT EXISTS ai_usage (
+    user TEXT NOT NULL,
+    day TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user, day)
+);
+CREATE TABLE IF NOT EXISTS idempotency (
+    user TEXT NOT NULL,
+    key TEXT NOT NULL,
+    response TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    PRIMARY KEY (user, key)
+);
+"""
+
+
+def _init_ai_tables(conn) -> None:
+    conn.executescript(_AI_SCHEMA)
+
+
+def consume_ai_quota(user: str, daily_limit: int) -> bool:
+    """Incrementa o uso diário do usuário; False se o teto já foi atingido."""
+    import datetime
+
+    init_db()
+    day = datetime.date.today().isoformat()
+    with _db_lock:
+        conn = _connect()
+        try:
+            _init_ai_tables(conn)
+            row = conn.execute(
+                "SELECT count FROM ai_usage WHERE user = ? AND day = ?", (user, day)
+            ).fetchone()
+            current = row[0] if row else 0
+            if current >= daily_limit:
+                conn.commit()
+                return False
+            conn.execute(
+                "INSERT INTO ai_usage (user, day, count) VALUES (?, ?, 1) "
+                "ON CONFLICT(user, day) DO UPDATE SET count = count + 1",
+                (user, day),
+            )
+            conn.commit()
+            return True
+        finally:
+            conn.close()
+
+
+def get_idempotent_response(user: str, key: str, ttl_seconds: float = 86400):
+    init_db()
+    with _db_lock:
+        conn = _connect()
+        try:
+            _init_ai_tables(conn)
+            conn.execute(
+                "DELETE FROM idempotency WHERE created_at < ?", (_now() - ttl_seconds,)
+            )
+            row = conn.execute(
+                "SELECT response FROM idempotency WHERE user = ? AND key = ?",
+                (user, key),
+            ).fetchone()
+            conn.commit()
+            return json.loads(row[0]) if row else None
+        finally:
+            conn.close()
+
+
+def save_idempotent_response(user: str, key: str, response) -> None:
+    init_db()
+    with _db_lock:
+        conn = _connect()
+        try:
+            _init_ai_tables(conn)
+            conn.execute(
+                "INSERT OR REPLACE INTO idempotency (user, key, response, created_at) "
+                "VALUES (?, ?, ?, ?)",
+                (user, key, json.dumps(response, ensure_ascii=False), _now()),
+            )
+            conn.commit()
+        finally:
+            conn.close()

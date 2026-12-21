@@ -7,7 +7,7 @@ import uuid
 import logging
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Header
 from bncc_mcp.server import REGISTROS
 from app.core.rate_limiter import rate_limit
 from app.core.auth import require_auth
@@ -29,26 +29,52 @@ router = APIRouter(prefix="/api/ai", tags=["Inteligência Artificial"])
 logger = logging.getLogger("eduplan-ai.routes")
 
 
+def _enforce_ai_quota(user: str) -> None:
+    """EDU-11: quota diária por usuário (env EDUPLAN_AI_DAILY_QUOTA)."""
+    try:
+        limit = int(os.environ.get("EDUPLAN_AI_DAILY_QUOTA", "100"))
+    except ValueError:
+        limit = 100
+    from app.core.store import consume_ai_quota
+    if not consume_ai_quota(user, limit):
+        raise HTTPException(
+            status_code=429,
+            detail=f"Quota diária de gerações de IA atingida ({limit}/dia). Tente amanhã.",
+        )
+
+
+def _resolve_skills_by_code(codes) -> list:
+    """EDU-08: habilidades só por código, sempre resolvidas no acervo."""
+    seen, out = set(), []
+    for raw in (codes or [])[:50]:
+        cod = str(raw or "").strip().upper()[:50]
+        if cod and cod in REGISTROS and cod not in seen:
+            seen.add(cod)
+            out.append(REGISTROS[cod])
+    return out
+
+
 class GeneratePlanRequest(BaseModel):
-    skill_codes: Optional[List[str]] = None
-    skills: Optional[List[Dict[str, Any]]] = None
-    target_grade: str = "Ensino Fundamental"
-    duration: str = "2 Aulas (100 min)"
-    methodology: str = "Investigativa"
-    bloom_level: Optional[str] = "compreender"
-    bloom_label: Optional[str] = ""
-    theme: Optional[str] = ""
-    subject: Optional[str] = None
-    custom_instructions: Optional[str] = ""
-    classroom_description: Optional[str] = ""
-    curated_objectives: Optional[str] = ""
-    rag_context: Optional[str] = ""
-    provider: Optional[str] = "auto"
-    ai_provider: Optional[str] = "auto"
-    gemini_key: Optional[str] = None
-    groq_key: Optional[str] = None
-    ollama_url: Optional[str] = None
-    ollama_model: Optional[str] = None
+    # EDU-08/11: tetos em todos os campos; chaves de API fora do schema
+    # (extra=ignore mantém cliente antigo que ainda as envie).
+    model_config = {"extra": "ignore"}
+    skill_codes: Optional[List[str]] = Field(default=None, max_length=50)
+    skills: Optional[List[Dict[str, Any]]] = Field(default=None, max_length=50)
+    target_grade: str = Field(default="Ensino Fundamental", max_length=200)
+    duration: str = Field(default="2 Aulas (100 min)", max_length=200)
+    methodology: str = Field(default="Investigativa", max_length=200)
+    bloom_level: Optional[str] = Field(default="compreender", max_length=50)
+    bloom_label: Optional[str] = Field(default="", max_length=200)
+    theme: Optional[str] = Field(default="", max_length=500)
+    subject: Optional[str] = Field(default=None, max_length=200)
+    custom_instructions: Optional[str] = Field(default="", max_length=2000)
+    classroom_description: Optional[str] = Field(default="", max_length=2000)
+    curated_objectives: Optional[str] = Field(default="", max_length=2000)
+    rag_context: Optional[str] = Field(default="", max_length=8000)
+    provider: Optional[str] = Field(default="auto", max_length=50)
+    ai_provider: Optional[str] = Field(default="auto", max_length=50)
+    ollama_url: Optional[str] = Field(default=None, max_length=500)
+    ollama_model: Optional[str] = Field(default=None, max_length=100)
 
 
 class GenerateObjectivesRequest(BaseModel):
@@ -74,10 +100,10 @@ class TestConnectionRequest(BaseModel):
 
 class RefinePlanRequest(BaseModel):
     current_plan: Dict[str, Any]
-    refinement_type: str = "pratico"
-    custom_instruction: Optional[str] = ""
-    custom_prompt: Optional[str] = ""
-    provider: Optional[str] = "auto"
+    refinement_type: str = Field(default="pratico", max_length=50)
+    custom_instruction: Optional[str] = Field(default="", max_length=2000)
+    custom_prompt: Optional[str] = Field(default="", max_length=2000)
+    provider: Optional[str] = Field(default="auto", max_length=50)
 
 
 @router.get("/status", dependencies=[Depends(rate_limit(60, 60))])
@@ -261,13 +287,13 @@ async def ollama_diagnostic():
 
 
 @router.post("/generate-objectives", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
-async def generate_objectives(req: GenerateObjectivesRequest):
+async def generate_objectives(req: GenerateObjectivesRequest, user: str = Depends(require_auth)):
     try:
         # Limita tamanho/casing dos códigos p/ evitar abuso (DoS via lista gigante)
-        skill_codes = [str(c)[:20] for c in (req.skill_codes or [])[:50]]
-        skills_data = [REGISTROS[c] for c in skill_codes if c in REGISTROS]
+        skills_data = _resolve_skills_by_code(req.skill_codes)
         if not skills_data:
-            skills_data = list(REGISTROS.values())[:1]
+            raise HTTPException(status_code=404, detail="Nenhum código de habilidade válido fornecido")
+        _enforce_ai_quota(user)
         theme = req.theme or ""
         target_grade = req.target_grade or "Ensino Fundamental"
         subject = req.subject or ""
@@ -291,22 +317,29 @@ async def generate_objectives(req: GenerateObjectivesRequest):
 
 
 @router.post("/generate-lesson-plan", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
-async def generate_lesson_plan(req: GeneratePlanRequest):
+async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(require_auth),
+                               idempotency_key: Optional[str] = Header(default=None, max_length=200)):
     try:
-        skills_data = req.skills or []
-        if not skills_data and req.skill_codes is not None:
-            if len(req.skill_codes) == 0:
-                raise HTTPException(status_code=400, detail="Nenhuma habilidade fornecida")
-            valid_codes = [c for c in req.skill_codes if c in REGISTROS]
-            if not valid_codes:
-                invalid_codes = [c for c in req.skill_codes if c not in REGISTROS]
-                if invalid_codes:
-                    raise HTTPException(status_code=404, detail=f"Código(s) de habilidade não encontrado(s): {', '.join(invalid_codes)}")
-                raise HTTPException(status_code=400, detail="Nenhuma habilidade válida fornecida")
-            skills_data = [REGISTROS[c] for c in valid_codes]
-
+        # EDU-08: `skills` do cliente nunca é fonte — só os códigos são
+        # lidos e o enunciado vem sempre do acervo (REGISTROS).
+        codes = list(req.skill_codes or [])
+        for item in (req.skills or []):
+            if isinstance(item, dict):
+                codes.append(item.get("codigo") or item.get("code") or "")
+        if not [c for c in codes if str(c).strip()]:
+            raise HTTPException(status_code=400, detail="Nenhuma habilidade fornecida")
+        skills_data = _resolve_skills_by_code(codes)
         if not skills_data:
-            skills_data = list(REGISTROS.values())[:1]
+            raise HTTPException(status_code=404, detail="Nenhum código de habilidade válido fornecido")
+
+        # EDU-11: idempotência — retry com a mesma chave devolve a mesma
+        # resposta sem nova chamada paga nem consumo de quota.
+        if idempotency_key:
+            from app.core.store import get_idempotent_response
+            cached = get_idempotent_response(user, idempotency_key)
+            if cached is not None:
+                return cached
+        _enforce_ai_quota(user)
 
         # subject do cliente é apenas sugestão: o componente da skill prevalece.
         primary = skills_data[0] if skills_data else {}
@@ -321,9 +354,6 @@ async def generate_lesson_plan(req: GeneratePlanRequest):
 
         provider = req.ai_provider or req.provider or "auto"
         # H3: chaves de API nunca vêm do cliente — somente env do servidor.
-        # Valores enviados no body são ignorados e registrados.
-        if req.gemini_key or req.groq_key:
-            logger.warning("[Auth] Chave de API enviada pelo cliente foi ignorada (usar env do servidor)")
         plan = await _generate_pedagogical_lesson_plan_async(
             skills_data=skills_data,
             target_grade=req.target_grade,
@@ -341,7 +371,7 @@ async def generate_lesson_plan(req: GeneratePlanRequest):
             ollama_url=req.ollama_url,
             ollama_model=req.ollama_model
         )
-        plan["id"] = f"plan-{uuid.uuid4().hex[:8]}"
+        plan["id"] = f"plan-{uuid.uuid4().hex}"
 
         # Flatten key fields to top level for frontend compatibility
         ai_engine = plan.pop("_ai_engine", "unknown")
@@ -367,12 +397,16 @@ async def generate_lesson_plan(req: GeneratePlanRequest):
         if not isinstance(plan.get("recursos_digitais"), list):
             plan["recursos_digitais"] = []
 
-        return {
+        response = {
             "status": "success",
             "ai_engine": ai_engine,
             "plan": plan,
             "source_guard": plan.get("_source_guard", {}),
         }
+        if idempotency_key:
+            from app.core.store import save_idempotent_response
+            save_idempotent_response(user, idempotency_key, response)
+        return response
     except HTTPException:
         raise
     except Exception as e:
@@ -441,15 +475,16 @@ def refine_lesson_plan(req: RefinePlanRequest):
 
 
 class RefineFieldRequest(BaseModel):
-    field_key: str
-    current_value: str
-    instruction: str
+    field_key: str = Field(max_length=100)
+    current_value: str = Field(max_length=8000)
+    instruction: str = Field(max_length=2000)
     plan_context: Optional[Dict[str, Any]] = None
-    provider: Optional[str] = "auto"
+    provider: Optional[str] = Field(default="auto", max_length=50)
 
 
 @router.post("/refine-field", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
-async def refine_field(req: RefineFieldRequest):
+async def refine_field(req: RefineFieldRequest, user: str = Depends(require_auth)):
+    _enforce_ai_quota(user)
     result = await _refine_single_field_async(
         field_key=req.field_key,
         current_value=req.current_value,
@@ -461,25 +496,26 @@ async def refine_field(req: RefineFieldRequest):
 
 
 class GenerateMaterialRequest(BaseModel):
-    material_type: str = "exercises"
-    theme: str = ""
-    education_level: str = ""
-    bncc_code: str = ""
-    tone: str = "neutro"
-    bloom_level: str = "compreender"
+    material_type: str = Field(default="exercises", max_length=50)
+    theme: str = Field(default="", max_length=500)
+    education_level: str = Field(default="", max_length=200)
+    bncc_code: str = Field(default="", max_length=50)
+    tone: str = Field(default="neutro", max_length=100)
+    bloom_level: str = Field(default="compreender", max_length=50)
     num_questions: int = Field(default=5, ge=1, le=20)
     num_slides: int = Field(default=6, ge=3, le=15)
     num_options: int = Field(default=4, ge=4, le=5)
-    custom_prompt: str = ""
-    duration: str = "1 Aula (50 min)"
-    methodology: str = "Investigativa"
-    rag_context: str = ""  # truncado em 4000 chars no endpoint
-    provider: str = "auto"
-    ai_provider: Optional[str] = None
+    custom_prompt: str = Field(default="", max_length=2000)
+    duration: str = Field(default="1 Aula (50 min)", max_length=200)
+    methodology: str = Field(default="Investigativa", max_length=200)
+    rag_context: str = Field(default="", max_length=8000)
+    provider: str = Field(default="auto", max_length=50)
+    ai_provider: Optional[str] = Field(default=None, max_length=50)
 
 
 @router.post("/generate-material", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
-async def generate_material(req: GenerateMaterialRequest):
+async def generate_material(req: GenerateMaterialRequest, user: str = Depends(require_auth)):
+    _enforce_ai_quota(user)
     try:
         skills_data = [REGISTROS[c] for c in [req.bncc_code.upper()] if c in REGISTROS] if req.bncc_code else []
         provider = req.ai_provider or req.provider or "auto"

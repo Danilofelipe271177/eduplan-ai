@@ -2598,7 +2598,7 @@ window.SecondBrain = function SecondBrain(props) {
                       <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Observações DUA / AEE (Inclusão)</label>
                       <textarea
                         rows={2}
-                        placeholder="Ex: 2 alunos com TEA, 1 com baixa visão..."
+                        placeholder="Ex: 2 estudantes precisam de rotina visual; 1 precisa de fonte ampliada (sem nomes nem diagnósticos)"
                         value={newClassForm.aee_notes}
                         onChange={e => setNewClassForm({ ...newClassForm, aee_notes: e.target.value })}
                         className="w-full bg-input border border-border rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"

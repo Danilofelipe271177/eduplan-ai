@@ -51,18 +51,25 @@ A BNCC (MEC) é de livre uso; o Mapa de Foco é © Instituto Reúna, sujeito a a
 
 | Etapa | Habilidades | Enriquecimento |
 |---|---|---|
-| Ensino Fundamental | 1408 | 100% com unidade temática + objeto de conhecimento (BNCC); eixo (Computação) |
+| Ensino Fundamental | 2867 | BNCC + Computação + camada RN |
 | Educação Infantil | 104 | campos de experiência |
-| Ensino Médio | 205 | área |
-| **Total** | **1717** | |
+| Ensino Médio | 661 | área |
+| **Total** | **3632** | acervo mergeado (ver quebra por fonte abaixo) |
 
-Do total, **141 habilidades são de Computação** (componente `Computação`,
+Quebra por fonte (campo `tag`, sem inferência): **BNCC 2.882**,
+**BNCC Computação 110**, **RN 640** (Ensino Médio 469, Ensino Fundamental
+118, Diretrizes do RN 49, Educação Infantil 4). Sobre 1.942 registros há
+ainda a camada de diretrizes do RN (`diretriz_rn`). A fonte única dessas
+contagens é `GET /api/stats` (campos `fontes` e `mapa_foco`).
+
+Do total, **190 registros são do componente Computação** (110 BNCC
+Computação + 80 RN) (componente `Computação`,
 códigos com infixo `CO`, ex.: `EF06CO01`), oriundas do complemento à BNCC e
 organizadas nos eixos **Pensamento Computacional**, **Mundo Digital** e
 **Cultura Digital** (no Ensino Médio as habilidades não são divididas por
 eixo).
 
-**Mapa de Foco** — 396 habilidades priorizadas com classificação, conhecimento
+**Mapa de Foco** — 410 habilidades priorizadas (`em_foco`) com classificação, conhecimento
 prévio, objetivos de aprendizagem, competências e habilidades relacionadas e
 comentários:
 
@@ -285,9 +292,9 @@ Resumo do acervo. Sem parâmetros.
 
 ```json
 {
-  "total_habilidades": 1717,
-  "por_etapa": {"Ensino Fundamental": 1408, "Educação Infantil": 104, "Ensino Médio": 205},
-  "em_foco_total": 396,
+  "total_habilidades": 3632,
+  "por_etapa": {"Ensino Fundamental": 2867, "Educação Infantil": 104, "Ensino Médio": 661},
+  "em_foco_total": 410,
   "em_foco_por_componente": {"Ciências": 56, "Geografia": 53, "História": 37, "Língua Portuguesa": 127, "Matemática": 123}
 }
 ```

@@ -3,7 +3,7 @@
 import logging
 from typing import Dict, Any
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.core.auth import authenticate, auth_configured, create_token, require_auth
 from app.core.rate_limiter import rate_limit
 
@@ -12,8 +12,8 @@ router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
 
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=256)
 
 
 @router.post("/login", dependencies=[Depends(rate_limit(10, 60))])

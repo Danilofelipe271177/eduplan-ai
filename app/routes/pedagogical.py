@@ -1,5 +1,5 @@
 from typing import Dict, Any, Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, Depends
 from bncc_mcp.server import REGISTROS
 from app.core.rate_limiter import rate_limit
@@ -13,19 +13,19 @@ from app.services.rubrics_generator import (
 router = APIRouter(tags=["Pedagogical AI"])
 
 class GenerateRubricRequest(BaseModel):
-    skill_codes: List[str]
-    activity_description: str
-    target_grade: str
-    provider: str = "auto"
+    skill_codes: List[str] = Field(max_length=50)
+    activity_description: str = Field(max_length=2000)
+    target_grade: str = Field(max_length=200)
+    provider: str = Field(default="auto", max_length=50)
 
 class GenerateStudentWorksheetRequest(BaseModel):
     plan: Dict[str, Any]
-    provider: str = "auto"
+    provider: str = Field(default="auto", max_length=50)
 
 class GenerateTeacherGuideRequest(BaseModel):
     plan: Dict[str, Any]
     rubric: Optional[Dict[str, Any]] = None
-    provider: str = "auto"
+    provider: str = Field(default="auto", max_length=50)
 
 
 def _resolve_skill_data(skill_codes: List[str]) -> str:

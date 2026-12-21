@@ -15,12 +15,12 @@ router = APIRouter(tags=["RAG"])
 
 @router.get("/api/rag/search", dependencies=[Depends(rate_limit(60, 60))])
 def rag_search(
-    q: str = Query(..., min_length=1, description="Consulta textual ou codigo BNCC"),
+    q: str = Query(..., min_length=1, max_length=500, description="Consulta textual ou codigo BNCC"),
     top_k: int = Query(8, ge=1, le=50),
-    etapa: Optional[str] = Query(None),
-    rede: Optional[str] = Query(None),
-    doc_id: Optional[str] = Query(None),
-    skill_hint: Optional[str] = Query(None, description="Codigo(s) BNCC p/ fusao RRF"),
+    etapa: Optional[str] = Query(None, max_length=200),
+    rede: Optional[str] = Query(None, max_length=200),
+    doc_id: Optional[str] = Query(None, max_length=200),
+    skill_hint: Optional[str] = Query(None, max_length=200, description="Codigo(s) BNCC p/ fusao RRF"),
     fused: bool = Query(True, description="Usar fusao RRF corpus+baseline"),
 ):
     index = get_rag_index()

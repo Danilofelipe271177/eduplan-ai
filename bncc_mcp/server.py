@@ -88,11 +88,10 @@ def _mf_tem_texto(mf: dict) -> bool:
 def ensure_mapa_foco_fonte(rec: dict) -> dict:
     """Garante `mapa_foco.fonte` sempre que houver texto pedagógico.
 
-    Os registros mergeados de `diretrizes_rn.json` chegam com objetivos e
-    comentários, mas sem a camada de proveniência gerada pelo enriquecimento
-    (Agente 1) — o texto é do Mapa de Foco Reúna, logo a fonte ausente é
-    inferida como 'reuna' (compat). Fontes já preenchidas ('reuna' |
-    'eduplan_complementar') nunca são sobrescritas.
+    Proveniência nunca é inferida (EDU-07): texto sem `fonte` declarada é
+    rotulado 'nao_informada', para a UI não atribuir ao Mapa de Foco Reúna
+    um comentário cuja origem não está registrada. Fontes já preenchidas
+    ('reuna' | 'eduplan_complementar') nunca são sobrescritas.
 
     Retorna o próprio registro; quando há texto, `mapa_foco` é reatribuído
     como um dict novo, para não mutar a cópia compartilhada do REGISTROS.
@@ -102,8 +101,22 @@ def ensure_mapa_foco_fonte(rec: dict) -> dict:
         return rec
     if not _mf_tem_texto(mf):
         return rec
-    rec["mapa_foco"] = {**mf, "fonte": "reuna"}
+    rec["mapa_foco"] = {**mf, "fonte": "nao_informada"}
     return rec
+
+
+def fonte_oficial_for(rec: dict) -> str:
+    """Fonte oficial conforme a classificação explícita do registro (EDU-07).
+
+    Não atribui BNCC/MEC a registro RN nem inventa proveniência: usa a
+    `tag`/`componente` declarados no acervo.
+    """
+    tag = str(rec.get("tag") or "")
+    if tag.startswith("RN") or tag == "Diretrizes do RN":
+        return "Diretrizes Curriculares do RN (SEEC/RN); confira o enunciado letra por letra"
+    if tag == "BNCC Computação" or rec.get("componente") == "Computação":
+        return "BNCC Computação — Parecer CNE/CEB nº 2/2022; confira o enunciado letra por letra"
+    return "BNCC (MEC); confira o enunciado letra por letra"
 
 
 # ----------------------------------------------------------------------------
@@ -333,7 +346,7 @@ def bncc_lookup(codigo: str) -> dict:
     out["valido"] = True
     out["permalink"] = permalink_for(cod)
     out["citacao"] = citation_for(cod, rec)
-    out["fonte_oficial"] = "BNCC/MEC + Complemento Computação (Parecer CNE/CEB nº 2/2022); confira o enunciado letra por letra"
+    out["fonte_oficial"] = fonte_oficial_for(rec)
     return out
 
 
