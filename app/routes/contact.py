@@ -8,10 +8,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.rate_limiter import rate_limit
+from app.core.store import save_contact
 
 logger = logging.getLogger("eduplan-ai.contact")
 
@@ -19,7 +20,7 @@ router = APIRouter(tags=["Contato"])
 
 DESTINATION = "nate2direc@educar.rn.gov.br"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-PROTOCOL_RE = re.compile(r"^NATE-\d{8}-[0-9A-F]{4}$")
+PROTOCOL_RE = re.compile(r"^NATE-\d{8}-[0-9A-F]{8}$")
 
 
 def _mask_email(email: str) -> str:
@@ -35,7 +36,7 @@ def _mask_email(email: str) -> str:
 
 def _new_protocol() -> str:
     date = datetime.now(timezone.utc).strftime("%Y%m%d")
-    suffix = uuid.uuid4().hex[:4].upper()
+    suffix = uuid.uuid4().hex[:8].upper()  # EDU-04: 32 bits, colisão improvável
     return f"NATE-{date}-{suffix}"
 
 
@@ -95,10 +96,27 @@ def submit_contact(payload: ContactIn):
     if payload.website:
         return {"status": "success", "protocol": _new_protocol()}
     protocol = _new_protocol()
+    # EDU-04: persiste ANTES de confirmar sucesso. Se não gravar, o
+    # usuário recebe erro honesto em vez de protocolo de mensagem perdida.
+    try:
+        save_contact(
+            protocol=protocol,
+            name=payload.name,
+            email=payload.email,
+            subject=payload.subject or "",
+            message=payload.message,
+            page=payload.page or "",
+        )
+    except Exception:
+        logger.exception("Falha ao persistir contato protocol=%s", protocol)
+        raise HTTPException(
+            status_code=503,
+            detail="Não foi possível registrar sua mensagem agora. Tente novamente em instantes.",
+        )
+    # Log sem nome/mensagem (dado pessoal fica só na tabela contacts).
     logger.info(
-        "Contato recebido protocol=%s nome=%s email=%s assunto=%s page=%s msg_len=%d",
+        "Contato recebido protocol=%s email=%s assunto=%s page=%s msg_len=%d",
         protocol,
-        payload.name[:60],
         _mask_email(payload.email),
         (payload.subject or "")[:60],
         (payload.page or "")[:120],
