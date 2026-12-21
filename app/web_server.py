@@ -51,7 +51,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 # 1. Middlewares
-cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:8000,https://bncccomputacao.vercel.app").split(",") if o.strip()]
+cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:8000,https://bncccomputacao.vercel.app,https://bncc-computacao-mu.vercel.app,https://danilofelipe271177.github.io").split(",") if o.strip()]
 # H4: nunca permitir '*' com credentials — falha fechada
 if "*" in cors_origins:
     raise RuntimeError("CORS_ORIGINS não pode conter '*' com allow_credentials=True")

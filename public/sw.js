@@ -1,5 +1,5 @@
 // Service Worker do EduPlan AI PWA v1.10.1 (login visível + purga de cache antigo)
-const CACHE_NAME = 'docenteia-pwa-37e0ca2b24ac';
+const CACHE_NAME = 'docenteia-pwa-84767fd954a4';
 const BNCC_DATA_CACHE = 'eduplan-bncc-data-v2';
 
 // Assets fundamentais para funcionamento offline do App Shell
