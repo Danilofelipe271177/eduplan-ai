@@ -18,6 +18,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
+    "@babel/preset-env": "^7.29.20",
+    "@babel/preset-react": "^7.29.17",
     "@playwright/test": "^1.64.0",
     "@storybook/react-vite": "^10.6.1",
     "@tailwindcss/container-queries": "^0.1.1",
