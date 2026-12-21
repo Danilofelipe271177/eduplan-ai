@@ -92,7 +92,7 @@ describe('styles.css — aliases hex dos tokens usados como var(--…) (Task 2)'
 describe('cores destrutivas — #f4245e/#e0245e fora, token --destructive (Task 2)', () => {
   const files = [
     'app/static/js/views/SavedPlans.jsx',
-    'public/static/js/views/SavedPlans.jsx',
+    'public/static/js/views/SavedPlans.js',
     'app/static/js/components/filters/FilterSidebar.jsx',
     'app/static/js/components/filters/SavedFilterPresets.jsx',
   ];

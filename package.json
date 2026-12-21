@@ -10,14 +10,16 @@
     "test:a11y": "playwright test --grep \"A11y\"",
     "test:e2e": "playwright test --grep \"E2E Critical Flows\"",
     "dev": "vite",
-    "build": "vite build && xcopy dist\\* public\\* /s /e /y",
+    "build": "node scripts/build-frontend.mjs",
     "build:filters": "vite build --config vite.filters.config.js",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "build:frontend": "node scripts/build-frontend.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
+    "@babel/core": "^7.29.21",
     "@babel/preset-env": "^7.29.20",
     "@babel/preset-react": "^7.29.17",
     "@playwright/test": "^1.64.0",
@@ -30,6 +32,8 @@
     "axe-core": "^4.13.0",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "storybook": "^10.6.1",
     "tailwindcss": "^3.4.19",
     "vite": "^6.0.0"

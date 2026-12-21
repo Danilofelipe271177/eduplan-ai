@@ -26,9 +26,8 @@ describe('Toast — feedback acessível (Task 3)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  test('Toast.jsx: app/ e public/ byte-idênticos', () => {
+  test('Toast.js em public/ é o compilado da fonte', () => {
     const read = (rel) => fs.readFileSync(path.join(__dirname, '..', '..', rel), 'utf8');
-    const pub = read('public/static/js/components/Toast.jsx');
-    expect(pub).toBe(read('app/static/js/components/Toast.jsx'));
+    expect(read('public/static/js/components/Toast.js')).toContain('React.createElement');
   });
 });

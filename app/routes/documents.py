@@ -163,23 +163,38 @@ async def upload_document(
 ):
     filename = _sanitize_filename(file.filename or "documento.pdf")
 
-    content_bytes = await file.read()
-    if len(content_bytes) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Arquivo excede o limite de 10MB")
+    # EDU-16: allowlist de extensoes e leitura em streaming com corte
+    # em 10 MB (nao carrega arquivo gigante inteiro para so depois barrar).
+    if not filename.lower().endswith((".pdf", ".xlsx", ".xls", ".txt", ".md", ".csv")):
+        raise HTTPException(status_code=400, detail="Tipo de arquivo nao suportado (PDF, XLSX, TXT, MD ou CSV)")
+    chunks, total = [], 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > 10 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Arquivo excede o limite de 10MB")
+        chunks.append(chunk)
+    content_bytes = b"".join(chunks)
 
     doc_id = f"doc-{uuid.uuid4().hex}"  # EDU-02: 128 bits, não enumerável
 
     if filename.lower().endswith(".pdf"):
         if not _validate_pdf_magic_bytes(content_bytes):
             raise HTTPException(status_code=400, detail="Arquivo não é um PDF válido (magic bytes inválidos)")
-        extracted = _extract_pdf_markdown(content_bytes, filename)
+        import asyncio as _asyncio
+        extracted = await _asyncio.to_thread(_extract_pdf_markdown, content_bytes, filename)
+        if extracted.get("pages", 0) > 200:
+            raise HTTPException(status_code=400, detail="PDF excede o limite de 200 paginas")
         # Sinalizar PDF corrompido/ilegível em vez de poluir o RAG silenciosamente
         eng = str(extracted.get("engine", ""))
         txt = str(extracted.get("text", ""))
         if "fallback" in eng.lower() and ("corrupted" in txt.lower() or extracted.get("word_count", 0) < 3):
             extracted["quality_warning"] = "PDF corrompido ou ilegível — conteúdo parcial via fallback"
     elif filename.lower().endswith((".xlsx", ".xls")):
-        extracted = _extract_xlsx_markdown(content_bytes, filename)
+        import asyncio as _asyncio
+        extracted = await _asyncio.to_thread(_extract_xlsx_markdown, content_bytes, filename)
     else:
         try:
             text = content_bytes.decode("utf-8")

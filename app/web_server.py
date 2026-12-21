@@ -108,17 +108,16 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         if request.url.scheme == "https":
             response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
-        # CSP: permite CDNs pinados + inline exigido por Tailwind CDN/Babel;
-        # bloqueia hosts desconhecidos (atenua H2/C2). Babel exige unsafe-eval.
+        # CSP (EDU-13): JSX pre-compilado e React local — sem unsafe-eval,
+        # sem CDN de script alem do html2pdf pinado. unsafe-inline resta
+        # para o registro do SW e estilos inline do tema.
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' "
-            "https://cdn.tailwindcss.com https://unpkg.com https://cdnjs.cloudflare.com; "
-            "style-src 'self' 'unsafe-inline' "
-            "https://fonts.googleapis.com https://cdn.tailwindcss.com; "
+            "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' https://fonts.gstatic.com; "
             "img-src 'self' data: blob: https:; "
-            "connect-src 'self' https://cdn.tailwindcss.com https://unpkg.com https://cdnjs.cloudflare.com; "
+            "connect-src 'self'; "
             "worker-src 'self' blob:; "
             "frame-ancestors 'none'; "
             "base-uri 'self'; form-action 'self'"
@@ -186,12 +185,19 @@ def api_metrics():
     }
 
 # 4. Arquivos Estáticos & SPA Fallback
-static_dir = os.path.join(os.path.dirname(__file__), "static")
+# EDU-12/13: serve o build gerado (public/) quando presente; a fonte
+# app/static so e fallback de desenvolvimento sem build.
+_built_static = os.path.join(os.path.dirname(__file__), "..", "public", "static")
+static_dir = (_built_static if os.path.isdir(_built_static)
+              else os.path.join(os.path.dirname(__file__), "static"))
+_built_index = os.path.join(os.path.dirname(__file__), "..", "public", "index.html")
 if os.path.exists(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/")
 def serve_index():
+    if os.path.exists(_built_index):
+        return FileResponse(_built_index)
     index_path = os.path.join(os.path.dirname(__file__), "static", "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)
@@ -212,6 +218,8 @@ def spa_fallback(full_path: str):
         candidate = os.path.realpath(os.path.join(root_dir, full_path))
         if candidate.startswith(root_dir + os.sep) and os.path.isfile(candidate):
             return FileResponse(candidate)
+    if os.path.exists(_built_index):
+        return FileResponse(_built_index)
     index_path = os.path.join(os.path.dirname(__file__), "static", "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)
