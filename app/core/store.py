@@ -78,6 +78,15 @@ CREATE TABLE IF NOT EXISTS plans (
     data TEXT NOT NULL DEFAULT '{}',
     created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS contacts (
+    protocol TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    subject TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL,
+    page TEXT NOT NULL DEFAULT '',
+    created_at REAL NOT NULL
+);
 """
 
 
@@ -94,6 +103,10 @@ def init_db() -> str:
         conn = _connect()
         try:
             conn.executescript(_SCHEMA)
+            # Migração EDU-02: TTL de documentos em bancos já existentes.
+            cols = [r[1] for r in conn.execute("PRAGMA table_info(documents)")]
+            if "expires_at" not in cols:
+                conn.execute("ALTER TABLE documents ADD COLUMN expires_at REAL")
             conn.commit()
         finally:
             conn.close()
@@ -172,22 +185,60 @@ def update_job_status(job_id: str, status: str, result: Any = None) -> Optional[
 
 # -- documents ---------------------------------------------------------------
 
-def save_document(doc_id: str, owner: str, filename: str, text: str) -> Dict[str, Any]:
-    """Upsert de documento extraído (L2 persistente; L1 continua sendo o TTLDict)."""
+def document_ttl_seconds() -> float:
+    """TTL de retenção de documentos enviados (LGPD/minimização, EDU-02).
+
+    Padrão 30 dias; configurável via EDUPLAN_DOCUMENT_TTL_DAYS (>0).
+    """
+    try:
+        days = float(os.environ.get("EDUPLAN_DOCUMENT_TTL_DAYS", "30"))
+    except ValueError:
+        days = 30.0
+    return max(days, 0.0) * 86400.0
+
+
+def purge_expired_documents() -> int:
+    """Apaga documentos vencidos. Retorna quantos foram removidos."""
     init_db()
-    owner = (owner or "anonymous").strip() or "anonymous"
     with _db_lock:
         conn = _connect()
         try:
+            cur = conn.execute(
+                "DELETE FROM documents WHERE expires_at IS NOT NULL AND expires_at <= ?",
+                (_now(),),
+            )
+            conn.commit()
+            return cur.rowcount or 0
+        finally:
+            conn.close()
+
+
+def save_document(doc_id: str, owner: str, filename: str, text: str) -> Dict[str, Any]:
+    """Upsert de documento extraído (L2 persistente; L1 continua sendo o TTLDict).
+
+    Não permite sobrescrever documento de outro dono (EDU-02).
+    """
+    init_db()
+    owner = (owner or "anonymous").strip() or "anonymous"
+    now = _now()
+    expires_at = now + document_ttl_seconds()
+    with _db_lock:
+        conn = _connect()
+        try:
+            row = conn.execute(
+                "SELECT owner FROM documents WHERE id = ?", (doc_id,)
+            ).fetchone()
+            if row is not None and row["owner"] != owner:
+                raise PermissionError("documento pertence a outro usuário")
             conn.execute(
-                "INSERT OR REPLACE INTO documents (id, owner, filename, text, created_at)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (doc_id, owner, filename or "", text or "", _now()),
+                "INSERT OR REPLACE INTO documents (id, owner, filename, text, created_at, expires_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (doc_id, owner, filename or "", text or "", now, expires_at),
             )
             conn.commit()
         finally:
             conn.close()
-    return {"id": doc_id, "owner": owner, "filename": filename}
+    return {"id": doc_id, "owner": owner, "filename": filename, "expires_at": expires_at}
 
 
 def get_document(doc_id: str) -> Optional[Dict[str, Any]]:
@@ -197,7 +248,31 @@ def get_document(doc_id: str) -> Optional[Dict[str, Any]]:
         try:
             cur = conn.execute("SELECT * FROM documents WHERE id = ?", (doc_id,))
             row = cur.fetchone()
-            return dict(row) if row else None
+            if row is None:
+                return None
+            out = dict(row)
+            expires_at = out.get("expires_at")
+            if expires_at is not None and float(expires_at) <= _now():
+                conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
+                conn.commit()
+                return None
+            return out
+        finally:
+            conn.close()
+
+
+def delete_document(doc_id: str, owner: str) -> bool:
+    """Apaga documento somente se pertencer ao owner. True se apagou."""
+    init_db()
+    owner = (owner or "anonymous").strip() or "anonymous"
+    with _db_lock:
+        conn = _connect()
+        try:
+            cur = conn.execute(
+                "DELETE FROM documents WHERE id = ? AND owner = ?", (doc_id, owner)
+            )
+            conn.commit()
+            return (cur.rowcount or 0) > 0
         finally:
             conn.close()
 
@@ -228,16 +303,23 @@ def list_documents(owner: Optional[str] = None, limit: int = 50) -> List[Dict[st
 # -- plans -------------------------------------------------------------------
 
 def save_plan(plan_id: str, owner: str, data: Any) -> Dict[str, Any]:
+    """Salva plano do owner. Não sobrescreve plano de outro dono (EDU-03)."""
     init_db()
     owner = (owner or "anonymous").strip() or "anonymous"
     data_s = data if isinstance(data, str) else json.dumps(data or {}, ensure_ascii=False)
     with _db_lock:
         conn = _connect()
         try:
+            row = conn.execute(
+                "SELECT owner, created_at FROM plans WHERE id = ?", (plan_id,)
+            ).fetchone()
+            if row is not None and row["owner"] != owner:
+                raise PermissionError("plano pertence a outro usuário")
+            created_at = row["created_at"] if row is not None else _now()
             conn.execute(
                 "INSERT OR REPLACE INTO plans (id, owner, data, created_at)"
                 " VALUES (?, ?, ?, ?)",
-                (plan_id, owner, data_s, _now()),
+                (plan_id, owner, data_s, created_at),
             )
             conn.commit()
         finally:
@@ -290,17 +372,58 @@ def list_plans(owner: Optional[str] = None, limit: int = 50) -> List[Dict[str, A
         try:
             if owner:
                 cur = conn.execute(
-                    "SELECT id, owner, created_at FROM plans WHERE owner = ?"
+                    "SELECT id, owner, data, created_at FROM plans WHERE owner = ?"
                     " ORDER BY created_at DESC LIMIT ?",
                     (owner, limit),
                 )
             else:
                 cur = conn.execute(
-                    "SELECT id, owner, created_at FROM plans WHERE 1=1"
+                    "SELECT id, owner, data, created_at FROM plans WHERE 1=1"
                     " ORDER BY created_at DESC LIMIT ?",
                     (limit,),
                 )
-            return [dict(r) for r in cur.fetchall()]
+            plans = []
+            for r in cur.fetchall():
+                item = dict(r)
+                try:
+                    item["data"] = json.loads(item.get("data") or "{}")
+                except Exception:
+                    item["data"] = {}
+                plans.append(item)
+            return plans
+        finally:
+            conn.close()
+
+
+# -- contacts ----------------------------------------------------------------
+
+def save_contact(protocol: str, name: str, email: str, subject: str,
+                 message: str, page: str = "") -> Dict[str, Any]:
+    """Persiste mensagem do Fale Conosco ANTES de confirmar sucesso (EDU-04)."""
+    init_db()
+    with _db_lock:
+        conn = _connect()
+        try:
+            conn.execute(
+                "INSERT INTO contacts (protocol, name, email, subject, message, page, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (protocol, name, email, subject or "", message, page or "", _now()),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    return {"protocol": protocol}
+
+
+def get_contact(protocol: str) -> Optional[Dict[str, Any]]:
+    init_db()
+    with _db_lock:
+        conn = _connect()
+        try:
+            row = conn.execute(
+                "SELECT * FROM contacts WHERE protocol = ?", (protocol,)
+            ).fetchone()
+            return dict(row) if row else None
         finally:
             conn.close()
 
