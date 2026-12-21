@@ -124,9 +124,9 @@
     }
   </style>
   <script>
-    // GitHub Pages serve só o frontend: /api vai para o backend no Fly.
+    // GitHub Pages serve só o frontend: /api vai para o backend (Vercel por enquanto; Fly suspenso).
     if (location.hostname.endsWith('.github.io')) {
-      var __apiBase = 'https://bncc-eduplan-ai.fly.dev';
+      var __apiBase = 'https://bncc-computacao-mu.vercel.app';
       var __fetch = window.fetch.bind(window);
       window.fetch = function (input, init) {
         if (typeof input === 'string' && input.startsWith('/api/')) {
