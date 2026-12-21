@@ -285,7 +285,7 @@ window.Explorer = function Explorer(props) {
                   const inBasket = basket.includes(codigo);
                   const gradeLabel = formatGradeLabel(skill);
                   const isRnDirect = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.startsWith('RN-COMP');
-                  const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)';
+                  const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)' || (skill.tag && skill.tag.startsWith('RN')) || skill.tag === 'Diretrizes do RN';
                   const isComp = (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação') && !isRnExclusive;
                   const semanticMatch = skill.semanticMatch || 0;
                   const hasActiveQuery = !!(filters.q && filters.q.trim());
@@ -300,12 +300,14 @@ window.Explorer = function Explorer(props) {
                     semantic_similarity: 'Similaridade semântica'
                   };
                   const matchTypeLabel = matchTypeLabels[skill.match_type] || (skill.match_type ? skill.match_type : 'Similaridade semântica');
+                  // EDU-10: faixa qualitativa, sem percentual fabricado.
+                  const semanticBand = semanticMatch >= 70 ? 'alta' : semanticMatch >= 40 ? 'média' : 'baixa';
                   const semanticTooltip = showSemanticBadge
-                    ? ('Relevância semântica: ' + semanticMatch + '% • ' + matchTypeLabel)
+                    ? ('Relevância ' + semanticBand + ' • ' + matchTypeLabel)
                     : '';
-                  const semanticBadgeClass = semanticMatch >= 90
+                  const semanticBadgeClass = semanticMatch >= 70
                     ? 'bg-primary text-primary-foreground border-primary'
-                    : semanticMatch >= 75
+                    : semanticMatch >= 40
                       ? 'bg-primary/10 text-primary border-primary/30'
                       : 'bg-muted text-muted-foreground border-border';
 
@@ -329,7 +331,7 @@ window.Explorer = function Explorer(props) {
                                 className={'text-xs font-extrabold px-1.5 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-0.5 ' + semanticBadgeClass}
                               >
                                 <span aria-hidden="true" className="material-symbols-outlined text-[14px]">psychology</span>
-                                <span>{semanticMatch}%</span>
+                                <span>{'Relevância ' + semanticBand}</span>
                               </span>
                             )}
                             {skill.em_foco && (

@@ -4,7 +4,7 @@ Rotas de Currículo, Habilidades e Busca Semântica BNCC.
 """
 from typing import Optional
 from fastapi import APIRouter, Response, Query, HTTPException, Depends
-from bncc_mcp.server import REGISTROS, ensure_mapa_foco_fonte
+from bncc_mcp.server import REGISTROS, ensure_mapa_foco_fonte, fonte_oficial_for
 from bncc_mcp.semantic_search import expand_query_semantics
 from bncc_mcp.source_guard import (
     permalink_for,
@@ -42,7 +42,8 @@ def _score_and_rank_items(query_str: str, items: list, expanded_data: tuple = No
             else:
                 item_copy["match_type"] = "semantic"
             scored.append(item_copy)
-    scored.sort(key=lambda x: (x["semantic_score"], x["codigo"]), reverse=True)
+    scored.sort(key=lambda x: x["codigo"])
+    scored.sort(key=lambda x: x["semantic_score"], reverse=True)
     return scored
 
 
@@ -155,12 +156,11 @@ def _calc_semantic_match(query: str, skill: dict, expanded_data: tuple = None) -
     if any(t in cmp_norm for t in raw_terms):
         field_bonus += 0.10
 
+    # EDU-10: score honesto, sem piso artificial. O valor é uma medida
+    # interna de ordenação (0..1), não probabilidade nem percentual de
+    # acerto; a UI exibe faixa qualitativa, não "%".
     score = (raw_ratio * 0.55) + (exp_ratio * 0.25) + field_bonus
-    if score > 0.15:
-        return round(min(0.98, 0.65 + (score * 0.33)), 4)
-    elif score > 0:
-        return round(min(0.64, 0.50 + score), 4)
-    return 0.0
+    return round(min(1.0, score), 4)
 
 
 @router.get("/api/stats", dependencies=[Depends(rate_limit(120, 60))])
@@ -171,6 +171,8 @@ def get_stats(response: Response):
     foco_count = 0
     comp_count = 0
     rn_count = 0
+    fontes = {"bncc": 0, "bncc_computacao": 0, "rn": 0, "outras": 0}
+    mapa_foco_fontes = {"reuna": 0, "eduplan_complementar": 0, "nao_informada": 0}
 
     for r in REGISTROS.values():
         e = r.get("etapa") or "Outros"
@@ -179,18 +181,37 @@ def get_stats(response: Response):
         componentes[c] = componentes.get(c, 0) + 1
         if r.get("em_foco"):
             foco_count += 1
-        if "CO" in r.get("codigo", "") or r.get("tag") == "BNCC Computação":
+        if r.get("componente") == "Computação":
             comp_count += 1
-        if r.get("diretriz_rn") == True or "RN" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN":
+        if r.get("diretriz_rn"):
             rn_count += 1
+        # EDU-07: classificação só por campo explícito (`tag`), sem inferir.
+        tag = str(r.get("tag") or "")
+        if tag == "BNCC":
+            fontes["bncc"] += 1
+        elif tag == "BNCC Computação":
+            fontes["bncc_computacao"] += 1
+        elif tag.startswith("RN") or tag == "Diretrizes do RN":
+            fontes["rn"] += 1
+        else:
+            fontes["outras"] += 1
+        mf = r.get("mapa_foco") if isinstance(r.get("mapa_foco"), dict) else {}
+        fonte_mf = str(mf.get("fonte") or "nao_informada")
+        if fonte_mf not in mapa_foco_fontes:
+            fonte_mf = "nao_informada"
+        mapa_foco_fontes[fonte_mf] += 1
 
     return {
         "status": "success",
         "total_habilidades": len(REGISTROS),
-        "em_foco_total": foco_count,       # <-- added for MCP parity
+        "em_foco_total": foco_count,
         "total_foco": foco_count,
         "total_computacao": comp_count,
+        # camada RN sobreposta (diretriz_rn), nao e o total de registros RN
         "total_rn": rn_count,
+        "total_camada_rn": rn_count,
+        "fontes": fontes,
+        "mapa_foco": {"em_foco": foco_count, "fontes_texto": mapa_foco_fontes},
         "por_etapa": etapas,
         "por_componente": componentes
     }
@@ -250,11 +271,9 @@ def get_skills(
     paginated = filtered[start:end]
     
     if not q:
-        for item in paginated:
-            if "semantic_score" not in item:
-                item["semantic_score"] = 1.0
-            if "semanticMatch" not in item:
-                item["semanticMatch"] = 100
+        # EDU-10: sem busca nao ha relevancia; copia sem mutar REGISTROS.
+        paginated = [dict(item, semantic_score=None, semanticMatch=None)
+                     for item in paginated]
 
     return {
         "status": "success",
@@ -288,7 +307,7 @@ def get_skill_by_code(codigo: str, response: Response):
     skill["valido"] = True
     skill["permalink"] = permalink_for(cod)
     skill["citacao"] = citation_for(cod, found)
-    skill["fonte_oficial"] = "BNCC/MEC + Complemento Computação (Parecer CNE/CEB nº 2/2022)"
+    skill["fonte_oficial"] = fonte_oficial_for(found)
     return {"status": "success", "skill": skill}
 
 
@@ -318,7 +337,7 @@ def semantic_search(
         expanded_data = _get_expanded(query_str)
         cands = _score_and_rank_items(query_str, cands, expanded_data)
     else:
-        cands = [dict(r, semantic_score=0.0, semanticMatch=0) for r in cands]
+        cands = [dict(r, semantic_score=None, semanticMatch=None) for r in cands]
         cands.sort(key=lambda r: r["codigo"])
 
     total = len(cands)

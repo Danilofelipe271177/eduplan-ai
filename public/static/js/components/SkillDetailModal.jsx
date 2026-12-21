@@ -189,7 +189,7 @@ window.SkillDetailModal = function SkillDetailModal({
           <span className="text-xs font-bold uppercase tracking-wider text-[#b8860b] dark:text-[#f7b928] flex items-center gap-1.5">
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">target</span>
             <span>
-              Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)'}
+              Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : activeSkillModal.mapa_foco?.fonte === 'nao_informada' ? '(fonte do comentário não informada)' : '(BNCC / MEC)'}
             </span>
           </span>
           <div className="text-foreground text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
@@ -206,7 +206,7 @@ window.SkillDetailModal = function SkillDetailModal({
           <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">lightbulb</span>
             <span>
-              Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)'}
+              Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : activeSkillModal.mapa_foco?.fonte === 'nao_informada' ? '(fonte do comentário não informada)' : '(BNCC / MEC)'}
             </span>
           </span>
           <p className="text-muted-foreground text-xs text-justify leading-relaxed">

@@ -15,7 +15,7 @@ window.INITIAL_CLASSES = [
     grade: '8º Ano - Ensino Fundamental',
     shift: 'Vespertino',
     students_count: 28,
-    aee_notes: '2 estudantes com TEA e 1 com Baixa Visão (necessitam de materiais com contraste ampliado e enunciados objetivos).',
+    aee_notes: '2 estudantes se beneficiam de rotina visual e enunciados objetivos; 1 precisa de materiais com contraste e fonte ampliados.',
     pedagogical_style: 'Aprendizagem Baseada em Problemas (PBL), estudos de caso regionais e cartografia tátil.',
     taught_skills: ['EF08GE15', 'EF08GE20', 'RN-GEO-08'],
     created_at: '2026-02-10'

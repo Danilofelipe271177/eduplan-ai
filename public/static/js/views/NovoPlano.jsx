@@ -1046,13 +1046,19 @@ window.NovoPlano = function NovoPlano({
                 Descreva sua turma (opcional)
               </label>
               <div className="rounded-xl border border-border bg-card p-3.5">
-                <textarea 
+                <textarea
                   value={turmaDescricao}
                   onChange={e => setTurmaDescricao(e.target.value)}
+                  maxLength={2000}
                   rows={3}
                   className="w-full bg-transparent border-0 text-foreground text-sm leading-relaxed focus:ring-0 focus:outline-none resize-y placeholder:text-muted-foreground"
                   placeholder="Por exemplo, tamanho, recursos disponíveis, necessidades de aprendizado, interesses"
                 />
+                <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
+                  Privacidade: não inclua nomes de estudantes nem diagnósticos identificados.
+                  Descreva necessidades de forma agregada (ex.: "2 estudantes precisam de fonte ampliada").
+                  Este texto pode ser enviado a um provedor de IA para gerar o plano.
+                </p>
               </div>
             </div>
 

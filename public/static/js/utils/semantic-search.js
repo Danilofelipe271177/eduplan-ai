@@ -53,7 +53,7 @@ window.calculateSemanticSimilarity = function calculateSemanticSimilarity(rawQue
 
   const codigo = window.normalizeSemanticText(skill.codigo || '');
   if (codigo && window.fuzzyMatchCodigo(query, skill.codigo || '')) {
-    return { score: 0.99, percent: 99, isMatch: true };
+    return { score: 1, percent: 100, isMatch: true };
   }
 
   const queryTerms = query.split(' ').filter(t => t.length > 1 && !window.STOPWORDS_PT_SET.has(t));
@@ -109,7 +109,8 @@ window.calculateSemanticSimilarity = function calculateSemanticSimilarity(rawQue
       return { score: 0, percent: 0, isMatch: false };
     }
     const expRatio = expHits / Math.max(expList.length, 1);
-    const softScore = Math.min(0.85, 0.65 + expRatio * 0.25);
+    // EDU-10: sem piso artificial; só expansão = relevância baixa/média.
+    const softScore = Math.min(0.5, expRatio * 0.5);
     return { score: softScore, percent: Math.round(softScore * 100), isMatch: true };
   }
 
@@ -126,11 +127,9 @@ window.calculateSemanticSimilarity = function calculateSemanticSimilarity(rawQue
   }
   const expRatio = expHits / Math.max(expList.length, 1);
 
-  const rawScore = (rawRatio * 0.50) + exactPhraseBonus + fieldBonus + (expRatio * 0.15);
-  let finalPercent = Math.round(Math.min(0.98, Math.max(0.68, 0.68 + (rawScore * 0.30))) * 100);
-  if (rawRatio === 1.0 && (exactPhraseBonus > 0 || fieldBonus > 0.20)) {
-    finalPercent = Math.min(99, Math.max(92, finalPercent + 4));
-  }
+  // EDU-10: score honesto de ordenação (0..1), sem piso de 68%.
+  const rawScore = (rawRatio * 0.55) + exactPhraseBonus + fieldBonus + (expRatio * 0.15);
+  const finalPercent = Math.round(Math.min(1, rawScore) * 100);
 
   return {
     score: finalPercent / 100,
