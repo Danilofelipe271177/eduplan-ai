@@ -14,7 +14,7 @@ from app.services.docx_generator import (
 from app.services.pdf_generator import generate_pdf_plan
 from app.core.rate_limiter import rate_limit
 from app.core.auth import require_auth
-from app.core.store import list_plans as store_list_plans
+from app.core.store import list_plans as store_list_plans, save_plan as store_save_plan
 
 router = APIRouter(tags=["Exportação & Planos"])
 
@@ -219,22 +219,48 @@ def export_material_docx(body: MaterialDocxRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}")
 
-@router.get("/api/plans", dependencies=[Depends(rate_limit(60, 60))])
-def list_plans(user: Dict[str, Any] = Depends(require_auth)):
-    owner = (user.get("sub") or user.get("username") or "anonymous").strip() or "anonymous"
+class SavePlanRequest(BaseModel):
+    """Plano a persistir no backend, vinculado ao owner autenticado (EDU-03)."""
+
+    model_config = {"extra": "allow"}
+
+    id: Optional[str] = Field(default=None, max_length=100)
+    data: Optional[Dict[str, Any]] = None
+
+
+@router.post("/api/plans", dependencies=[Depends(rate_limit(60, 60)), Depends(require_auth)])
+def save_plan(body: SavePlanRequest, user: str = Depends(require_auth)):
+    owner = (user or "anonymous").strip() or "anonymous"
+    payload = body.data if isinstance(body.data, dict) else body.model_dump(exclude_none=True)
+    plan_id = (body.id or str(payload.get("id") or "")).strip()
+    if not plan_id:
+        import uuid as _uuid
+        plan_id = f"plan-{_uuid.uuid4().hex}"
+        payload["id"] = plan_id
+    _bound_nested(payload)
+    try:
+        store_save_plan(plan_id, owner, payload)
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="Plano pertence a outro usuário")
+    return {"status": "success", "plan": {"id": plan_id, "owner": owner, "data": payload}}
+
+
+@router.get("/api/plans", dependencies=[Depends(rate_limit(60, 60)), Depends(require_auth)])
+def list_plans(user: str = Depends(require_auth)):
+    owner = (user or "anonymous").strip() or "anonymous"
     plans = store_list_plans(owner=owner, limit=200)
     return {"status": "success", "plans": plans}
 
 
 @router.delete("/api/plans/{plan_id}", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
-def delete_plan(plan_id: str, user: Dict[str, Any] = Depends(require_auth)):
-    owner = (user.get("sub") or user.get("username") or "anonymous").strip() or "anonymous"
+def delete_plan(plan_id: str, user: str = Depends(require_auth)):
+    owner = (user or "anonymous").strip() or "anonymous"
     from app.core.store import delete_plan as _delete_plan
     # Idempotente: sempre sucesso — o frontend já remove otimisticamente + tombstone
     _delete_plan(plan_id, owner)
     return {"success": True}
 
 
-@router.get("/api/materials", dependencies=[Depends(rate_limit(60, 60))])
-def list_materials():
+@router.get("/api/materials", dependencies=[Depends(rate_limit(60, 60)), Depends(require_auth)])
+def list_materials(user: str = Depends(require_auth)):
     return {"status": "success", "materials": saved_materials}
