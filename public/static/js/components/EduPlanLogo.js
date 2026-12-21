@@ -44,7 +44,7 @@ window.EduPlanLogo = function EduPlanLogo({
   }, /*#__PURE__*/React.createElement("div", {
     className: "relative flex-shrink-0"
   }, /*#__PURE__*/React.createElement("img", {
-    src: "/icons/logo.png",
+    src: "icons/logo.png",
     alt: "DocenteIA",
     className: `${cfg.box} object-contain transition-transform duration-150 group-hover:scale-105`
   })), variant !== 'icon-only' && /*#__PURE__*/React.createElement("div", {

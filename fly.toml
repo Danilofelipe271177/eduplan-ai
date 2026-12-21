@@ -38,6 +38,7 @@ primary_region = 'gru'
 [env]
   EDUPLAN_ENV = "production"
   EDUPLAN_DATA_DIR = "/data"
+  CORS_ORIGINS = "https://danilofelipe271177.github.io,https://bncc-computacao-mu.vercel.app,https://bncccomputacao.vercel.app"
 
 [[vm]]
   memory = '1gb'
