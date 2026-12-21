@@ -261,7 +261,7 @@ function App() {
   // Explorador Curricular State
   const [skills, setSkills] = useState([]);
   const [loadingSkills, setLoadingSkills] = useState(false);
-  const [totalSkills, setTotalSkills] = useState(1739);
+  const [totalSkills, setTotalSkills] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(167);
   const [statsData, setStatsData] = useState(null);
@@ -1625,7 +1625,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             newNoteForm={newNoteForm} setNewNoteForm={setNewNoteForm}
             newClassForm={newClassForm} setNewClassForm={setNewClassForm}
             newJournalForm={newJournalForm} setNewJournalForm={setNewJournalForm}
-            setSelectedClassForJournal={setSelectedClassForJournal} showNotification={showNotification}
+            setSelectedClassForJournal={setSelectedClassForJournal} showNotification={showNotification} statsData={statsData}
           />
         )}
 
