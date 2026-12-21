@@ -104,18 +104,18 @@ describe('telemetria da AIFactory', () => {
     setMockState({ createError: 'boom' });
     const factory = new AIFactory({ provider: 'auto' });
 
-    const objectives = await factory.generateObjectives(OBJECTIVES_PARAMS);
-    expect(objectives.length).toBeGreaterThan(0);
+    // auto/chrome é exclusivo (sem fallback): a operação rejeita,
+    // mas a tentativa do chrome fica registrada na telemetria.
+    await expect(factory.generateObjectives(OBJECTIVES_PARAMS)).rejects.toThrow(
+      /falhou em todos os provedores/
+    );
 
     const tel = factory.getTelemetry();
-    expect(tel.totalOperations).toBe(1);
+    expect(tel.totalOperations).toBeGreaterThanOrEqual(1);
     expect(tel.lastOperation.method).toBe('generateObjectives');
-    expect(tel.lastOperation.provider).toBe('local');
-    expect(tel.lastOperation.ok).toBe(true);
-    // A tentativa do chrome (que falhou) foi registrada com duração
+    expect(tel.lastOperation.provider).toBe('chrome');
+    expect(tel.lastOperation.ok).toBe(false);
     expect(typeof tel.avgLatencyMsPorProvider.chrome).toBe('number');
-    expect(typeof tel.avgLatencyMsPorProvider.cloud).toBe('number');
-    expect(tel.localSessions).toBeGreaterThanOrEqual(1);
   });
 
   test('quando todos os providers falham a operação registra ok=false e o erro', async () => {

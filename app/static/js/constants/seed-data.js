@@ -1,3 +1,12 @@
+// Datas do seed relativas a hoje (ISO local): plano de exemplo sempre
+// dentro da janela de 7 dias, sem bomba-relógio no calendário.
+window.__seedDateISO = function (daysAgo) {
+  var d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+};
+
 window.INITIAL_CLASSES = [
   {
     id: 'class-8a-geo',
@@ -224,7 +233,7 @@ window.INITIAL_RECENT_PLANS = [
     serie: '7º Ano - Ensino Fundamental',
     duracao: '2 Aulas (100 minutos)',
     tema_central: 'Biodiversidade e Biomas',
-    data: '2026-10-04',
+    data: window.__seedDateISO(2),
     badge_cor: 'border-l-secondary',
     objetivos: [
       'Compreender o conceito de ecossistema e identificar seus componentes bióticos e abióticos.',
@@ -315,7 +324,7 @@ window.INITIAL_RECENT_PLANS = [
     serie: '5º Ano - Ensino Fundamental',
     duracao: '2 Aulas (100 minutos)',
     tema_central: 'Números Racionais e Frações',
-    data: '2026-10-01',
+    data: window.__seedDateISO(5),
     badge_cor: 'border-l-primary',
     objetivos: [
       'Compreender o conceito de fração como parte de um todo.',
