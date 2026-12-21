@@ -1,7 +1,7 @@
 "use strict";
 
 // ============================================================
-// COMPONENTE: Logo Brand Oficial EduPlan AI — estilo Twitter/X
+// COMPONENTE: Logo Brand Oficial DocenteIA — estilo Twitter/X
 // ============================================================
 window.EduPlanLogo = function EduPlanLogo({
   size = 'md',
@@ -45,7 +45,7 @@ window.EduPlanLogo = function EduPlanLogo({
     className: "relative flex-shrink-0"
   }, /*#__PURE__*/React.createElement("img", {
     src: "/icons/logo.png",
-    alt: "EduPlan AI",
+    alt: "DocenteIA",
     className: `${cfg.box} object-contain transition-transform duration-150 group-hover:scale-105`
   })), variant !== 'icon-only' && /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col leading-none"
@@ -53,9 +53,9 @@ window.EduPlanLogo = function EduPlanLogo({
     className: "flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
     className: `${cfg.title} font-extrabold tracking-tight text-foreground transition-colors group-hover:text-primary`
-  }, "EduPlan"), /*#__PURE__*/React.createElement("span", {
+  }, "Docente"), /*#__PURE__*/React.createElement("span", {
     className: `font-bold ${cfg.badge} bg-primary text-primary-foreground rounded-md uppercase tracking-wider`
-  }, "AI")), subtitle && /*#__PURE__*/React.createElement("span", {
+  }, "IA")), subtitle && /*#__PURE__*/React.createElement("span", {
     className: "text-xs font-medium text-muted-foreground mt-1"
   }, subtitle)));
 };

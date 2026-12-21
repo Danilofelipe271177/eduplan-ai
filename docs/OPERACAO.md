@@ -1,4 +1,4 @@
-# Operação — EduPlan AI / DocenteIA
+# Operação — DocenteIA
 
 ## Rodar local
 

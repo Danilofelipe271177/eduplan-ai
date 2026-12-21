@@ -1457,7 +1457,7 @@ function App() {
       const auditoria = escapeHtml(window.linhaAuditoriaHabilidades(plan, pool));
       const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
       const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
-      const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
+      const aiEngine = escapeHtml(plan.ai_engine || 'DocenteIA');
       const visaoGeral = formatText(plan.visao_geral);
       const habilidades = Array.isArray(plan.habilidades) ? plan.habilidades : [];
       const materiais = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : [];
@@ -2111,11 +2111,11 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     onClick: () => setCurrentView('explorer')
   }, /*#__PURE__*/React.createElement("img", {
     src: "/icons/icon-192.png",
-    alt: "EduPlan AI",
+    alt: "DocenteIA",
     className: "w-8 h-8 rounded-lg shadow-xs object-cover"
   }), /*#__PURE__*/React.createElement("span", {
     className: "font-extrabold text-sm text-foreground"
-  }, "EduPlan ", /*#__PURE__*/React.createElement("span", {
+  }, "DocenteIA ", /*#__PURE__*/React.createElement("span", {
     className: "bg-accent text-primary font-mono text-xs px-1 py-0.2 rounded"
   }, "PWA"))), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
