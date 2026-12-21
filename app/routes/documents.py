@@ -12,7 +12,12 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from bncc_mcp.pdf_loader import PDFDocumentLoader
 from app.core.rate_limiter import rate_limit
 from app.core.auth import require_auth
-from app.core.store import save_document, get_document as get_persisted_document
+from app.core.store import (
+    save_document,
+    get_document as get_persisted_document,
+    delete_document as delete_persisted_document,
+    purge_expired_documents,
+)
 
 router = APIRouter(tags=["Documentos & RAG"])
 
@@ -162,7 +167,7 @@ async def upload_document(
     if len(content_bytes) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Arquivo excede o limite de 10MB")
 
-    doc_id = f"doc-{uuid.uuid4().hex[:8]}"
+    doc_id = f"doc-{uuid.uuid4().hex}"  # EDU-02: 128 bits, não enumerável
 
     if filename.lower().endswith(".pdf"):
         if not _validate_pdf_magic_bytes(content_bytes):
@@ -233,16 +238,26 @@ def get_cache_stats():
 
 
 @router.post("/api/documents/extract", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
-def extract_document(req: ExtractRequest):
+def extract_document(req: ExtractRequest, owner: str = Depends(require_auth)):
+    """Extrai documento somente do próprio dono (EDU-02: anti-IDOR).
+
+    Documento de outro usuário responde 404, igual a inexistente,
+    para não vazar existência.
+    """
+    owner = owner or "anonymous"
     if req.file_id and req.file_id in rag_documents:
-        return {"status": "success", "extracted": rag_documents[req.file_id]["extracted"]}
-    # Fase 2: fallback L2 (SQLite) quando L1 (TTLDict) expirou/evictou
+        entry = rag_documents[req.file_id]
+        if entry.get("owner", "anonymous") == owner:
+            return {"status": "success", "extracted": entry["extracted"]}
+        raise HTTPException(status_code=404, detail="Documento não encontrado")
+    # Fallback L2 (SQLite) quando L1 (TTLDict) expirou/evictou
     if req.file_id:
         try:
+            purge_expired_documents()
             persisted = get_persisted_document(req.file_id)
         except Exception:
             persisted = None
-        if persisted:
+        if persisted and persisted.get("owner", "anonymous") == owner:
             text = persisted.get("text", "")
             return {"status": "success", "extracted": {
                 "text": text, "markdown": text,
@@ -251,3 +266,24 @@ def extract_document(req: ExtractRequest):
                 "metadata": {"filename": persisted.get("filename", "")},
             }}
     raise HTTPException(status_code=404, detail="Documento não encontrado")
+
+
+@router.delete("/api/documents/{doc_id}", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
+def delete_document(doc_id: str, owner: str = Depends(require_auth)):
+    """Exclusão definitiva do documento do próprio dono (LGPD, EDU-02)."""
+    owner = owner or "anonymous"
+    removed = False
+    entry = rag_documents.get(doc_id)
+    if entry is not None and entry.get("owner", "anonymous") == owner:
+        try:
+            del rag_documents._data[doc_id]
+        except KeyError:
+            pass
+        removed = True
+    try:
+        removed = delete_persisted_document(doc_id, owner) or removed
+    except Exception:
+        pass
+    if not removed:
+        raise HTTPException(status_code=404, detail="Documento não encontrado")
+    return {"status": "success", "deleted": doc_id}
