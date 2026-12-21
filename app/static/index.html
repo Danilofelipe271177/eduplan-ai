@@ -6,7 +6,7 @@
   <title>DocenteIA - Planos de Aula Inteligentes & BNCC</title>
   
   <!-- PWA & Mobile Web App Meta Tags -->
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0f766e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,17 +14,17 @@
   <meta name="apple-mobile-web-app-title" content="DocenteIA">
   <meta name="application-name" content="DocenteIA">
   <meta name="format-detection" content="telephone=no">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="shortcut icon" href="favicon.ico">
   
   <!-- Google Fonts: Inter + Plus Jakarta Sans (tema M3) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/tailwind.css">
+  <link rel="stylesheet" href="static/css/tailwind.css">
   
   <!-- Material Symbols Outlined -->
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
@@ -123,6 +123,19 @@
       }
     }
   </style>
+  <script>
+    // GitHub Pages serve só o frontend: /api vai para o backend no Fly.
+    if (location.hostname.endsWith('.github.io')) {
+      var __apiBase = 'https://bncc-eduplan-ai.fly.dev';
+      var __fetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        if (typeof input === 'string' && input.startsWith('/api/')) {
+          input = __apiBase + input;
+        }
+        return __fetch(input, init);
+      };
+    }
+  </script>
 </head>
 <body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex selection:bg-primary-fixed selection:text-on-primary-fixed">
 
@@ -192,7 +205,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js')
+        navigator.serviceWorker.register('sw.js')
           .then((reg) => {
             console.log('[DocenteIA PWA] Service Worker registrado com sucesso:', reg.scope);
             // EDU-14: avisa quando uma versao nova esta pronta.

@@ -2110,7 +2110,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "flex items-center gap-2 cursor-pointer",
     onClick: () => setCurrentView('explorer')
   }, /*#__PURE__*/React.createElement("img", {
-    src: "/icons/icon-192.png",
+    src: "icons/icon-192.png",
     alt: "DocenteIA",
     className: "w-8 h-8 rounded-lg shadow-xs object-cover"
   }), /*#__PURE__*/React.createElement("span", {
