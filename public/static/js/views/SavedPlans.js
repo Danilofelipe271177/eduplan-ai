@@ -1,0 +1,1216 @@
+"use strict";
+
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
+const {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef
+} = React;
+
+// Task 10 — resolução de componentes da pilha moderna.
+// Os componentes chegam via filters.bundle.js (window.*) ANTES desta view.
+// Sem React.lazy()/import(): este arquivo é carregado como text/babel nos
+// entries estáticos, onde import() viraria require() e quebraria o script.
+// Fallbacks inline mantêm a view renderizável em SSR/jest e em entries sem
+// bundle (Bug 5 — public/ sem context/hooks).
+const W = typeof window !== 'undefined' ? window : {};
+const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback(props) {
+  return React.createElement('div', {
+    className: 'relative w-full min-w-0'
+  }, React.createElement('span', {
+    className: 'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none',
+    'aria-hidden': 'true'
+  }, 'search'), React.createElement('input', {
+    type: 'text',
+    value: props.value,
+    onChange: e => props.onChange(e.target.value),
+    onKeyDown: e => e.key === 'Enter' && props.onSubmit(e.target.value),
+    placeholder: 'Buscar por tema, disciplina, série ou habilidade...',
+    disabled: props.disabled,
+    className: 'w-full pl-10 pr-10 h-12 rounded-xl bg-[var(--surface-container-low,#EBF6F4)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring outline-none transition-all'
+  }), props.value && React.createElement('button', {
+    onClick: () => {
+      props.onChange('');
+      props.onSubmit('');
+    },
+    className: 'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer',
+    title: 'Limpar busca',
+    'aria-label': 'Limpar busca'
+  }, React.createElement('span', {
+    className: 'material-symbols-outlined text-[16px]',
+    'aria-hidden': 'true'
+  }, 'close')));
+};
+const ActiveFiltersBar = W.ActiveFiltersBar || function ActiveFiltersBarFallback() {
+  return null;
+};
+const MobileFilterSheet = W.MobileFilterSheet || null;
+const FilterPopover = W.FilterPopover || null;
+const SavedFilterPresets = W.SavedFilterPresets || null;
+const VirtualizedPlanList = W.VirtualizedPlanList || null;
+const useMediaQuery = typeof W.useMediaQuery === 'function' ? W.useMediaQuery : function useMediaQueryFallback() {
+  return false;
+};
+
+// Hooks da context capturados no eval (estáveis → ordem de hooks nunca muda).
+// Só são chamados quando NEW_FILTERS_ENABLED=true (aí o FilterProvider existe).
+const useFiltersHook = typeof W.useFilters === 'function' ? W.useFilters : null;
+
+// H1 — fallback do hero: se o entry não carregou PageHero.jsx (bundle sem o
+// componente, ordem de <script> trocada), renderiza hero mínimo em vez de
+// throw "Element type is invalid" (tela branca em saved_plans).
+const PageHero = W.PageHero || function PageHeroFallback(props) {
+  const p = props || {};
+  return React.createElement('div', {
+    className: 'w-full min-w-0 pb-4 mb-5 border-b border-border'
+  }, p.badge && React.createElement('div', {
+    className: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-accent text-accent-foreground rounded-full text-xs font-semibold'
+  }, React.createElement('span', null, p.badge)), React.createElement('h2', {
+    id: p.titleId || 'saved-plans-title',
+    className: 'font-extrabold text-xl sm:text-2xl md:text-3xl tracking-tight text-foreground leading-tight'
+  }, p.title || 'Meus Planos de Aula'), p.subtitle && React.createElement('p', {
+    className: 'text-muted-foreground text-xs sm:text-sm leading-relaxed'
+  }, p.subtitle), p.actions && React.createElement('div', {
+    className: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto'
+  }, p.actions));
+};
+const FALLBACK_STATE = {
+  search: '',
+  disciplines: [],
+  classes: [],
+  sort: 'recentes',
+  period: 'todos',
+  customPeriod: null,
+  sidebarCollapsed: false,
+  collapsedSections: new Set(),
+  recentSearches: [],
+  presets: []
+};
+
+// Janela anti-reabertura: fechar o painel devolve o foco ao campo de busca
+// (cleanup do FilterPopover/FocusTrap) e esse refoco programático borbulha
+// no onFocus do wrapper da busca. Sem a supressão, o painel reabria na
+// mesma hora e o X parecia não funcionar.
+const FILTER_REOPEN_SUPPRESS_MS = 500;
+const NOOP_ACTIONS = {
+  setSearch: () => {},
+  toggleDiscipline: () => {},
+  toggleClass: () => {},
+  setSort: () => {},
+  setPeriod: () => {},
+  setCustomPeriod: () => {},
+  clearAll: () => {},
+  toggleSidebar: () => {},
+  toggleSection: () => {},
+  addRecentSearch: () => {},
+  clearRecentSearches: () => {},
+  savePreset: () => {},
+  loadPreset: () => {},
+  deletePreset: () => {},
+  renamePreset: () => {}
+};
+
+// Helpers de data/ordenação no escopo do módulo: usados por
+// PlainPlanListFallback (fora de SavedPlansInner) e pelo caminho legado.
+const _parsePlanDate = typeof window !== 'undefined' && typeof window.parsePlanDate === 'function' ? window.parsePlanDate : function (plan) {
+  try {
+    if (!plan || typeof plan !== 'object') return null;
+    const raw = plan.data !== undefined && plan.data !== null && plan.data !== '' ? plan.data : plan.created_at;
+    if (raw === undefined || raw === null) return null;
+    if (typeof raw !== 'string') return null;
+    const s = raw.trim();
+    if (!s) return null;
+    if (s.toLowerCase() === 'hoje') return new Date();
+    const br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (br) return new Date(parseInt(br[3], 10), parseInt(br[2], 10) - 1, parseInt(br[1], 10));
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  } catch (e) {
+    return null;
+  }
+};
+const _matchDatePreset = typeof window !== 'undefined' && typeof window.matchDatePreset === 'function' ? window.matchDatePreset : function (plan, preset, customRange) {
+  if (preset === 'todos' || preset === undefined || preset === null) return true;
+  if (preset === 'custom') {
+    // Task 2: range em strings 'YYYY-MM-DD' (input type=date); sem data
+    // parseável o plano fica visível (diferente dos presets absolutos).
+    const dayOf = raw => {
+      if (typeof raw !== 'string') return null;
+      const s = raw.trim();
+      if (!s) return null;
+      if (s.toLowerCase() === 'hoje') return new Date();
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
+      const br = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (br) return new Date(parseInt(br[3], 10), parseInt(br[2], 10) - 1, parseInt(br[1], 10));
+      return null;
+    };
+    const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const rawPlan = plan && (plan.data !== undefined && plan.data !== null && plan.data !== '' ? plan.data : plan.created_at);
+    const planDay = dayOf(rawPlan);
+    if (!planDay) return true;
+    if (!customRange || !customRange.start || !customRange.end) return true;
+    const bound = v => {
+      if (v instanceof Date) return isNaN(v.getTime()) ? null : startOfDay(v);
+      const d = dayOf(v);
+      return d ? startOfDay(d) : null;
+    };
+    const rangeStart = bound(customRange.start);
+    const rangeEnd = bound(customRange.end);
+    if (!rangeStart || !rangeEnd) return true;
+    const day = startOfDay(planDay);
+    return day.getTime() >= rangeStart.getTime() && day.getTime() <= rangeEnd.getTime();
+  }
+  const dt = _parsePlanDate(plan);
+  if (!dt) return false;
+  const now = new Date();
+  const day = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (preset === 'hoje') return day.getTime() === today.getTime();
+  if (preset === '7d' || preset === '30d') {
+    const n = preset === '7d' ? 7 : 30;
+    const start = new Date(today.getTime());
+    start.setDate(start.getDate() - (n - 1));
+    return day.getTime() >= start.getTime() && day.getTime() <= today.getTime();
+  }
+  if (preset === 'mes') return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+  return true;
+};
+const _sortPlans = typeof window !== 'undefined' && typeof window.sortPlans === 'function' ? window.sortPlans : function (plans, sortKey) {
+  const copy = Array.isArray(plans) ? plans.slice() : [];
+  const tema = p => p && (p.tema || p.title) || '';
+  const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
+  copy.sort((a, b) => {
+    if (sortKey === 'az') return cmp(tema(a), tema(b));
+    if (sortKey === 'za') return cmp(tema(b), tema(a));
+    if (sortKey === 'disciplina') return cmp(a.disciplina || '', b.disciplina || '') || cmp(tema(a), tema(b));
+    if (sortKey === 'serie') return cmp(a.serie || '', b.serie || '') || cmp(tema(a), tema(b));
+    const da = _parsePlanDate(a);
+    const db = _parsePlanDate(b);
+    if (!da && !db) return cmp(tema(a), tema(b));
+    if (!da) return 1;
+    if (!db) return -1;
+    const diff = da.getTime() - db.getTime();
+    return sortKey === 'antigos' ? diff : -diff;
+  });
+  return copy;
+};
+const _formatPlanDate = typeof window !== 'undefined' && typeof window.formatPlanDate === 'function' ? window.formatPlanDate : function (plan) {
+  try {
+    var dt = _parsePlanDate(plan);
+    if (!dt || !(dt instanceof Date) || isNaN(dt.getTime())) return 'Hoje';
+    var dd = String(dt.getDate()).padStart(2, '0');
+    var mm = String(dt.getMonth() + 1).padStart(2, '0');
+    return dd + '/' + mm + '/' + dt.getFullYear();
+  } catch (e) {
+    return 'Hoje';
+  }
+};
+
+// Lista sem virtualização (flag OFF e fallback quando o bundle não carregou).
+// role/aria-label iguais aos do VirtualizedPlanList para os locators E2E.
+function PlainPlanListFallback({
+  plans,
+  onViewDetail,
+  onExportPDF,
+  getSubjectColors,
+  onOpenOptions
+}) {
+  // Task 3 — expansão do resumo é local por card (Set de ids): o <p> troca
+  // line-clamp-3 por max-h + overflow-y-auto internos e o article mantém
+  // h-[312px], sem reflow da página. Troca instantânea de classes (sem
+  // transição) → sem conflito com prefers-reduced-motion.
+  const [expandedIds, setExpandedIds] = useState(() => new Set());
+  const toggleResumo = id => {
+    setExpandedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-3 w-full min-w-0 max-w-full",
+    role: "list",
+    "aria-label": "Lista de planos de aula"
+  }, plans.map(plan => {
+    const colors = getSubjectColors(plan.disciplina);
+    const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
+    const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
+    const isExpanded = expandedIds.has(plan.id);
+    const resumoId = `plan-resumo-${plan.id}`;
+    return /*#__PURE__*/React.createElement("div", {
+      key: plan.id,
+      role: "listitem",
+      className: "min-w-0"
+    }, /*#__PURE__*/React.createElement("article", {
+      "aria-labelledby": `plan-title-${plan.id}`,
+      className: `group plan-card-fixed flex flex-col h-[312px] rounded-xl border border-border border-l-[5px] ${colors.border} bg-card shadow-xs hover:shadow-md transition-shadow w-full min-w-0 overflow-hidden`
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2.5 px-4 pt-3"
+    }, /*#__PURE__*/React.createElement("div", {
+      "aria-hidden": "true",
+      className: `w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text}`
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "material-symbols-outlined text-[20px]"
+    }, colors.icon || 'school')), /*#__PURE__*/React.createElement("div", {
+      className: "min-w-0 flex-1 flex items-center gap-1.5 flex-wrap"
+    }, bnccCode && /*#__PURE__*/React.createElement("span", {
+      className: "inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0"
+    }, typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode), /*#__PURE__*/React.createElement("span", {
+      className: `text-xs font-bold uppercase tracking-wider ${colors.text} truncate`
+    }, plan.disciplina || 'Geral'))), /*#__PURE__*/React.createElement("div", {
+      className: "px-4 pt-1.5 flex items-center gap-1.5 flex-wrap"
+    }, matchedClassName && /*#__PURE__*/React.createElement("span", {
+      className: "inline-flex items-center px-1.5 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0"
+    }, matchedClassName), /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "text-muted-foreground"
+    }, "\u2022"), /*#__PURE__*/React.createElement("time", {
+      className: "text-xs text-muted-foreground font-medium shrink-0"
+    }, _formatPlanDate(plan))), /*#__PURE__*/React.createElement("h3", {
+      className: "px-4 mt-1 min-w-0"
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      id: `plan-title-${plan.id}`,
+      "aria-label": `Ver detalhes do plano ${plan.tema}`,
+      onClick: () => onViewDetail(plan),
+      className: "block w-full text-left font-bold text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer line-clamp-2 break-words min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded"
+    }, plan.tema)), plan.visao_geral ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
+      id: resumoId,
+      className: isExpanded ? 'block px-4 text-xs text-muted-foreground leading-[22px] min-h-[66px] max-h-[66px] break-words overflow-y-auto mt-0.5' : 'block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5'
+    }, plan.visao_geral), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      "aria-expanded": isExpanded,
+      "aria-controls": resumoId,
+      onClick: () => toggleResumo(plan.id),
+      className: "mx-4 self-start text-primary text-xs font-semibold min-h-[44px] px-1 rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    }, isExpanded ? 'ver menos' : 'ver mais')) : /*#__PURE__*/React.createElement("p", {
+      "aria-hidden": "true",
+      className: "block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "px-4 flex items-center gap-2 mt-1 text-xs text-muted-foreground min-w-0"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "truncate"
+    }, plan.serie), /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "text-muted-foreground"
+    }, "\u2022"), /*#__PURE__*/React.createElement("span", {
+      className: "shrink-0"
+    }, plan.duracao), plan.habilidades?.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "text-muted-foreground"
+    }, "\u2022"), /*#__PURE__*/React.createElement("span", {
+      className: "shrink-0"
+    }, plan.habilidades.length, " hab."))), /*#__PURE__*/React.createElement("div", {
+      className: "px-3 pb-2 pt-1 mt-auto flex items-center justify-end gap-1"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: e => {
+        e.stopPropagation();
+        onExportPDF(plan);
+      },
+      className: "min-h-[44px] min-w-[44px] p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      title: "Baixar PDF (.pdf)",
+      "aria-label": `Baixar PDF do plano ${plan.tema}`
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-[18px]"
+    }, "picture_as_pdf")), /*#__PURE__*/React.createElement("button", {
+      onClick: e => {
+        e.stopPropagation();
+        onOpenOptions(plan);
+      },
+      className: "min-h-[44px] min-w-[44px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      title: "Mais op\xE7\xF5es",
+      "aria-label": `Mais opções para ${plan.tema}`,
+      "aria-haspopup": "dialog"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-[18px]"
+    }, "more_vert")))));
+  }));
+}
+function SavedPlansInner(props) {
+  const {
+    currentView,
+    setCurrentView,
+    savedPlans,
+    setSavedPlans,
+    classesList,
+    viewPlanDetail,
+    setActivePlanView,
+    handleOpenEditPlan,
+    setSharePlanModal,
+    setDeleteConfirmPlan,
+    setIsBackupModalOpen,
+    exportPlanToA4PDF,
+    getSubjectColors,
+    NEW_FILTERS_ENABLED = true,
+    savedPlansSearch: legacySearch,
+    setSavedPlansSearch: legacySetSearch,
+    savedPlansFilterDisc: legacyDisc,
+    setSavedPlansFilterDisc: legacySetDisc,
+    savedPlansFilterClass: legacyClass,
+    setSavedPlansFilterClass: legacySetClass,
+    savedPlansSort = 'recentes',
+    setSavedPlansSort = () => {},
+    savedPlansDateFilter = 'todos',
+    setSavedPlansDateFilter = () => {}
+  } = props;
+
+  // Task 10 — flag OFF = zero dependência do context (Bug 5): os hooks só
+  // rodam com a flag ligada; sem eles, estado/ações caem em fallbacks locais.
+  const filterCtx = NEW_FILTERS_ENABLED && useFiltersHook ? useFiltersHook() : null;
+  const state = filterCtx ? filterCtx.state : FALLBACK_STATE;
+  const actions = filterCtx ? filterCtx.actions : NOOP_ACTIONS;
+  // Task 2: o histórico vem do FilterContext (que persiste em
+  // localStorage['eduplan:recent-searches']), não de um hook local.
+  const recentSearches = state.recentSearches || [];
+  const search = NEW_FILTERS_ENABLED ? state.search : legacySearch;
+  const disciplines = NEW_FILTERS_ENABLED ? state.disciplines : legacyDisc === 'todas' || legacyDisc === undefined ? [] : [legacyDisc];
+  const classes = NEW_FILTERS_ENABLED ? state.classes : legacyClass === 'todas' || legacyClass === undefined ? [] : [legacyClass];
+  const sort = NEW_FILTERS_ENABLED ? state.sort : savedPlansSort;
+  const period = NEW_FILTERS_ENABLED ? state.period : savedPlansDateFilter;
+  const customPeriod = NEW_FILTERS_ENABLED ? state.customPeriod : null;
+  const sidebarCollapsed = NEW_FILTERS_ENABLED ? state.sidebarCollapsed : false;
+  const collapsedSections = NEW_FILTERS_ENABLED ? state.collapsedSections : new Set();
+  const setSearch = useCallback(v => {
+    if (NEW_FILTERS_ENABLED) actions.setSearch(v);else legacySetSearch(v);
+  }, [NEW_FILTERS_ENABLED, actions, legacySetSearch]);
+  const toggleDiscipline = useCallback(d => {
+    if (NEW_FILTERS_ENABLED) actions.toggleDiscipline(d);else legacySetDisc(legacyDisc === d ? 'todas' : d);
+  }, [NEW_FILTERS_ENABLED, actions, legacyDisc, legacySetDisc]);
+  const toggleClass = useCallback(c => {
+    if (NEW_FILTERS_ENABLED) actions.toggleClass(c);else legacySetClass(legacyClass === c ? 'todas' : c);
+  }, [NEW_FILTERS_ENABLED, actions, legacyClass, legacySetClass]);
+  const setSort = useCallback(s => {
+    if (NEW_FILTERS_ENABLED) actions.setSort(s);else setSavedPlansSort(s);
+  }, [NEW_FILTERS_ENABLED, actions, setSavedPlansSort]);
+  const setPeriod = useCallback(p => {
+    if (NEW_FILTERS_ENABLED) actions.setPeriod(p);else setSavedPlansDateFilter(p);
+  }, [NEW_FILTERS_ENABLED, actions, setSavedPlansDateFilter]);
+  const clearAll = useCallback(() => {
+    if (NEW_FILTERS_ENABLED) {
+      actions.clearAll();
+    } else {
+      legacySetSearch('');
+      legacySetDisc('todas');
+      legacySetClass('todas');
+      setSavedPlansSort('recentes');
+      setSavedPlansDateFilter('todos');
+    }
+  }, [NEW_FILTERS_ENABLED, actions, legacySetSearch, legacySetDisc, legacySetClass, setSavedPlansSort, setSavedPlansDateFilter]);
+
+  // Task 2: debounce morto removido — setSearch propaga síncrono para o
+  // context (o filtro é barato e a busca já é controlada por `search`).
+  const uniqueDisciplinas = useMemo(() => [...new Set(savedPlans.map(p => p.disciplina).filter(Boolean))], [savedPlans]);
+  const uniqueSkills = useMemo(() => [...new Set(savedPlans.flatMap(p => (p.habilidades || []).map(h => typeof h === 'string' ? h : h.codigo).filter(Boolean)))], [savedPlans]);
+
+  // ── Stats bento (mock "Meus Planos"): dados reais do acervo ──
+  const stats = useMemo(() => {
+    const totalMinutes = savedPlans.reduce((sum, plan) => {
+      const raw = String(plan.duracao || '');
+      // Aceita "100 minutos" (legado) e "100 min" (formato gravado por
+      // app.jsx ao criar plano) — sem isso, o bento mostrava 0 Horas/Aula
+      // para planos criados hoje.
+      const minMatch = raw.match(/(\d+)\s*min(utos?)?\b/i);
+      if (minMatch) return sum + parseInt(minMatch[1], 10);
+      const aulasMatch = raw.match(/(\d+)\s*aulas?/i);
+      if (aulasMatch) return sum + parseInt(aulasMatch[1], 10) * 50;
+      return sum;
+    }, 0);
+    const turmas = new Set(savedPlans.map(p => p.class_name || p.turmaDescricao).filter(Boolean)).size;
+    return {
+      skills: uniqueSkills.length,
+      hours: Math.round(totalMinutes / 60),
+      disciplines: uniqueDisciplinas.length,
+      turmas,
+      total: savedPlans.length
+    };
+  }, [savedPlans, uniqueSkills, uniqueDisciplinas]);
+
+  // ── Paginação client-side (9 por página, como o mock) ──
+  const PLANS_PER_PAGE = 9;
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [search, disciplines, classes, sort, period, customPeriod]);
+
+  // Modal "Mais opções" dos cards (plan aberto ou null fechado)
+  const [optionsPlan, setOptionsPlan] = useState(null);
+  const filteredSavedPlans = useMemo(() => {
+    const base = savedPlans.filter(plan => {
+      const q = search.toLowerCase().trim();
+      const matchesSearch = !q || (plan.tema || '').toLowerCase().includes(q) || (plan.disciplina || '').toLowerCase().includes(q) || (plan.serie || '').toLowerCase().includes(q) || (plan.class_name || '').toLowerCase().includes(q) || (plan.turmaDescricao || '').toLowerCase().includes(q) || (plan.habilidades || []).some(h => (typeof h === 'string' ? h : h.codigo || h.descricao || '').toLowerCase().includes(q));
+      const matchesDisc = disciplines.length === 0 || disciplines.some(d => (plan.disciplina || '').toLowerCase() === d.toLowerCase());
+      const matchesClass = classes.length === 0 || classes.some(cls => {
+        const matchedClass = classesList.find(c => c.id === cls);
+        return plan.class_id === cls || plan.class_name === (matchedClass ? matchedClass.name : cls) || matchedClass && (plan.turmaDescricao || '').includes(matchedClass.name);
+      });
+      return matchesSearch && matchesDisc && matchesClass;
+    });
+    const byDate = base.filter(plan => _matchDatePreset(plan, period, customPeriod));
+    return _sortPlans(byDate, sort);
+  }, [savedPlans, search, disciplines, classes, period, sort, classesList, customPeriod]);
+  const totalPages = Math.max(1, Math.ceil(filteredSavedPlans.length / PLANS_PER_PAGE));
+  const pageSafe = Math.min(page, totalPages);
+  const pagedPlans = filteredSavedPlans.slice((pageSafe - 1) * PLANS_PER_PAGE, pageSafe * PLANS_PER_PAGE);
+  const isFiltering = search.trim() !== '' || disciplines.length > 0 || classes.length > 0 || sort !== 'recentes' || period !== 'todos';
+
+  // Contagem real de pills (espelha ActiveFiltersBar). Sem limite, sem "9+".
+  const activeFilterCount = disciplines.length + classes.length + (search.trim() ? 1 : 0) + (sort !== 'recentes' ? 1 : 0) + (period !== 'todos' ? 1 : 0);
+  const isMobile = useMediaQuery('(max-width: 767px)');
+  const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  // Timestamp do último fechamento explícito (X / Escape / clique fora).
+  const suppressReopenRef = useRef(0);
+  const [isBundleLoaded, setIsBundleLoaded] = useState(() => typeof window !== 'undefined' && (typeof window.FilterPopover === 'function' || typeof window.FilterSidebar === 'function'));
+  useEffect(() => {
+    if (isBundleLoaded) return;
+    const check = () => {
+      if (typeof window !== 'undefined' && (typeof window.FilterPopover === 'function' || typeof window.FilterSidebar === 'function')) {
+        setIsBundleLoaded(true);
+      }
+    };
+    check();
+    const id = setInterval(check, 100);
+    return () => clearInterval(id);
+  }, [isBundleLoaded]);
+  useEffect(() => {
+    // Sem fechar a sheet ao cruzar para desktop, ela ficaria montada
+    // (lg:hidden) com document.body.style.overflow = 'hidden' e a página
+    // pararia de rolar. Popover só vive no desktop: fecha ao sair dele.
+    if (isDesktop) setIsSheetOpen(false);else setIsPopoverOpen(false);
+  }, [isDesktop]);
+  const filterSidebarProps = useMemo(() => ({
+    disciplines: uniqueDisciplinas,
+    classes: classesList,
+    activeFilters: {
+      search,
+      disciplines,
+      classes,
+      sort,
+      period,
+      periodStart: customPeriod?.start,
+      periodEnd: customPeriod?.end
+    },
+    activeFilterCount,
+    onFilterChange: filters => {
+      // Período custom: os dois limites viajam JUNTOS (Aplicar) em strings
+      // 'YYYY-MM-DD' (input type=date). Aplica em uma única chamada.
+      const hasStart = typeof filters.periodStart === 'string' && filters.periodStart !== '';
+      const hasEnd = typeof filters.periodEnd === 'string' && filters.periodEnd !== '';
+      if (hasStart && hasEnd) {
+        actions.setCustomPeriod({
+          start: filters.periodStart,
+          end: filters.periodEnd
+        });
+      }
+      Object.entries(filters).forEach(([key, value]) => {
+        switch (key) {
+          case 'search':
+            setSearch(value);
+            break;
+          case 'disciplines':
+            {
+              const target = value.map(d => String(d).toLowerCase());
+              const current = disciplines.map(d => String(d).toLowerCase());
+              disciplines.filter(d => !target.includes(String(d).toLowerCase())).forEach(d => toggleDiscipline(d));
+              value.filter(d => !current.includes(String(d).toLowerCase())).forEach(d => toggleDiscipline(d));
+              break;
+            }
+          case 'classes':
+            {
+              const target = value.map(c => String(c).toLowerCase());
+              const current = classes.map(c => String(c).toLowerCase());
+              classes.filter(c => !target.includes(String(c).toLowerCase())).forEach(c => toggleClass(c));
+              value.filter(c => !current.includes(String(c).toLowerCase())).forEach(c => toggleClass(c));
+              break;
+            }
+          case 'sort':
+            setSort(value);
+            break;
+          case 'period':
+            setPeriod(value);
+            break;
+          case 'periodStart':
+          case 'periodEnd':
+            // já aplicados atomicamente acima (ou descartados: chip de preset
+            // manda periodStart/periodEnd undefined e não pode tocar no range)
+            break;
+        }
+      });
+    },
+    collapsedSections,
+    onToggleSection: actions.toggleSection,
+    getSubjectColors,
+    savedPlans,
+    classesList,
+    isFiltering,
+    onClearAll: clearAll
+  }), [uniqueDisciplinas, classesList, search, disciplines, classes, sort, period, customPeriod, collapsedSections, actions, getSubjectColors, savedPlans, isFiltering, activeFilterCount, clearAll, setSearch, toggleDiscipline, toggleClass, setSort, setPeriod]);
+
+  // Task 10 — Bug 3: <SavedFilterPresets> nunca era montado (E2E 3/5 pedem o
+  // botão "Salvar filtros atuais como predefinição"). Montado em desktop,
+  // drawer tablet e sheet mobile — nunca dois ao mesmo tempo (viewports
+  // mutuamente exclusivos), então não há #preset-name duplicado.
+  const getNextShortcut = useCallback(() => {
+    for (let i = 1; i <= 9; i++) {
+      if (!state.presets.some(p => p.shortcut === i)) return i;
+    }
+    return null;
+  }, [state.presets]);
+  const presetNode = NEW_FILTERS_ENABLED && SavedFilterPresets ? /*#__PURE__*/React.createElement(SavedFilterPresets, {
+    presets: state.presets,
+    currentFilters: {
+      search,
+      disciplines,
+      classes,
+      sort,
+      period,
+      customPeriod
+    },
+    onSavePreset: actions.savePreset,
+    onRenamePreset: actions.renamePreset,
+    onLoadPreset: actions.loadPreset,
+    onDeletePreset: actions.deletePreset,
+    getNextShortcut: getNextShortcut
+  }) : null;
+  const handleCloseFilters = useCallback(() => {
+    suppressReopenRef.current = Date.now();
+    setIsSheetOpen(false);
+    setIsPopoverOpen(false);
+  }, []);
+
+  // Sem botão de filtros: o foco/clique na busca abre o painel —
+  // popover ancorado no desktop, bottom sheet no mobile/tablet.
+  // No caminho moderno o dropdown de sugestões é desligado (só filtros);
+  // o legado mantém as sugestões e os chips como antes.
+  const handleSearchFocus = useCallback(() => {
+    if (!NEW_FILTERS_ENABLED) return;
+    // Ignora o refoco programático que o fechamento provoca (devolução de
+    // foco do popover/sheet). Foco real do usuário após a janela reabre.
+    if (Date.now() - suppressReopenRef.current < FILTER_REOPEN_SUPPRESS_MS) return;
+    if (isDesktop) setIsPopoverOpen(true);else setIsSheetOpen(true);
+  }, [NEW_FILTERS_ENABLED, isDesktop]);
+
+  // F2: atalhos deep-link para abrir o painel na seção desejada
+  const handleShortcutClick = useCallback(section => {
+    if (!NEW_FILTERS_ENABLED) return;
+    // Abre o painel e expande a seção correspondente
+    if (isDesktop) setIsPopoverOpen(true);else setIsSheetOpen(true);
+    // A seção é controlada via collapsedSections no FilterContext
+    actions.toggleSection(section);
+  }, [NEW_FILTERS_ENABLED, isDesktop, actions]);
+  const searchBar = /*#__PURE__*/React.createElement("div", {
+    className: "relative shadow-md focus-within:ring-2 focus-within:ring-primary/20",
+    onFocus: NEW_FILTERS_ENABLED ? handleSearchFocus : undefined
+  }, /*#__PURE__*/React.createElement(UnifiedSearchBar, {
+    value: search,
+    onChange: setSearch,
+    onSubmit: setSearch,
+    suggestions: NEW_FILTERS_ENABLED ? {
+      disciplines: [],
+      classes: [],
+      skills: []
+    } : {
+      disciplines: uniqueDisciplinas,
+      classes: classesList,
+      skills: uniqueSkills
+    },
+    recentSearches: NEW_FILTERS_ENABLED ? [] : recentSearches,
+    onRemoveRecentSearch: () => actions.clearRecentSearches(),
+    onDisciplineSelect: disc => {
+      actions.addRecentSearch(disc);
+      toggleDiscipline(disc);
+    },
+    onClassSelect: classId => {
+      const cls = classesList.find(c => c.id === classId);
+      if (cls) {
+        actions.addRecentSearch(cls.name);
+        toggleClass(classId);
+      }
+    },
+    onSkillSelect: skill => actions.addRecentSearch(skill)
+  }), NEW_FILTERS_ENABLED && /*#__PURE__*/React.createElement("div", {
+    className: "mt-3 flex flex-wrap items-center gap-2",
+    role: "group",
+    "aria-label": "Atalhos para filtros"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleShortcutClick('disciplinas'),
+    className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]",
+    "data-section": "disciplinas",
+    "aria-label": "Filtrar por Disciplina"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[16px]"
+  }, "menu_book"), /*#__PURE__*/React.createElement("span", null, "Disciplina"), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px]"
+  }, "expand_more")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleShortcutClick('turmas'),
+    className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]",
+    "data-section": "turmas",
+    "aria-label": "Filtrar por Turma"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[16px]"
+  }, "groups"), /*#__PURE__*/React.createElement("span", null, "Turma"), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px]"
+  }, "expand_more")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleShortcutClick('ordenacao'),
+    className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]",
+    "data-section": "ordenacao",
+    "aria-label": "Ordenar planos"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[16px]"
+  }, "sort"), /*#__PURE__*/React.createElement("span", null, "Ordenar"), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px]"
+  }, "expand_more")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleShortcutClick('periodo'),
+    className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]",
+    "data-section": "periodo",
+    "aria-label": "Filtrar por Per\xEDodo"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[16px]"
+  }, "calendar_month"), /*#__PURE__*/React.createElement("span", null, "Per\xEDodo"), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px]"
+  }, "expand_more"))), NEW_FILTERS_ENABLED && FilterPopover && isDesktop && /*#__PURE__*/React.createElement(FilterPopover, _extends({
+    id: "saved-plans-filter-popover",
+    isOpen: isPopoverOpen,
+    onClose: handleCloseFilters,
+    activeFilterCount: activeFilterCount
+  }, filterSidebarProps), presetNode));
+  const activeFiltersBar = isFiltering ? /*#__PURE__*/React.createElement(ActiveFiltersBar, {
+    filters: {
+      search,
+      disciplines,
+      classes,
+      sort,
+      period
+    },
+    onRemoveFilter: (key, value) => {
+      if (key === 'search') {
+        setSearch('');
+      } else if (key === 'disciplines') {
+        toggleDiscipline(value);
+      } else if (key === 'classes') {
+        toggleClass(value);
+      } else if (key === 'sort') {
+        setSort('recentes');
+      } else if (key === 'period') {
+        setPeriod('todos');
+      }
+    },
+    onClearAll: clearAll,
+    totalResults: filteredSavedPlans.length,
+    totalPlans: savedPlans.length
+  }) : null;
+  const listRenderer = NEW_FILTERS_ENABLED ? VirtualizedPlanList ? /*#__PURE__*/React.createElement(VirtualizedPlanList, {
+    plans: pagedPlans,
+    onViewDetail: viewPlanDetail,
+    onExportPDF: exportPlanToA4PDF,
+    getSubjectColors: getSubjectColors,
+    onOpenOptions: setOptionsPlan
+  }) : /*#__PURE__*/React.createElement(PlainPlanListFallback, {
+    plans: pagedPlans,
+    onViewDetail: viewPlanDetail,
+    onExportPDF: exportPlanToA4PDF,
+    getSubjectColors: getSubjectColors,
+    onOpenOptions: setOptionsPlan
+  }) : /*#__PURE__*/React.createElement(PlainPlanListFallback, {
+    plans: pagedPlans,
+    onViewDetail: viewPlanDetail,
+    onExportPDF: exportPlanToA4PDF,
+    getSubjectColors: getSubjectColors,
+    onOpenOptions: setOptionsPlan
+  });
+
+  // Render condicional extraído para evitar ternário aninhado no JSX
+  const renderListContent = () => {
+    if (savedPlans.length === 0) {
+      return /*#__PURE__*/React.createElement("div", {
+        className: "flex flex-col items-center justify-center py-20 px-4 text-center w-full min-w-0"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 shadow-xs"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "material-symbols-outlined text-[36px] text-primary"
+      }, "description")), /*#__PURE__*/React.createElement("div", {
+        role: "status",
+        "aria-live": "polite"
+      }, /*#__PURE__*/React.createElement("h3", {
+        className: "font-bold text-lg text-foreground mb-1"
+      }, "Nenhum plano ainda"), /*#__PURE__*/React.createElement("p", {
+        className: "text-muted-foreground text-xs max-w-xs mb-6"
+      }, "Crie seu primeiro plano com a IA pedag\xF3gica integrada \xE0 BNCC."), /*#__PURE__*/React.createElement("button", {
+        onClick: () => setCurrentView('novo_plano'),
+        className: "rounded-full bg-primary text-primary-foreground font-bold text-xs px-5 py-2.5 transition hover:brightness-95 flex items-center gap-1.5 cursor-pointer active:scale-95 mx-auto min-h-[48px]"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "material-symbols-outlined text-[16px]"
+      }, "auto_fix_high"), /*#__PURE__*/React.createElement("span", null, "Criar Primeiro Plano"))));
+    }
+    if (filteredSavedPlans.length === 0) {
+      return /*#__PURE__*/React.createElement("div", {
+        className: "bg-card rounded-xl border border-border p-8 text-center shadow-xs w-full min-w-0 space-y-3"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "material-symbols-outlined text-[32px] text-muted-foreground"
+      }, "search_off"), /*#__PURE__*/React.createElement("h3", {
+        className: "font-bold text-sm text-foreground"
+      }, "Nenhum plano encontrado"), /*#__PURE__*/React.createElement("p", {
+        className: "text-muted-foreground text-xs"
+      }, "Ajuste os filtros ou o termo de busca."), /*#__PURE__*/React.createElement("div", {
+        className: "flex flex-col sm:flex-row items-center justify-center gap-2"
+      }, /*#__PURE__*/React.createElement("button", {
+        onClick: clearAll,
+        className: "inline-flex items-center gap-1 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-bold transition hover:brightness-95 cursor-pointer min-h-[48px]"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "material-symbols-outlined text-[14px]"
+      }, "restart_alt"), /*#__PURE__*/React.createElement("span", null, "Restaurar todos")), /*#__PURE__*/React.createElement("button", {
+        onClick: () => setCurrentView('novo_plano'),
+        className: "inline-flex items-center gap-1 px-4 py-2 rounded-full border border-border text-foreground text-xs font-bold transition hover:bg-muted cursor-pointer min-h-[48px]"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "material-symbols-outlined text-[14px]"
+      }, "add"), /*#__PURE__*/React.createElement("span", null, "Criar novo plano"))));
+    }
+    return /*#__PURE__*/React.createElement("div", {
+      className: "w-full min-w-0 space-y-4"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex flex-wrap items-center justify-between gap-3 w-full min-w-0",
+      "aria-live": "polite",
+      "aria-atomic": "true"
+    }, /*#__PURE__*/React.createElement("h2", {
+      className: "font-bold text-base sm:text-lg text-foreground"
+    }, "Planos Encontrados", /*#__PURE__*/React.createElement("span", {
+      className: "ml-2 text-xs font-semibold text-muted-foreground"
+    }, filteredSavedPlans.length)), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2 flex-wrap"
+    }, /*#__PURE__*/React.createElement("label", {
+      htmlFor: "sort-select",
+      className: "text-xs text-outline whitespace-nowrap"
+    }, "Ordenado por"), /*#__PURE__*/React.createElement("select", {
+      id: "sort-select",
+      value: sort,
+      onChange: e => setSort(e.target.value),
+      className: "min-h-[44px] min-w-[44px] px-3 py-2 text-sm border border-border rounded-lg bg-white text-foreground focus:ring-2 focus:ring-ring focus:outline-none cursor-pointer",
+      "aria-label": "Ordenar planos"
+    }, /*#__PURE__*/React.createElement("option", {
+      value: "recentes"
+    }, "Mais recentes"), /*#__PURE__*/React.createElement("option", {
+      value: "antigos"
+    }, "Mais antigos"), /*#__PURE__*/React.createElement("option", {
+      value: "az"
+    }, "A-Z"), /*#__PURE__*/React.createElement("option", {
+      value: "za"
+    }, "Z-A"), /*#__PURE__*/React.createElement("option", {
+      value: "disciplina"
+    }, "Por disciplina"), /*#__PURE__*/React.createElement("option", {
+      value: "serie"
+    }, "Por s\xE9rie")))), listRenderer, /*#__PURE__*/React.createElement("div", {
+      className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border"
+    }, /*#__PURE__*/React.createElement("span", {
+      role: "status",
+      "aria-live": "polite",
+      "aria-atomic": "true",
+      className: "text-xs text-muted-foreground"
+    }, "Mostrando ", /*#__PURE__*/React.createElement("strong", {
+      className: "text-foreground"
+    }, (pageSafe - 1) * PLANS_PER_PAGE + 1), " a", ' ', /*#__PURE__*/React.createElement("strong", {
+      className: "text-foreground"
+    }, Math.min(pageSafe * PLANS_PER_PAGE, filteredSavedPlans.length)), ' ', "de ", /*#__PURE__*/React.createElement("strong", {
+      className: "text-foreground"
+    }, filteredSavedPlans.length), " plano", filteredSavedPlans.length > 1 ? 's' : ''), totalPages > 1 && /*#__PURE__*/React.createElement("nav", {
+      "aria-label": "Pagina\xE7\xE3o de planos",
+      className: "flex items-center gap-1"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => setPage(Math.max(1, pageSafe - 1)),
+      disabled: pageSafe <= 1,
+      "aria-label": "P\xE1gina anterior",
+      className: "w-11 h-11 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-[18px]"
+    }, "chevron_left")), Array.from({
+      length: totalPages
+    }, (_, i) => i + 1).map(n => /*#__PURE__*/React.createElement("button", {
+      key: n,
+      onClick: () => setPage(n),
+      "aria-label": `Página ${n}`,
+      "aria-current": n === pageSafe ? 'page' : undefined,
+      className: `w-11 h-11 rounded-lg text-xs font-bold flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${n === pageSafe ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`
+    }, n)), /*#__PURE__*/React.createElement("button", {
+      onClick: () => setPage(Math.min(totalPages, pageSafe + 1)),
+      disabled: pageSafe >= totalPages,
+      "aria-label": "Pr\xF3xima p\xE1gina",
+      className: "w-11 h-11 rounded-lg border border-border flex items-center justify-center text-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-[18px]"
+    }, "chevron_right")))));
+  };
+  const listContent = renderListContent();
+  return /*#__PURE__*/React.createElement("div", {
+    key: "saved-plans-view",
+    className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-5 pb-12"
+  }, optionsPlan && window.PlanOptionsModal && /*#__PURE__*/React.createElement(window.PlanOptionsModal, {
+    plan: optionsPlan,
+    onClose: () => setOptionsPlan(null),
+    onViewDetail: viewPlanDetail,
+    onEdit: handleOpenEditPlan,
+    onExportPDF: exportPlanToA4PDF,
+    onShare: setSharePlanModal,
+    onDelete: setDeleteConfirmPlan
+  }), NEW_FILTERS_ENABLED && MobileFilterSheet && /*#__PURE__*/React.createElement(MobileFilterSheet, _extends({
+    id: "saved-plans-filter-sheet",
+    isOpen: isSheetOpen,
+    onClose: handleCloseFilters,
+    activeFilterCount: activeFilterCount
+  }, filterSidebarProps), presetNode), /*#__PURE__*/React.createElement("div", {
+    className: "w-full min-w-0"
+  }, /*#__PURE__*/React.createElement(PageHero, {
+    badgeIcon: "collections_bookmark",
+    badge: "Acervo Pessoal",
+    title: "Meus Planos de Aula",
+    titleId: "saved-plans-title",
+    breadcrumb: [{
+      label: 'EduPlan BNCC'
+    }, {
+      label: 'Planos de Aula',
+      current: true
+    }, {
+      label: disciplines[0] || 'Acervo Pessoal',
+      accent: true
+    }],
+    subtitle: savedPlans.length === 0 ? 'Nenhum plano criado ainda' : `${savedPlans.length} plano${savedPlans.length > 1 ? 's' : ''} catalogado${savedPlans.length > 1 ? 's' : ''}`,
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      onClick: () => setIsBackupModalOpen(true),
+      className: "rounded-full border border-border bg-background text-foreground font-bold text-xs sm:text-sm px-3.5 py-2 transition hover:bg-muted flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95 min-h-[48px] min-w-[48px]",
+      title: "Exportar ou Importar Backup de Planos (.json)"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-[16px]"
+    }, "backup_table"), /*#__PURE__*/React.createElement("span", {
+      className: "hidden sm:inline"
+    }, "Backup & Restaurar")), /*#__PURE__*/React.createElement("button", {
+      onClick: () => setCurrentView('novo_plano'),
+      className: "rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer min-h-[48px]"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-[16px] text-primary-foreground"
+    }, "add"), /*#__PURE__*/React.createElement("span", {
+      className: "hidden sm:inline"
+    }, "Criar Novo Plano")))
+  })), savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
+    role: "status",
+    "aria-atomic": "true",
+    "aria-live": "polite",
+    className: "flex flex-wrap items-center gap-3 text-sm font-semibold text-muted-foreground"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[16px] text-primary"
+  }, "checklist"), /*#__PURE__*/React.createElement("span", null, "Habilidades: ", /*#__PURE__*/React.createElement("span", {
+    className: "text-foreground font-bold"
+  }, stats.skills))), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "text-muted-foreground"
+  }, "\u2022"), /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[16px] text-primary"
+  }, "schedule"), /*#__PURE__*/React.createElement("span", null, "Carga: ", /*#__PURE__*/React.createElement("span", {
+    className: "text-foreground font-bold"
+  }, stats.hours, "h"))), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "text-muted-foreground"
+  }, "\u2022"), /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[16px] text-primary"
+  }, "menu_book"), /*#__PURE__*/React.createElement("span", null, "Disciplinas: ", /*#__PURE__*/React.createElement("span", {
+    className: "text-foreground font-bold"
+  }, stats.disciplines))), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "text-muted-foreground"
+  }, "\u2022"), /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[16px] text-primary"
+  }, "description"), /*#__PURE__*/React.createElement("span", null, "Planos: ", /*#__PURE__*/React.createElement("span", {
+    className: "text-foreground font-bold"
+  }, stats.total)))), NEW_FILTERS_ENABLED ?
+  /*#__PURE__*/
+  /* ── PILHA MODERNA (flag ON) ── */
+  React.createElement("div", {
+    className: "w-full min-w-0"
+  }, /*#__PURE__*/React.createElement("main", {
+    className: "w-full min-w-0 flex-1 lg:min-w-0"
+  }, (isMobile || isTablet) && savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 lg:hidden"
+  }, searchBar, activeFiltersBar), !isMobile && !isTablet && savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0"
+  }, searchBar, activeFiltersBar), listContent)) :
+  /*#__PURE__*/
+  /* ── DOM LEGADO (flag OFF — bloco existente pré-modernização) ── */
+  React.createElement(React.Fragment, null, savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[18px] text-primary"
+  }, "filter_list"), /*#__PURE__*/React.createElement("span", {
+    className: "font-label-md text-label-md text-foreground font-semibold"
+  }, "Filtros"), isFiltering && /*#__PURE__*/React.createElement("span", {
+    className: "inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold"
+  }, activeFilterCount)), isFiltering && /*#__PURE__*/React.createElement("button", {
+    onClick: clearAll,
+    className: "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition-colors cursor-pointer"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px]"
+  }, "filter_alt_off"), /*#__PURE__*/React.createElement("span", null, "Limpar Filtros"))), searchBar, activeFiltersBar, /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2 w-full min-w-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px] text-muted-foreground"
+  }, "menu_book"), /*#__PURE__*/React.createElement("span", {
+    className: "font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider"
+  }, "Disciplina"), /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-medium text-muted-foreground"
+  }, "(", uniqueDisciplinas.length, ")")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-1.5 w-full"
+  }, /*#__PURE__*/React.createElement("button", {
+    "aria-pressed": disciplines.length === 0,
+    onClick: () => legacySetDisc('todas'),
+    className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${disciplines.length === 0 ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px]"
+  }, "apps"), /*#__PURE__*/React.createElement("span", null, "Todas"), /*#__PURE__*/React.createElement("span", {
+    className: `inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${disciplines.length === 0 ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`
+  }, savedPlans.length)), uniqueDisciplinas.map(disc => {
+    const count = savedPlans.filter(p => p.disciplina === disc).length;
+    const colors = getSubjectColors(disc);
+    const isSelected = disciplines.some(d => d.toLowerCase() === disc.toLowerCase());
+    return /*#__PURE__*/React.createElement("button", {
+      key: disc,
+      "aria-pressed": isSelected,
+      onClick: () => toggleDiscipline(disc),
+      className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : `${colors.bg} ${colors.text} border-border hover:shadow-sm hover:scale-[1.02]`}`
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: `material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : ''}`
+    }, colors.icon || 'school'), /*#__PURE__*/React.createElement("span", null, disc), /*#__PURE__*/React.createElement("span", {
+      className: `inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background/70 text-muted-foreground'}`
+    }, count));
+  }))), classesList.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2 w-full min-w-0 pt-3 border-t border-border"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px] text-primary"
+  }, "groups"), /*#__PURE__*/React.createElement("span", {
+    className: "font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider"
+  }, "Turma"), /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-medium text-muted-foreground"
+  }, "(", classesList.length, ")")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-1.5 w-full"
+  }, /*#__PURE__*/React.createElement("button", {
+    "aria-pressed": classes.length === 0,
+    onClick: () => legacySetClass('todas'),
+    className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${classes.length === 0 ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px]"
+  }, "school"), /*#__PURE__*/React.createElement("span", null, "Todas")), classesList.map(cls => {
+    const isSelected = classes.some(c => c === cls.id || c === cls.name);
+    const plansInClass = savedPlans.filter(p => p.class_id === cls.id || p.class_name === cls.name).length;
+    const shiftIcon = cls.shift === 'Matutino' ? 'wb_sunny' : cls.shift === 'Vespertino' ? 'wb_twilight' : cls.shift === 'Integral' ? 'schedule' : 'groups';
+    return /*#__PURE__*/React.createElement("button", {
+      key: cls.id,
+      "aria-pressed": isSelected,
+      onClick: () => toggleClass(cls.id),
+      className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: `material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`
+    }, shiftIcon), /*#__PURE__*/React.createElement("span", null, cls.name), cls.students_count && /*#__PURE__*/React.createElement("span", {
+      className: `inline-flex items-center gap-0.5 text-xs font-medium ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-xs"
+    }, "person"), cls.students_count));
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2 w-full min-w-0 pt-3 border-t border-border"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px] text-muted-foreground"
+  }, "sort"), /*#__PURE__*/React.createElement("span", {
+    className: "font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider"
+  }, "Ordenar")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-1.5 w-full"
+  }, [{
+    key: 'recentes',
+    label: 'Recentes',
+    icon: 'arrow_downward'
+  }, {
+    key: 'antigos',
+    label: 'Antigos',
+    icon: 'arrow_upward'
+  }, {
+    key: 'az',
+    label: 'A-Z',
+    icon: 'sort_by_alpha'
+  }, {
+    key: 'za',
+    label: 'Z-A',
+    icon: 'sort_by_alpha'
+  }, {
+    key: 'disciplina',
+    label: 'Por disciplina',
+    icon: 'menu_book'
+  }, {
+    key: 'serie',
+    label: 'Por série',
+    icon: 'grade'
+  }].map(opt => {
+    const isSelected = sort === opt.key;
+    return /*#__PURE__*/React.createElement("button", {
+      key: opt.key,
+      "aria-pressed": isSelected,
+      onClick: () => setSort(opt.key),
+      className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: `material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`
+    }, opt.icon), /*#__PURE__*/React.createElement("span", null, opt.label));
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2 w-full min-w-0 pt-3 border-t border-border"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "material-symbols-outlined text-[14px] text-muted-foreground"
+  }, "calendar_month"), /*#__PURE__*/React.createElement("span", {
+    className: "font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider"
+  }, "Per\xEDodo")), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-1.5 w-full"
+  }, [{
+    key: 'todos',
+    label: 'Todos',
+    icon: 'apps'
+  }, {
+    key: 'hoje',
+    label: 'Hoje',
+    icon: 'today'
+  }, {
+    key: '7d',
+    label: 'Últimos 7 dias',
+    icon: 'date_range'
+  }, {
+    key: '30d',
+    label: 'Últimos 30 dias',
+    icon: 'date_range'
+  }, {
+    key: 'mes',
+    label: 'Este mês',
+    icon: 'calendar_month'
+  }].map(opt => {
+    const isSelected = period === opt.key;
+    return /*#__PURE__*/React.createElement("button", {
+      key: opt.key,
+      "aria-pressed": isSelected,
+      onClick: () => setPeriod(opt.key),
+      className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: `material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`
+    }, opt.icon), /*#__PURE__*/React.createElement("span", null, opt.label));
+  }))), isFiltering && /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between pt-2 border-t border-border",
+    role: "status",
+    "aria-live": "polite",
+    "aria-atomic": "true"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-body-sm text-body-sm text-muted-foreground"
+  }, "Exibindo ", /*#__PURE__*/React.createElement("strong", {
+    className: "text-foreground"
+  }, filteredSavedPlans.length), " de ", /*#__PURE__*/React.createElement("strong", {
+    className: "text-foreground"
+  }, savedPlans.length), " plano", savedPlans.length > 1 ? 's' : ''))), listContent));
+}
+window.SavedPlans = function SavedPlans(props) {
+  const flagOn = typeof window !== 'undefined' && window.NEW_FILTERS_ENABLED === true;
+
+  // Função para recarregar planos da API (após exclusão, etc.)
+  const refreshPlans = async () => {
+    try {
+      const response = await fetch("/api/plans", {
+        credentials: "include"
+      });
+      if (!response.ok) throw new Error("Erro ao carregar planos");
+      const data = await response.json();
+      if (typeof setSavedPlans === "function") {
+        setSavedPlans(data.plans || []);
+      }
+    } catch (error) {
+      showNotification(error.message || "Erro ao recarregar planos", {
+        status: "error"
+      });
+    }
+  };
+
+  // Flag OFF (ou bundle sem FilterProvider — Bug 5) renderiza o caminho
+  // legado com props antigas: nenhuma dependência do context.
+  if (!flagOn || typeof window.FilterProvider !== 'function') {
+    return /*#__PURE__*/React.createElement(SavedPlansInner, _extends({}, props, {
+      NEW_FILTERS_ENABLED: false,
+      refreshPlans: refreshPlans
+    }));
+  }
+  return /*#__PURE__*/React.createElement(window.FilterProvider, {
+    initialState: {
+      search: props.savedPlansSearch || '',
+      disciplines: props.savedPlansFilterDisc && props.savedPlansFilterDisc !== 'todas' ? [props.savedPlansFilterDisc] : [],
+      classes: props.savedPlansFilterClass && props.savedPlansFilterClass !== 'todas' ? [props.savedPlansFilterClass] : [],
+      sort: props.savedPlansSort || 'recentes',
+      period: props.savedPlansDateFilter || 'todos'
+    },
+    classesList: props.classesList || []
+  }, /*#__PURE__*/React.createElement(SavedPlansInner, _extends({}, props, {
+    NEW_FILTERS_ENABLED: true,
+    refreshPlans: refreshPlans
+  })));
+};

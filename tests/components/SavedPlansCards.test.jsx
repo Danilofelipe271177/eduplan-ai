@@ -20,7 +20,7 @@ window.PageHero = function PageHeroStub(props) {
   return React.createElement('div', null, props.title);
 };
 
-require('../../public/static/js/views/SavedPlans.jsx');
+require('../../app/static/js/views/SavedPlans.jsx');
 
 const noop = () => {};
 

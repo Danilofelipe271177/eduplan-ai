@@ -80,12 +80,12 @@ window.useLazyScript = function(scriptPath) {
 window.VIEW_SCRIPTS = {
   'landing': null, // Loaded eagerly (hero page)
   'dashboard': null, // Loaded eagerly
-  'novo_plano': './static/js/views/NovoPlano.jsx?v=6.1',
-  'edit_plan': './static/js/views/EditPlan.jsx?v=5.0',
-  'lesson_plan': './static/js/views/LessonPlan.jsx?v=5.0',
-  'second_brain': './static/js/views/SecondBrain.jsx?v=7.2',
+  'novo_plano': './static/js/views/NovoPlano.js?v=6.1',
+  'edit_plan': './static/js/views/EditPlan.js?v=5.0',
+  'lesson_plan': './static/js/views/LessonPlan.js?v=5.0',
+  'second_brain': './static/js/views/SecondBrain.js?v=7.2',
   'explorer': null, // Loaded eagerly (common view)
-  'saved_plans': './static/js/views/SavedPlans.jsx?v=5.0',
+  'saved_plans': './static/js/views/SavedPlans.js?v=5.0',
   'rubrica': null, // Component is always loaded
   // Removidas (fatal PWA): CreateMaterial/ViewMaterial/HelpCenter não existem
   // mais — registry com 404 fazia o Babel compilar o fallback HTML como

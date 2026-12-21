@@ -121,8 +121,8 @@ window.SavedFilterPresets = function SavedFilterPresetsStub() {
 };
 
 // ViewLoader.jsx fornece window.SkeletonCard/ViewLoader/LazyErrorFallback
-require('../../public/static/js/components/ViewLoader.jsx');
-require('../../public/static/js/views/SavedPlans.jsx');
+require('../../app/static/js/components/ViewLoader.jsx');
+require('../../app/static/js/views/SavedPlans.jsx');
 
 const noop = () => {};
 

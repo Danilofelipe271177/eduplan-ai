@@ -1,5 +1,5 @@
 # EduPlan AI - Docker Multi-Stage Build
-# Frontend: static JSX (no build step)
+# Frontend: JSX pre-compilado (npm run build:frontend) em public/
 # Backend: FastAPI + Python
 
 FROM python:3.12-slim
@@ -12,6 +12,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && apt-get purge -y --auto-remove gcc
 
 COPY app/ ./app/
+# EDU-12/13: frontend pre-compilado gerado de app/static
+COPY public/ ./public/
 COPY bncc_mcp/ ./bncc_mcp/
 # Garante dados curriculares mesmo com .dockerignore restritivo
 COPY bncc_mcp/data/ ./bncc_mcp/data/

@@ -25,25 +25,25 @@ describe('savedplans wiring — app.jsx <-> SavedPlans <-> plan-date.js', () => 
     expect(bloco).toContain('setSavedPlansDateFilter={setSavedPlansDateFilter}');
   });
 
-  test('public/static/app.jsx contém savedPlansSort e savedPlansDateFilter (useState + props no <window.SavedPlans>)', () => {
-    const src = ler('public/static/app.jsx');
+  test('public/static/app.js (compilado) contém savedPlansSort e savedPlansDateFilter (useState + props no <window.SavedPlans>)', () => {
+    const src = ler('public/static/app.js');
     expect(src).toContain('[savedPlansSort, setSavedPlansSort]');
     expect(src).toContain('[savedPlansDateFilter, setSavedPlansDateFilter]');
     expect(src).toContain("useState('recentes')");
     expect(src).toContain("useState('todos')");
-    const i = src.indexOf('<window.SavedPlans');
+    const i = src.indexOf('window.SavedPlans');
     expect(i).toBeGreaterThan(-1);
     const bloco = src.slice(i, i + 2000);
-    expect(bloco).toContain('savedPlansSort={savedPlansSort}');
-    expect(bloco).toContain('setSavedPlansSort={setSavedPlansSort}');
-    expect(bloco).toContain('savedPlansDateFilter={savedPlansDateFilter}');
-    expect(bloco).toContain('setSavedPlansDateFilter={setSavedPlansDateFilter}');
+    expect(bloco).toContain('savedPlansSort: savedPlansSort');
+    expect(bloco).toContain('setSavedPlansSort: setSavedPlansSort');
+    expect(bloco).toContain('savedPlansDateFilter: savedPlansDateFilter');
+    expect(bloco).toContain('setSavedPlansDateFilter: setSavedPlansDateFilter');
   });
 
-  test('app/ e public/ SavedPlans.jsx byte-idênticos', () => {
-    const a = ler('app/static/js/views/SavedPlans.jsx');
-    const b = ler('public/static/js/views/SavedPlans.jsx');
-    expect(b).toBe(a);
+  test('public/ SavedPlans.js é o compilado da fonte (sem JSX)', () => {
+    const b = ler('public/static/js/views/SavedPlans.js');
+    expect(b).toContain('React.createElement');
+    expect(b).not.toContain('<window.SavedPlans');
   });
 
   test('2x plan-date.js idênticos', () => {
