@@ -1,3 +1,4 @@
+(function () {
 // Helpers puros do orquestrador (EDU-20: extraidos de app.jsx).
 // Carregado antes de app.jsx; expoe window.AppHelpers.
 const norm = (s) => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -121,3 +122,4 @@ window.AppHelpers = {
   deriveComponente, componenteEmSerieComponente, normalizeFactoryPlan,
   deriveChromeAiPhase,
 };
+})();

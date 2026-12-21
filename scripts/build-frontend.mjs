@@ -19,7 +19,7 @@ const SRC = path.join(root, 'app', 'static');
 const OUT = path.join(root, 'public');
 const OUT_STATIC = path.join(OUT, 'static');
 
-const precache = ['/', '/index.html', '/manifest.json', '/offline.html'];
+const precache = ['./', './index.html', './manifest.json', './offline.html'];
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -51,18 +51,18 @@ for (const file of walk(SRC)) {
     const dest = path.join(OUT_STATIC, outRel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, code + '\n');
-    precache.push('/static/' + outRel.split(path.sep).join('/'));
+    precache.push('./static/' + outRel.split(path.sep).join('/'));
     compiled += 1;
   } else if (rel.endsWith('.js')) {
     // Referências dinâmicas a views (.jsx?v=) apontam para o compilado.
     const dest = path.join(OUT_STATIC, rel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, fs.readFileSync(file, 'utf8').replace(/\.jsx(\?v=)/g, '.js$1'));
-    precache.push('/static/' + rel.split(path.sep).join('/'));
+    precache.push('./static/' + rel.split(path.sep).join('/'));
   } else {
     copyWithDirs(file, path.join(OUT_STATIC, rel));
     if (/\.(js|css|json)$/.test(rel) && !rel.endsWith('bncc_all_skills.json')) {
-      precache.push('/static/' + rel.split(path.sep).join('/'));
+      precache.push('./static/' + rel.split(path.sep).join('/'));
     }
   }
 }
@@ -76,7 +76,7 @@ for (const [pkg, file] of [
     path.join(root, 'node_modules', pkg, 'umd', file),
     path.join(OUT_STATIC, 'vendor', file),
   );
-  precache.push('/static/vendor/' + file);
+  precache.push('./static/vendor/' + file);
 }
 
 // Arquivos da raiz pública (ícones, manifest, offline) a partir da fonte.
@@ -108,9 +108,9 @@ fs.writeFileSync(path.join(OUT, 'index.html'), html);
 // sw.js: versão por hash do conteúdo + pré-cache gerado (EDU-14).
 const hashBuilder = createHash('sha256').update(html);
 for (const asset of [...new Set(precache)].sort()) {
-  const file = asset === '/' || asset === '/index.html'
+  const file = asset === './' || asset === './index.html'
     ? null
-    : path.join(OUT, asset.replace(/^\//, ''));
+    : path.join(OUT, asset.replace(/^\.\//, ''));
   if (file && fs.existsSync(file)) hashBuilder.update(fs.readFileSync(file));
 }
 const hash = hashBuilder.digest('hex').slice(0, 12);
