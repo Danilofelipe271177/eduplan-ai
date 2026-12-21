@@ -10,6 +10,8 @@ from urllib.parse import urlparse, unquote
 from typing import Optional, List, Tuple
 import logging
 
+from app.core.environment import is_production
+
 logger = logging.getLogger("eduplan-ai.security")
 
 # IPs privados e reservados que NÃO devem ser acessados
@@ -380,9 +382,7 @@ def get_safe_ollama_url(client_url: Optional[str] = None) -> str:
     default_url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 
     # Verificar se estamos em produção
-    is_production = os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
-
-    if is_production:
+    if is_production():
         # Em produção a URL do cliente é SEMPRE ignorada — vale a env var
         # do servidor (ex. túnel Cloudflare configurado pelo operador em
         # OLLAMA_URL). Client-controlled URL = superfície SSRF (C1).

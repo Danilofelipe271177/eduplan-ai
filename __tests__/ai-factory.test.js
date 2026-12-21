@@ -121,14 +121,11 @@ describe('ai-factory.js', () => {
       expect(provider).toBeInstanceOf(ChromeAIProvider);
     });
 
-    test('prompt unavailable cai para o próximo provider da cadeia', async () => {
+    test('prompt unavailable em auto rejeita (chrome é exclusivo, sem fallback)', async () => {
       setMockState({ prompt: 'unavailable' });
       const factory = new AIFactory({ provider: 'auto' });
 
-      const provider = await factory.getProvider();
-
-      expect(provider).not.toBeInstanceOf(ChromeAIProvider);
-      expect(['LocalAI', 'CloudAI']).toContain(provider.constructor.name);
+      await expect(factory.getProvider()).rejects.toThrow(/Nenhum provedor de IA disponível/);
     });
 
     test('refineField usa o provider ChromeAI e devolve refined_value', async () => {
@@ -171,18 +168,19 @@ describe('ai-factory.js', () => {
 
       expect(typeof caps).toBe('object');
       expect(caps).not.toBeNull();
-      expect(caps.provider).toBe('cloud');
       expect(caps.supported).toBe(false);
+      expect(caps.available).toBe('no');
       expect(typeof caps.message).toBe('string');
-      expect(fetch).toHaveBeenCalled();
+      // auto/chrome é exclusivo: sem Chrome, não sonda cloud nem rede
+      expect(fetch).not.toHaveBeenCalled();
     });
   });
 
-  describe('fallback pedagógico local (último recurso)', () => {
-    test('generateObjectives resolve pelo LocalAI quando chrome e cloud falham', async () => {
+  describe('fallback pedagógico local (preferência explícita local)', () => {
+    test('generateObjectives resolve pelo LocalAI com preferência local', async () => {
       removeChromeAI();
       uninstallChromeAIMocks();
-      const factory = new AIFactory({ provider: 'auto' });
+      const factory = new AIFactory({ provider: 'local' });
 
       const objectives = await factory.generateObjectives({
         skill_codes: ['EF07CI07'],
@@ -195,15 +193,14 @@ describe('ai-factory.js', () => {
       expect(objectives[0].codigo).toBe('EF07CI07');
       expect(objectives[0].bloomLevel).toBe(4);
       expect(objectives[0].bloomLabel).toBe('Analisar');
-      expect(fetch).toHaveBeenCalled();
       const last = factory.decisionHistory[factory.decisionHistory.length - 1];
       expect(last.provider).toBe('local');
     });
 
-    test('refineField resolve pelo LocalAI quando chrome e cloud falham', async () => {
+    test('refineField resolve pelo LocalAI com preferência local', async () => {
       removeChromeAI();
       uninstallChromeAIMocks();
-      const factory = new AIFactory({ provider: 'auto' });
+      const factory = new AIFactory({ provider: 'local' });
 
       const result = await factory.refineField({
         field_key: 'objetivo',
@@ -223,7 +220,7 @@ describe('ai-factory.js', () => {
       uninstallChromeAIMocks();
       const factory = new AIFactory({ provider: 'auto' });
 
-      await expect(factory.uploadContext({})).rejects.toThrow(/^uploadContext falhou em todos os provedores/);
+      await expect(factory.uploadContext({})).rejects.toThrow(/Nenhum provedor de IA disponível/);
     });
 
     test('a falha reporta o provider e a causa, não uma exceção estranha', async () => {
@@ -234,8 +231,9 @@ describe('ai-factory.js', () => {
       const error = await factory.uploadContext({}).catch((e) => e);
 
       expect(error).toBeInstanceOf(Error);
-      expect(error.message).toMatch(/cloud/);
-      expect(error.message).toMatch(/offline: rede indisponível no teste/);
+      // auto/chrome exclusivo: sem Chrome, erro claro sem tentar cloud/rede
+      expect(error.message).toMatch(/Nenhum provedor de IA disponível/);
+      expect(fetch).not.toHaveBeenCalled();
     });
   });
 
@@ -260,16 +258,12 @@ describe('ai-factory.js', () => {
       expect(provider.name).toBe('chrome');
     });
 
-    test('preferência chrome com fallback: se Chrome indisponível, cai para local ou cloud', async () => {
-      // Tornar o Chrome indisponível via mock
+    test('preferência chrome sem fallback: Chrome indisponível rejeita', async () => {
       setMockState({ prompt: 'unavailable' });
 
       const factory = new AIFactory({ provider: 'chrome' });
-      const provider = await factory.getProvider();
 
-      // ChromeAI indisponível → deve cair para LocalAI ou CloudAI
-      expect(provider).not.toBeInstanceOf(ChromeAIProvider);
-      expect(['LocalAI', 'CloudAI']).toContain(provider.constructor.name);
+      await expect(factory.getProvider()).rejects.toThrow(/Nenhum provedor de IA disponível/);
     });
   });
 
@@ -292,7 +286,12 @@ describe('ai-factory.js', () => {
     });
 
     test('download do caminho do provider chega uma única vez ao callback da factory', async () => {
-      setMockState({ downloadProgress: { loaded: 45, total: 100 } });
+      setMockState({
+        downloadProgress: { loaded: 45, total: 100 },
+        promptReply: JSON.stringify([
+          { codigo: 'EF07CI07', descricao: 'Fotossíntese', bloomLevel: 3, bloomLabel: 'Aplicar', verbo: 'Aplicar' },
+        ]),
+      });
       const factory = new AIFactory({ provider: 'auto' });
       const events = [];
       factory.onProgress((progress) => events.push(progress));

@@ -74,11 +74,10 @@ afterEach(cleanup);
 describe('SavedPlans — stats bento de carga horária (Task 3)', () => {
   test('aceita o formato "<n> min" gravado por app.jsx e não mostra 0', () => {
     renderPlans();
-    const carga = screen.getByText(/^\d+ Horas\/Aula$/);
-    // 2 planos x 50 min = 100 min -> 2 Horas/Aula (antes: regex só cobria
-    // "minutos", o bento mostrava 0 Horas/Aula).
-    expect(carga).toHaveTextContent('2 Horas/Aula');
-    expect(carga).not.toHaveTextContent(/^0 Horas\/Aula$/);
+    // 2 planos x 50 min = 100 min -> "Carga: 2h" (antes: regex só cobria
+    // "minutos", o bento mostrava 0h).
+    expect(screen.getByText(/^2h$/)).toBeInTheDocument();
+    expect(screen.queryByText(/^0h$/)).not.toBeInTheDocument();
   });
 
   test('mantém o formato legado "2 Aulas (100 minutos)"', () => {
@@ -87,7 +86,7 @@ describe('SavedPlans — stats bento de carga horária (Task 3)', () => {
         { id: 'p9', tema: 'Cacto', disciplina: 'História', serie: '2º Ano', class_name: 'Turma A', data: '2026-10-22', duracao: '2 Aulas (100 minutos)', habilidades: [] },
       ],
     });
-    expect(screen.getByText(/^\d+ Horas\/Aula$/)).toHaveTextContent('2 Horas/Aula');
+    expect(screen.getByText(/^2h$/)).toBeInTheDocument();
   });
 });
 

@@ -28,12 +28,16 @@ primary_region = 'gru'
     path = "/api/health"
     protocol = "http"
 
-# [mounts] canônico Fly — volume persistente de dados.
-# Para ativar: fly volumes create data -r gru -n 1 --size 1
-# Depois descomente o bloco abaixo.
-# [mounts]
-#   source = "data"
-#   destination = "/data"
+# EDU-05: volume persistente — sem ele o SQLite some a cada deploy.
+# PRÉ-REQUISITO (uma vez, antes do primeiro deploy com este arquivo):
+#   fly volumes create data -r gru -n 1 --size 1
+[mounts]
+  source = "data"
+  destination = "/data"
+
+[env]
+  EDUPLAN_ENV = "production"
+  EDUPLAN_DATA_DIR = "/data"
 
 [[vm]]
   memory = '1gb'

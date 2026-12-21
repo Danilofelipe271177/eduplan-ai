@@ -21,6 +21,8 @@ from typing import Dict, Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core.environment import is_production as _is_production
+
 logger = logging.getLogger("eduplan-ai.auth")
 
 TOKEN_TTL_SECONDS = 12 * 3600
@@ -29,22 +31,6 @@ AUTH_SCHEME = HTTPBearer(auto_error=False)
 DEV_DEFAULT_SECRET = "dev-only-insecure-secret-change-me"
 
 _dev_secret_warned = False
-
-
-def _is_production() -> bool:
-    """Detecta ambiente de produção (fail-closed).
-
-    Produção = EDUPLAN_ENV=production/prod OU presença de FLY_APP_NAME
-    (mantém compat: VERCEL / AWS_LAMBDA_FUNCTION_NAME também contam).
-    """
-    env = os.environ.get("EDUPLAN_ENV", "").strip().lower()
-    if env in ("production", "prod"):
-        return True
-    if os.environ.get("FLY_APP_NAME"):
-        return True
-    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
-        return True
-    return False
 
 
 def _jwt_secret() -> str:
@@ -156,12 +142,6 @@ async def require_auth(
             logger.error("[Auth] EDUPLAN_AUTH_USERS vazio em produção — negando acesso (fail-closed)")
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Autenticação exigida em produção")
         return "anonymous"
-    if credentials is None or credentials.scheme.lower() != "bearer":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Autenticação necessária")
-    username = verify_token(credentials.credentials)
-    if not username:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido ou expirado")
-    return username
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Autenticação necessária")
     username = verify_token(credentials.credentials)

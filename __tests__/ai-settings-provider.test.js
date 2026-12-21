@@ -29,6 +29,15 @@ function renderModal(props) {
     useState: (initial) => [typeof initial === 'function' ? initial() : initial, jest.fn()],
     useEffect: () => undefined,
     useRef: (value) => ({ current: value }),
+    // Babel classic runtime compila JSX para React.createElement
+    createElement: (type, props, ...children) => ({
+      type,
+      props: Object.assign({}, props, {
+        children: children.length <= 1 ? children[0] : children,
+      }),
+      key: props && props.key !== undefined ? props.key : null,
+    }),
+    Fragment: 'Fragment',
   };
   try {
     return AiSettingsModal(

@@ -53,7 +53,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization", "X-Request-ID"],
 )
 app.add_middleware(RateLimitMiddleware)
@@ -116,14 +116,39 @@ app.include_router(rag_router)
 # 3. Health Check
 @app.get("/api/health")
 def health_check():
+    """Saúde real (EDU-05): acervo, banco e corpus — não só "processo vivo".
+
+    - acervo < 1700 habilidades = carga parcial/fallback => 503
+    - banco inacessível => 503
+    - corpus RAG/rubrica ausentes fora da Vercel (ex.: Fly) => 503
+    """
     from bncc_mcp.server import REGISTROS
-    return {
-        "status": "healthy",
+    checks = {"skills": len(REGISTROS)}
+    ok = len(REGISTROS) >= 1700
+    try:
+        from app.core.store import init_db
+        init_db()
+        checks["database"] = "ok"
+    except Exception as e:
+        checks["database"] = f"error: {type(e).__name__}"
+        ok = False
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    corpus = os.path.join(root, "data", "rag_corpus", "corpus_chunks.jsonl")
+    rubric = os.path.join(root, "data", "instructional_design_rubrica.json")
+    checks["rag_corpus"] = "ok" if os.path.exists(corpus) else "missing"
+    checks["rubric"] = "ok" if os.path.exists(rubric) else "missing"
+    # Na Vercel os dados de RAG podem não ir no bundle serverless; no Fly
+    # (imagem Docker) a ausência é defeito de deploy e deve reprovar.
+    if os.environ.get("FLY_APP_NAME") and "missing" in (checks["rag_corpus"], checks["rubric"]):
+        ok = False
+    body = {
+        "status": "healthy" if ok else "unhealthy",
         "app": "EduPlan AI",
         "version": "2.0.0-modular",
-        "architecture": "FastAPI APIRouter + Sliding Window Rate Limiting",
-        "total_skills": len(REGISTROS)
+        "total_skills": len(REGISTROS),
+        "checks": checks,
     }
+    return body if ok else JSONResponse(status_code=503, content=body)
 
 
 @app.get("/api/metrics")
