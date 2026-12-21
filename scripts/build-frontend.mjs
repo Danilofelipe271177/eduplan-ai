@@ -106,11 +106,14 @@ if (html.includes('text/babel') || html.includes('@babel/standalone')) {
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 
 // sw.js: versão por hash do conteúdo + pré-cache gerado (EDU-14).
-const hash = createHash('sha256')
-  .update(html)
-  .update(precache.join('\n'))
-  .digest('hex')
-  .slice(0, 12);
+const hashBuilder = createHash('sha256').update(html);
+for (const asset of [...new Set(precache)].sort()) {
+  const file = asset === '/' || asset === '/index.html'
+    ? null
+    : path.join(OUT, asset.replace(/^\//, ''));
+  if (file && fs.existsSync(file)) hashBuilder.update(fs.readFileSync(file));
+}
+const hash = hashBuilder.digest('hex').slice(0, 12);
 let sw = fs.readFileSync(path.join(SRC, 'sw.js'), 'utf8');
 sw = sw
   .replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = 'docenteia-pwa-${hash}';`)

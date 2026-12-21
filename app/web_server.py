@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-EduPlan AI & BNCC Explorer — Entrypoint Principal do Backend FastAPI Modularizado.
+DocenteIA & BNCC Explorer — Entrypoint Principal do Backend FastAPI Modularizado.
 """
 import os
 import logging
@@ -33,7 +33,7 @@ from app.core.environment import is_production as _is_production_env
 
 # EDU-19: documentacao interativa fechada em producao.
 app = FastAPI(
-    title="BNCC Explorer & AI Lesson Planner API",
+    title="DocenteIA — BNCC Explorer & AI Lesson Planner API",
     version="2.0.0",
     description="API Modularizada de Planejamento Curricular e Inteligência Artificial Pedagógica",
     docs_url=None if _is_production_env() else "/docs",
@@ -173,7 +173,7 @@ def health_check():
         ok = False
     body = {
         "status": "healthy" if ok else "unhealthy",
-        "app": "EduPlan AI",
+        "app": "DocenteIA",
         "version": "2.0.0-modular",
         "total_skills": len(REGISTROS),
         "checks": checks,
@@ -210,7 +210,7 @@ def serve_index():
     root_index = os.path.join(os.path.dirname(__file__), "..", "index.html")
     if os.path.exists(root_index):
         return FileResponse(root_index)
-    return {"message": "EduPlan AI Backend Modularizado"}
+    return {"message": "DocenteIA Backend Modularizado"}
 
 
 @app.get("/{full_path:path}")
@@ -229,4 +229,4 @@ def spa_fallback(full_path: str):
     index_path = os.path.join(os.path.dirname(__file__), "static", "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)
-    return {"message": "EduPlan AI Backend Modularizado"}
+    return {"message": "DocenteIA Backend Modularizado"}

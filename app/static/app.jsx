@@ -1088,7 +1088,7 @@ function App() {
       const auditoria = escapeHtml(window.linhaAuditoriaHabilidades(plan, pool));
       const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
       const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
-      const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
+      const aiEngine = escapeHtml(plan.ai_engine || 'DocenteIA');
       const visaoGeral = formatText(plan.visao_geral);
       const habilidades = Array.isArray(plan.habilidades) ? plan.habilidades : [];
       const materiais = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : [];
@@ -1523,9 +1523,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         {/* TOP BAR MOBILE PWA NATIVA */}
           <header className="md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentView('explorer')}>
-              <img src="/icons/icon-192.png" alt="EduPlan AI" className="w-8 h-8 rounded-lg shadow-xs object-cover" />
+              <img src="/icons/icon-192.png" alt="DocenteIA" className="w-8 h-8 rounded-lg shadow-xs object-cover" />
               <span className="font-extrabold text-sm text-foreground">
-                EduPlan <span className="bg-accent text-primary font-mono text-xs px-1 py-0.2 rounded">PWA</span>
+                DocenteIA <span className="bg-accent text-primary font-mono text-xs px-1 py-0.2 rounded">PWA</span>
               </span>
             </div>
             <div className="flex items-center gap-2">
