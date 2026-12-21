@@ -17,14 +17,21 @@ COPY bncc_mcp/ ./bncc_mcp/
 COPY bncc_mcp/data/ ./bncc_mcp/data/
 COPY api/ ./api/
 COPY app/static/bncc_all_skills.json ./bncc_all_skills.json
+# EDU-05: corpus RAG + rubrica vivem em data/ e precisam ir na imagem,
+# senão somem no Fly em silêncio (fallback).
+COPY data/rag_corpus/ ./data/rag_corpus/
+COPY data/instructional_design_rubrica.json ./data/instructional_design_rubrica.json
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
+RUN chmod +x ./docker-entrypoint.sh && mkdir -p /data
 
-# M4: não rodar como root
-RUN useradd -m -u 10001 eduplan && chown -R eduplan:eduplan /app
-USER eduplan
+# M4: não rodar como root. O entrypoint roda como root só para dar
+# posse do volume /data ao usuário eduplan e então executa como ele.
+RUN useradd -m -u 10001 eduplan && chown -R eduplan:eduplan /app /data
 
 ENV PORT=7860
 EXPOSE 7860
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/api/health')"
 
+ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["uvicorn", "app.web_server:app", "--host", "0.0.0.0", "--port", "7860"]
