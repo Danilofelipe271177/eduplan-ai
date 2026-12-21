@@ -29,10 +29,16 @@ logger = logging.getLogger("eduplan-ai")
 
 START_TIME = time.monotonic()
 
+from app.core.environment import is_production as _is_production_env
+
+# EDU-19: documentacao interativa fechada em producao.
 app = FastAPI(
     title="BNCC Explorer & AI Lesson Planner API",
     version="2.0.0",
-    description="API Modularizada de Planejamento Curricular e Inteligência Artificial Pedagógica"
+    description="API Modularizada de Planejamento Curricular e Inteligência Artificial Pedagógica",
+    docs_url=None if _is_production_env() else "/docs",
+    redoc_url=None if _is_production_env() else "/redoc",
+    openapi_url=None if _is_production_env() else "/openapi.json",
 )
 
 # 0. Global Error Handler — previne exception leakage

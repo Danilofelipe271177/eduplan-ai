@@ -50,10 +50,21 @@
     "collectCoverageFrom": [
       "app/static/js/utils/**/*.js",
       "app/static/js/services/**/*.js",
-      "!**/node_modules/**"
+      "app/static/js/views/**/*.jsx",
+      "app/static/js/components/**/*.jsx",
+      "!**/node_modules/**",
+      "!**/*.stories.jsx"
     ],
     "coverageDirectory": "coverage",
-    "verbose": true
+    "verbose": true,
+    "coverageThreshold": {
+      "global": {
+        "lines": 33,
+        "statements": 30,
+        "functions": 27,
+        "branches": 22
+      }
+    }
   },
   "dependencies": {
     "@tailwindcss/forms": "^0.5.11",

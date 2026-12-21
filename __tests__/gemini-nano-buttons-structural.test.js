@@ -29,12 +29,13 @@ describe('gemini-nano-buttons-structural', () => {
 
   // --- app.jsx tests ---
 
-  test('normalizeAiProvider retorna chrome por padrão', () => {
-    expect(appSource).toContain("return 'chrome';");
-  });
-
-  test('normalizeAiProvider não contém return auto como padrão', () => {
-    expect(appSource).not.toContain("return 'auto';");
+  test('normalizeAiProvider retorna chrome por padrão (comportamento)', () => {
+    require('../app/static/js/utils/app-helpers.js');
+    const { normalizeAiProvider } = window.AppHelpers;
+    expect(normalizeAiProvider('')).toBe('chrome');
+    expect(normalizeAiProvider('desconhecido')).toBe('chrome');
+    expect(normalizeAiProvider('ollama')).toBe('local');
+    expect(normalizeAiProvider('cloud')).toBe('cloud');
   });
 
   test('handleGenerateSupportMaterial não contém checkedFetch para /api/ai/generate-material', () => {
