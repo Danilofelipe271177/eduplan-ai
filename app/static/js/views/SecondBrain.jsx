@@ -3631,8 +3631,8 @@ window.SecondBrain = function SecondBrain(props) {
                     });
                   }} className="space-y-4">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Turma</label>
-                      <select
+                      <label htmlFor="sb-diario-turma" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Turma</label>
+                      <select id="sb-diario-turma"
                         value={newJournalForm.class_id}
                         onChange={e => {
                           const newCid = e.target.value;
@@ -3665,7 +3665,7 @@ window.SecondBrain = function SecondBrain(props) {
                       return (
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                            <label htmlFor="sb-diario-plano" className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                               <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="file-text" />
                               <span>Tema / Objeto da Aula</span>
                             </label>
@@ -3677,7 +3677,7 @@ window.SecondBrain = function SecondBrain(props) {
                           </div>
 
                           {/* Seletor Suspenso de Planos da Turma */}
-                          <select
+                          <select id="sb-diario-plano"
                             value={newJournalForm.selected_plan_id || (newJournalForm.theme ? 'manual' : '')}
                             onChange={e => {
                               const planId = e.target.value;
@@ -3730,7 +3730,7 @@ window.SecondBrain = function SecondBrain(props) {
                             <input
                               type="text"
                               required
-                              placeholder="Digite o tema da aula (Ex: Geografia do RN: Matriz Eólica)"
+                              placeholder="Digite o tema da aula"
                               value={newJournalForm.theme}
                               onChange={e => setNewJournalForm({ ...newJournalForm, theme: e.target.value })}
                               className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring transition"
@@ -3741,8 +3741,8 @@ window.SecondBrain = function SecondBrain(props) {
                     })()}
 
                     <div>
-                      <label className="text-xs font-bold text-emerald-700 dark:text-emerald-300 block mb-1">O que funcionou muito bem?</label>
-                      <textarea
+                      <label htmlFor="sb-diario-funcionou" className="text-xs font-bold text-emerald-700 dark:text-emerald-300 block mb-1">O que funcionou muito bem?</label>
+                      <textarea id="sb-diario-funcionou"
                         rows={2}
                         required
                         placeholder="Ex: Os alunos se engajaram no debate em grupos..."
@@ -3754,8 +3754,8 @@ window.SecondBrain = function SecondBrain(props) {
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-amber-700 dark:text-amber-300 block mb-1">O que ajustar na próxima aula?</label>
-                      <textarea
+                      <label htmlFor="sb-diario-ajustar" className="text-xs font-bold text-amber-700 dark:text-amber-300 block mb-1">O que ajustar na próxima aula?</label>
+                      <textarea id="sb-diario-ajustar"
                         rows={2}
                         required
                         placeholder="Ex: Reduzir tempo da atividade 1 em 10 min..."
@@ -3766,20 +3766,20 @@ window.SecondBrain = function SecondBrain(props) {
                       {renderDiarioAiControls('what_to_improve')}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Habilidades (Separadas por vírgula)</label>
-                        <input
+                        <label htmlFor="sb-diario-habilidades" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Habilidades (Separadas por vírgula)</label>
+                        <input id="sb-diario-habilidades"
                           type="text"
-                          placeholder="EF08GE20, EF08GE21RN"
+                          placeholder={(() => { const c = classesList.find(x => x.id === newJournalForm.class_id) || classesList[0]; const codes = ((c && c.taught_skills) || []).slice(0, 2); return codes.length ? `Ex: ${codes.join(', ')}` : 'Ex: códigos separados por vírgula'; })()}
                           value={newJournalForm.bncc_codes}
                           onChange={e => setNewJournalForm({ ...newJournalForm, bncc_codes: e.target.value })}
                           className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Avaliação Geral (1 a 5)</label>
-                        <select
+                        <label htmlFor="sb-diario-avaliacao" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Avaliação Geral (1 a 5)</label>
+                        <select id="sb-diario-avaliacao"
                           value={newJournalForm.rating}
                           onChange={e => setNewJournalForm({ ...newJournalForm, rating: e.target.value })}
                           className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"

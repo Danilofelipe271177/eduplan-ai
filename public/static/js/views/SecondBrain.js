@@ -4044,8 +4044,10 @@ window.SecondBrain = function SecondBrain(props) {
     },
     className: "space-y-4"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-diario-turma",
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "Turma"), /*#__PURE__*/React.createElement("select", {
+    id: "sb-diario-turma",
     value: newJournalForm.class_id,
     onChange: e => {
       const newCid = e.target.value;
@@ -4069,6 +4071,7 @@ window.SecondBrain = function SecondBrain(props) {
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center justify-between"
     }, /*#__PURE__*/React.createElement("label", {
+      htmlFor: "sb-diario-plano",
       className: "text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
@@ -4077,6 +4080,7 @@ window.SecondBrain = function SecondBrain(props) {
     }), /*#__PURE__*/React.createElement("span", null, "Tema / Objeto da Aula")), matchedPlans.length > 0 && /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-bold text-primary bg-accent px-2 py-0.5 rounded-full border border-border"
     }, matchedPlans.length, " plano", matchedPlans.length > 1 ? 's' : '', " dispon\xEDvel", matchedPlans.length > 1 ? 'is' : '')), /*#__PURE__*/React.createElement("select", {
+      id: "sb-diario-plano",
       value: newJournalForm.selected_plan_id || (newJournalForm.theme ? 'manual' : ''),
       onChange: e => {
         const planId = e.target.value;
@@ -4119,7 +4123,7 @@ window.SecondBrain = function SecondBrain(props) {
     }, "Digitar outro tema livremente...")), (newJournalForm.selected_plan_id === 'manual' || matchedPlans.length === 0 || !newJournalForm.selected_plan_id) && /*#__PURE__*/React.createElement("input", {
       type: "text",
       required: true,
-      placeholder: "Digite o tema da aula (Ex: Geografia do RN: Matriz E\xF3lica)",
+      placeholder: "Digite o tema da aula",
       value: newJournalForm.theme,
       onChange: e => setNewJournalForm({
         ...newJournalForm,
@@ -4128,8 +4132,10 @@ window.SecondBrain = function SecondBrain(props) {
       className: "w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring transition"
     }));
   })(), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-diario-funcionou",
     className: "text-xs font-bold text-emerald-700 dark:text-emerald-300 block mb-1"
   }, "O que funcionou muito bem?"), /*#__PURE__*/React.createElement("textarea", {
+    id: "sb-diario-funcionou",
     rows: 2,
     required: true,
     placeholder: "Ex: Os alunos se engajaram no debate em grupos...",
@@ -4140,8 +4146,10 @@ window.SecondBrain = function SecondBrain(props) {
     }),
     className: "w-full bg-input border border-border rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
   }), renderDiarioAiControls('what_worked')), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-diario-ajustar",
     className: "text-xs font-bold text-amber-700 dark:text-amber-300 block mb-1"
   }, "O que ajustar na pr\xF3xima aula?"), /*#__PURE__*/React.createElement("textarea", {
+    id: "sb-diario-ajustar",
     rows: 2,
     required: true,
     placeholder: "Ex: Reduzir tempo da atividade 1 em 10 min...",
@@ -4152,12 +4160,18 @@ window.SecondBrain = function SecondBrain(props) {
     }),
     className: "w-full bg-input border border-border rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
   }), renderDiarioAiControls('what_to_improve')), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-2 gap-3"
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-3"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-diario-habilidades",
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "Habilidades (Separadas por v\xEDrgula)"), /*#__PURE__*/React.createElement("input", {
+    id: "sb-diario-habilidades",
     type: "text",
-    placeholder: "EF08GE20, EF08GE21RN",
+    placeholder: (() => {
+      const c = classesList.find(x => x.id === newJournalForm.class_id) || classesList[0];
+      const codes = (c && c.taught_skills || []).slice(0, 2);
+      return codes.length ? `Ex: ${codes.join(', ')}` : 'Ex: códigos separados por vírgula';
+    })(),
     value: newJournalForm.bncc_codes,
     onChange: e => setNewJournalForm({
       ...newJournalForm,
@@ -4165,8 +4179,10 @@ window.SecondBrain = function SecondBrain(props) {
     }),
     className: "w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-diario-avaliacao",
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "Avalia\xE7\xE3o Geral (1 a 5)"), /*#__PURE__*/React.createElement("select", {
+    id: "sb-diario-avaliacao",
     value: newJournalForm.rating,
     onChange: e => setNewJournalForm({
       ...newJournalForm,
