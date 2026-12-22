@@ -10,14 +10,10 @@ const fs = require('fs');
 const path = require('path');
 
 global.window = global;
-for (const f of [
-  '../app/static/js/constants/concepts.js',
-  '../app/static/js/utils/formatters.js',
-  '../app/static/js/utils/semantic-search.js',
-]) {
-  // eslint-disable-next-line no-eval
-  eval(fs.readFileSync(path.join(__dirname, f), 'utf8'));
-}
+// require (não eval) para o Jest instrumentar a cobertura dos arquivos reais.
+require('../app/static/js/constants/concepts.js');
+require('../app/static/js/utils/formatters.js');
+require('../app/static/js/utils/semantic-search.js');
 
 const skills = JSON.parse(
   fs.readFileSync(path.join(__dirname, '../app/static/bncc_all_skills.json'), 'utf8')

@@ -2338,7 +2338,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             newNoteForm={newNoteForm} setNewNoteForm={setNewNoteForm}
             newClassForm={newClassForm} setNewClassForm={setNewClassForm}
             newJournalForm={newJournalForm} setNewJournalForm={setNewJournalForm}
-            setSelectedClassForJournal={setSelectedClassForJournal} showNotification={showNotification} statsData={statsData} allLocalSkills={allLocalSkills} setBasket={setBasket} setTurmaDescricao={setTurmaDescricao} preserveNovoPlanoForm={preserveNovoPlanoForm}
+            setSelectedClassForJournal={setSelectedClassForJournal} showNotification={showNotification} statsData={statsData} allLocalSkills={allLocalSkills} setBasket={setBasket} setTurmaDescricao={setTurmaDescricao} preserveNovoPlanoForm={preserveNovoPlanoForm} viewPlanDetail={viewPlanDetail} exportPlanToA4PDF={exportPlanToA4PDF} exportPlanToDocx={exportPlanToDocx}
           />
         )}
 
