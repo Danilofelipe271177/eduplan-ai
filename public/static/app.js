@@ -660,7 +660,13 @@ function App() {
           },
           computacao: compCount,
           diretrizes_rn: rnCount,
-          em_foco: focoCount
+          em_foco: focoCount,
+          em_foco_total: focoCount,
+          fontes: {
+            bncc: data.filter(s => s.tag === 'BNCC').length,
+            bncc_computacao: data.filter(s => s.tag === 'BNCC Computação').length,
+            rn: data.filter(s => String(s.tag || '').startsWith('RN') || s.tag === 'Diretrizes do RN').length
+          }
         });
       }
     }).catch(() => {

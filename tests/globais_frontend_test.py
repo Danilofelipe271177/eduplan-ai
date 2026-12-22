@@ -41,3 +41,11 @@ def test_sem_contagens_antigas_nas_views():
         texto = (ROOT / rel).read_text(encoding="utf-8")
         for numero in antigos:
             assert numero not in texto, f"{numero} ainda em {rel}"
+
+
+def test_index_sem_url_escapada():
+    """href com \\? quebra o CSS no Pages (tema some)."""
+    for rel in ["app/static/index.html", "public/index.html"]:
+        texto = (ROOT / rel).read_text(encoding="utf-8")
+        assert "\\?" not in texto, f"URL escapada em {rel}"
+        assert "static/styles.css?v=" in texto
