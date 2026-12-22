@@ -595,7 +595,8 @@ window.SecondBrain = function SecondBrain(props) {
     setNewJournalForm,
     setSelectedClassForJournal,
     showNotification,
-    statsData
+    statsData,
+    allLocalSkills
   } = props;
   const [journalWriterOk, setJournalWriterOk] = React.useState(null);
   const [journalAiField, setJournalAiField] = React.useState(null);
@@ -1502,67 +1503,15 @@ window.SecondBrain = function SecondBrain(props) {
     "data-icon": "chart-line"
   }), /*#__PURE__*/React.createElement("span", null, "Painel de Progress\xE3o Curricular por Turma")), /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-slate-500"
-  }, "C\xE1lculo proporcional exato com base nas habilidades oficiais da disciplina e ano letivo 2026.")), /*#__PURE__*/React.createElement("span", {
+  }, "Base: habilidades oficiais da disciplina e do ano no cat\xE1logo (BNCC, Computa\xE7\xE3o e Diretrizes do RN), ano letivo 2026.")), /*#__PURE__*/React.createElement("span", {
     className: "px-3 py-1 bg-accent text-primary font-bold rounded-full text-xs self-start sm:self-auto"
   }, "Ano Letivo 2026")), /*#__PURE__*/React.createElement("div", {
     className: "space-y-6 nb-stagger"
   }, (() => {
-    const getStatsByDimension = cls => {
-      const gradeStr = (cls.grade || cls.name || '').toLowerCase();
-      const subjectStr = (cls.subject || '').trim().toLowerCase();
-      const yearMatch = gradeStr.match(/([1-9])\s*º?/);
-      const yearDigit = yearMatch ? yearMatch[1] : '7';
-      const formattedCodePrefix = `0${yearDigit}`;
-
-      // Totais da Matriz
-      let totalBncc = 16;
-      let totalComp = 11;
-      let totalRn = 1;
-      if (subjectStr.includes('ciência')) {
-        totalBncc = yearDigit === '7' ? 16 : yearDigit === '8' ? 16 : yearDigit === '9' ? 17 : yearDigit === '6' ? 14 : 16;
-        totalRn = 0;
-      } else if (subjectStr.includes('geografia')) {
-        totalBncc = yearDigit === '8' ? 24 : yearDigit === '7' ? 12 : yearDigit === '9' ? 18 : yearDigit === '6' ? 13 : 24;
-        totalRn = yearDigit === '8' ? 1 : 0;
-      } else if (subjectStr.includes('história') || subjectStr.includes('historia')) {
-        totalBncc = yearDigit === '9' ? 36 : yearDigit === '8' ? 27 : yearDigit === '7' ? 17 : yearDigit === '6' ? 19 : 36;
-        totalRn = yearDigit === '8' ? 1 : 0;
-      } else if (subjectStr.includes('matemática') || subjectStr.includes('matematica')) {
-        totalBncc = yearDigit === '7' ? 37 : yearDigit === '8' ? 27 : yearDigit === '9' ? 23 : yearDigit === '6' ? 34 : 27;
-        totalRn = 0;
-      } else if (subjectStr.includes('portuguesa') || subjectStr.includes('português')) {
-        totalBncc = yearDigit === '7' ? 14 : yearDigit === '8' ? 53 : yearDigit === '9' ? 12 : yearDigit === '6' ? 106 : 16;
-        totalRn = 0;
-      }
-
-      // Computação por ano CNE 2022
-      totalComp = yearDigit === '6' ? 23 : yearDigit === '7' ? 12 : yearDigit === '8' ? 11 : yearDigit === '9' ? 11 : 10;
-
-      // Se a disciplina for sem Diretriz específica do RN, considera o total de diretrizes do segmento ou 1
-      if (totalRn === 0) totalRn = 1;
-
-      // Contagem das habilidades trabalhadas na turma
-      const taught = cls.taught_skills || [];
-      const taughtBncc = taught.filter(c => !c.startsWith('RN-') && !c.includes('CO') && !c.startsWith('RN-COMP')).length;
-      const taughtComp = taught.filter(c => c.includes('CO') || c.startsWith('RN-COMP')).length;
-      const taughtRn = taught.filter(c => c.startsWith('RN-')).length;
-
-      // Percentuais
-      const pctBncc = Math.min(100, taughtBncc / totalBncc * 100);
-      const pctComp = Math.min(100, taughtComp / totalComp * 100);
-      const pctRn = Math.min(100, taughtRn / totalRn * 100);
-      return {
-        totalBncc,
-        totalComp,
-        totalRn,
-        taughtBncc,
-        taughtComp,
-        taughtRn,
-        pctBncc,
-        pctComp,
-        pctRn
-      };
-    };
+    const catalog = allLocalSkills && allLocalSkills.length > 0 ? allLocalSkills : window._bncc_skills_cache || [];
+    const getStatsByDimension = cls => window.CoverageCalc.computeCoverage(cls, catalog);
+    const fmtPct = pct => window.CoverageCalc.formatPct(pct);
+    const meterFoot = m => m.pct === null ? /*#__PURE__*/React.createElement("span", null, "Sem habilidade desta fonte para a disciplina/ano") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", null, m.taught, " de ", m.total, " registradas"), /*#__PURE__*/React.createElement("span", null, Math.max(0, m.total - m.taught), " restantes"));
     return classesList.map((cls, i) => {
       const stats = getStatsByDimension(cls);
       const coverN = i % 6 + 1;
@@ -1597,50 +1546,52 @@ window.SecondBrain = function SecondBrain(props) {
         "data-tone": "bncc"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__head"
-      }, /*#__PURE__*/React.createElement("span", null, "1. BNCC Geral"), /*#__PURE__*/React.createElement("strong", null, stats.pctBncc.toFixed(1), "%")), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement("span", null, "1. BNCC Geral"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.bncc.pct))), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__track"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__fill",
         style: {
-          '--pct': stats.pctBncc / 100
+          '--pct': (stats.bncc.pct || 0) / 100
         }
       })), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__foot"
-      }, /*#__PURE__*/React.createElement("span", null, stats.taughtBncc, " de ", stats.totalBncc, " registradas"), /*#__PURE__*/React.createElement("span", null, Math.max(0, stats.totalBncc - stats.taughtBncc), " restantes"))), /*#__PURE__*/React.createElement("div", {
+      }, meterFoot(stats.bncc))), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter",
         "data-tone": "comp"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__head"
-      }, /*#__PURE__*/React.createElement("span", null, "2. BNCC Computa\xE7\xE3o"), /*#__PURE__*/React.createElement("strong", null, stats.pctComp.toFixed(1), "%")), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement("span", null, "2. BNCC Computa\xE7\xE3o"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.comp.pct))), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__track"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__fill",
         style: {
-          '--pct': stats.pctComp / 100
+          '--pct': (stats.comp.pct || 0) / 100
         }
       })), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__foot"
-      }, /*#__PURE__*/React.createElement("span", null, stats.taughtComp, " de ", stats.totalComp, " registradas"), /*#__PURE__*/React.createElement("span", null, Math.max(0, stats.totalComp - stats.taughtComp), " restantes"))), /*#__PURE__*/React.createElement("div", {
+      }, meterFoot(stats.comp))), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter",
         "data-tone": "rn"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__head"
-      }, /*#__PURE__*/React.createElement("span", null, "3. Diretrizes do RN"), /*#__PURE__*/React.createElement("strong", null, stats.pctRn.toFixed(1), "%")), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement("span", null, "3. Diretrizes do RN"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.rn.pct))), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__track"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__fill",
         style: {
-          '--pct': stats.pctRn / 100
+          '--pct': (stats.rn.pct || 0) / 100
         }
       })), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__foot"
-      }, /*#__PURE__*/React.createElement("span", null, stats.taughtRn, " de ", stats.totalRn, " registradas"), /*#__PURE__*/React.createElement("span", null, Math.max(0, stats.totalRn - stats.taughtRn), " restantes")))), /*#__PURE__*/React.createElement("div", {
+      }, meterFoot(stats.rn)))), /*#__PURE__*/React.createElement("div", {
         className: "flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40"
       }, /*#__PURE__*/React.createElement("span", {
         className: "text-xs font-bold text-slate-500 mr-1"
       }, "Habilidades Conectadas:"), (cls.taught_skills || []).map(code => {
-        const isRN = code.startsWith('RN-');
-        const isComp = code.includes('CO') || code.startsWith('RN-COMP');
+        const base = String(code).split('-')[0].toUpperCase();
+        const isRN = stats.rn.codes.includes(base);
+        const isComp = stats.comp.codes.includes(base);
+        const isIgnored = stats.ignored.includes(String(code).toUpperCase());
         const badgeStyle = isRN ? 'nb-chip nb-chip--rn bg-[#b45309] border-[#b45309] text-white dark:bg-[#b45309] dark:border-[#b45309] dark:text-white' : isComp ? 'nb-chip nb-chip--comp bg-[#0f766e] border-[#0f766e] text-white dark:bg-[#0f766e] dark:border-[#0f766e] dark:text-white' : 'nb-chip nb-chip--bncc bg-[#1565c0] border-[#1565c0] text-white dark:bg-[#1565c0] dark:border-[#1565c0] dark:text-white';
         return /*#__PURE__*/React.createElement("span", {
           key: code,
@@ -1657,7 +1608,7 @@ window.SecondBrain = function SecondBrain(props) {
           "aria-hidden": "true",
           className: "app-icon text-[14px]",
           "data-icon": "book-open"
-        }), /*#__PURE__*/React.createElement("span", null, code));
+        }), /*#__PURE__*/React.createElement("span", null, code, isIgnored ? ' (não conta)' : ''));
       }))));
     });
   })())))), selectedGraphClass && (() => {
@@ -3999,7 +3950,7 @@ window.SecondBrain = function SecondBrain(props) {
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "Habilidades (Separadas por v\xEDrgula)"), /*#__PURE__*/React.createElement("input", {
     type: "text",
-    placeholder: "EF08GE20, RN-GEO-08",
+    placeholder: "EF08GE20, EF08GE21RN",
     value: newJournalForm.bncc_codes,
     onChange: e => setNewJournalForm({
       ...newJournalForm,

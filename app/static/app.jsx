@@ -937,6 +937,10 @@ function App() {
               rn: data.filter(s => String(s.tag || '').startsWith('RN') || s.tag === 'Diretrizes do RN').length
             }
           });
+          // Fonte única dos KPIs: API quando no ar (Mapa de Foco 410);
+          // catálogo local é só fallback offline (398 defasado).
+          fetch('/api/stats').then(r => { if (!r.ok) throw new Error('stats'); return r.json(); })
+            .then(d => { if (d && d.total_habilidades) setStatsData(d); }).catch(() => {});
         }
       })
       .catch(() => {
@@ -2329,7 +2333,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             newNoteForm={newNoteForm} setNewNoteForm={setNewNoteForm}
             newClassForm={newClassForm} setNewClassForm={setNewClassForm}
             newJournalForm={newJournalForm} setNewJournalForm={setNewJournalForm}
-            setSelectedClassForJournal={setSelectedClassForJournal} showNotification={showNotification} statsData={statsData}
+            setSelectedClassForJournal={setSelectedClassForJournal} showNotification={showNotification} statsData={statsData} allLocalSkills={allLocalSkills}
           />
         )}
 

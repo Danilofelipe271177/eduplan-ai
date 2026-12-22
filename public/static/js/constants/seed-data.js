@@ -8,7 +8,7 @@ window.INITIAL_CLASSES = [
     students_count: 28,
     aee_notes: '2 estudantes com TEA e 1 com Baixa Visão (necessitam de materiais com contraste ampliado e enunciados objetivos).',
     pedagogical_style: 'Aprendizagem Baseada em Problemas (PBL), estudos de caso regionais e cartografia tátil.',
-    taught_skills: ['EF08GE15', 'EF08GE20', 'RN-GEO-08'],
+    taught_skills: ['EF08GE15', 'EF08GE20', 'EF08GE21RN'],
     created_at: '2026-02-10'
   },
   {
@@ -20,7 +20,7 @@ window.INITIAL_CLASSES = [
     students_count: 32,
     aee_notes: '1 estudante com TDAH (beneficia-se de segmentação de tarefas e dinâmicas mão na massa).',
     pedagogical_style: 'Sala de Aula Invertida e debates investigativos com fontes primárias.',
-    taught_skills: ['EF09HI01', 'EF09HI02', 'RN-HIST-08'],
+    taught_skills: ['EF09HI01', 'EF09HI02', 'EF09HI21RN'],
     created_at: '2026-02-12'
   },
   {
@@ -47,7 +47,7 @@ window.INITIAL_JOURNAL_ENTRIES = [
     what_worked: 'O estudo de caso sobre os ventos alísios e a análise das fotos das salinas de Macau geraram enorme engajamento. A divisão em trios cooperativos facilitou a participação dos alunos de AEE.',
     what_to_improve: 'A atividade de cálculo de proporcionalidade de energia eólica levou 15 minutos a mais do que o planejado. Na próxima aula, fornecer a tabela já pré-estruturada.',
     rating: 5,
-    bncc_codes: ['EF08GE20', 'RN-GEO-08']
+    bncc_codes: ['EF08GE20', 'EF08GE21RN']
   },
   {
     id: 'journal-2',
@@ -94,7 +94,7 @@ window.INITIAL_RECENT_PLANS = [
         ano: '8º Ano'
       },
       {
-        codigo: 'RN-GEO08',
+        codigo: 'EF08GE21RN',
         descricao: 'Reconhecer as especificidades físico-naturais, os domínios morfoclimáticos (Caatinga e Litoral), a hidrografia potiguar e o potencial de energias renováveis (eólica e solar) no RN.',
         componente: 'Geografia',
         ano: '8º Ano / Diretrizes do RN'
