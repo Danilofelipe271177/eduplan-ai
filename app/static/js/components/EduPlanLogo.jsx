@@ -41,7 +41,7 @@ window.EduPlanLogo = function EduPlanLogo({
     >
       <div className="relative flex-shrink-0">
         <img
-          src="/icons/logo.png"
+          src="static/app-logo.png"
           alt="EduPlan AI"
           className={`${cfg.box} object-contain transition-transform duration-150 group-hover:scale-105`}
         />
