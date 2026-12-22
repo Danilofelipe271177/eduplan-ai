@@ -157,7 +157,7 @@ function MobileFilterSheet({
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px] text-primary"
+    className: "material-symbols-outlined text-[20px] text-blue-700"
   }, "filter_list"), /*#__PURE__*/React.createElement("span", {
     className: "font-label-lg text-label-lg text-foreground font-semibold"
   }, "Filtros"), isFiltering && /*#__PURE__*/React.createElement("span", {

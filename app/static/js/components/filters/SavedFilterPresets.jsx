@@ -71,7 +71,7 @@ function SavedFilterPresets({
         <button
           type="button"
           onClick={handleSaveClick}
-          className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-primary bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer min-h-[44px] md:min-h-[48px]"
+          className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-blue-700 bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer min-h-[44px] md:min-h-[48px]"
           aria-label="Salvar filtros atuais como predefinição"
         >
           <span aria-hidden="true" className="material-symbols-outlined text-[16px]">bookmark_add</span>
@@ -95,7 +95,7 @@ function SavedFilterPresets({
             <div className="flex items-center gap-1.5">
               <span className="font-body-sm text-body-sm font-medium text-foreground truncate">{preset.name}</span>
               {preset.shortcut && (
-                <span className="inline-flex items-center justify-center w-6 h-5 rounded text-xs font-bold bg-primary/10 text-primary border border-primary/20"
+                <span className="inline-flex items-center justify-center w-6 h-5 rounded text-xs font-bold bg-primary/10 text-blue-700 border border-primary/20"
                   aria-label={`Atalho: Alt+${preset.shortcut}`}
                   title={`Atalho: Alt+${preset.shortcut}`}
                 >
@@ -140,7 +140,7 @@ function SavedFilterPresets({
         type="button"
         onClick={handleSaveClick}
         disabled={showRenameModal}
-        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-primary bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer min-h-[44px] md:min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-blue-700 bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer min-h-[44px] md:min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label="Salvar filtros atuais como predefinição"
       >
         <span aria-hidden="true" className="material-symbols-outlined text-[16px]">bookmark_add</span>

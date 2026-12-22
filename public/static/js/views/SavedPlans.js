@@ -303,7 +303,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       })), /*#__PURE__*/React.createElement("div", {
         className: "min-w-0 flex-1 flex items-center gap-1.5 flex-wrap"
       }, bnccCode && /*#__PURE__*/React.createElement("span", {
-        className: "inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0"
+        className: "inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-blue-700 text-[11px] font-bold uppercase tracking-wider shrink-0"
       }, typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode), /*#__PURE__*/React.createElement("span", {
         className: `text-xs font-bold uppercase tracking-wider ${colors.text} truncate`
       }, plan.disciplina || 'Geral'))), /*#__PURE__*/React.createElement("div", {
@@ -643,8 +643,12 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     // como estava. Desktop: NÃO abre sozinho. O painel in-flow abria por cima
     // do grid de cards quando o professor só queria digitar um termo; lá o
     // gatilho é explícito (botão "Filtros" ou os atalhos de seção).
-    const handleSearchFocus = useCallback(() => {
+    const handleSearchFocus = useCallback(e => {
       if (!NEW_FILTERS_ENABLED) return;
+      // Só o foco NO INPUT abre a sheet: o onFocus do container também recebe
+      // o foco do botão "Limpar busca", e abrir a sheet nesse clique
+      // interceptava o mouseup — o botão nunca limpava no mobile.
+      if (e && e.target && e.target.tagName !== 'INPUT') return;
       // Ignora o refoco programático que o fechamento provoca (devolução de
       // foco do popover/sheet). Foco real do usuário após a janela reabre.
       if (Date.now() - suppressReopenRef.current < FILTER_REOPEN_SUPPRESS_MS) return;
@@ -879,7 +883,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
             setSort(opt.key);
             setIsSortMenuOpen(false);
           },
-          className: `w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm transition-colors cursor-pointer ${isSelected ? 'bg-primary/10 text-primary font-bold' : 'text-foreground hover:bg-muted'}`
+          className: `w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm transition-colors cursor-pointer ${isSelected ? 'bg-primary/10 text-blue-700 font-bold' : 'text-foreground hover:bg-muted'}`
         }, /*#__PURE__*/React.createElement("span", {
           "aria-hidden": "true",
           className: "w-5 shrink-0 flex items-center"

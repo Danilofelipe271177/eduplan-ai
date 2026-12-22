@@ -273,7 +273,7 @@ function PlainPlanListFallback({
                 </div>
                 <div className="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap">
                   {bnccCode && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-blue-700 text-[11px] font-bold uppercase tracking-wider shrink-0">
                       {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
                     </span>
                   )}
@@ -677,8 +677,12 @@ function SavedPlansInner(props) {
   // como estava. Desktop: NÃO abre sozinho. O painel in-flow abria por cima
   // do grid de cards quando o professor só queria digitar um termo; lá o
   // gatilho é explícito (botão "Filtros" ou os atalhos de seção).
-  const handleSearchFocus = useCallback(() => {
+  const handleSearchFocus = useCallback((e) => {
     if (!NEW_FILTERS_ENABLED) return;
+    // Só o foco NO INPUT abre a sheet: o onFocus do container também recebe
+    // o foco do botão "Limpar busca", e abrir a sheet nesse clique
+    // interceptava o mouseup — o botão nunca limpava no mobile.
+    if (e && e.target && e.target.tagName !== 'INPUT') return;
     // Ignora o refoco programático que o fechamento provoca (devolução de
     // foco do popover/sheet). Foco real do usuário após a janela reabre.
     if (Date.now() - suppressReopenRef.current < FILTER_REOPEN_SUPPRESS_MS) return;
@@ -927,7 +931,7 @@ function SavedPlansInner(props) {
                       }}
                       className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-primary/10 text-primary font-bold'
+                          ? 'bg-primary/10 text-blue-700 font-bold'
                           : 'text-foreground hover:bg-muted'
                       }`}
                     >
