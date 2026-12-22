@@ -173,7 +173,7 @@ window.AiSettingsModal = function AiSettingsModal({
           const avail = await factory.checkAvailability();
           if (!cancelled) setFactoryStatus(avail || null);
         } catch (err) {
-          if (!cancelled) setFactoryStatus({ supported: false, available: 'no', message: (err && err.message) || 'Motor DocenteIA indisponível.' });
+          if (!cancelled) setFactoryStatus({ supported: false, available: 'no', message: (err && err.message) || 'Motor EduPlan indisponível.' });
         }
       }
     })();
@@ -337,7 +337,7 @@ window.AiSettingsModal = function AiSettingsModal({
         <div className="px-6 py-4 border-b border-border flex justify-between items-center">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">psychology</span>
+              <span aria-hidden="true" className="app-icon text-[20px]" data-icon="brain" />
             </div>
             <div>
               <h2 id="ai-settings-title" className="font-extrabold text-lg text-foreground leading-tight">
@@ -350,14 +350,14 @@ window.AiSettingsModal = function AiSettingsModal({
             onClick={() => setIsAiSettingsModalOpen(false)}
             className="text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition cursor-pointer"
           >
-            <span aria-hidden="true" className="material-symbols-outlined">close</span>
+            <span aria-hidden="true" className="app-icon" data-icon="x" />
           </button>
         </div>
 
         <div className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
           <div className="p-3.5 bg-accent/60 border border-border rounded-2xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span aria-hidden="true" className="material-symbols-outlined text-primary text-[20px]">account_circle</span>
+              <span aria-hidden="true" className="app-icon text-primary text-[20px]" data-icon="user-circle" />
               <div className="min-w-0">
                 <p className="text-xs font-bold text-foreground">
                   {authUser ? ('Conectado como ' + authUser) : 'Sessão de IA'}
@@ -365,7 +365,7 @@ window.AiSettingsModal = function AiSettingsModal({
                 <p className="text-xs text-muted-foreground">
                   {(authStatus && authStatus.login_required) || loginRequired
                     ? 'Login exigido para gerar com IA.'
-                    : 'Login não exigido neste servidor.'}
+                    : 'Export de documentos liberado. A IA do servidor exige login configurado pelo administrador.'}
                 </p>
               </div>
             </div>
@@ -416,7 +416,7 @@ window.AiSettingsModal = function AiSettingsModal({
             )}
             {factoryStatus && (
               <div className="flex items-start justify-between gap-3 pt-1 border-t border-border">
-                <span className="text-muted-foreground">Motor DocenteIA</span>
+                <span className="text-muted-foreground">Motor EduPlan AI</span>
                 <span className="font-mono font-bold text-foreground text-right">
                   {factoryStatus.provider ? `${factoryStatus.provider} — ` : ''}{availabilityLabel(factoryStatus.available)}
                 </span>
@@ -426,7 +426,7 @@ window.AiSettingsModal = function AiSettingsModal({
 
           <div className="bg-accent/50 border border-border rounded-2xl p-3.5 space-y-1.5">
             <div className="flex items-center gap-2 pb-1.5 mb-0.5 border-b border-border">
-              <span aria-hidden="true" className="material-symbols-outlined text-primary text-[16px]">speed</span>
+              <span aria-hidden="true" className="app-icon text-primary text-[16px]" data-icon="gauge" />
               <span className="text-xs font-bold text-foreground">Desempenho</span>
             </div>
             {performanceRow('Última geração', lastGenerationLabel)}
@@ -438,7 +438,7 @@ window.AiSettingsModal = function AiSettingsModal({
           {(needsDownload || downloadPercent !== null) && (
             <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-2xl">
               <div className="flex items-start gap-2.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px] mt-0.5">download</span>
+                <span aria-hidden="true" className="app-icon text-amber-600 dark:text-amber-400 text-[18px] mt-0.5" data-icon="download" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-foreground">
                     {downloadPercent !== null && downloadPercent >= 100
@@ -469,7 +469,7 @@ window.AiSettingsModal = function AiSettingsModal({
             </label>
             <div className="p-3.5 rounded-xl border border-primary/40 bg-accent/40 flex items-start gap-3">
               <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">auto_awesome</span>
+                <span aria-hidden="true" className="app-icon text-[18px]" data-icon="sparkle" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -494,7 +494,7 @@ window.AiSettingsModal = function AiSettingsModal({
               disabled={testing}
               className="w-full px-4 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">bolt</span>
+              <span aria-hidden="true" className="app-icon text-[18px]" data-icon="lightning" />
               {testing ? 'Testando Gemini Nano...' : 'Testar Gemini Nano'}
             </button>
             {testResult && (
@@ -503,9 +503,7 @@ window.AiSettingsModal = function AiSettingsModal({
                   ? 'bg-[#00b87a]/10 border-[#00b87a]/30 text-foreground'
                   : 'bg-muted border-border text-muted-foreground'
               }`}>
-                <span aria-hidden="true" className={`material-symbols-outlined text-[16px] mt-0.5 ${testResult.success ? 'text-[#00b87a]' : 'text-muted-foreground'}`}>
-                  {testResult.success ? 'check_circle' : 'cancel'}
-                </span>
+                <span aria-hidden="true" className={`app-icon text-[16px] mt-0.5 ${testResult.success ? 'text-[#00b87a]' : 'text-muted-foreground'}`} data-icon={testResult.success ? 'check_circle' : 'cancel'} />
                 <span className="flex-1 min-w-0 break-words">{testResult.message}</span>
                 {typeof testResult.latency_ms === 'number' && testResult.latency_ms > 0 && (
                   <span className="font-mono font-bold shrink-0">{testResult.latency_ms}ms</span>
@@ -529,7 +527,7 @@ window.AiSettingsModal = function AiSettingsModal({
             onClick={handleSaveSettings}
             className="px-5 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm transition flex items-center gap-1.5 cursor-pointer"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">save</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="floppy-disk" />
             Salvar Configurações
           </button>
         </div>

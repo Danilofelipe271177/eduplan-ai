@@ -6,12 +6,6 @@ window.EduPlanDB = {
 
   async init() {
     if (this._db) return this._db;
-    // EDU-15: pede armazenamento persistente (evita despejo do navegador).
-    try {
-      if (navigator.storage && navigator.storage.persist) {
-        navigator.storage.persist().catch(() => {});
-      }
-    } catch (e) { /* sem suporte: segue sem persistencia garantida */ }
     if (typeof window === 'undefined' || !window.indexedDB) return null;
 
     return new Promise((resolve) => {
@@ -83,13 +77,7 @@ window.EduPlanDB = {
         const store = tx.objectStore(storeName);
         const req = store.put(item);
         req.onsuccess = () => resolve(true);
-        req.onerror = () => {
-          // EDU-15: erro de escrita nao some em silencio.
-          window.dispatchEvent(new CustomEvent('eduplan:storage-error', {
-            detail: { store: storeName, error: String(req.error && req.error.name || 'erro') },
-          }));
-          resolve(false);
-        };
+        req.onerror = () => resolve(false);
       } catch {
         resolve(false);
       }

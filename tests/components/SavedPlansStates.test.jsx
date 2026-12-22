@@ -268,7 +268,7 @@ describe('SavedPlans — empty states (inline no new filter stack)', () => {
 });
 
 describe('SavedPlans — aria-controls por breakpoint (Task 4)', () => {
-  test('desktop (≥1024px): sem botão — foco na busca abre o popover com os filtros', async () => {
+  test('desktop (≥1024px): botão Filtros abre o popover; foco na busca não', async () => {
     viewport = 'desktop';
     window.NEW_FILTERS_ENABLED = true;
     renderPlans();
@@ -281,10 +281,14 @@ describe('SavedPlans — aria-controls por breakpoint (Task 4)', () => {
     // A lista de planos continua visível abaixo da busca
     expect(screen.getByRole('list', { name: 'Lista de planos de aula' })).toBeInTheDocument();
 
-    // Foco na busca abre o popover com o FilterSidebar (4 seções) dentro
+    // Referência: foco na busca NÃO abre no desktop; o botão Filtros abre
     const searchbox = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
     act(() => {
       fireEvent.focus(searchbox);
+    });
+    expect(document.getElementById('saved-plans-filter-popover')).toBeNull();
+    act(() => {
+      fireEvent.click(document.getElementById('saved-plans-filter-trigger'));
     });
     await waitFor(() => {
       const popover = document.getElementById('saved-plans-filter-popover');
@@ -413,14 +417,12 @@ describe('SavedPlans — resumo expansível dentro do card (Task 3)', () => {
     expect(card.className).toContain('h-[312px]');
   });
 
-  test('card sem visao_geral não mostra botão ver mais/ver menos (placeholder reservado)', () => {
+  test('card sem visao_geral não mostra botão ver mais/ver menos nem placeholder', () => {
     const { container } = renderExpandable();
     const card = cardOf(container, 'e2');
     expect(within(card).queryByRole('button', { name: /ver mais|ver menos/ })).toBeNull();
-    // placeholder vazio mantém o ritmo + card mantém altura fixa
-    const slot = card.querySelector('p[aria-hidden="true"]');
-    expect(slot).not.toBeNull();
-    expect(slot.textContent).toBe('');
+    // Referência: sem bloco vazio no meio; rodapé ancorado + altura fixa
+    expect(card.querySelector('p[aria-hidden="true"]')).toBeNull();
     expect(card.className).toContain('h-[312px]');
   });
 

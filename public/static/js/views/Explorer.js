@@ -15,14 +15,29 @@ window.Explorer = function Explorer(props) {
     totalSkills,
     basket,
     toggleBasket,
+    setBasket,
     openSkillDetail,
     formatGradeLabel,
     cleanAndFormatSkillText,
     filterOptions,
     activeQuickChip,
     setActiveQuickChip,
-    QUICK_PEDAGOGICAL_SUGGESTIONS
+    QUICK_PEDAGOGICAL_SUGGESTIONS,
+    novoPlanoForm,
+    setNovoPlanoForm
   } = props;
+  const handleIncludeAndPlan = codigo => {
+    const skill = skills.find(s => s.codigo === codigo) || allLocalSkills.find(s => s.codigo === codigo);
+    setBasket([codigo]);
+    if (setNovoPlanoForm && skill) {
+      setNovoPlanoForm(prev => ({
+        ...prev,
+        serie: skill.etapa || skill.ano || prev.serie,
+        disciplina: skill.componente || skill.area || prev.disciplina
+      }));
+    }
+    setCurrentView('novo_plano');
+  };
   return /*#__PURE__*/React.createElement("div", {
     key: "explorer-view",
     className: "max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-4 sm:space-y-6 pb-40 md:pb-12"
@@ -41,8 +56,9 @@ window.Explorer = function Explorer(props) {
       className: "rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px] text-primary-foreground"
-    }, "auto_fix_high"), /*#__PURE__*/React.createElement("span", null, "Criar Novo Plano")))
+      className: "app-icon text-[16px] text-primary-foreground",
+      "data-icon": "magic-wand"
+    }), /*#__PURE__*/React.createElement("span", null, "Criar Novo Plano")))
   }), /*#__PURE__*/React.createElement("div", {
     className: "bg-card border border-border rounded-2xl p-3 sm:p-5 md:p-6 shadow-xs space-y-3.5 w-full min-w-0"
   }, /*#__PURE__*/React.createElement("div", {
@@ -53,15 +69,17 @@ window.Explorer = function Explorer(props) {
     className: "font-bold text-foreground flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-primary"
-  }, "search"), /*#__PURE__*/React.createElement("span", null, "Pesquisa Curricular")), filters.q && /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[16px] text-primary",
+    "data-icon": "magnifying-glass"
+  }), /*#__PURE__*/React.createElement("span", null, "Pesquisa Curricular")), filters.q && /*#__PURE__*/React.createElement("span", {
     className: "text-xs font-bold text-primary"
   }, totalSkills.toLocaleString('pt-BR'), " resultado", totalSkills !== 1 ? 's' : '', " \u2022 ordenado por relev\xE2ncia")), /*#__PURE__*/React.createElement("div", {
     className: "relative w-full min-w-0"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none"
-  }, "search"), /*#__PURE__*/React.createElement("input", {
+    className: "app-icon absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none",
+    "data-icon": "magnifying-glass"
+  }), /*#__PURE__*/React.createElement("input", {
     type: "text",
     value: filters.q,
     onChange: e => {
@@ -87,14 +105,16 @@ window.Explorer = function Explorer(props) {
     className: "absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "close")))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[16px]",
+    "data-icon": "x"
+  })))), /*#__PURE__*/React.createElement("div", {
     className: "space-y-1.5 w-full"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wider"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "material-symbols-outlined text-[15px] text-amber-500"
-  }, "tips_and_updates"), /*#__PURE__*/React.createElement("span", null, "Sugest\xF5es R\xE1pidas:")), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[15px] text-amber-500",
+    "data-icon": "lightbulb"
+  }), /*#__PURE__*/React.createElement("span", null, "Sugest\xF5es R\xE1pidas:")), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 w-full"
   }, QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
     const isSelected = activeQuickChip === chip.id || filters.q && filters.q.toLowerCase() === chip.query.toLowerCase();
@@ -122,11 +142,12 @@ window.Explorer = function Explorer(props) {
       title: chip.label
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined chip-icon",
+      className: "app-icon chip-icon",
       style: {
         fontVariationSettings: isSelected ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400"
-      }
-    }, chip.icon), /*#__PURE__*/React.createElement("span", {
+      },
+      "data-icon": chip.icon
+    }), /*#__PURE__*/React.createElement("span", {
       className: "truncate"
     }, chip.label));
   }))), /*#__PURE__*/React.createElement("div", {
@@ -202,8 +223,9 @@ window.Explorer = function Explorer(props) {
     className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${filters.apenas_bncc ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "menu_book"), /*#__PURE__*/React.createElement("span", null, "BNCC")), /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[14px]",
+    "data-icon": "book-open"
+  }), /*#__PURE__*/React.createElement("span", null, "BNCC")), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       setFilters(prev => ({
         ...prev,
@@ -216,8 +238,9 @@ window.Explorer = function Explorer(props) {
     className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${filters.apenas_computacao ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "memory"), /*#__PURE__*/React.createElement("span", null, "Computa\xE7\xE3o")), /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[14px]",
+    "data-icon": "cpu"
+  }), /*#__PURE__*/React.createElement("span", null, "Computa\xE7\xE3o")), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       setFilters(prev => ({
         ...prev,
@@ -230,8 +253,9 @@ window.Explorer = function Explorer(props) {
     className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${filters.apenas_rn_comp ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "label"), /*#__PURE__*/React.createElement("span", null, "Diretrizes RN")), /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[14px]",
+    "data-icon": "tag"
+  }), /*#__PURE__*/React.createElement("span", null, "Diretrizes RN")), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       setFilters(prev => ({
         ...prev,
@@ -242,8 +266,9 @@ window.Explorer = function Explorer(props) {
     className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${filters.apenas_foco ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "target"), /*#__PURE__*/React.createElement("span", null, "Mapa de Foco"))), (filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[14px]",
+    "data-icon": "target"
+  }), /*#__PURE__*/React.createElement("span", null, "Mapa de Foco"))), (filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       setFilters({
         q: '',
@@ -261,8 +286,9 @@ window.Explorer = function Explorer(props) {
     className: "w-full sm:w-auto mt-2 px-3 py-1 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition flex items-center justify-center gap-1 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "filter_alt_off"), /*#__PURE__*/React.createElement("span", null, "Limpar Filtros")))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[14px]",
+    "data-icon": "funnel-x"
+  }), /*#__PURE__*/React.createElement("span", null, "Limpar Filtros")))), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between text-xs text-muted-foreground font-semibold px-1"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("strong", {
     className: "text-foreground font-bold"
@@ -270,7 +296,19 @@ window.Explorer = function Explorer(props) {
     className: "text-foreground font-bold"
   }, currentPage), " / ", /*#__PURE__*/React.createElement("strong", {
     className: "text-foreground font-bold"
-  }, totalPages))), loadingSkills ? /*#__PURE__*/React.createElement("div", {
+  }, totalPages))), skills.some(s => window.EixoTheme.info(s)) && /*#__PURE__*/React.createElement("div", {
+    className: "eixo-legenda",
+    role: "note",
+    "aria-label": "Legenda dos eixos de Computa\xE7\xE3o"
+  }, window.EixoTheme.lista().map(e => /*#__PURE__*/React.createElement("span", {
+    key: e.slug,
+    className: 'eixo--' + e.slug + ' eixo-legenda-item'
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "eixo-dot",
+    "aria-hidden": "true"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "eixo-label"
+  }, e.nome)))), loadingSkills ? /*#__PURE__*/React.createElement("div", {
     role: "status",
     "aria-live": "polite",
     "aria-busy": "true",
@@ -283,8 +321,9 @@ window.Explorer = function Explorer(props) {
     className: "p-8 text-center bg-card rounded-2xl border border-border space-y-3 w-full"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-muted-foreground text-[40px]"
-  }, "search_off"), /*#__PURE__*/React.createElement("h3", {
+    className: "app-icon text-muted-foreground text-[40px]",
+    "data-icon": "magnifying-glass"
+  }), /*#__PURE__*/React.createElement("h3", {
     className: "font-bold text-foreground text-sm"
   }, "Nenhuma habilidade encontrada"), /*#__PURE__*/React.createElement("p", {
     className: "text-muted-foreground text-xs"
@@ -306,15 +345,16 @@ window.Explorer = function Explorer(props) {
     className: "rounded-full bg-primary text-primary-foreground px-4 py-2 font-bold text-xs transition hover:brightness-95 inline-flex items-center gap-1.5 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "refresh"), /*#__PURE__*/React.createElement("span", null, "Ver Todas as Habilidades"))) : /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 w-full min-w-0"
+    className: "app-icon text-[16px]",
+    "data-icon": "arrows-clockwise"
+  }), /*#__PURE__*/React.createElement("span", null, "Ver Todas as Habilidades"))) : /*#__PURE__*/React.createElement("div", {
+    className: "skill-grid"
   }, skills.map((skill, idx) => {
     const codigo = skill.codigo || '';
     const inBasket = basket.includes(codigo);
     const gradeLabel = formatGradeLabel(skill);
     const isRnDirect = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.startsWith('RN-COMP');
-    const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)' || skill.tag && skill.tag.startsWith('RN') || skill.tag === 'Diretrizes do RN';
+    const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)';
     const isComp = (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação') && !isRnExclusive;
     const semanticMatch = skill.semanticMatch || 0;
     const hasActiveQuery = !!(filters.q && filters.q.trim());
@@ -329,70 +369,82 @@ window.Explorer = function Explorer(props) {
       semantic_similarity: 'Similaridade semântica'
     };
     const matchTypeLabel = matchTypeLabels[skill.match_type] || (skill.match_type ? skill.match_type : 'Similaridade semântica');
-    // EDU-10: faixa qualitativa, sem percentual fabricado.
-    const semanticBand = semanticMatch >= 70 ? 'alta' : semanticMatch >= 40 ? 'média' : 'baixa';
-    const semanticTooltip = showSemanticBadge ? 'Relevância ' + semanticBand + ' • ' + matchTypeLabel : '';
-    const semanticBadgeClass = semanticMatch >= 70 ? 'bg-primary text-primary-foreground border-primary' : semanticMatch >= 40 ? 'bg-primary/10 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border';
-    return /*#__PURE__*/React.createElement("div", {
+    const semanticTooltip = showSemanticBadge ? 'Relevância semântica: ' + semanticMatch + '% • ' + matchTypeLabel : '';
+    const semanticBadgeClass = semanticMatch >= 90 ? 'bg-primary text-primary-foreground border-primary' : semanticMatch >= 75 ? 'bg-primary/10 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border';
+    const habilidadeTexto = cleanAndFormatSkillText(skill.habilidade).join('\n\n');
+    return /*#__PURE__*/React.createElement("article", {
       key: codigo || 'unknown-' + idx,
-      className: "bg-card border border-border rounded-2xl p-3 sm:p-4 md:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between w-full min-w-0 max-w-full overflow-visible "
+      "data-eixo": window.EixoTheme.info(skill) ? window.EixoTheme.info(skill).slug : 'none',
+      className: 'skill-card eixo-bar ' + window.EixoTheme.classe(skill)
     }, /*#__PURE__*/React.createElement("div", {
-      className: "space-y-2 min-w-0"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "flex items-center justify-between gap-1.5 flex-nowrap w-full min-w-0"
+      className: "skill-card__head"
     }, /*#__PURE__*/React.createElement("span", {
-      className: "bg-primary/10 text-primary border border-primary/30 font-mono text-xs font-bold px-2 py-0.5 rounded-full shrink-0"
+      className: "skill-card__code"
     }, codigo), /*#__PURE__*/React.createElement("div", {
-      className: "flex items-center gap-1 flex-wrap justify-end shrink-0"
-    }, showSemanticBadge && /*#__PURE__*/React.createElement("span", {
+      className: "skill-card__badges"
+    }, window.EixoTheme.info(skill) && /*#__PURE__*/React.createElement("span", {
+      className: 'eixo-chip eixo--' + window.EixoTheme.info(skill).slug,
+      title: 'Eixo: ' + window.EixoTheme.nome(skill)
+    }, window.EixoTheme.info(skill).curto), showSemanticBadge && /*#__PURE__*/React.createElement("span", {
       title: semanticTooltip,
       "aria-label": semanticTooltip,
       className: 'text-xs font-extrabold px-1.5 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-0.5 ' + semanticBadgeClass
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "psychology"), /*#__PURE__*/React.createElement("span", null, 'Relevância ' + semanticBand)), skill.em_foco && /*#__PURE__*/React.createElement("span", {
-      className: "bg-[#f7b928]/15 text-amber-700 dark:text-amber-400 text-xs font-bold px-1.5 py-0.5 rounded-full border border-[#f7b928]/30 shrink-0 inline-flex items-center gap-1"
+      className: "app-icon text-[14px]",
+      "data-icon": "brain"
+    }), /*#__PURE__*/React.createElement("span", null, semanticMatch, "%")), skill.em_foco && /*#__PURE__*/React.createElement("span", {
+      className: "skill-card__foco"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[13px] font-normal"
-    }, "filter_center_focus"), "Foco"), isRnExclusive ? /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[13px] font-normal",
+      "data-icon": "crosshair"
+    }), "Foco"), isRnExclusive ? /*#__PURE__*/React.createElement("span", {
       className: "bg-muted text-foreground text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0"
     }, "Diretriz RN") : isComp ? /*#__PURE__*/React.createElement("span", {
-      className: "bg-primary/10 text-primary text-xs font-bold px-1.5 py-0.5 rounded-full border border-primary/30 shrink-0"
+      className: "bg-muted text-foreground/90 text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0"
     }, "Computa\xE7\xE3o") : /*#__PURE__*/React.createElement("span", {
       className: "bg-[#00b87a]/10 text-[#00b87a] text-xs font-bold px-1.5 py-0.5 rounded-full border border-[#00b87a]/30 shrink-0"
     }, "BNCC"))), /*#__PURE__*/React.createElement("div", {
-      className: "text-xs font-semibold text-primary flex items-center gap-1 min-w-0"
+      className: "skill-card__meta"
     }, /*#__PURE__*/React.createElement("span", {
+      className: "skill-card__meta-dot",
+      "aria-hidden": "true"
+    }), /*#__PURE__*/React.createElement("span", {
       className: "truncate"
     }, skill.componente || skill.area || (isRnDirect ? 'Computação' : 'Geral')), /*#__PURE__*/React.createElement("span", {
-      className: "text-border"
+      "aria-hidden": "true"
     }, "\u2022"), /*#__PURE__*/React.createElement("span", {
-      className: "text-muted-foreground shrink-0"
+      className: "shrink-0"
     }, gradeLabel || (isRnDirect ? 'Diretrizes (RN)' : 'Geral'))), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs text-foreground leading-relaxed line-clamp-4 text-justify break-words"
-    }, cleanAndFormatSkillText(skill.habilidade).join('\n\n')), skill.unidade_tematica && /*#__PURE__*/React.createElement("div", {
-      className: "text-xs text-muted-foreground bg-muted p-1.5 rounded-lg border border-border truncate"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "font-semibold text-foreground"
-    }, "Unidade:"), " ", skill.unidade_tematica)), /*#__PURE__*/React.createElement("div", {
-      className: "pt-2.5 border-t border-border flex items-center justify-between gap-1.5 mt-3 w-full min-w-0"
+      className: "skill-card__eyebrow"
+    }, "Objeto de conhecimento"), /*#__PURE__*/React.createElement("h3", {
+      className: "skill-card__title"
+    }, skill.objeto_conhecimento || skill.unidade_tematica || skill.campo_experiencia || skill.componente || 'Conteúdo curricular'), /*#__PURE__*/React.createElement("blockquote", {
+      className: "skill-card__quote",
+      title: habilidadeTexto
+    }, habilidadeTexto), /*#__PURE__*/React.createElement("div", {
+      className: "skill-card__actions"
     }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
       onClick: () => openSkillDetail(codigo),
-      className: "text-xs font-bold text-primary hover:underline flex items-center gap-1 py-1 px-1 shrink-0 cursor-pointer"
-    }, /*#__PURE__*/React.createElement("span", null, "Ver Detalhes"), /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-sm"
-    }, "arrow_forward")), /*#__PURE__*/React.createElement("button", {
-      onClick: () => toggleBasket(codigo),
-      "aria-pressed": inBasket,
-      "aria-label": inBasket ? `Remover ${codigo} da cesta` : `Incluir ${codigo} na cesta`,
-      className: `text-xs font-bold px-2.5 py-1.5 rounded-full transition flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer ${inBasket ? 'bg-primary text-primary-foreground shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
+      "aria-label": `Ver detalhes da habilidade ${codigo}`,
+      className: "skill-card__btn skill-card__btn--ghost"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, inBasket ? 'check' : 'add'), /*#__PURE__*/React.createElement("span", null, inBasket ? 'Incluído' : '+ Incluir'))));
+      className: "app-icon text-[14px]",
+      "data-icon": "eye"
+    }), /*#__PURE__*/React.createElement("span", null, "Ver Detalhes")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => handleIncludeAndPlan(codigo),
+      "aria-pressed": inBasket,
+      "aria-label": `Adicionar ao plano (${codigo})`,
+      className: 'skill-card__btn ' + (inBasket ? 'skill-card__btn--active' : 'skill-card__btn--primary')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[14px]",
+      "data-icon": inBasket ? 'check' : 'add'
+    }), /*#__PURE__*/React.createElement("span", null, "Adicionar ao plano"))));
   })), totalPages > 1 && /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between sm:justify-center gap-2 pt-3 pb-8 w-full min-w-0"
   }, /*#__PURE__*/React.createElement("button", {
@@ -430,6 +482,7 @@ window.Explorer = function Explorer(props) {
     className: "px-3 py-1.5 bg-primary text-primary-foreground hover:brightness-95 rounded-full text-xs font-extrabold flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", null, "Planejar"), /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "arrow_forward"))));
+    className: "app-icon text-[14px]",
+    "data-icon": "arrow-right"
+  }))));
 };

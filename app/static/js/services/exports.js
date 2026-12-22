@@ -181,11 +181,11 @@ window.exportPlanToA4PDF = async function(planToExport) {
     }
     if (window.html2pdf) {
       const opt = {
-        margin: [8, 8, 8, 8],
+        margin: [10, 10, 15, 10],
         filename,
-        image: { type: 'jpeg', quality: 0.98 },
+        image: { type: 'jpeg', quality: 1.0 },
         html2canvas: {
-          scale: 2.5,
+          scale: 3,
           useCORS: true,
           letterRendering: true,
           scrollY: 0,
@@ -200,7 +200,7 @@ window.exportPlanToA4PDF = async function(planToExport) {
           }
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        pagebreak: { mode: ['css', 'legacy'], before: '.pdf-section' }
       };
       window.html2pdf().set(opt).from(element).save().then(() => {
         window.showNotification && window.showNotification('Download do PDF do Plano concluído com sucesso!');
@@ -487,6 +487,57 @@ window.exportPlanToDocx = async function(planToExport) {
     console.error('Erro no fallback DOC:', err);
     window.showNotification && window.showNotification('Falha ao exportar documento Word.');
   }
+};
+
+// ── ABRIR O PLANO NO GOOGLE DOCS ──
+// Mesmo par de normalizacao do DOCX (normalizePlanData + conservaRecursosDigitais),
+// senao o documento colado no Docs perderia habilidades derivadas e recursos.
+// A aba e a copia vivem em EduDocs.abrir (google-docs.js): la a ordem
+// copiar-antes-de-abrir e o que evita o erro de foco do clipboard.
+window.openPlanInGoogleDocs = async function(planToExport, skillsPool) {
+  const rawPlan = planToExport || window.activePlanView;
+  const pool = (Array.isArray(skillsPool) && skillsPool.length > 0)
+    ? skillsPool
+    : ((window.allLocalSkills && window.allLocalSkills.length > 0) ? window.allLocalSkills : (window._bncc_skills_cache || []));
+  const plan = window.conservaRecursosDigitais(
+    window.normalizePlanData ? window.normalizePlanData(rawPlan, pool) : rawPlan,
+    rawPlan
+  );
+
+  const docs = window.EduDocs;
+  if (!docs || typeof docs.abrir !== 'function') {
+    window.showNotification && window.showNotification('Não foi possível abrir o Google Docs: módulo de exportação indisponível.');
+    // Mesmo vocabulario de EduDocs.abrir (google-docs.js): 'sem-api' aqui e o
+    // caso mais forte — o modulo nem carregou, entao nada foi montado nem
+    // copiado. O modal da Task 4 nao deve oferecer "Copiar de novo": nao ha o
+    // que repetir.
+    return { modo: 'manual', aba: null, motivo: 'sem-api' };
+  }
+
+  return docs.abrir({
+    html: typeof docs.htmlDoPlano === 'function' ? docs.htmlDoPlano(plan) : '',
+    texto: typeof docs.textoDoPlano === 'function' ? docs.textoDoPlano(plan) : '',
+    titulo: plan.tema || '',
+  });
+};
+
+// ── ABRIR MATERIAL DE APOIO NO GOOGLE DOCS (Task 4) ──
+// Sem OAuth: copia HTML/texto para a area de transferencia e abre docs.new
+// na conta Google do proprio usuario. O download .docx continua disponível
+// como acao secundaria (runSupportDocxExport).
+window.openSupportMaterialInGoogleDocs = async function(material, preset, plan) {
+  const mat = material || {};
+  const p = plan || window.activePlanView;
+
+  const docs = window.EduDocs;
+  if (!docs || typeof docs.abrir !== 'function') {
+    window.showNotification && window.showNotification('Não foi possível abrir o Google Docs: módulo de exportação indisponível.');
+    return { modo: 'manual', aba: null, motivo: 'sem-api' };
+  }
+
+  const gerado = typeof docs.htmlDoMaterial === 'function' ? docs.htmlDoMaterial(mat) : { html: '', texto: '' };
+  const titulo = mat.title || (p && p.tema) || 'Material de apoio';
+  return docs.abrir({ html: gerado.html, texto: gerado.texto, titulo });
 };
 
 // ── EXPORTAR FICHA DE ATIVIDADES DO ALUNO (.DOCX) ──
@@ -961,6 +1012,11 @@ window._rasterGraphSvg = async function(svgEl, fit) {
   // 4. Congela SMIL (dots empilhariam em t=0) e esconde pulsos
   clone.querySelectorAll('animateMotion,animate,set,mpath').forEach((n) => { if (n.parentNode) n.parentNode.removeChild(n); });
   clone.querySelectorAll('.syn-dot').forEach((n) => n.style.setProperty('opacity', '0'));
+  // 4b. Task 8: piso de legibilidade também no raster do PDF/relatório (clone não passa
+  // pelo handlePrintGraph — a lista de alterações é descartada, clone não é restaurado)
+  if (typeof window.nbElevateNodeRadii === 'function') {
+    window.nbElevateNodeRadii(clone, window.PRINT_MIN_RADIUS || 7);
+  }
   // 5. Embed das fontes (SVG-como-imagem bloqueia requests externos)
   try {
     const fontCss = await window._getGraphFontsB64();
@@ -1024,6 +1080,12 @@ window._exportGraphSvg = async function(svgEl, fit) {
   // 4. Congela SMIL (dots empilhariam em t=0) e esconde pulsos
   clone.querySelectorAll('animateMotion,animate,set,mpath').forEach((n) => { if (n.parentNode) n.parentNode.removeChild(n); });
   clone.querySelectorAll('.syn-dot').forEach((n) => n.style.setProperty('opacity', '0'));
+
+  // 4b. Task 8: piso de legibilidade também no SVG vetorial exportado (clone não passa
+  // pelo handlePrintGraph — a lista de alterações é descartada, clone não é restaurado)
+  if (typeof window.nbElevateNodeRadii === 'function') {
+    window.nbElevateNodeRadii(clone, window.PRINT_MIN_RADIUS || 7);
+  }
 
   // 5. Embed das fontes (SVG-como-imagem bloqueia requests externos)
   try {

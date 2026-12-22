@@ -283,23 +283,12 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 
     expect(shortCard.className).toContain('plan-card-fixed');
   });
 
-  test('card sem visao_geral reserva o miolo com placeholder aria-hidden (ritmo interno)', () => {
+  test('card sem visao_geral não reserva miolo vazio (referência: rodapé ancorado)', () => {
     const { container } = renderFixedCards();
     const shortCard = container.querySelector('#plan-title-c2').closest('article');
-    // um único slot de resumo: placeholder vazio, fora da a11y tree, com as
-    // mesmas classes de clamp/min-h do resumo real
-    const slots = shortCard.querySelectorAll('p');
-    expect(slots).toHaveLength(1);
-    const slot = slots[0];
-    expect(slot).toHaveAttribute('aria-hidden', 'true');
-    expect(slot.textContent).toBe('');
-    expect(slot.className).toContain('line-clamp-3');
-    expect(slot.className).toContain('leading-[22px]');
-    expect(slot.className).toContain('min-h-[66px]');
-    expect(slot.className).toContain('break-words');
-    expect(slot.className).toContain('overflow-hidden');
-    // footer continua ancorado no fim do card (mt-auto) com o miolo reservado
-    expect(shortCard.querySelector('.mt-auto')).not.toBeNull();
+    expect(shortCard.querySelectorAll('p')).toHaveLength(0);
+    expect(shortCard.className).toContain('h-[312px]');
+    expect(shortCard.className).toContain('overflow-hidden');
   });
 
   test('série mantém truncate (sem estourar o card)', () => {

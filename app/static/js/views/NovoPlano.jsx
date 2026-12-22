@@ -1,4 +1,4 @@
-window.NovoPlano = function NovoPlano({
+﻿window.NovoPlano = function NovoPlano({
   setCurrentView, handleGeneratePlan, novoPlanoForm, setNovoPlanoForm,
   classesList, setBasket, basket, toggleBasket, showNotification,
   setTurmaDescricao, getDurationInfo, getMethodologyInfo, getBloomInfo,
@@ -13,7 +13,8 @@ window.NovoPlano = function NovoPlano({
   objectivesFeedback, setObjectivesFeedback,
   turmaDescricao,
   isGenerating, generatingStep,
-  allLocalSkills
+  allLocalSkills,
+  ragUploadProgress
 }) {
   const bloomLevels = (BLOOM_LEVELS && BLOOM_LEVELS.length > 0) ? BLOOM_LEVELS : (window.BLOOM_LEVELS || []);
   const resolveBloomInfo = getBloomInfo || window.getBloomInfo || null;
@@ -22,8 +23,16 @@ window.NovoPlano = function NovoPlano({
   // ---- Catálogo BNCC + seleção de habilidades (Componente + Etapa/Ano) ----
   const skillMatch = window.skillSelection;
   const [isSkillsDropdownOpen, setIsSkillsDropdownOpen] = React.useState(false);
+  const [isSkillsCatalogOpen, setIsSkillsCatalogOpen] = React.useState(false);
   const [relaxarComponente, setRelaxarComponente] = React.useState(false);
   const [listaLimite, setListaLimite] = React.useState(100);
+  const [isSuggestOpen, setIsSuggestOpen] = React.useState(false);
+  const [suggestedSkills, setSuggestedSkills] = React.useState([]);
+  const [suggestLoading, setSuggestLoading] = React.useState(false);
+  const [suggestPool, setSuggestPool] = React.useState([]);
+  const [suggestOffset, setSuggestOffset] = React.useState(0);
+  const [suggestError, setSuggestError] = React.useState('');
+  const suggestButtonRef = React.useRef(null);
 
   const catalogoSkills = React.useMemo(() => {
     if (Array.isArray(allLocalSkills) && allLocalSkills.length > 0) return allLocalSkills;
@@ -69,6 +78,25 @@ window.NovoPlano = function NovoPlano({
     if (typeof window.deriveComponente !== 'function') return '';
     return window.deriveComponente(basket, catalogoSkills) || '';
   }, [basket, catalogoSkills]);
+
+  const basketSignature = (basket || []).join('|');
+
+  // A cesta mudou por acao do proprio Conector (adicionar sugestao / todas)?
+  // Os handlers ja removem o item adicionado do pool; zerar as sugestoes aqui
+  // deixava o modal em branco apos "Adicionar" (bug). Mudancas na cesta vindas
+  // de fora do conector continuam invalidando as sugestoes (reset normal).
+  const cestaMudouPeloConectorRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (cestaMudouPeloConectorRef.current) {
+      cestaMudouPeloConectorRef.current = false;
+      return;
+    }
+    setSuggestOffset(0);
+    setSuggestPool([]);
+    setSuggestedSkills([]);
+    setSuggestError('');
+  }, [basketSignature]);
 
   const avisoDivergenciaRef = React.useRef('');
   React.useEffect(() => {
@@ -126,41 +154,97 @@ window.NovoPlano = function NovoPlano({
     return basket.filter(c => !dentro.has(c));
   }, [basket, habilidadesFiltradas]);
 
+  const carregarSugestoes = async () => {
+    const habilidadesDaCesta = (basket || []).map((codigo) => catalogoSkills.find((s) => s && s.codigo === codigo)).filter(Boolean);
+    if (habilidadesDaCesta.length === 0) {
+      if (showNotification) showNotification('Selecione uma habilidade primeiro');
+      return;
+    }
+    const { buildConnectorQuery, rankConnectorCandidates, windowSuggestions, CONNECTOR_WINDOW } = window;
+    if (typeof buildConnectorQuery !== 'function' ||
+        typeof rankConnectorCandidates !== 'function' ||
+        typeof windowSuggestions !== 'function') {
+      if (showNotification) showNotification('Erro ao buscar sugestões');
+      return;
+    }
+    setIsSuggestOpen(true);
+    setSuggestError('');
+    setSuggestLoading(true);
+    try {
+      const { params } = buildConnectorQuery(habilidadesDaCesta, novoPlanoForm);
+      const res = await fetch('/api/semantic-search?' + new URLSearchParams(params).toString());
+      if (!res.ok) throw new Error('Erro na busca');
+      const data = await res.json();
+      const results = Array.isArray(data) ? data : (data.results || data.items || []);
+      const pool = rankConnectorCandidates(results, habilidadesDaCesta, basket);
+      const janela = windowSuggestions(pool, suggestOffset, CONNECTOR_WINDOW || 6);
+      setSuggestPool(pool);
+      setSuggestedSkills(janela.items);
+      setSuggestOffset(janela.nextOffset);
+    } catch (e) {
+      setSuggestPool([]);
+      setSuggestedSkills([]);
+      setSuggestOffset(0);
+      setSuggestError('Não foi possível conectar com a cesta. Tente novamente.');
+    } finally {
+      setSuggestLoading(false);
+    }
+  };
+
+  const adicionarSugestao = (codigo) => {
+    if (!codigo) return;
+    cestaMudouPeloConectorRef.current = true;
+    toggleBasket(codigo);
+    setSuggestedSkills((prev) => prev.filter((entry) => {
+      const skill = entry && entry.skill ? entry.skill : entry;
+      return String((skill && (skill.codigo || skill.code || skill.id)) || '') !== codigo;
+    }));
+    setSuggestPool((prev) => prev.filter((entry) => {
+      const skill = entry && entry.skill ? entry.skill : entry;
+      return String((skill && (skill.codigo || skill.code || skill.id)) || '') !== codigo;
+    }));
+  };
+
+  const adicionarTodasSugestoes = () => {
+    cestaMudouPeloConectorRef.current = true;
+    (suggestedSkills || []).forEach((entry) => {
+      const skill = entry && entry.skill ? entry.skill : entry;
+      const codigo = String((skill && (skill.codigo || skill.code || skill.id)) || '');
+      if (codigo) toggleBasket(codigo);
+    });
+    setSuggestedSkills([]);
+    setSuggestPool([]);
+    setIsSuggestOpen(false);
+  };
+
   return (
     <div key="novo-plano-view" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8">
       
-      {/* Header Banner (Sticky no Topo) */}
-      <div className="sticky top-0 z-40 -mt-6 md:-mt-8 pt-6 md:pt-8 pb-4 bg-background/95 backdrop-blur-xl -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
-        <window.PageHero
-          badgeIcon="auto_fix_high"
-          badge="IA Pedagógica Especializada"
-          title="Gerador de Plano de Aula Inteligente"
-          titleId="novo-plano-title"
-          subtitle="Preencha os dados essenciais da aula. Nossa IA integrará automaticamente as habilidades e metodologias ativas alinhadas à BNCC e Diretrizes do RN."
-        />
-      </div>
+      {/* Header — PlanPageHeader do kit de planejamento (Onda C) */}
+      <window.PlanPageHeader
+        eyebrow="IA Pedagogica Especializada"
+        title="Gerador de Plano de Aula Inteligente"
+        subtitle="Preencha os dados essenciais da aula."
+        icon="sparkle"
+        badge="BNCC"
+        onBack={() => setCurrentView('saved_plans')}
+        children={<span className="plan-header-meta">COMPONENTE · SÉRIE · DURAÇÃO</span>}
+      />
 
       <form onSubmit={handleGeneratePlan} className="space-y-6">
-        {/* Card 1: Contexto da Aula */}
-        <div className="bg-card border border-border rounded-2xl p-6 space-y-6">
-          <div className="flex items-center gap-3 pb-3 border-b border-border">
-            <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">school</span>
-            </div>
-            <div>
-              <h3 className="font-bold text-lg text-foreground">
-                1. Contexto Escolar
-              </h3>
-              <p className="text-xs text-muted-foreground">Defina o ano e componente curricular.</p>
-            </div>
-          </div>
-
+        {/* Card 1: Contexto da Aula — PlanCard do kit */}
+        <window.PlanCard
+          title="Contexto Escolar"
+          icon="school"
+          description="Defina o ano e componente curricular."
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
             {/* Seletor Unificado de Turma do Caderno Pedagógico */}
             <div className="md:col-span-2 p-4 rounded-2xl bg-accent border border-border space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">psychology</span>
+                  <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="brain" />
                   <span>Vincular à Turma do Caderno Pedagógico (Sincronização Oficial)</span>
                 </label>
                 {novoPlanoForm.class_id && (
@@ -211,14 +295,11 @@ window.NovoPlano = function NovoPlano({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block">
-                Etapa / Ano Escolar
-              </label>
-              <select 
-                value={novoPlanoForm.serie}
-                onChange={e => setNovoPlanoForm({ ...novoPlanoForm, serie: e.target.value })}
-                className="w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
-              >
+              <window.PlanField label="Etapa / Ano Escolar" htmlFor="serie">
+                <select 
+                  value={novoPlanoForm.serie}
+                  onChange={e => setNovoPlanoForm({ ...novoPlanoForm, serie: e.target.value })}
+                >
                 <optgroup label="Educação Infantil">
                   <option value="Bebês (0 a 1 ano e 6 meses)">Bebês (0 a 1 ano e 6 meses)</option>
                   <option value="Crianças bem pequenas (1 a 3 anos)">Crianças bem pequenas (1 a 3 anos)</option>
@@ -243,17 +324,15 @@ window.NovoPlano = function NovoPlano({
                   <option value="3ª Série - Ensino Médio">3ª Série - Ensino Médio</option>
                 </optgroup>
               </select>
+              </window.PlanField>
             </div>
 
             <div>
-              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block">
-                Componente Curricular
-              </label>
-              <select 
-                value={disciplinaAtual}
-                onChange={e => setNovoPlanoForm({ ...novoPlanoForm, disciplina: e.target.value, disciplinaTouched: true })}
-                className="w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
-              >
+              <window.PlanField label="Componente Curricular" htmlFor="disciplina">
+                <select 
+                  value={disciplinaAtual}
+                  onChange={e => setNovoPlanoForm({ ...novoPlanoForm, disciplina: e.target.value, disciplinaTouched: true })}
+                >
                 {opcoesComponente.length === 0 ? (
                   <option value="">{disciplinaAtual || 'derivado da habilidade'}</option>
                 ) : (
@@ -265,55 +344,53 @@ window.NovoPlano = function NovoPlano({
                   </>
                 )}
               </select>
-              <p className="text-[11px] text-muted-foreground mt-1.5">
-                {etapaAtual === 'Educação Infantil'
-                  ? 'Na Educação Infantil o catálogo é organizado por Campo de Experiência.'
-                  : etapaAtual === 'Ensino Médio'
-                    ? 'No Ensino Médio o catálogo é organizado por Área de Conhecimento.'
-                    : `Opções derivadas do catálogo BNCC para ${etapaAtual || 'a etapa selecionada'}.`}
-              </p>
+              </window.PlanField>
             </div>
 
             <div className="md:col-span-2">
-              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block">
-                Tema da Aula
-              </label>
-              <input 
-                type="text"
-                value={novoPlanoForm.tema}
-                onChange={e => setNovoPlanoForm({ ...novoPlanoForm, tema: e.target.value })}
-                className="w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
-                placeholder="Ex: Introdução a Algoritmos e Resolução de Problemas"
-                required
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Habilidades BNCC */}
-        <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-border">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center">
-                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">account_tree</span>
+              <window.PlanField label="Tema da Aula" htmlFor="tema">
+                <input
+                  type="text"
+                  value={novoPlanoForm.tema}
+                  onChange={e => setNovoPlanoForm({ ...novoPlanoForm, tema: e.target.value })}
+                  placeholder="Ex: Introdução a Algoritmos e Resolução de Problemas"
+                  required
+                />
+                </window.PlanField>
               </div>
-              <div>
-                <h3 className="font-bold text-lg text-foreground">
-                  2. Habilidades da BNCC & RN
-                </h3>
-                <p className="text-xs text-muted-foreground">Códigos selecionados para ancorar este plano.</p>
-              </div>
-            </div>
-
-            <button 
-              type="button"
-              onClick={() => setCurrentView('explorer')}
-              className="text-xs font-bold text-primary bg-accent px-3.5 py-2 rounded-full hover:bg-muted transition-colors flex items-center gap-1.5"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">travel_explore</span>
-              <span>Abrir Catálogo</span>
-            </button>
           </div>
+        </window.PlanCard>
+
+        {/* Card 2: Habilidades BNCC — PlanCard do kit */}
+        <window.PlanCard
+          title="Habilidades BNCC & RN"
+          icon="bookmark"
+          description="Códigos selecionados para ancorar este plano."
+        >
+          <div className="catalogo-actions">
+              <button
+                type="button"
+                onClick={() => setIsSkillsCatalogOpen(!isSkillsCatalogOpen)}
+                aria-haspopup="dialog"
+                aria-expanded={isSkillsCatalogOpen}
+                className="btn-catalogo-primary"
+              >
+                <span aria-hidden="true" className="app-icon" data-icon={isSkillsCatalogOpen ? 'close' : 'content_paste'} />
+                <span>{isSkillsCatalogOpen ? 'Fechar catálogo' : 'Catálogo completo'}</span>
+              </button>
+
+              <button
+                type="button"
+                ref={suggestButtonRef}
+                aria-haspopup="dialog"
+                aria-expanded={isSuggestOpen}
+                onClick={() => { carregarSugestoes(); }}
+                className="btn-conector-computacao"
+              >
+                <span aria-hidden="true" className="app-icon" data-icon="hub" />
+                <span>Conector Transversal Computação</span>
+              </button>
+            </div>
 
           {/* Seleção de habilidades: lista suspensa filtrada por Componente + Etapa/Ano */}
           <window.Dropdown
@@ -321,7 +398,7 @@ window.NovoPlano = function NovoPlano({
             onToggle={() => setIsSkillsDropdownOpen(!isSkillsDropdownOpen)}
             onClose={() => setIsSkillsDropdownOpen(false)}
             menuLabel="Selecionar habilidades da BNCC"
-            menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-popover border border-border rounded-2xl shadow-card p-2 max-h-[420px] overflow-y-auto"
+            menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-popover border border-border rounded-2xl shadow-card p-2 max-h-[420px] overflow-y-auto dropdown-scroll pr-1.5"
             renderTrigger={({ ref, expanded, toggle }) => (
               <button
                 ref={ref}
@@ -332,7 +409,7 @@ window.NovoPlano = function NovoPlano({
                 className="w-full flex items-center justify-between gap-3 bg-input border border-dashed border-border rounded-xl px-4 py-3 text-sm text-foreground hover:border-primary/50 hover:bg-accent transition-all"
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">add_circle</span>
+                  <span aria-hidden="true" className="app-icon text-[18px] text-primary" data-icon="plus-circle" />
                   <span className="font-semibold truncate">Adicionar habilidades</span>
                 </span>
                 <span className="shrink-0 flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-accent text-primary border border-border">
@@ -347,16 +424,19 @@ window.NovoPlano = function NovoPlano({
               </div>
             ) : habilidadesFiltradas.length === 0 ? (
               <div className="p-4 text-center space-y-3">
-                <p className="text-xs text-muted-foreground">
-                  {catalogoSkills.length === 0 ? (
-                    <>Catálogo de habilidades indisponível. Verifique a conexão e recarregue a página.</>
-                  ) : (
-                    <>
-                      Nenhuma habilidade de <b className="text-foreground">{disciplinaAtual}</b> em{' '}
-                      <b className="text-foreground">{serieAtual}</b> no catálogo.
-                    </>
-                  )}
-                </p>
+                {catalogoSkills.length === 0 ? (
+                  <window.PlanState
+                    kind="error"
+                    title="Catálogo indisponível"
+                    message="Verifique a conexão e recarregue a página."
+                    icon="warning"
+                  />
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Nenhuma habilidade de <b className="text-foreground">{disciplinaAtual}</b> em{' '}
+                    <b className="text-foreground">{serieAtual}</b> no catálogo.
+                  </p>
+                )}
                 {catalogoSkills.length > 0 && (
                   <button
                     type="button"
@@ -395,7 +475,8 @@ window.NovoPlano = function NovoPlano({
                       role="option"
                       aria-selected={marcada}
                       onClick={() => toggleBasket(codigo)}
-                      className={`w-full text-left flex items-start gap-3 px-3 py-2 rounded-xl transition-colors ${marcada ? 'bg-accent' : 'hover:bg-muted'}`}
+                      data-eixo={window.EixoTheme.info(skill) ? window.EixoTheme.info(skill).slug : 'none'}
+                      className={`w-full text-left flex items-start gap-3 px-3 py-2 rounded-xl transition-colors eixo-bar ${window.EixoTheme.classe(skill)} ${marcada ? 'bg-accent' : 'hover:bg-muted'}`}
                     >
                       <span
                         aria-hidden="true"
@@ -411,6 +492,14 @@ window.NovoPlano = function NovoPlano({
                           )}
                           {isRn && (
                             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#00b87a]/15 text-[#00b87a]">RN</span>
+                          )}
+                          {window.EixoTheme.info(skill) && (
+                            <span
+                              className={'eixo-chip eixo--' + window.EixoTheme.info(skill).slug}
+                              title={'Eixo: ' + window.EixoTheme.nome(skill)}
+                            >
+                              {window.EixoTheme.info(skill).curto}
+                            </span>
                           )}
                         </span>
                         <span
@@ -439,33 +528,44 @@ window.NovoPlano = function NovoPlano({
 
           <div>
             {basket.length === 0 ? (
-              <div className="p-6 bg-muted rounded-xl border border-dashed border-border text-center">
-                <p className="text-muted-foreground text-xs sm:text-sm mb-3">Nenhuma habilidade adicionada à cesta ainda.</p>
-                <button 
-                  type="button"
-                  onClick={() => setCurrentView('explorer')}
-                  className="bg-primary text-primary-foreground px-4 py-2 rounded-full text-xs font-bold transition-all hover:brightness-110"
-                >
-                  Explorar Habilidades BNCC
-                </button>
-              </div>
+              <window.PlanState
+                kind="empty"
+                title="Cesta vazia"
+                message="Nenhuma habilidade adicionada à cesta ainda."
+                icon="sparkle"
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('explorer')}
+                    className="bg-primary text-primary-foreground px-4 py-2 rounded-full text-xs font-bold transition-all hover:brightness-110"
+                  >
+                    Explorar Habilidades BNCC
+                  </button>
+                }
+              />
             ) : (
               <div className="flex flex-wrap gap-2 pt-1">
-                {basket.map(code => (
-                  <span 
-                    key={code}
-                    className="inline-flex items-center gap-1.5 bg-accent text-primary font-mono text-xs font-bold px-3 py-1.5 rounded-full border border-border"
-                  >
-                    <span>{code}</span>
-                    <button 
-                      type="button" 
-                      onClick={() => toggleBasket(code)}
-                      className="hover:text-destructive transition-colors"
+                {basket.map((code) => {
+                  const slugCesta = window.EixoTheme.doCodigo(code);
+                  const eixoCesta = slugCesta ? window.EixoTheme.lista().find((eixo) => eixo.slug === slugCesta) : null;
+                  return (
+                    <span
+                      key={code}
+                      className={'inline-flex items-center gap-1.5 bg-accent text-primary font-mono text-xs font-bold px-3 py-1.5 rounded-full border border-border ' + (slugCesta ? 'eixo--' + slugCesta : '')}
+                      title={eixoCesta ? 'Eixo: ' + eixoCesta.nome : undefined}
                     >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
-                    </button>
-                  </span>
-                ))}
+                      {slugCesta && <span className="eixo-dot" aria-hidden="true" />}
+                      <span>{code}</span>
+                      <button 
+                        type="button" 
+                        onClick={() => toggleBasket(code)}
+                        className="hover:text-destructive transition-colors"
+                      >
+                        <span aria-hidden="true" className="app-icon text-[16px]" data-icon="x" />
+                      </button>
+                    </span>
+                  );
+                })}
               </div>
             )}
             {cestaForaDoFiltro.length > 0 && (
@@ -475,28 +575,20 @@ window.NovoPlano = function NovoPlano({
               </p>
             )}
           </div>
-        </div>
+        </window.PlanCard>
 
-        {/* Card 3: Metodologia e RAG */}
-        <div className="bg-card border border-border rounded-2xl p-6 space-y-6">
-          <div className="flex items-center gap-3 pb-3 border-b border-border">
-            <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">psychology</span>
-            </div>
-            <div>
-              <h3 className="font-bold text-lg text-foreground">
-                3. Estratégia Pedagógica & RAG
-              </h3>
-              <p className="text-xs text-muted-foreground">Metodologias e upload de documentos para contexto.</p>
-            </div>
-          </div>
-
+        {/* Card 3: Metodologia e RAG — PlanCard do kit */}
+        <window.PlanCard
+          title="Estratégia Pedagógica & RAG"
+          icon="psychology"
+          description="Metodologias e upload de documentos para contexto."
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Dropdown 1: Duração Prevista (Presets & Carga Horária) */}
             <div>
-            <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center justify-between">
+            <div className="plan-field__label mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-[#f7b928]">schedule</span>
+                <span aria-hidden="true" className="app-icon text-[16px] text-[#f7b928]" data-icon="clock" />
                 Duração Prevista
               </span>
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#f7b928]/10 text-[#f7b928] border border-[#f7b928]/30">
@@ -512,7 +604,7 @@ window.NovoPlano = function NovoPlano({
               }}
               onClose={() => setIsDurationDropdownOpen(false)}
               menuLabel="Carga horária"
-              menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto"
+              menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg animate-in fade-in zoom-in-95 duration-150 p-2 pr-1.5 max-h-[380px] overflow-y-auto dropdown-scroll"
               renderTrigger={({ ref: triggerRef, expanded, toggle }) => {
                 const currentDur = getDurationInfo(novoPlanoForm.duracao);
                 return (
@@ -529,7 +621,7 @@ window.NovoPlano = function NovoPlano({
                     } rounded-xl px-3.5 py-2.5 transition-all flex items-center justify-between gap-2 group cursor-pointer h-[60px]`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-[#f7b928] shrink-0 select-none">{currentDur.icon || 'schedule'}</span>
+                      <span aria-hidden="true" className="app-icon text-[20px] text-[#f7b928] shrink-0 select-none" data-icon={currentDur.icon || 'schedule'} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="font-bold text-sm text-foreground truncate">
@@ -542,9 +634,7 @@ window.NovoPlano = function NovoPlano({
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0 text-muted-foreground transition-colors">
-                      <span aria-hidden="true" className={`material-symbols-outlined text-[20px] transition-transform duration-200 ${isDurationDropdownOpen ? 'rotate-180 text-primary' : ''}`}>
-                        expand_more
-                      </span>
+                      <span aria-hidden="true" className={`app-icon text-[20px] transition-transform duration-200 ${isDurationDropdownOpen ? 'rotate-180 text-primary' : ''}`} data-icon="caret-down" />
                     </div>
                   </button>
                 );
@@ -552,7 +642,7 @@ window.NovoPlano = function NovoPlano({
               >
               {/* Menu Suspenso de Duração com Presets e Input Personalizado */}
                   <div className="px-3 py-2 border-b border-border mb-1.5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    <span className="plan-field__label">
                       Carga Horária
                     </span>
                     <span className="text-xs text-[#f7b928] font-semibold">
@@ -579,7 +669,7 @@ window.NovoPlano = function NovoPlano({
                               : 'hover:bg-muted border border-transparent'
                           }`}
                         >
-                          <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-[#f7b928] shrink-0 mt-0.5 select-none">{preset.icon || 'schedule'}</span>
+                          <span aria-hidden="true" className="app-icon text-[20px] text-[#f7b928] shrink-0 mt-0.5 select-none" data-icon={preset.icon || 'schedule'} />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <span className={`text-sm font-bold ${
@@ -590,9 +680,7 @@ window.NovoPlano = function NovoPlano({
                                 {preset.aulas} ({preset.tipo})
                               </span>
                               {isSelected && (
-                                <span aria-hidden="true" className="material-symbols-outlined text-[#f7b928] text-[18px] shrink-0">
-                                  check_circle
-                                </span>
+                                <span aria-hidden="true" className="app-icon text-[#f7b928] text-[18px] shrink-0" data-icon="check-circle" />
                               )}
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
@@ -635,9 +723,9 @@ window.NovoPlano = function NovoPlano({
 
             {/* Dropdown 2: Abordagem Metodológica (8 Macroabordagens) */}
             <div>
-            <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center justify-between">
+            <div className="plan-field__label mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">psychology</span>
+                <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="brain" />
                 Abordagem Metodológica
               </span>
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent text-primary border border-border">
@@ -653,7 +741,7 @@ window.NovoPlano = function NovoPlano({
               }}
               onClose={() => setIsMethodologyDropdownOpen(false)}
               menuLabel="Macroabordagem didática"
-              menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto"
+              menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg animate-in fade-in zoom-in-95 duration-150 p-2 pr-1.5 max-h-[380px] overflow-y-auto dropdown-scroll"
               renderTrigger={({ ref: triggerRef, expanded, toggle }) => {
                 const currentMethod = getMethodologyInfo(novoPlanoForm.metodologia);
                 return (
@@ -670,7 +758,7 @@ window.NovoPlano = function NovoPlano({
                     } rounded-xl px-3.5 py-2.5 transition-all flex items-center justify-between gap-2 group cursor-pointer h-[60px]`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary shrink-0 select-none">{currentMethod.icon || 'psychology'}</span>
+                      <span aria-hidden="true" className="app-icon text-[20px] text-primary shrink-0 select-none" data-icon={currentMethod.icon || 'psychology'} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-foreground truncate">
@@ -683,9 +771,7 @@ window.NovoPlano = function NovoPlano({
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0 text-muted-foreground transition-colors">
-                      <span aria-hidden="true" className={`material-symbols-outlined text-[20px] transition-transform duration-200 ${isMethodologyDropdownOpen ? 'rotate-180 text-primary' : ''}`}>
-                        expand_more
-                      </span>
+                      <span aria-hidden="true" className={`app-icon text-[20px] transition-transform duration-200 ${isMethodologyDropdownOpen ? 'rotate-180 text-primary' : ''}`} data-icon="caret-down" />
                     </div>
                   </button>
                 );
@@ -693,7 +779,7 @@ window.NovoPlano = function NovoPlano({
               >
               {/* Menu Suspenso / Dropdown Rico com as 8 Macroabordagens e Exemplos */}
                   <div className="px-3 py-2 border-b border-border mb-1 flex items-center justify-between">
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    <span className="plan-field__label">
                       Macroabordagem Didática
                     </span>
                     <span className="text-xs text-primary font-semibold">
@@ -722,7 +808,7 @@ window.NovoPlano = function NovoPlano({
                               : 'hover:bg-muted border border-transparent'
                           }`}
                         >
-                          <span aria-hidden="true" className={`material-symbols-outlined text-[20px] shrink-0 mt-0.5 select-none ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}>{method.icon || 'psychology'}</span>
+                          <span aria-hidden="true" className={`app-icon text-[20px] shrink-0 mt-0.5 select-none ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} data-icon={method.icon || 'psychology'} />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <span className={`text-sm font-bold ${
@@ -733,9 +819,7 @@ window.NovoPlano = function NovoPlano({
                                 {method.nome}
                               </span>
                               {isSelected && (
-                                <span aria-hidden="true" className="material-symbols-outlined text-primary text-[18px] shrink-0">
-                                  check_circle
-                                </span>
+                                <span aria-hidden="true" className="app-icon text-primary text-[18px] shrink-0" data-icon="check-circle" />
                               )}
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
@@ -752,9 +836,9 @@ window.NovoPlano = function NovoPlano({
 
             {/* Dropdown 3: Nível Cognitivo — Taxonomia de Bloom (6 níveis) */}
             <div className="md:col-span-2">
-            <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center justify-between">
+            <div className="plan-field__label mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">psychology_alt</span>
+                <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="head-circuit" />
                 Nível Cognitivo — Taxonomia de Bloom
               </span>
               {currentBloom && (
@@ -772,7 +856,7 @@ window.NovoPlano = function NovoPlano({
               }}
               onClose={() => setIsBloomDropdownOpen(false)}
               menuLabel="Nível cognitivo da Taxonomia de Bloom"
-              menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto"
+              menuClassName="absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg animate-in fade-in zoom-in-95 duration-150 p-2 pr-1.5 max-h-[380px] overflow-y-auto dropdown-scroll"
               renderTrigger={({ ref: triggerRef, expanded, toggle }) => {
                 return (
                   <button
@@ -788,7 +872,7 @@ window.NovoPlano = function NovoPlano({
                     } rounded-xl px-3.5 py-2.5 transition-all flex items-center justify-between gap-2 group cursor-pointer h-[60px]`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary shrink-0 select-none">{(currentBloom && currentBloom.icon) || 'psychology_alt'}</span>
+                      <span aria-hidden="true" className="app-icon text-[20px] text-primary shrink-0 select-none" data-icon={(currentBloom && currentBloom.icon) || 'psychology_alt'} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-foreground truncate">
@@ -801,9 +885,7 @@ window.NovoPlano = function NovoPlano({
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0 text-muted-foreground transition-colors">
-                      <span aria-hidden="true" className={`material-symbols-outlined text-[20px] transition-transform duration-200 ${isBloomDropdownOpen ? 'rotate-180 text-primary' : ''}`}>
-                        expand_more
-                      </span>
+                      <span aria-hidden="true" className={`app-icon text-[20px] transition-transform duration-200 ${isBloomDropdownOpen ? 'rotate-180 text-primary' : ''}`} data-icon="caret-down" />
                     </div>
                   </button>
                 );
@@ -811,7 +893,7 @@ window.NovoPlano = function NovoPlano({
               >
               {/* Menu Suspenso / Dropdown Rico com os 6 Níveis de Bloom e Verbos */}
                   <div className="px-3 py-2 border-b border-border mb-1 flex items-center justify-between">
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    <span className="plan-field__label">
                       Nível Cognitivo
                     </span>
                     <span className="text-xs text-primary font-semibold">
@@ -833,11 +915,11 @@ window.NovoPlano = function NovoPlano({
                           }}
                           className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${
                             isSelected
-                              ? 'bg-accent border border-border'
+                              ? 'bg-violet-100 border border-violet-300'
                               : 'hover:bg-muted border border-transparent'
                           }`}
                         >
-                          <span aria-hidden="true" className={`material-symbols-outlined text-[20px] shrink-0 mt-0.5 select-none ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}>{level.icon || 'psychology_alt'}</span>
+                          <span aria-hidden="true" className={`app-icon text-[20px] shrink-0 mt-0.5 select-none ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} data-icon={level.icon || 'psychology_alt'} />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <span className={`text-sm font-bold ${
@@ -848,9 +930,7 @@ window.NovoPlano = function NovoPlano({
                                 {level.nivel}. {level.nome}
                               </span>
                               {isSelected && (
-                                <span aria-hidden="true" className="material-symbols-outlined text-primary text-[18px] shrink-0">
-                                  check_circle
-                                </span>
+                                <span aria-hidden="true" className="app-icon text-primary text-[18px] shrink-0" data-icon="check-circle" />
                               )}
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
@@ -868,7 +948,7 @@ window.NovoPlano = function NovoPlano({
             </window.Dropdown>
             {currentBloom && (
               <p className="text-xs text-muted-foreground mt-1.5 leading-snug flex items-start gap-1.5">
-                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary shrink-0">tips_and_updates</span>
+                <span aria-hidden="true" className="app-icon text-[16px] text-primary shrink-0" data-icon="lightbulb" />
                 <span>A IA vai priorizar o nível {currentBloom.nome} nos objetivos, atividades e avaliação.</span>
               </p>
             )}
@@ -883,9 +963,7 @@ window.NovoPlano = function NovoPlano({
                       ? 'bg-primary text-primary-foreground' 
                       : 'bg-accent text-primary'
                   }`}>
-                    <span aria-hidden="true" className="material-symbols-outlined text-[20px]">
-                      {ragDocName ? 'description' : 'upload_file'}
-                    </span>
+                    <span aria-hidden="true" className="app-icon text-[20px]" data-icon={ragDocName ? 'description' : 'upload_file'} />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -916,15 +994,13 @@ window.NovoPlano = function NovoPlano({
                       className="bg-primary text-primary-foreground hover:brightness-110 font-bold text-xs px-3.5 py-2.5 rounded-full cursor-pointer transition-all flex items-center gap-1.5"
                       title="Visualizar prévia do texto e tabelas extraídas"
                     >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">visibility</span>
+                      <span aria-hidden="true" className="app-icon text-[16px]" data-icon="eye" />
                       <span>Visualizar Prévia</span>
                     </button>
                   )}
 
                   <label className="bg-card border border-border text-primary hover:bg-muted font-bold text-xs px-3.5 py-2.5 rounded-full cursor-pointer transition-all flex items-center gap-2 shrink-0">
-                    <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
-                      {ragDocName ? 'swap_horiz' : 'attach_file'}
-                    </span>
+                    <span aria-hidden="true" className="app-icon text-[16px]" data-icon={ragDocName ? 'swap_horiz' : 'attach_file'} />
                     <span>{isUploadingRag ? 'Extraindo...' : ragDocName ? 'Substituir PDF' : 'Anexar PDF / Texto'}</span>
                     <input type="file" onChange={handleFileUpload} accept=".pdf,.txt,.docx" className="hidden" />
                   </label>
@@ -936,11 +1012,28 @@ window.NovoPlano = function NovoPlano({
                       className="p-2.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition cursor-pointer"
                       title="Remover documento contextual"
                     >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">delete</span>
+                      <span aria-hidden="true" className="app-icon text-[18px]" data-icon="trash" />
                     </button>
                   )}
                 </div>
               </div>
+
+              {/* Progresso do upload assíncrono (polling do job) */}
+              {isUploadingRag && ragUploadProgress && (
+                <div className="pt-2 border-t border-border space-y-2 animate-fade-in">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-foreground">
+                      {ragUploadProgress.phase === 'enviando'
+                        ? `Enviando... ${ragUploadProgress.pct}%`
+                        : `Extraindo (${ragUploadProgress.pages_done || 0}/${ragUploadProgress.pages_total || '?'} páginas) — ${ragUploadProgress.pct || 0}%`}
+                    </span>
+                    <span className="text-muted-foreground font-mono">{ragUploadProgress.pct || 0}%</span>
+                  </div>
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div className="h-full bg-primary transition-all duration-300" style={{ width: `${Math.min(Math.max(ragUploadProgress.pct || 0, 0), 100)}%` }}></div>
+                  </div>
+                </div>
+              )}
 
               {/* Badge Enriquecido da Extração Estruturada */}
               {ragDocName && (
@@ -951,7 +1044,7 @@ window.NovoPlano = function NovoPlano({
 
                   {ragDocTables > 0 && (
                     <div className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#f7b928]/10 text-[#f7b928] rounded-xl text-xs font-bold border border-[#f7b928]/30">
-                      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">table_chart</span>
+                      <span aria-hidden="true" className="app-icon text-[14px]" data-icon="table" />
                       <span>{ragDocTables} {ragDocTables === 1 ? 'tabela encontrada' : 'tabelas encontradas'}</span>
                     </div>
                   )}
@@ -965,7 +1058,7 @@ window.NovoPlano = function NovoPlano({
               )}
             </div>
           </div>
-        </div>
+      </window.PlanCard>
 
         {/* ============================================================ */}
         {/* FLUXO EM 2 ETAPAS: OBJETIVOS DE APRENDIZAGEM & DESCRIÇÃO DA TURMA */}
@@ -980,12 +1073,12 @@ window.NovoPlano = function NovoPlano({
               aria-disabled={isGeneratingObjectives || basket.length === 0}
               className="bg-primary hover:brightness-110 text-primary-foreground font-bold text-sm sm:text-base px-8 py-3.5 rounded-full flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">auto_fix_high</span>
+              <span aria-hidden="true" className="app-icon text-[20px]" data-icon="magic-wand" />
               <span>{isGeneratingObjectives ? 'Gerando objetivos de aprendizagem com IA...' : 'Gerar objetivos de aprendizagem'}</span>
             </button>
             {basket.length === 0 && (
               <p className="text-xs text-[#f7b928] font-medium flex items-center gap-1">
-                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">warning</span>
+                <span aria-hidden="true" className="app-icon text-[16px]" data-icon="warning" />
                 Selecione pelo menos uma habilidade da BNCC acima para gerar os objetivos.
               </p>
             )}
@@ -1022,7 +1115,7 @@ window.NovoPlano = function NovoPlano({
                       className={`p-1.5 rounded-lg border transition-colors ${objectivesFeedback === 'like' ? 'border-primary bg-accent text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                       title="Gostei dos objetivos"
                     >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">thumb_up</span>
+                    <span aria-hidden="true" className="app-icon text-[18px]" data-icon="thumbs-up" />
                   </button>
                     <button
                       type="button"
@@ -1032,7 +1125,7 @@ window.NovoPlano = function NovoPlano({
                       className={`p-1.5 rounded-lg border transition-colors ${objectivesFeedback === 'dislike' ? 'border-destructive bg-destructive/10 text-destructive' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                       title="Não gostei dos objetivos"
                     >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">thumb_down</span>
+                    <span aria-hidden="true" className="app-icon text-[18px]" data-icon="thumbs-down" />
                   </button>
                 </div>
               </div>
@@ -1046,19 +1139,13 @@ window.NovoPlano = function NovoPlano({
                 Descreva sua turma (opcional)
               </label>
               <div className="rounded-xl border border-border bg-card p-3.5">
-                <textarea
+                <textarea 
                   value={turmaDescricao}
                   onChange={e => setTurmaDescricao(e.target.value)}
-                  maxLength={2000}
                   rows={3}
                   className="w-full bg-transparent border-0 text-foreground text-sm leading-relaxed focus:ring-0 focus:outline-none resize-y placeholder:text-muted-foreground"
                   placeholder="Por exemplo, tamanho, recursos disponíveis, necessidades de aprendizado, interesses"
                 />
-                <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                  Privacidade: não inclua nomes de estudantes nem diagnósticos identificados.
-                  Descreva necessidades de forma agregada (ex.: "2 estudantes precisam de fonte ampliada").
-                  Este texto pode ser enviado a um provedor de IA para gerar o plano.
-                </p>
               </div>
             </div>
 
@@ -1087,13 +1174,36 @@ window.NovoPlano = function NovoPlano({
                 aria-live="polite"
                 className="bg-primary hover:brightness-110 text-primary-foreground font-bold text-base px-8 py-4 rounded-full flex items-center justify-center gap-2.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">auto_fix_high</span>
+                <span aria-hidden="true" className="app-icon text-[20px]" data-icon="magic-wand" />
                 <span>{isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'}</span>
               </button>
             </div>
           </div>
         )}
       </form>
+          {isSkillsCatalogOpen && (
+            <window.SkillCatalogModal
+              open={isSkillsCatalogOpen}
+              onClose={() => setIsSkillsCatalogOpen(false)}
+              skills={catalogoSkills}
+              basket={basket}
+              toggleBasket={toggleBasket}
+              serieInicial={serieAtual}
+              disciplinaInicial={disciplinaDerivada}
+              showNotification={showNotification}
+            />
+          )}
+          <window.ComputacaoConnectorModal
+            open={isSuggestOpen}
+            onClose={() => setIsSuggestOpen(false)}
+            suggestions={suggestedSkills}
+            loading={suggestLoading}
+            error={suggestError}
+            basketCount={(basket || []).length}
+            onAdd={adicionarSugestao}
+            onAddAll={adicionarTodasSugestoes}
+            onRegenerate={() => { carregarSugestoes(); }}
+          />
     </div>
   );
 };

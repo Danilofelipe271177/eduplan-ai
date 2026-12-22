@@ -40,7 +40,7 @@ window.LoginModal = function LoginModal({
         <div className="px-6 pt-6 pb-4 border-b border-border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">lock</span>
+              <span aria-hidden="true" className="app-icon text-[20px]" data-icon="lock" />
             </div>
             <div>
               <h2 id="login-title" className="font-extrabold text-lg text-foreground leading-tight">
@@ -98,7 +98,7 @@ window.LoginModal = function LoginModal({
             disabled={isLoading || !username.trim() || !password}
             className="px-5 py-2.5 rounded-full bg-primary hover:brightness-95 disabled:opacity-50 text-primary-foreground font-bold text-sm transition flex items-center gap-1.5 cursor-pointer"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">login</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="sign-in" />
             {isLoading ? 'Entrando...' : 'Entrar'}
           </button>
         </div>

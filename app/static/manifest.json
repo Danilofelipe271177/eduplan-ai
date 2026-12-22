@@ -2,8 +2,8 @@
   "name": "DocenteIA - Planos de Aula & BNCC",
   "short_name": "DocenteIA",
   "description": "Plataforma Inteligente de Planejamento Curricular Integrada à BNCC e Diretrizes Oficiais",
-  "start_url": "./?source=pwa",
-  "scope": "./",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
@@ -12,25 +12,25 @@
   "categories": ["education", "productivity", "utilities"],
   "icons": [
     {
-      "src": "icon-192-docenteia.png",
+      "src": "/icon-192-docenteia.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-maskable-192-docenteia.png",
+      "src": "/icon-maskable-192-docenteia.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icon-512-docenteia.png",
+      "src": "/icon-512-docenteia.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-maskable-512-docenteia.png",
+      "src": "/icon-maskable-512-docenteia.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -41,22 +41,22 @@
       "name": "Gerar Novo Plano",
       "short_name": "Novo Plano",
       "description": "Criar plano de aula com IA pedagógica",
-      "url": "./?view=novo_plano",
-      "icons": [{ "src": "icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
+      "url": "/?view=novo_plano",
+      "icons": [{ "src": "/icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Explorador BNCC",
       "short_name": "Explorar",
       "description": "Pesquisar habilidades da BNCC e Computação",
-      "url": "./?view=explorer",
-      "icons": [{ "src": "icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
+      "url": "/?view=explorer",
+      "icons": [{ "src": "/icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Meus Planos Salvos",
       "short_name": "Planos",
       "description": "Acessar planos de aula salvos",
-      "url": "./?view=saved_plans",
-      "icons": [{ "src": "icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
+      "url": "/?view=saved_plans",
+      "icons": [{ "src": "/icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

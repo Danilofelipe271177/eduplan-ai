@@ -1,12 +1,3 @@
-// Datas do seed relativas a hoje (ISO local): plano de exemplo sempre
-// dentro da janela de 7 dias, sem bomba-relógio no calendário.
-window.__seedDateISO = function (daysAgo) {
-  var d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  var pad = function (n) { return String(n).padStart(2, '0'); };
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-};
-
 window.INITIAL_CLASSES = [
   {
     id: 'class-8a-geo',
@@ -15,7 +6,7 @@ window.INITIAL_CLASSES = [
     grade: '8º Ano - Ensino Fundamental',
     shift: 'Vespertino',
     students_count: 28,
-    aee_notes: '2 estudantes se beneficiam de rotina visual e enunciados objetivos; 1 precisa de materiais com contraste e fonte ampliados.',
+    aee_notes: '2 estudantes com TEA e 1 com Baixa Visão (necessitam de materiais com contraste ampliado e enunciados objetivos).',
     pedagogical_style: 'Aprendizagem Baseada em Problemas (PBL), estudos de caso regionais e cartografia tátil.',
     taught_skills: ['EF08GE15', 'EF08GE20', 'RN-GEO-08'],
     created_at: '2026-02-10'
@@ -70,6 +61,12 @@ window.INITIAL_JOURNAL_ENTRIES = [
     bncc_codes: ['EF09HI01']
   }
 ];
+
+// Datas dinâmicas relativas ao carregamento do módulo: o preset E2E "7d"
+// cobre os últimos 7 dias e literais estáticos envelhecem fora da janela.
+// Contrato de __tests__/seed-data.test.js: valor date-only 'YYYY-MM-DD'.
+// (.slice(0, 10) descarta o sufixo de tempo do toISOString.)
+const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 window.INITIAL_RECENT_PLANS = [
   {
@@ -233,7 +230,7 @@ window.INITIAL_RECENT_PLANS = [
     serie: '7º Ano - Ensino Fundamental',
     duracao: '2 Aulas (100 minutos)',
     tema_central: 'Biodiversidade e Biomas',
-    data: window.__seedDateISO(2),
+    data: daysAgo(1),
     badge_cor: 'border-l-secondary',
     objetivos: [
       'Compreender o conceito de ecossistema e identificar seus componentes bióticos e abióticos.',
@@ -305,7 +302,7 @@ window.INITIAL_RECENT_PLANS = [
         tipo: "dica",
         titulo: "Experimentos caseiros com segurança",
         url: "",
-        fonte: "Curadoria DocenteIA",
+        fonte: "Curadoria EduPlan",
         descricao: "Dica para conduzir experimentos simples em casa ou na escola avaliando riscos e materiais antes de começar.",
         dica_professor: "Peça que os grupos escrevam os riscos e os cuidados de cada experiência antes da execução, em 10 minutos de planejamento.",
         dica_aluno: "Peça a um adulto para acompanhar o experimento e confirme os cuidados antes de começar.",
@@ -324,7 +321,7 @@ window.INITIAL_RECENT_PLANS = [
     serie: '5º Ano - Ensino Fundamental',
     duracao: '2 Aulas (100 minutos)',
     tema_central: 'Números Racionais e Frações',
-    data: window.__seedDateISO(5),
+    data: daysAgo(2),
     badge_cor: 'border-l-primary',
     objetivos: [
       'Compreender o conceito de fração como parte de um todo.',
@@ -390,7 +387,7 @@ window.INITIAL_RECENT_PLANS = [
         tipo: "dica",
         titulo: "Frações na cozinha: meia xícara e um quarto",
         url: "",
-        fonte: "Curadoria DocenteIA",
+        fonte: "Curadoria EduPlan",
         descricao: "Dica para medir ingredientes e comparar frações usando medidas de cozinha como referência concreta.",
         dica_professor: "Leve medidas de xícara e uma receita simples e reserve 20 minutos para as turmas montarem e compararem as frações.",
         dica_aluno: "Encontre na sua casa um objeto dividido em partes iguais e escreva a fração que representa cada parte.",

@@ -23,9 +23,12 @@
   <!-- Google Fonts: Inter + Plus Jakarta Sans (tema M3) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="static/css/tailwind.css">
   
+  <!-- Phosphor Icons (referência Astrynx) -->
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+
   <!-- Material Symbols Outlined -->
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   
@@ -142,43 +145,58 @@
   <!-- Root React Container -->
   <div id="root" class="flex-1 flex flex-col w-full min-h-screen"></div>
 
-  <!-- Constants -->
+  <!-- Scripts clássicos (ordem do bridge.js da referência) -->
   <script src="./static/js/constants/presets.js?v=6.0"></script>
   <script src="./static/js/constants/seed-data.js?v=6.0"></script>
   <script src="./static/js/constants/concepts.js?v=6.2"></script>
-
-  <!-- Utils -->
+  <script src="./static/js/constants/support-categories.js?v=1.0"></script>
   <script src="./static/js/utils/deleted-ids.js?v=1.0"></script>
+  <script src="./static/js/utils/eixo-theme.js?v=1.0"></script>
   <script src="./static/js/utils/formatters.js?v=6.1"></script>
   <script src="./static/js/utils/semantic-search.js?v=6.0"></script>
   <script src="./static/js/utils/plan-normalizer.js?v=6.0"></script>
   <script src="./static/js/utils/plan-date.js?v=6.0"></script>
   <script src="./static/js/utils/json-parser.js?v=6.0"></script>
-
-  <!-- Services -->
+  <script src="./static/js/utils/suggestSkills.js?v=1.2"></script>
+  <script src="./static/js/utils/debounce.js?v=1.0"></script>
+  <script src="./static/js/utils/url-validator.js?v=1.0"></script>
+  <script src="./static/js/utils/graph-physics.js?v=1.0"></script>
+  <script src="./static/js/utils/graph-display.js?v=1.0"></script>
+  <script src="./static/js/hooks/useSynapseParticles.js?v=1.0"></script>
   <script src="./static/js/services/indexeddb.js?v=6.0"></script>
   <script src="./static/js/services/chrome-ai.js?v=7.2"></script>
-  <script type="module" src="./static/js/services/ai-bootstrap.js?v=7.0"></script>
   <script src="./static/js/services/api.js?v=6.0"></script>
+  <script src="./static/js/services/upload-api.js?v=1.0"></script>
   <script src="./static/js/services/exports.js?v=6.1"></script>
   <script src="./static/js/services/recursos-selector.js?v=1.1"></script>
-
-  <!-- Task 10 — bundle de filtros (feature flag + context/hooks/components/filters).
-       Precisa carregar ANTES dos componentes/views: SavedPlans.jsx lê
-       window.FilterProvider/window.FilterSidebar/etc. no eval do módulo. -->
   <script src="./static/js/filters.bundle.js?v=10.0"></script>
+  <script type="module" src="./static/js/services/ai-bootstrap.js?v=7.0"></script>
 
-  <!-- Components -->
+  <!-- Componentes e views (JSX pré-compilado no build) -->
+  <script type="text/babel" src="./static/js/components/plan/PlanPageHeader.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/plan/PlanCard.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/plan/PlanField.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/plan/PlanState.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/plan/PlanActions.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/ComputacaoConnectorModal.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/GraphPhysicsModal.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/GraphReportModal.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/ModalPlanejarAula.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/DocsExportModal.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/GraphFilterPills.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/GraphInspector.jsx?v=1.0"></script>
   <script type="text/babel" src="./static/js/components/Icon.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/ModalBase.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/Dropdown.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/GraphContextMenu.jsx?v=1.0"></script>
   <script type="text/babel" src="./static/js/components/PageHero.jsx?v=6.0"></script>
-<script type="text/babel" src="./static/js/components/PlanOptionsModal.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/PlanOptionsModal.jsx?v=1.0"></script>
   <script type="text/babel" src="./static/js/components/ViewLoader.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/EduPlanLogo.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/ThemeToggle.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/SkillDetailModal.jsx?v=6.1"></script>
+  <script type="text/babel" src="./static/js/components/SkillCatalogModal.jsx?v=1.0"></script>
+  <script type="text/babel" src="./static/js/components/SupportMaterialModal.jsx?v=1.0"></script>
   <script type="text/babel" src="./static/js/components/BackupModal.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/AiSettingsModal.jsx?v=6.2"></script>
   <script type="text/babel" src="./static/js/components/EditFieldModal.jsx?v=6.0"></script>
@@ -188,16 +206,12 @@
   <script type="text/babel" src="./static/js/components/LoginModal.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/Sidebar.jsx?v=6.1"></script>
   <script type="text/babel" src="./static/js/components/MobileNav.jsx?v=6.0"></script>
-
-  <!-- Views - 3 abas + fluxo interno (novo_plano/lesson_plan/edit_plan) -->
   <script type="text/babel" src="./static/js/views/Explorer.jsx?v=6.2"></script>
   <script type="text/babel" src="./static/js/views/NovoPlano.jsx?v=6.1"></script>
   <script type="text/babel" src="./static/js/views/EditPlan.jsx?v=6.2"></script>
   <script type="text/babel" src="./static/js/views/LessonPlan.jsx?v=7.0"></script>
   <script type="text/babel" src="./static/js/views/SecondBrain.jsx?v=7.2"></script>
   <script type="text/babel" src="./static/js/views/SavedPlans.jsx?v=6.1"></script>
-
-  <!-- Main App (orchestrator) -->
   <script src="./static/js/utils/app-helpers.js?v=1.0"></script>
   <script type="text/babel" src="./static/app.jsx?v=7.0"></script>
 

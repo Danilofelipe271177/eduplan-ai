@@ -14,7 +14,7 @@ window.DeleteConfirmModal = function DeleteConfirmModal({
       <div className="p-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center flex-shrink-0">
-            <span aria-hidden="true" className="material-symbols-outlined text-[24px]">delete_forever</span>
+            <span aria-hidden="true" className="app-icon text-[24px]" data-icon="trash" />
           </div>
           <div>
             <h3 id="delete-plan-title" className="font-extrabold text-lg text-foreground leading-tight">
@@ -40,6 +40,13 @@ window.DeleteConfirmModal = function DeleteConfirmModal({
             type="button"
             onClick={async () => {
               const planId = deleteConfirmPlan.id;
+
+              // Tombstone persistente (localStorage): sem isto o boot re-mescla
+              // os planos semeados (INITIAL_RECENT_PLANS) por id e o plano
+              // excluído reaparece ao atualizar a página.
+              try {
+                if (window.DeletedIds && window.DeletedIds.addDeletedId) window.DeletedIds.addDeletedId(planId);
+              } catch (e) { console.warn('[DeleteConfirmModal] Erro ao registrar tombstone:', e); }
 
               // Ottimista: remove da lista imediatamente (also triggers useEffect[savedPlans] -> IDB + localStorage sync)
               setSavedPlans(prev => prev.filter(p => p.id !== planId));
@@ -87,7 +94,7 @@ window.DeleteConfirmModal = function DeleteConfirmModal({
             }}
             className="px-5 py-2.5 rounded-full bg-destructive hover:brightness-95 text-white font-bold text-sm transition flex items-center gap-1.5 cursor-pointer"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">delete</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="trash" />
             Sim, Excluir Plano
           </button>
         </div>

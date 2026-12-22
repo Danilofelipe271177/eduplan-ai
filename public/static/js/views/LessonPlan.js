@@ -1,5 +1,25 @@
 "use strict";
 
+// ═══════════════════════════════════════════════════════════════════════════
+// MATERIAIS DE APOIO AO PROFESSOR — catálogo visual das 5 categorias.
+//
+// As categorias (rótulo, ícone, paleta semântica accent/soft/line, descrição
+// e filtros da biblioteca) e os helpers do material salvo moram em
+// `js/constants/support-categories.js` (script clássico: window.SUPPORT_*),
+// porque o modal do material (SupportMaterialModal.jsx) precisa da MESMA
+// paleta — o material carrega a cor da categoria nos dois lugares.
+//
+// Os ids NÃO mudam: são os mesmos de SUPPORT_PRESETS (app.jsx) — o material
+// gerado é salvo no plano por `tipo`, então o badge da biblioteca e o botão
+// "Gerar com IA" precisam falar a mesma língua do preset.
+// ═══════════════════════════════════════════════════════════════════════════
+const SUP_CATEGORIAS = window.SUPPORT_CATEGORIAS || [];
+
+// Resumo curto do material salvo — usado no card da biblioteca.
+const supResumoMaterial = material => window.suporteResumoMaterial && window.suporteResumoMaterial(material) || '';
+
+// Descrição curta do material salvo (visão geral/objetivo/instruções).
+const supDescricaoMaterial = material => window.suporteDescricaoMaterial && window.suporteDescricaoMaterial(material) || '';
 window.LessonPlan = function LessonPlan({
   setCurrentView,
   activePlanView,
@@ -11,12 +31,45 @@ window.LessonPlan = function LessonPlan({
   exportPlanToDocx,
   handleOpenEditPlan,
   onGenerateSupportMaterial,
+  onOpenOrGenerateSupport,
+  onCopySupportMaterial,
+  onDownloadSupportDocx,
+  onOpenSupportDocs,
   supportLoadingId,
   supportAiReady,
   supportAiMessage
 }) {
+  // Filtro da biblioteca de materiais (antes do early return: hooks sempre).
+  const [filtroSuporte, setFiltroSuporte] = React.useState('todos');
   if (!activePlanView) return null;
+  // Materiais de apoio já gerados e salvos neste plano (por tipo).
+  const materiais = Array.isArray(activePlanView.materiais_de_apoio_professor) ? activePlanView.materiais_de_apoio_professor : [];
+  // Derivados da nova "Copiloto IA": categoria de cada material, contagem do
+  // kit e a lista já filtrada (Todos / Impressão / Avaliações).
+  const supCategoriaDe = tipo => window.suporteCategoriaDe && window.suporteCategoriaDe(tipo) || window.SUPPORT_CATEGORIA_PADRAO || {
+    id: '',
+    rotulo: 'Material de apoio',
+    icone: 'auto_awesome',
+    accent: '#0f766e',
+    soft: '#ccfbf1',
+    line: '#99f6e4',
+    descricao: '',
+    rodape: '',
+    prompt: '',
+    filtros: []
+  };
+  const supGerados = materiais.length;
+  const supVisiveis = materiais.filter(m => {
+    if (filtroSuporte === 'todos') return true;
+    return supCategoriaDe(m.tipo).filtros.indexOf(filtroSuporte) !== -1;
+  });
+  const supNanoBaixando = /baixando|download/i.test(supportAiMessage || '');
   const poolSkills = Array.isArray(allLocalSkills) && allLocalSkills.length > 0 ? allLocalSkills : window._bncc_skills_cache || [];
+  // Eixo visual (Task 6): planos salvos guardam so {codigo, descricao}, entao o slug
+  // do eixo e resolvido por codigo no pool. Pool vazio (primeiro paint/offline) ou
+  // codigo fora do pool deixa a habilidade sem cor — nunca lanca. O guard mantem a
+  // view de pé se eixo-theme.js nao carregou (ex.: suite Jest que renderiza sem ele).
+  const mapaEixo = window.EixoTheme && typeof window.EixoTheme.mapa === 'function' ? window.EixoTheme.mapa(poolSkills) : new Map();
   const componentePlano = typeof window.resolveComponenteDoPlano === 'function' ? window.resolveComponenteDoPlano(activePlanView, poolSkills) : activePlanView.disciplina || 'Componente Curricular';
   // Exibição de data (Agente Exibição): window.formatPlanDate com typeof
   // check + fallback local mínimo dd/mm/aaaa. Só exibição, sem mudar dados.
@@ -57,154 +110,210 @@ window.LessonPlan = function LessonPlan({
   return /*#__PURE__*/React.createElement("div", {
     key: "lesson-plan-view",
     className: "w-full min-w-0 max-w-full overflow-x-hidden flex flex-col min-h-screen bg-background pb-40 md:pb-12"
-  }, /*#__PURE__*/React.createElement("header", {
-    className: "sticky top-0 z-30 px-3 sm:px-6 lg:px-8 py-3 bg-background border-b border-border flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 shadow-xs w-full min-w-0"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2.5 min-w-0"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => setCurrentView('saved_plans'),
-    className: "w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-border bg-background text-muted-foreground hover:bg-muted hover:text-primary flex items-center justify-center transition cursor-pointer shrink-0",
-    title: "Voltar para Meus Planos"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "arrow_back")), /*#__PURE__*/React.createElement("div", {
-    className: "min-w-0 flex-1"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1.5 min-w-0"
-  }, /*#__PURE__*/React.createElement("h1", {
-    className: "font-extrabold text-sm sm:text-base text-foreground leading-tight truncate"
-  }, activePlanView.tema || 'Plano de Aula'), /*#__PURE__*/React.createElement("span", {
-    className: "inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-xs font-bold bg-accent text-primary border border-border shrink-0"
-  }, /*#__PURE__*/React.createElement("span", null, "BNCC"))), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 truncate"
-  }, /*#__PURE__*/React.createElement("span", null, componentePlano), /*#__PURE__*/React.createElement("span", null, "\u2022"), /*#__PURE__*/React.createElement("span", null, activePlanView.serie || 'Série'), /*#__PURE__*/React.createElement("span", null, "\u2022"), /*#__PURE__*/React.createElement("span", null, activePlanView.duracao || '100 min')))), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1.5 flex-wrap justify-between md:justify-end w-full md:w-auto shrink-0"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => exportStudentWorksheetDocx(activePlanView),
-    className: "px-2.5 py-1.5 rounded-full bg-[#00b87a] hover:brightness-110 text-white text-xs sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs",
-    title: "Baixar Caderno de Atividades para os Estudantes (.docx)"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "assignment"), /*#__PURE__*/React.createElement("span", null, "Ficha Aluno")), /*#__PURE__*/React.createElement("button", {
-    onClick: () => exportTeacherGuideDocx(activePlanView),
-    className: "px-2.5 py-1.5 rounded-full bg-primary text-primary-foreground hover:brightness-110 text-xs sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer active:scale-95 shadow-2xs",
-    title: "Baixar Roteiro Docente com Cronograma e Gabarito (.docx)"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "menu_book"), /*#__PURE__*/React.createElement("span", null, "Roteiro Prof."))), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: exportPlanToA4PDF,
-    className: "px-2.5 py-1.5 rounded-full border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground text-xs sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer",
-    title: "Baixar PDF A4"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-rose-600"
-  }, "picture_as_pdf"), /*#__PURE__*/React.createElement("span", null, "PDF")), /*#__PURE__*/React.createElement("button", {
-    onClick: () => exportPlanToDocx(activePlanView, allLocalSkills),
-    className: "px-2.5 py-1.5 rounded-full border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground text-xs sm:text-xs font-bold transition flex items-center gap-1 cursor-pointer",
-    title: "Baixar DOCX"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-primary"
-  }, "description"), /*#__PURE__*/React.createElement("span", null, "Word")), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenEditPlan(activePlanView),
-    className: "px-2.5 py-1.5 rounded-full border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground text-xs sm:text-xs font-semibold transition flex items-center gap-1 cursor-pointer",
-    title: "Editar Plano"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "edit"))))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(window.PlanPageHeader, {
+    title: activePlanView.tema || 'Plano de Aula',
+    subtitle: `${componentePlano} • ${activePlanView.serie || 'Série'} • ${activePlanView.duracao || '100 min'}`,
+    badge: "BNCC",
+    badgeSealIcon: "verified",
+    badgeClassName: "plan-pill--bncc",
+    onBack: () => setCurrentView('saved_plans'),
+    actions: /*#__PURE__*/React.createElement(window.PlanActions, null, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => exportStudentWorksheetDocx(activePlanView),
+      className: "plan-btn plan-btn--primary",
+      "aria-label": "Ficha Aluno",
+      title: "Baixar Caderno de Atividades para os Estudantes (.docx)"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "clipboard-text"
+    }), /*#__PURE__*/React.createElement("span", null, "Ficha Aluno")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => exportTeacherGuideDocx(activePlanView),
+      className: "plan-btn plan-btn--tonal",
+      "aria-label": "Roteiro Prof.",
+      title: "Baixar Roteiro Docente com Cronograma e Gabarito (.docx)"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "book-open"
+    }), /*#__PURE__*/React.createElement("span", null, "Roteiro Prof.")), /*#__PURE__*/React.createElement("span", {
+      className: "plan-actions__divider",
+      "aria-hidden": "true"
+    }), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: exportPlanToA4PDF,
+      className: "plan-btn plan-btn--ghost",
+      "aria-label": "PDF",
+      title: "Baixar PDF A4"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "file-text"
+    }), /*#__PURE__*/React.createElement("span", null, "PDF")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => window.openPlanInGoogleDocs(activePlanView, allLocalSkills),
+      className: "plan-btn plan-btn--ghost",
+      "data-plan-action": "google-docs",
+      "aria-label": "Google Docs",
+      title: "Abrir plano completo no Google Docs"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "google-logo"
+    }), /*#__PURE__*/React.createElement("span", null, "Google Docs")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => exportPlanToDocx(activePlanView, allLocalSkills),
+      className: "plan-btn plan-btn--ghost",
+      "data-plan-action": "download-docx",
+      "aria-label": "Baixar DOCX",
+      title: "Baixar arquivo .docx"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "download"
+    }), /*#__PURE__*/React.createElement("span", null, "DOCX")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => handleOpenEditPlan(activePlanView),
+      className: "plan-btn plan-btn--ghost plan-btn--icon",
+      "aria-label": "Editar",
+      title: "Editar Plano"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "pencil"
+    })))
+  }), /*#__PURE__*/React.createElement("div", {
     className: "p-2 sm:p-6 lg:p-8 flex-1 flex justify-center bg-muted w-full min-w-0 max-w-full overflow-x-hidden"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "max-w-[820px] w-full shadow-card rounded-xl sm:rounded-2xl overflow-hidden border border-border bg-white min-w-0"
+    className: "max-w-[820px] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-border bg-white min-w-0"
   }, (() => {
     const plan = normalizePlanData(activePlanView, allLocalSkills);
     const serieComp = typeof window.resolveSerieComponente === 'function' ? window.resolveSerieComponente(plan, poolSkills) : plan.serie_componente || `${plan.serie}: ${plan.disciplina}`;
     const auditoria = typeof window.linhaAuditoriaHabilidades === 'function' ? window.linhaAuditoriaHabilidades(plan, poolSkills) : '';
+    // Numeracao dinamica de secoes (mesma logica de google-docs.js:
+    // so as secoes efetivamente emitidas recebem numero, sem buracos
+    // quando secao intermediaria esta vazia).
+    let secoesEmitidas = 0;
+    const proximoNumeroSecao = () => {
+      secoesEmitidas += 1;
+      return secoesEmitidas;
+    };
     return /*#__PURE__*/React.createElement("article", {
       id: "a4-plan-sheet",
-      className: "a4-page bg-white text-slate-900 w-full p-4 sm:p-8 md:p-12 relative border-0 rounded-none shadow-none text-left min-w-0 max-w-full overflow-visible ",
+      className: "pdf-page",
       style: {
         backgroundColor: '#ffffff',
         color: '#0f1419',
-        fontFamily: "'Open Sans', sans-serif",
-        border: 'none',
-        borderRadius: '0',
-        boxShadow: 'none'
+        fontFamily: "'Open Sans', sans-serif"
       }
     }, /*#__PURE__*/React.createElement("div", {
-      className: "border-b-2 border-foreground pb-4 mb-5"
+      className: "pdf-header"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "flex items-center justify-between gap-3 mb-2"
+      className: "pdf-selo",
+      "aria-hidden": "true"
     }, /*#__PURE__*/React.createElement("span", {
-      className: "text-xs sm:text-sm font-black text-foreground uppercase tracking-wide truncate"
-    }, serieComp), /*#__PURE__*/React.createElement("span", {
-      className: "inline-flex items-center gap-1 px-2.5 py-0.5 bg-accent border border-border rounded-full text-primary text-xs font-bold shrink-0"
+      className: "app-icon",
+      "data-icon": "seal-check",
+      style: {
+        color: '#ffffff'
+      }
+    })), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-header-body"
     }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px] text-primary"
-    }, "verified"), /*#__PURE__*/React.createElement("span", null, "BNCC & Diretrizes"))), /*#__PURE__*/React.createElement("h1", {
-      className: "text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight"
+      className: "pdf-badge"
+    }, serieComp), /*#__PURE__*/React.createElement("h1", {
+      className: "pdf-text-xl"
     }, plan.tema), /*#__PURE__*/React.createElement("div", {
-      className: "flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-2.5"
+      className: "pdf-meta"
     }, /*#__PURE__*/React.createElement("span", {
-      className: "flex items-center gap-1"
-    }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "timer"), plan.duracao), /*#__PURE__*/React.createElement("span", null, "\u2022"), /*#__PURE__*/React.createElement("span", {
-      className: "flex items-center gap-1"
+      className: "pdf-chip accent"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "psychology"), plan.metodologia), /*#__PURE__*/React.createElement("span", null, "\u2022"), /*#__PURE__*/React.createElement("span", {
-      className: "flex items-center gap-1"
+      className: "app-icon",
+      "data-icon": "timer",
+      style: {
+        marginRight: 2
+      }
+    }), plan.duracao), /*#__PURE__*/React.createElement("span", {
+      className: "pdf-chip accent"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "calendar_month"), _formatPlanDate(plan)), /*#__PURE__*/React.createElement("span", null, "\u2022"), /*#__PURE__*/React.createElement("span", {
-      className: "text-slate-500 font-mono text-xs"
-    }, "Motor: ", plan.ai_engine)), auditoria && /*#__PURE__*/React.createElement("p", {
-      className: "text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium"
-    }, auditoria)), /*#__PURE__*/React.createElement("section", {
-      className: "mb-6 page-break-inside-avoid"
+      className: "app-icon",
+      "data-icon": "brain",
+      style: {
+        marginRight: 2
+      }
+    }), plan.metodologia), /*#__PURE__*/React.createElement("span", {
+      className: "pdf-chip accent"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "calendar",
+      style: {
+        marginRight: 2
+      }
+    }), _formatPlanDate(plan)), /*#__PURE__*/React.createElement("span", {
+      className: "pdf-chip accent"
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontFamily: 'monospace',
+        fontSize: '7.5pt',
+        marginRight: 2
+      }
+    }, "Motor:"), plan.ai_engine)), auditoria && /*#__PURE__*/React.createElement("p", {
+      className: "pdf-text-sm",
+      style: {
+        color: 'var(--pdf-neutral)',
+        marginTop: '2mm'
+      }
+    }, auditoria))), /*#__PURE__*/React.createElement("section", {
+      className: "pdf-section"
     }, /*#__PURE__*/React.createElement("h2", {
-      className: "text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2"
+      className: "pdf-section-title"
     }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-primary text-[18px]"
-    }, "visibility"), /*#__PURE__*/React.createElement("span", null, "Vis\xE3o Geral da Aula")), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs sm:text-sm text-slate-800 leading-relaxed text-justify"
-    }, plan.visao_geral)), /*#__PURE__*/React.createElement("section", {
-      className: "mb-6 page-break-inside-avoid"
+      className: "pdf-numero"
+    }, proximoNumeroSecao()), ". Vis\xE3o Geral da Aula"), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-card"
+    }, /*#__PURE__*/React.createElement("p", {
+      className: "pdf-text-base",
+      style: {
+        textAlign: 'justify',
+        lineHeight: 1.6
+      }
+    }, plan.visao_geral))), /*#__PURE__*/React.createElement("section", {
+      className: "pdf-section"
     }, /*#__PURE__*/React.createElement("h2", {
-      className: "text-base font-bold text-slate-900 mb-2.5 border-b border-slate-200 pb-1 flex items-center gap-2"
+      className: "pdf-section-title"
     }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-primary text-[18px]"
-    }, "account_tree"), /*#__PURE__*/React.createElement("span", null, "Habilidades da BNCC & Diretrizes do RN")), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-numero"
+    }, proximoNumeroSecao()), ". Habilidades da BNCC & Diretrizes do RN"), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-card"
+    }, /*#__PURE__*/React.createElement("div", {
       className: "space-y-2.5"
-    }, (plan.habilidades || []).map((hab, i) => /*#__PURE__*/React.createElement("div", {
-      key: i,
-      className: "p-3.5 bg-slate-50 rounded-xl border border-slate-200/90 flex flex-col sm:flex-row sm:items-start gap-2.5"
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "inline-block bg-foreground text-background font-mono font-bold text-xs px-2.5 py-1 rounded-md shrink-0 self-start"
-    }, hab.codigo), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs sm:text-sm text-slate-800 leading-relaxed text-justify flex-1"
-    }, hab.descricao))))), /*#__PURE__*/React.createElement("section", {
-      className: "mb-6 page-break-inside-avoid"
+    }, (plan.habilidades || []).map((hab, i) => {
+      const slug = mapaEixo.get(hab.codigo) || (window.EixoTheme ? window.EixoTheme.doCodigo(hab.codigo, poolSkills) : null);
+      const eixo = slug ? window.EixoTheme.lista().find(e => e.slug === slug) : null;
+      return /*#__PURE__*/React.createElement("div", {
+        key: i,
+        className: 'p-3.5 bg-slate-50 rounded-xl border border-slate-200/90 flex flex-col sm:flex-row sm:items-start gap-2.5 ' + (slug ? 'eixo-bar eixo--' + slug : '')
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "inline-block bg-foreground text-background font-mono font-bold text-xs px-2.5 py-1 rounded-md shrink-0 self-start"
+      }, hab.codigo), eixo && /*#__PURE__*/React.createElement("span", {
+        className: 'eixo-chip eixo--' + slug + ' self-start mt-1',
+        title: 'Eixo: ' + eixo.nome
+      }, eixo.curto), /*#__PURE__*/React.createElement("p", {
+        className: "text-xs sm:text-sm text-slate-800 leading-relaxed text-justify flex-1"
+      }, hab.descricao));
+    })))), /*#__PURE__*/React.createElement("section", {
+      className: "pdf-section"
     }, /*#__PURE__*/React.createElement("h2", {
-      className: "text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2"
+      className: "pdf-section-title"
     }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-primary text-[18px]"
-    }, "inventory_2"), /*#__PURE__*/React.createElement("span", null, "Materiais Necess\xE1rios")), /*#__PURE__*/React.createElement("ul", {
+      className: "pdf-numero"
+    }, proximoNumeroSecao()), ". Materiais Necess\xE1rios"), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-card"
+    }, /*#__PURE__*/React.createElement("ul", {
       className: "space-y-1.5 text-xs sm:text-sm text-slate-800"
     }, (plan.materiais_necessarios || []).map((mat, i) => /*#__PURE__*/React.createElement("li", {
       key: i,
@@ -213,7 +322,7 @@ window.LessonPlan = function LessonPlan({
       className: "text-primary font-bold"
     }, "\u2022"), /*#__PURE__*/React.createElement("span", {
       className: "leading-relaxed"
-    }, mat))))), (() => {
+    }, mat)))))), (() => {
       const recursos = Array.isArray(plan.recursos_digitais) ? plan.recursos_digitais : [];
       if (recursos.length === 0) return null;
       const icone = {
@@ -229,13 +338,14 @@ window.LessonPlan = function LessonPlan({
         dica: 'Dica'
       };
       return /*#__PURE__*/React.createElement("section", {
-        className: "mb-6 page-break-inside-avoid"
+        className: "pdf-section"
       }, /*#__PURE__*/React.createElement("h2", {
-        className: "text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2"
+        className: "pdf-section-title"
       }, /*#__PURE__*/React.createElement("span", {
-        "aria-hidden": "true",
-        className: "material-symbols-outlined text-primary text-[18px]"
-      }, "devices"), /*#__PURE__*/React.createElement("span", null, "Recursos Digitais & Sugest\xF5es")), /*#__PURE__*/React.createElement("div", {
+        className: "pdf-numero"
+      }, proximoNumeroSecao()), ". Recursos Digitais & Sugest\xF5es"), /*#__PURE__*/React.createElement("div", {
+        className: "pdf-card"
+      }, /*#__PURE__*/React.createElement("div", {
         className: "space-y-2.5"
       }, recursos.map((recurso, i) => /*#__PURE__*/React.createElement("div", {
         key: recurso.id || i,
@@ -244,8 +354,9 @@ window.LessonPlan = function LessonPlan({
         className: "flex items-start gap-2.5"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5"
-      }, icone[recurso.tipo] || 'link'), /*#__PURE__*/React.createElement("div", {
+        className: "app-icon text-primary text-[18px] shrink-0 mt-0.5",
+        "data-icon": icone[recurso.tipo] || 'link'
+      }), /*#__PURE__*/React.createElement("div", {
         className: "min-w-0 flex-1"
       }, /*#__PURE__*/React.createElement("div", {
         className: "flex flex-wrap items-center gap-2"
@@ -266,15 +377,16 @@ window.LessonPlan = function LessonPlan({
         className: "text-[11px] text-slate-600 italic mt-1"
       }, "Dica para o aluno: ", recurso.dica_aluno), recurso.fonte && /*#__PURE__*/React.createElement("p", {
         className: "text-[10px] text-slate-500 mt-1.5"
-      }, "Fonte: ", recurso.fonte)))))));
+      }, "Fonte: ", recurso.fonte))))))));
     })(), /*#__PURE__*/React.createElement("section", {
-      className: "mb-6 page-break-inside-avoid"
+      className: "pdf-section"
     }, /*#__PURE__*/React.createElement("h2", {
-      className: "text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2"
+      className: "pdf-section-title"
     }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-primary text-[18px]"
-    }, "checklist"), /*#__PURE__*/React.createElement("span", null, "Prepara\xE7\xE3o Necess\xE1ria")), /*#__PURE__*/React.createElement("ul", {
+      className: "pdf-numero"
+    }, proximoNumeroSecao()), ". Prepara\xE7\xE3o Pr\xE9via"), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-card"
+    }, /*#__PURE__*/React.createElement("ul", {
       className: "space-y-1.5 text-xs sm:text-sm text-slate-800"
     }, (plan.preparacao_necessaria || []).map((prep, i) => /*#__PURE__*/React.createElement("li", {
       key: i,
@@ -283,14 +395,15 @@ window.LessonPlan = function LessonPlan({
       className: "text-primary font-bold"
     }, "\u2022"), /*#__PURE__*/React.createElement("span", {
       className: "leading-relaxed"
-    }, prep))))), /*#__PURE__*/React.createElement("section", {
-      className: "mb-6 page-break-inside-avoid"
+    }, prep)))))), /*#__PURE__*/React.createElement("section", {
+      className: "pdf-section"
     }, /*#__PURE__*/React.createElement("h2", {
-      className: "text-base font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-2"
+      className: "pdf-section-title"
     }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-amber-600 text-[18px]"
-    }, "warning"), /*#__PURE__*/React.createElement("span", null, "Equ\xEDvocos Comuns")), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-numero"
+    }, proximoNumeroSecao()), ". Equ\xEDvocos Comuns & Estrat\xE9gias Pedag\xF3gicas"), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-card"
+    }, /*#__PURE__*/React.createElement("div", {
       className: "space-y-2.5"
     }, (plan.equivocos_comuns || []).map((eq, i) => /*#__PURE__*/React.createElement("div", {
       key: i,
@@ -303,102 +416,395 @@ window.LessonPlan = function LessonPlan({
       className: "text-slate-700"
     }, /*#__PURE__*/React.createElement("strong", {
       className: "text-amber-900"
-    }, "Estrat\xE9gias:"), " ", eq.estrategias))))), /*#__PURE__*/React.createElement("section", {
-      className: "mb-6 space-y-5"
-    }, (plan.atividades || []).map((ativ, i) => /*#__PURE__*/React.createElement("div", {
+    }, "Estrat\xE9gias:"), " ", eq.estrategias)))))), /*#__PURE__*/React.createElement("section", {
+      className: "pdf-section"
+    }, /*#__PURE__*/React.createElement("h2", {
+      className: "pdf-section-title"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "pdf-numero"
+    }, proximoNumeroSecao()), ". Sequ\xEAncia Did\xE1tica (Atividades)"), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-card"
+    }, /*#__PURE__*/React.createElement("table", {
+      className: "pdf-table"
+    }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
+      style: {
+        width: '26mm'
+      }
+    }, "Tempo"), /*#__PURE__*/React.createElement("th", null, "Atividade"))), /*#__PURE__*/React.createElement("tbody", null, (plan.atividades || []).map((ativ, i) => /*#__PURE__*/React.createElement("tr", {
       key: i,
-      className: "p-5 bg-slate-50 rounded-2xl border border-slate-200/90 page-break-inside-avoid space-y-3"
+      className: "pdf-activity-row"
+    }, /*#__PURE__*/React.createElement("td", {
+      className: "pdf-activity-time"
+    }, ativ.tempo || (i === 0 ? 'Início' : '—')), /*#__PURE__*/React.createElement("td", {
+      className: "pdf-activity-body"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "space-y-1.5"
     }, /*#__PURE__*/React.createElement("h3", {
-      className: "text-base font-extrabold text-foreground border-b border-slate-200 pb-1.5 flex items-center gap-2"
+      className: "pdf-text-base",
+      style: {
+        fontWeight: 800,
+        color: 'var(--pdf-primary-dark)',
+        margin: 0
+      }
+    }, ativ.titulo), ativ.visao_geral && /*#__PURE__*/React.createElement("p", {
+      className: "pdf-text-sm",
+      style: {
+        margin: 0,
+        lineHeight: 1.5
+      }
     }, /*#__PURE__*/React.createElement("span", {
-      className: "w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold shrink-0"
-    }, i + 1), /*#__PURE__*/React.createElement("span", null, ativ.titulo)), ativ.visao_geral && /*#__PURE__*/React.createElement("p", {
-      className: "text-xs sm:text-sm text-slate-800 leading-relaxed"
-    }, /*#__PURE__*/React.createElement("strong", {
-      className: "text-slate-900"
-    }, "Vis\xE3o Geral da Atividade:"), " ", ativ.visao_geral), ativ.descricao && /*#__PURE__*/React.createElement("div", {
-      className: "text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"
-    }, /*#__PURE__*/React.createElement("strong", {
-      className: "text-slate-900 block mb-1"
-    }, "Descri\xE7\xE3o:"), /*#__PURE__*/React.createElement("p", {
-      className: "text-slate-700 text-justify"
-    }, ativ.descricao)), ativ.equivoco_comum && /*#__PURE__*/React.createElement("div", {
-      className: "p-3 bg-amber-50/90 rounded-xl border border-amber-200 text-xs text-slate-800"
-    }, /*#__PURE__*/React.createElement("strong", {
-      className: "text-amber-950"
-    }, "Equ\xEDvoco Comum:"), " ", ativ.equivoco_comum), ativ.diferenciacao && /*#__PURE__*/React.createElement("div", {
-      className: "p-3 bg-emerald-50/90 rounded-xl border border-emerald-200 text-xs text-slate-800"
-    }, /*#__PURE__*/React.createElement("strong", {
-      className: "text-emerald-950"
-    }, "Diferencia\xE7\xE3o:"), " ", ativ.diferenciacao)))), /*#__PURE__*/React.createElement("section", {
-      className: "mb-6 p-5 bg-accent/40 rounded-2xl border border-border page-break-inside-avoid space-y-3"
+      style: {
+        fontWeight: 700,
+        color: 'var(--pdf-text-secondary)'
+      }
+    }, "Vis\xE3o Geral:"), " ", ativ.visao_geral), ativ.descricao && /*#__PURE__*/React.createElement("p", {
+      className: "pdf-text-sm",
+      style: {
+        margin: 0,
+        lineHeight: 1.5
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 700,
+        color: 'var(--pdf-text-secondary)'
+      }
+    }, "Descri\xE7\xE3o:"), " ", ativ.descricao), ativ.equivoco_comum && /*#__PURE__*/React.createElement("p", {
+      className: "pdf-text-sm",
+      style: {
+        margin: 0,
+        lineHeight: 1.5
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 700,
+        color: '#92400e'
+      }
+    }, "Interven\xE7\xE3o:"), " ", ativ.equivoco_comum), ativ.diferenciacao && /*#__PURE__*/React.createElement("p", {
+      className: "pdf-text-sm",
+      style: {
+        margin: 0,
+        lineHeight: 1.5
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 700,
+        color: '#065f46'
+      }
+    }, "Diferencia\xE7\xE3o:"), " ", ativ.diferenciacao))))))))), /*#__PURE__*/React.createElement("section", {
+      className: "pdf-section"
     }, /*#__PURE__*/React.createElement("h2", {
-      className: "text-base font-bold text-foreground border-b border-border pb-1.5 flex items-center gap-2"
+      className: "pdf-section-title"
     }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-primary text-[18px]"
-    }, "quiz"), /*#__PURE__*/React.createElement("span", null, "Avalia\xE7\xE3o / Ticket de Sa\xEDda")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
-      className: "text-xs sm:text-sm text-slate-900 font-semibold mb-1"
+      className: "pdf-numero"
+    }, proximoNumeroSecao()), ". Avalia\xE7\xE3o da Aprendizagem & Ticket de Sa\xEDda"), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-card"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "space-y-2.5"
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+      className: "pdf-text-sm",
+      style: {
+        fontWeight: 700,
+        color: 'var(--pdf-primary-dark)',
+        margin: '0 0 1mm 0'
+      }
     }, "Tarefa:"), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs sm:text-sm text-slate-800 leading-relaxed bg-white p-3 rounded-xl border border-border"
+      className: "pdf-text-sm",
+      style: {
+        margin: 0,
+        lineHeight: 1.6,
+        background: 'var(--pdf-neutral-soft)',
+        padding: '2mm',
+        borderRadius: '4px',
+        border: '1px solid var(--pdf-border-light)',
+        textAlign: 'justify'
+      }
     }, plan.avaliacao?.tarefa || 'Os alunos devem escrever uma breve síntese demonstrando a compreensão dos conceitos fundamentais.')), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
-      className: "text-xs sm:text-sm text-foreground font-semibold mb-1"
+      className: "pdf-text-sm",
+      style: {
+        fontWeight: 700,
+        color: 'var(--pdf-primary-dark)',
+        margin: '0 0 1mm 0'
+      }
     }, "Resposta Exemplar:"), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs sm:text-sm text-slate-800 leading-relaxed bg-white p-3 rounded-xl border border-border text-justify"
-    }, plan.avaliacao?.resposta_exemplar || 'O aluno deve argumentar demonstrando domínio conceitual e relacionando causas e consequências com fundamentação crítica.'))), /*#__PURE__*/React.createElement("section", {
-      className: "mb-6 p-5 bg-muted rounded-2xl border border-border page-break-inside-avoid",
+      className: "pdf-text-sm",
+      style: {
+        margin: 0,
+        lineHeight: 1.6,
+        background: 'var(--pdf-neutral-soft)',
+        padding: '2mm',
+        borderRadius: '4px',
+        border: '1px solid var(--pdf-border-light)',
+        textAlign: 'justify'
+      }
+    }, plan.avaliacao?.resposta_exemplar || 'O aluno deve argumentar demonstrando domínio conceitual e relacionando causas e consequências com fundamentação crítica.'))))), /*#__PURE__*/React.createElement("section", {
+      className: "mb-6 sup-shell",
       "aria-label": "Materiais de apoio ao professor"
-    }, /*#__PURE__*/React.createElement("h2", {
-      className: "text-base font-bold text-foreground mb-1 flex items-center gap-2"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "sup-banner"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "sup-glow sup-glow--a",
+      "aria-hidden": "true"
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "sup-glow sup-glow--b",
+      "aria-hidden": "true"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "sup-banner-header"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "sup-pills"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "sup-pill sup-pill--ai"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-primary text-[18px]"
-    }, "auto_awesome"), /*#__PURE__*/React.createElement("span", null, "Materiais de apoio ao professor")), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs text-muted-foreground mb-3"
-    }, "Clique para gerar um material a partir deste plano. O resultado abre em um modal com copiar e baixar DOCX."), /*#__PURE__*/React.createElement("div", {
-      className: "flex flex-nowrap w-full overflow-x-auto"
-    }, [{
-      id: 'dever_casa',
-      label: 'Dever de casa',
-      icon: 'home_work',
-      title: 'Crie uma atividade de dever de casa que ajude a absorver o conteúdo desta aula'
-    }, {
-      id: 'mais_opcoes',
-      label: 'Mais opções',
-      icon: 'diversity_3',
-      title: 'Inclua mais opções para os estudantes.'
-    }, {
-      id: 'avaliacoes_formativas',
-      label: 'Avaliações formativas',
-      icon: 'quiz',
-      title: 'Desenvolva avaliações formativas (por exemplo, atividades de conclusão, enquetes rápidas) para cada atividade.'
-    }, {
-      id: 'ganchos',
-      label: 'Mais ganchos',
-      icon: 'bolt',
-      title: 'Criar mais ganchos'
-    }, {
-      id: 'teste_10x5',
-      label: 'Teste 10x5',
-      icon: 'assignment',
-      title: 'Crie um teste com 10 perguntas, cada pergunta com 5 alternativas'
-    }].map(b => /*#__PURE__*/React.createElement("button", {
-      key: b.id,
-      type: "button",
-      title: b.title,
-      disabled: !supportAiReady || supportLoadingId === b.id,
-      onClick: () => {
-        if (typeof onGenerateSupportMaterial === 'function') onGenerateSupportMaterial(b.id, activePlanView);
-      },
-      className: "flex-1 px-3.5 py-2 rounded-none bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer min-h-[44px] border-r border-white/20 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60"
+      className: "app-icon",
+      "data-icon": "auto_awesome"
+    }), "Copiloto Docente BNCC"), supportAiReady ? /*#__PURE__*/React.createElement("span", {
+      className: "sup-pill sup-pill--nano"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "sup-dot sup-dot--live",
+      "aria-hidden": "true"
+    }), "Gemini Nano Local \u2022 100% Offline") : supNanoBaixando ? /*#__PURE__*/React.createElement("span", {
+      className: "sup-pill sup-pill--nano-warn"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "sup-dot",
+      "aria-hidden": "true"
+    }), "Baixando o modelo", /*#__PURE__*/React.createElement("span", {
+      className: "sup-progress",
+      "aria-hidden": "true"
+    })) : /*#__PURE__*/React.createElement("span", {
+      className: "sup-pill sup-pill--nano-off"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "sup-dot",
+      "aria-hidden": "true"
+    }), "Gemini Nano indispon\xEDvel")), /*#__PURE__*/React.createElement("div", {
+      className: "sup-counter"
+    }, /*#__PURE__*/React.createElement("span", null, "Kit complementar"), /*#__PURE__*/React.createElement("strong", null, supGerados, " / ", SUP_CATEGORIAS.length, " ", supGerados === SUP_CATEGORIAS.length ? 'Prontos' : 'Gerados'))), /*#__PURE__*/React.createElement("div", {
+      className: "sup-banner-body"
+    }, /*#__PURE__*/React.createElement("h2", null, "Materiais de Apoio ao Professor"), /*#__PURE__*/React.createElement("p", null, "Complementos pedag\xF3gicos alinhados \xE0 BNCC, gerados em segundos pela IA que roda dentro do seu navegador \u2014 o plano n\xE3o sai do seu dispositivo."))), /*#__PURE__*/React.createElement("div", {
+      className: "sup-zone"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "sup-zone-head"
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+      className: "sup-zone-title"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: 'material-symbols-outlined text-[16px] text-white' + (supportLoadingId === b.id ? ' animate-spin' : '')
-    }, supportLoadingId === b.id ? 'progress_activity' : b.icon), /*#__PURE__*/React.createElement("span", null, supportLoadingId === b.id ? 'Gerando...' : b.label)))), !supportAiReady && supportAiMessage && /*#__PURE__*/React.createElement("p", {
-      className: "mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2",
+      className: "app-icon",
+      "data-icon": "bolt"
+    }), "Geradores r\xE1pidos de complementos"), /*#__PURE__*/React.createElement("p", {
+      className: "sup-zone-sub"
+    }, "Escolha uma categoria para gerar o complemento pedag\xF3gico a partir deste plano."))), /*#__PURE__*/React.createElement("div", {
+      className: "sup-grid"
+    }, SUP_CATEGORIAS.map(c => {
+      const material = materiais.find(m => m.tipo === c.id);
+      const gerando = supportLoadingId === c.id;
+      const bloqueado = gerando || !supportAiReady && !material;
+      return /*#__PURE__*/React.createElement("button", {
+        key: c.id,
+        type: "button",
+        title: c.prompt,
+        disabled: bloqueado,
+        onClick: () => {
+          if (typeof onOpenOrGenerateSupport === 'function') onOpenOrGenerateSupport(c.id, activePlanView);
+        },
+        className: 'sup-card' + (material ? ' sup-card--done' : ''),
+        style: {
+          '--sup-accent': c.accent,
+          '--sup-soft': c.soft,
+          '--sup-line': c.line
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "sup-card-top"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "sup-ico",
+        "aria-hidden": "true"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "app-icon",
+        "data-icon": c.icone
+      })), gerando ? /*#__PURE__*/React.createElement("span", {
+        className: "sup-state sup-state--gerando"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon",
+        "data-icon": "progress_activity"
+      }), "Gerando") : material ? /*#__PURE__*/React.createElement("span", {
+        className: "sup-state sup-state--pronto"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon",
+        "data-icon": "check_circle"
+      }), "Pronto") : /*#__PURE__*/React.createElement("span", {
+        className: "sup-state sup-state--gerar"
+      }, "Gerar com IA")), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("span", {
+        className: "sup-card-title",
+        style: {
+          display: 'block'
+        }
+      }, c.rotulo), /*#__PURE__*/React.createElement("span", {
+        className: "sup-card-desc",
+        style: {
+          display: 'block'
+        }
+      }, c.descricao)), /*#__PURE__*/React.createElement("span", {
+        className: "sup-card-foot"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "sup-accent"
+      }, material ? 'Abrir material' : c.rodape), /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon",
+        "data-icon": "chevron_right"
+      })));
+    })), !supportAiReady && supportAiMessage && /*#__PURE__*/React.createElement("p", {
+      className: "sup-note",
       role: "status"
     }, supportAiMessage)), /*#__PURE__*/React.createElement("div", {
-      className: "mt-8 pt-6 border-t-2 border-slate-300 page-break-inside-avoid"
+      className: "sup-zone"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "sup-zone-head"
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+      className: "sup-zone-title"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "auto_stories"
+    }), "Cole\xE7\xE3o de materiais do plano"), /*#__PURE__*/React.createElement("p", {
+      className: "sup-zone-sub"
+    }, supGerados === 0 ? 'Nenhum material gerado ainda.' : `${supGerados} ${supGerados === 1 ? 'material pronto' : 'materiais prontos'} para aplicação`)), supGerados > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "sup-chips",
+      role: "tablist",
+      "aria-label": "Filtrar materiais de apoio"
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      role: "tab",
+      "aria-selected": filtroSuporte === 'todos',
+      className: 'sup-chip' + (filtroSuporte === 'todos' ? ' sup-chip--active' : ''),
+      onClick: () => setFiltroSuporte('todos')
+    }, "Todos (", supGerados, ")"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      role: "tab",
+      "aria-selected": filtroSuporte === 'impressao',
+      className: 'sup-chip' + (filtroSuporte === 'impressao' ? ' sup-chip--active' : ''),
+      onClick: () => setFiltroSuporte('impressao')
+    }, "Impress\xE3o"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      role: "tab",
+      "aria-selected": filtroSuporte === 'avaliacoes',
+      className: 'sup-chip' + (filtroSuporte === 'avaliacoes' ? ' sup-chip--active' : ''),
+      onClick: () => setFiltroSuporte('avaliacoes')
+    }, "Avalia\xE7\xF5es"))), supVisiveis.length === 0 ? /*#__PURE__*/React.createElement("div", {
+      className: "sup-empty"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "auto_awesome"
+    }), /*#__PURE__*/React.createElement("h4", null, "Nenhum material gerado para este plano"), /*#__PURE__*/React.createElement("p", null, "Escolha um dos complementos acima para gerar em segundos com a IA local do navegador.")) : /*#__PURE__*/React.createElement("div", {
+      className: "sup-list"
+    }, supVisiveis.map(m => {
+      const cat = supCategoriaDe(m.tipo);
+      const titulo = m.titulo || 'Material sem título';
+      const descricao = supDescricaoMaterial(m);
+      const matchDesc = descricao ? descricao.match(/^([^:]+:)\s*(.+)$/) : null;
+      return /*#__PURE__*/React.createElement("article", {
+        key: m.id || m.tipo,
+        className: "sup-mat",
+        style: {
+          '--sup-accent': cat.accent,
+          '--sup-soft': cat.soft,
+          '--sup-line': cat.line
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "sup-mat-head"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "sup-mat-ico",
+        "aria-hidden": "true"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "app-icon",
+        "data-icon": cat.icone
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "sup-mat-meta"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "sup-mat-cat"
+      }, cat.rotulo), /*#__PURE__*/React.createElement("span", {
+        className: "sup-mat-info"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "sup-dot",
+        "aria-hidden": "true"
+      }), supResumoMaterial(m)))), /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        className: "sup-mat-title",
+        title: titulo,
+        onClick: () => {
+          if (typeof onOpenOrGenerateSupport === 'function') onOpenOrGenerateSupport(m.tipo || 'dever_casa', activePlanView);
+        }
+      }, titulo), descricao && /*#__PURE__*/React.createElement("p", {
+        className: "sup-mat-desc"
+      }, matchDesc ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("strong", {
+        className: "sup-mat-desc-lead"
+      }, matchDesc[1]), " ", matchDesc[2]) : descricao), /*#__PURE__*/React.createElement("div", {
+        className: "sup-actions"
+      }, /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        className: "sup-btn sup-btn--primary",
+        "aria-label": `Abrir e editar ${titulo}`,
+        title: "Abrir e editar",
+        onClick: () => {
+          if (typeof onOpenOrGenerateSupport === 'function') onOpenOrGenerateSupport(m.tipo || 'dever_casa', activePlanView);
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon",
+        "data-icon": "edit_note"
+      }), "Abrir"), /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        className: "sup-btn",
+        title: "Copiar texto",
+        "aria-label": `Copiar texto de ${titulo}`,
+        onClick: () => {
+          if (typeof onCopySupportMaterial === 'function') onCopySupportMaterial(m.dados || m);
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon",
+        "data-icon": "content_copy"
+      }), "Copiar"), /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        className: "sup-btn",
+        title: "Abrir no Google Docs",
+        "aria-label": "Abrir no Google Docs",
+        onClick: () => {
+          if (typeof onOpenSupportDocs === 'function') onOpenSupportDocs(m.dados || m);
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon",
+        "data-icon": "file-text"
+      }), "Docs"), /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        className: "sup-btn",
+        title: "Baixar .DOCX",
+        "aria-label": `Baixar .DOCX de ${titulo}`,
+        onClick: () => {
+          if (typeof onDownloadSupportDocx === 'function') onDownloadSupportDocx(m.dados || m, m.tipo);
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon",
+        "data-icon": "download"
+      }), "DOCX")));
+    }))), supGerados > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "sup-zone"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "sup-tip"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "sup-tip-ico",
+      "aria-hidden": "true"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "app-icon",
+      "data-icon": "psychology"
+    })), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, "Dica pedag\xF3gica do Copiloto:"), " os materiais deste kit sa\xEDram do pr\xF3prio plano de aula \u2014 o gabarito, as rubricas e as orienta\xE7\xF5es ao estudante j\xE1 v\xEAm prontos. Copie o texto ou baixe o .DOCX sem abrir o material.")))), /*#__PURE__*/React.createElement("section", {
+      className: "pdf-section"
+    }, /*#__PURE__*/React.createElement("h2", {
+      className: "pdf-section-title"
+    }, "Assinaturas & Valida\xE7\xE3o Institucional"), /*#__PURE__*/React.createElement("div", {
+      className: "pdf-card"
     }, /*#__PURE__*/React.createElement("div", {
       className: "grid grid-cols-2 gap-8 text-center text-xs"
     }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -413,8 +819,16 @@ window.LessonPlan = function LessonPlan({
       className: "font-bold text-slate-700 block"
     }, "Coordena\xE7\xE3o Pedag\xF3gica"), /*#__PURE__*/React.createElement("span", {
       className: "text-xs text-slate-500"
-    }, "Visto / Homologa\xE7\xE3o")))), /*#__PURE__*/React.createElement("div", {
-      className: "mt-6 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-1"
-    }, /*#__PURE__*/React.createElement("span", null, "DocenteIA \u2022 Plataforma Nacional de Planejamento Curricular Integrado \xE0 BNCC"), /*#__PURE__*/React.createElement("span", null, "Documento Pedag\xF3gico V\xE1lido para Registro de Classe")));
+    }, "Visto / Homologa\xE7\xE3o"))))), /*#__PURE__*/React.createElement("footer", {
+      className: "pdf-footer"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "pdf-text-muted"
+    }, "DocenteIA \xB7 Plataforma Nacional de Planejamento Curricular Integrado \xE0 BNCC"), /*#__PURE__*/React.createElement("span", {
+      className: "pdf-pagina"
+    }, "Pagina ", /*#__PURE__*/React.createElement("span", {
+      id: "pdf-pagina-atual"
+    }, "1"), " de ", /*#__PURE__*/React.createElement("span", {
+      id: "pdf-pagina-total"
+    }, "1"))));
   })())));
 };

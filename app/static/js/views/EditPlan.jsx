@@ -7,6 +7,9 @@ window.EditPlan = function EditPlan({
   const [summaryNotice, setSummaryNotice] = React.useState('');
   const [undoVisaoGeral, setUndoVisaoGeral] = React.useState(null);
   const [undoAtividadeVisao, setUndoAtividadeVisao] = React.useState(null);
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [saveStatus, setSaveStatus] = React.useState('idle');
+  const [dirty, setDirty] = React.useState(false);
   const noticeTimerRef = React.useRef(null);
 
   React.useEffect(() => () => {
@@ -57,10 +60,10 @@ window.EditPlan = function EditPlan({
         aplicar(resumo);
         notifySummary('Resumo aplicado. Use "Desfazer resumo" para restaurar o texto original.');
       } else {
-        notifySummary('Resumo on-device indisponível neste navegador');
+        notifySummary('Resumo indisponível neste navegador');
       }
     } catch (err) {
-      notifySummary('Resumo on-device indisponível neste navegador');
+      notifySummary('Resumo indisponível neste navegador');
     } finally {
       setIsSummarizing(false);
     }
@@ -69,6 +72,11 @@ window.EditPlan = function EditPlan({
   const assinaturaCesta = JSON.stringify(
     (editPlanData && (editPlanData.habilidades || editPlanData.skill_codes || editPlanData.basket)) || []
   );
+
+  React.useEffect(() => {
+    if (!editPlanData) return;
+    setDirty(true);
+  }, [editPlanData]);
 
   React.useEffect(() => {
     if (!editPlanData || typeof window.deriveComponente !== 'function') return;
@@ -173,120 +181,177 @@ window.EditPlan = function EditPlan({
     handleEditPlanFieldChange('recursos_digitais', [...recursosAtuais, item]);
   };
 
-  if (!editPlanData) return null;
+  if (!editPlanData) {
+    return (
+      <window.PlanState
+        kind="error"
+        title="Plano não encontrado"
+        message="O plano selecionado não existe mais. Volte à lista e abra outro plano."
+        icon="warning"
+      />
+    );
+  }
   return (
     <div key="edit-plan-view" className="w-full flex flex-col min-h-screen bg-background">
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-30 px-4 sm:px-8 py-3 pt-safe bg-background/95 backdrop-blur-md border-b border-border flex justify-between items-center">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => { setEditPlanData(null); setCurrentView('lesson_plan'); }}
-            className="p-2 rounded-full hover:bg-muted transition cursor-pointer"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-muted-foreground">arrow_back</span>
-          </button>
-          <div>
-            <h1 className="font-bold text-lg text-foreground flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-primary">edit_note</span>
-              Editor do Plano de Aula
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Edite cada campo diretamente ou use IA para refinar
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => { setEditPlanData(null); setCurrentView('lesson_plan'); }}
-            className="px-4 py-2 rounded-full border border-border text-xs font-semibold text-foreground hover:bg-muted transition cursor-pointer"
-          >
-            Cancelar
-          </button>
-          <button
-            onClick={handleSaveFullEdit}
-            className="px-5 py-2 rounded-full bg-primary text-primary-foreground text-xs font-bold transition hover:brightness-110 flex items-center gap-1.5 cursor-pointer"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">save</span>
-            Salvar Alterações
-          </button>
-        </div>
-      </header>
+      {/* Sticky Header — PlanPageHeader do kit de planejamento */}
+      <window.PlanPageHeader
+        icon="note-pencil"
+        title="Editor do Plano de Aula"
+        subtitle="Edite cada campo diretamente ou use IA para refinar"
+        badge={dirty ? 'Não salvo' : null}
+        variant="editor"
+        onBack={() => { setEditPlanData(null); setCurrentView('lesson_plan'); }}
+        actions={
+          <window.PlanActions align="start">
+            <button
+              onClick={() => {
+                setIsSaving(true);
+                setSaveStatus('saving');
+                Promise.resolve(handleSaveFullEdit())
+                  .then(() => {
+                    setSaveStatus('saved');
+                    setDirty(false);
+                    if (typeof showNotification === 'function') showNotification('Alterações salvas com sucesso');
+                    setTimeout(() => {
+                      setSaveStatus('idle');
+                      setIsSaving(false);
+                    }, 2000);
+                  })
+                  .catch(() => {
+                    setSaveStatus('idle');
+                    setIsSaving(false);
+                  });
+              }}
+              disabled={isSaving}
+              className="plan-btn plan-btn--primary"
+              aria-label="Salvar Alterações"
+            >
+              {saveStatus === 'saved' ? (
+                <>
+                  <span aria-hidden="true" className="app-icon text-[16px]" data-icon="check" />
+                  Salvo
+                </>
+              ) : saveStatus === 'saving' ? (
+                <>
+                  <span aria-hidden="true" className="app-icon text-[16px] animate-spin" data-icon="loader-circle" />
+                  Salvando…
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true" className="app-icon text-[16px]" data-icon="floppy-disk" />
+                  Salvar Alterações
+                </>
+              )}
+            </button>
+          </window.PlanActions>
+        }
+      />
 
       {/* Content */}
       <div className="flex-1 px-4 sm:px-8 py-6 flex justify-center">
-        <div className="max-w-[900px] w-full space-y-5">
+        <div className="max-w-[900px] w-full space-y-8">
 
-          {/* === Seção: Cabeçalho === */}
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <h2 className="font-bold text-sm text-primary mb-4 flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">info</span>
-              Informações Gerais
-            </h2>
-            {/* Tema */}
-            <div className="mb-4">
-              <label className="block text-xs font-bold text-muted-foreground mb-1.5">Tema / Título da Aula</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={editPlanData.tema || ''}
-                  onChange={(e) => handleEditPlanFieldChange('tema', e.target.value)}
-                  className="flex-1 bg-input border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-                <button
-                  onClick={() => handleOpenFieldModal('tema', 'Tema / Título da Aula', editPlanData.tema, 'input')}
-                  className="px-3 py-2 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
-                  Editar
-                </button>
+          {/* === Bloco 1 · Identificação === */}
+          <div className="plan-section-group">
+            <div className="plan-section-group__header">
+              <span className="plan-section-group__icon" data-icon="info" />
+              <div>
+                <p className="plan-section-group__eyebrow">Bloco 1 · Identificação</p>
+                <h2 className="plan-section-group__title">Identificação do plano</h2>
               </div>
             </div>
+            <div className="plan-section-group__body">
+              {/* === Seção: Informações Gerais === */}
+              <window.PlanCard title="Informações Gerais" icon="info">
+            {/* Tema */}
+            <window.PlanField
+              label="Tema / Título da Aula"
+              htmlFor="edit-tema"
+              action={
+                <button
+                  type="button"
+                  className="plan-field__action-btn plan-hit"
+                  aria-label="Editar Tema / Título da Aula no editor completo"
+                  onClick={() => handleOpenFieldModal('tema', 'Tema / Título da Aula', editPlanData.tema, 'input')}
+                >
+                  <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                  Editar
+                </button>
+              }
+            >
+              <input
+                id="edit-tema"
+                type="text"
+                value={editPlanData.tema || ''}
+                onChange={(e) => handleEditPlanFieldChange('tema', e.target.value)}
+              />
+            </window.PlanField>
             {/* Grid 2x2 */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[{key:'disciplina',label:'Disciplina / Componente'},{key:'serie',label:'Ano / Série'},{key:'duracao',label:'Duração'},{key:'metodologia',label:'Metodologia'}].map(f => (
-                <div key={f.key}>
-                  <label className="block text-xs font-bold text-muted-foreground mb-1.5">{f.label}</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={editPlanData[f.key] || ''}
-                      onChange={(e) => handleEditPlanFieldChange(f.key, e.target.value)}
-                      className="flex-1 bg-input border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                    />
+                <window.PlanField
+                  key={f.key}
+                  label={f.label}
+                  htmlFor={`edit-${f.key}`}
+                  action={
                     <button
+                      type="button"
+                      className="plan-field__action-btn plan-hit"
+                      aria-label={`Editar ${f.label} no editor completo`}
                       onClick={() => handleOpenFieldModal(f.key, f.label, editPlanData[f.key], 'input')}
-                      className="p-2 rounded-lg border border-border text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition cursor-pointer"
-                      title="Editar"
                     >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
+                      <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                      Editar
                     </button>
-                  </div>
-                </div>
+                  }
+                >
+                  <input
+                    id={`edit-${f.key}`}
+                    type="text"
+                    value={editPlanData[f.key] || ''}
+                    onChange={(e) => handleEditPlanFieldChange(f.key, e.target.value)}
+                  />
+                </window.PlanField>
               ))}
             </div>
+          </window.PlanCard>
+          </div>
           </div>
 
-          {/* === Seção: Visão Geral === */}
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-sm text-primary flex items-center gap-2">
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">visibility</span>
-                Visão Geral da Aula
-              </h2>
-              <button
-                onClick={() => handleOpenFieldModal('visao_geral', 'Visão Geral da Aula', editPlanData.visao_geral, 'textarea')}
-                className="px-3 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer"
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
-                Editar
-              </button>
+          {/* === Bloco 2 · Planejamento === */}
+          <div className="plan-section-group">
+            <div className="plan-section-group__header">
+              <span className="plan-section-group__icon" data-icon="calendar" />
+              <div>
+                <p className="plan-section-group__eyebrow">Bloco 2 · Planejamento</p>
+                <h2 className="plan-section-group__title">O que será necessário antes da aula</h2>
+              </div>
             </div>
-            <textarea
-              rows={4}
-              value={editPlanData.visao_geral || ''}
-              onChange={(e) => handleEditPlanFieldChange('visao_geral', e.target.value)}
-              className="w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-            />
+            <div className="plan-section-group__body">
+              {/* === Seção: Visão Geral === */}
+              <window.PlanCard title="Visão Geral da Aula" icon="eye">
+            <window.PlanField
+              label="Visão Geral da Aula"
+              htmlFor="edit-visao-geral"
+              action={
+                <button
+                  type="button"
+                  className="plan-field__action-btn plan-hit"
+                  aria-label="Editar Visão Geral da Aula no editor completo"
+                  onClick={() => handleOpenFieldModal('visao_geral', 'Visão Geral da Aula', editPlanData.visao_geral, 'textarea')}
+                >
+                  <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                  Editar
+                </button>
+              }
+            >
+              <textarea
+                id="edit-visao-geral"
+                rows={4}
+                value={editPlanData.visao_geral || ''}
+                onChange={(e) => handleEditPlanFieldChange('visao_geral', e.target.value)}
+              />
+            </window.PlanField>
             {summarizerSupported === true && (
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 <button
@@ -300,7 +365,7 @@ window.EditPlan = function EditPlan({
                   disabled={isSummarizing}
                   className="px-3 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 >
-                  <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSummarizing ? 'animate-spin' : ''}`}>auto_awesome</span>
+                  <span aria-hidden="true" className={`app-icon text-[14px] ${isSummarizing ? 'animate-spin' : ''}`} data-icon="magic-wand" />
                   <span>{isSummarizing ? 'Resumindo...' : 'Resumir com IA'}</span>
                 </button>
                 {undoVisaoGeral && editPlanData.visao_geral === undoVisaoGeral.applied && (
@@ -313,7 +378,7 @@ window.EditPlan = function EditPlan({
                     }}
                     className="px-3 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-muted transition flex items-center gap-1 cursor-pointer"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">undo</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="arrow-counter-clockwise" />
                     <span>Desfazer resumo</span>
                   </button>
                 )}
@@ -322,24 +387,34 @@ window.EditPlan = function EditPlan({
             {summaryNotice && (
               <p className="text-xs text-muted-foreground mt-2">{summaryNotice}</p>
             )}
-          </div>
+          </window.PlanCard>
 
           {/* === Seção: Materiais Necessários === */}
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-sm text-primary flex items-center gap-2">
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">inventory_2</span>
-                Materiais Necessários
-              </h2>
+          <window.PlanCard
+            title="Materiais Necessários"
+            icon="package"
+            actions={
               <button
+                type="button"
                 onClick={() => handleEditPlanFieldChange('materiais_necessarios', [...(editPlanData.materiais_necessarios || []), ''])}
                 className="px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary hover:bg-muted transition flex items-center gap-1 cursor-pointer"
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">add</span>
+                <span aria-hidden="true" className="app-icon" data-icon="plus" />
                 Adicionar
               </button>
-            </div>
+            }
+          >
             <div className="space-y-2">
+              {(editPlanData.materiais_necessarios || []).length === 0 && (
+                <div className="es-card">
+                  <window.PlanState
+                    kind="empty"
+                    title="Nenhum material informado"
+                    message='Use "Adicionar" para registrar o primeiro item.'
+                    icon="package"
+                  />
+                </div>
+              )}
               {(editPlanData.materiais_necessarios || []).map((item, idx) => (
                 <div key={idx} className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground w-5 text-center">{idx + 1}.</span>
@@ -360,118 +435,39 @@ window.EditPlan = function EditPlan({
                     }}
                     className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
+                    <span aria-hidden="true" className="app-icon text-[16px]" data-icon="x" />
                   </button>
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* === Seção: Recursos Digitais & Sugestões === */}
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-              <h2 className="font-bold text-sm text-primary flex items-center gap-2">
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">devices</span>
-                Recursos Digitais &amp; Sugestões
-              </h2>
-              <div className="flex items-center gap-2 flex-wrap">
-                <input
-                  type="search"
-                  value={buscaRecurso}
-                  onChange={(e) => setBuscaRecurso(e.target.value)}
-                  placeholder="Buscar recurso…"
-                  aria-label="Buscar recurso no catálogo"
-                  className="bg-input border border-border rounded-full px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring w-[170px]"
-                />
-                <span className="px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary flex items-center gap-1 select-none">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">add</span>
-                  Adicionar
-                </span>
-                <select
-                  value={novoRecursoId}
-                  onChange={adicionarRecurso}
-                  aria-label="Adicionar recurso digital do catálogo"
-                  className="bg-input border border-border rounded-full px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer max-w-[280px]"
-                >
-                  <option value="">
-                    {opcoesVisiveis.length > 0
-                      ? 'Selecione um recurso…'
-                      : (opcoesRecursos.length > 0 ? 'Nenhum recurso encontrado' : 'Catálogo indisponível')}
-                  </option>
-                  {opcoesVisiveis.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {`${rotuloRecurso(item.tipo)} · ${item.titulo}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {recursosAtuais.length === 0 && (
-                <p className="text-xs text-muted-foreground">
-                  Nenhum recurso digital neste plano. Use o seletor acima para anexar itens do catálogo.
-                </p>
-              )}
-              {recursosAtuais.map((recurso, idx) => (
-                <div key={recurso.id || idx} className="flex items-start gap-2">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary shrink-0 mt-2">
-                    {iconeRecurso(recurso.tipo)}
-                  </span>
-                  <div className="flex-1 min-w-0 bg-input border border-border rounded-lg px-3 py-2">
-                    <div className="flex items-start justify-between gap-2">
-                      {recurso.url ? (
-                        <a
-                          href={recurso.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm font-semibold text-foreground underline-offset-2 hover:underline hover:text-primary break-words"
-                        >
-                          {recurso.titulo}
-                        </a>
-                      ) : (
-                        <span className="text-sm font-semibold text-foreground break-words">{recurso.titulo}</span>
-                      )}
-                      <button
-                        onClick={() => handleEditPlanFieldChange('recursos_digitais', recursosAtuais.filter((_, i) => i !== idx))}
-                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer shrink-0"
-                      >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
-                      </button>
-                    </div>
-                    {recurso.descricao && (
-                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{recurso.descricao}</p>
-                    )}
-                    {recurso.dica_professor && (
-                      <p className="text-[11px] italic text-muted-foreground mt-1">Dica para o professor: {recurso.dica_professor}</p>
-                    )}
-                    {recurso.dica_aluno && (
-                      <p className="text-[11px] italic text-muted-foreground mt-1">Dica para o aluno: {recurso.dica_aluno}</p>
-                    )}
-                    {recurso.fonte && (
-                      <p className="text-[10px] text-muted-foreground mt-1">Fonte: {recurso.fonte}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          </window.PlanCard>
 
           {/* === Seção: Preparação Necessária === */}
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-sm text-primary flex items-center gap-2">
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">checklist</span>
-                Preparação Necessária
-              </h2>
+          <window.PlanCard
+            title="Preparação Necessária"
+            icon="list-checks"
+            actions={
               <button
+                type="button"
                 onClick={() => handleEditPlanFieldChange('preparacao_necessaria', [...(editPlanData.preparacao_necessaria || []), ''])}
                 className="px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary hover:bg-muted transition flex items-center gap-1 cursor-pointer"
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">add</span>
+                <span aria-hidden="true" className="app-icon" data-icon="plus" />
                 Adicionar
               </button>
-            </div>
+            }
+          >
             <div className="space-y-2">
+              {(editPlanData.preparacao_necessaria || []).length === 0 && (
+                <div className="es-card">
+                  <window.PlanState
+                    kind="empty"
+                    title="Nenhuma preparação registrada"
+                    message='Use "Adicionar" para listar o que preparar antes da aula.'
+                    icon="list-checks"
+                  />
+                </div>
+              )}
               {(editPlanData.preparacao_necessaria || []).map((item, idx) => (
                 <div key={idx} className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground w-5 text-center">{idx + 1}.</span>
@@ -492,78 +488,197 @@ window.EditPlan = function EditPlan({
                     }}
                     className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
+                    <span aria-hidden="true" className="app-icon text-[16px]" data-icon="x" />
                   </button>
                 </div>
               ))}
             </div>
-          </div>
+          </window.PlanCard>
 
-          {/* === Seção: Equívocos Comuns === */}
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <h2 className="font-bold text-sm text-[#f7b928] mb-4 flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">warning</span>
-              Equívocos Comuns
-            </h2>
-            <div className="space-y-3">
-              {(editPlanData.equivocos_comuns || []).map((eq, idx) => (
-                <div key={idx} className="bg-[#f7b928]/10 rounded-xl border border-[#f7b928]/30 p-4 space-y-3">
-                  <div>
-                    <label className="block text-xs font-bold text-[#f7b928] mb-1">Equívoco</label>
-                    <div className="flex items-start gap-2">
-                      <textarea
-                        rows={2}
-                        value={eq.equivoco || ''}
-                        onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.equivoco`, e.target.value)}
-                        className="flex-1 bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                      />
+          {/* === Seção: Recursos Digitais & Sugestões === */}
+          <window.PlanCard title="Recursos Digitais &amp; Sugestões" icon="devices">
+            <div className="flex items-center justify-end gap-2 mb-3 flex-wrap">
+                <input
+                  type="search"
+                  value={buscaRecurso}
+                  onChange={(e) => setBuscaRecurso(e.target.value)}
+                  placeholder="Buscar recurso…"
+                  aria-label="Buscar recurso no catálogo"
+                  className="bg-input border border-border rounded-full px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring w-[170px]"
+                />
+                <span className="px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary flex items-center gap-1 select-none">
+                  <span aria-hidden="true" className="app-icon text-[14px]" data-icon="plus" />
+                  Adicionar
+                </span>
+                <select
+                  value={novoRecursoId}
+                  onChange={adicionarRecurso}
+                  aria-label="Adicionar recurso digital do catálogo"
+                  className="bg-input border border-border rounded-full px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer max-w-[280px]"
+                >
+                  <option value="">
+                    {opcoesVisiveis.length > 0
+                      ? 'Selecione um recurso…'
+                      : (opcoesRecursos.length > 0 ? 'Nenhum recurso encontrado' : 'Catálogo indisponível')}
+                  </option>
+                  {opcoesVisiveis.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {`${rotuloRecurso(item.tipo)} · ${item.titulo}`}
+                    </option>
+                  ))}
+                </select>
+            </div>
+            <div className="space-y-2">
+              {recursosAtuais.length === 0 && (
+                <div className="es-card">
+                  <window.PlanState
+                    kind="empty"
+                    title="Nenhum recurso digital neste plano"
+                    message="Selecione um item do catálogo no campo acima para anexar."
+                    icon="devices"
+                  />
+                </div>
+              )}
+              {recursosAtuais.map((recurso, idx) => (
+                <div key={recurso.id || idx} className="flex items-start gap-2">
+                  <span aria-hidden="true" className="app-icon text-[16px] text-primary shrink-0 mt-2" data-icon={iconeRecurso(recurso.tipo)} />
+                  <div className="flex-1 min-w-0 bg-input border border-border rounded-lg px-3 py-2">
+                    <div className="flex items-start justify-between gap-2">
+                      {recurso.url ? (
+                        <a
+                          href={recurso.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm font-semibold text-foreground underline-offset-2 hover:underline hover:text-primary break-words"
+                        >
+                          {recurso.titulo}
+                        </a>
+                      ) : (
+                        <span className="text-sm font-semibold text-foreground break-words">{recurso.titulo}</span>
+                      )}
                       <button
-                        onClick={() => handleOpenFieldModal(`equivocos_comuns.${idx}.equivoco`, `Equívoco #${idx + 1}`, eq.equivoco, 'textarea')}
-                        className="p-2 rounded-lg border border-[#f7b928]/30 text-[#f7b928] hover:bg-[#f7b928]/20 transition cursor-pointer"
+                        onClick={() => handleEditPlanFieldChange('recursos_digitais', recursosAtuais.filter((_, i) => i !== idx))}
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer shrink-0"
                       >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
+                        <span aria-hidden="true" className="app-icon text-[16px]" data-icon="x" />
                       </button>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-[#f7b928] mb-1">Onde Abordar</label>
-                      <input
-                        type="text"
-                        value={eq.onde_abordar || ''}
-                        onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.onde_abordar`, e.target.value)}
-                        className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-[#f7b928] mb-1">Estratégias</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={eq.estrategias || ''}
-                          onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.estrategias`, e.target.value)}
-                          className="flex-1 bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                        />
-                        <button
-                          onClick={() => handleOpenFieldModal(`equivocos_comuns.${idx}.estrategias`, `Estratégias #${idx + 1}`, eq.estrategias, 'textarea')}
-                          className="p-2 rounded-lg border border-[#f7b928]/30 text-[#f7b928] hover:bg-[#f7b928]/20 transition cursor-pointer"
-                        >
-                          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
-                        </button>
-                      </div>
-                    </div>
+                    {recurso.descricao && (
+                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{recurso.descricao}</p>
+                    )}
+                    {recurso.dica_professor && (
+                      <p className="text-[11px] italic text-muted-foreground mt-1">Dica para o professor: {recurso.dica_professor}</p>
+                    )}
+                    {recurso.dica_aluno && (
+                      <p className="text-[11px] italic text-muted-foreground mt-1">Dica para o aluno: {recurso.dica_aluno}</p>
+                    )}
+                    {recurso.fonte && (
+                      <p className="text-[10px] text-muted-foreground mt-1">Fonte: {recurso.fonte}</p>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
+          </window.PlanCard>
+          </div>
           </div>
 
+          {/* === Bloco 3 · Execução === */}
+          <div className="plan-section-group">
+            <div className="plan-section-group__header">
+              <span className="plan-section-group__icon" data-icon="play-circle" />
+              <div>
+                <p className="plan-section-group__eyebrow">Bloco 3 · Execução</p>
+                <h2 className="plan-section-group__title">O que acontece em sala de aula</h2>
+              </div>
+            </div>
+            <div className="plan-section-group__body">
+              {/* === Seção: Equívocos Comuns === */}
+              <window.PlanCard title="Equívocos Comuns" icon="warning">
+            {(editPlanData.equivocos_comuns || []).length === 0 && (
+              <div className="es-card">
+                <window.PlanState
+                  kind="empty"
+                  title="Nenhum equívoco mapeado"
+                  message="Registre os equívocos recorrentes da turma e onde abordá-los."
+                  icon="warning"
+                />
+              </div>
+            )}
+            <div className="space-y-3">
+              {(editPlanData.equivocos_comuns || []).map((eq, idx) => (
+                <div key={idx} className="rounded-xl border border-border p-4 space-y-3" style={{backgroundColor: 'color-mix(in srgb, var(--accent-warning) 10%, transparent)', borderColor: 'color-mix(in srgb, var(--accent-warning) 30%, transparent)'}}>
+                  <window.PlanField
+                    label={`Equívoco ${idx + 1}`}
+                    htmlFor={`edit-equivoco-${idx}`}
+                    action={
+                      <button
+                        type="button"
+                        className="plan-field__action-btn plan-hit"
+                        aria-label={`Editar Equívoco ${idx + 1} no editor completo`}
+                        onClick={() => handleOpenFieldModal(`equivocos_comuns.${idx}.equivoco`, `Equívoco #${idx + 1}`, eq.equivoco, 'textarea')}
+                      >
+                        <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                        Editar
+                      </button>
+                    }
+                  >
+                    <textarea
+                      id={`edit-equivoco-${idx}`}
+                      rows={2}
+                      value={eq.equivoco || ''}
+                      onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.equivoco`, e.target.value)}
+                    />
+                  </window.PlanField>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <window.PlanField label="Onde Abordar" htmlFor={`edit-equivoco-onde-${idx}`}>
+                      <input
+                        id={`edit-equivoco-onde-${idx}`}
+                        type="text"
+                        value={eq.onde_abordar || ''}
+                        onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.onde_abordar`, e.target.value)}
+                      />
+                    </window.PlanField>
+                    <window.PlanField
+                      label="Estratégias"
+                      htmlFor={`edit-equivoco-estrategias-${idx}`}
+                      action={
+                        <button
+                          type="button"
+                          className="plan-field__action-btn plan-hit"
+                          aria-label={`Editar Estratégias de equívoco ${idx + 1} no editor completo`}
+                          onClick={() => handleOpenFieldModal(`equivocos_comuns.${idx}.estrategias`, `Estratégias #${idx + 1}`, eq.estrategias, 'textarea')}
+                        >
+                          <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                          Editar
+                        </button>
+                      }
+                    >
+                      <input
+                        id={`edit-equivoco-estrategias-${idx}`}
+                        type="text"
+                        value={eq.estrategias || ''}
+                        onChange={(e) => handleEditPlanFieldChange(`equivocos_comuns.${idx}.estrategias`, e.target.value)}
+                      />
+                    </window.PlanField>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </window.PlanCard>
+
           {/* === Seção: Atividades === */}
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <h2 className="font-bold text-sm text-primary mb-4 flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">school</span>
-              Atividades ({(editPlanData.atividades || []).length})
-            </h2>
+          <window.PlanCard title="Atividades" icon="graduation-cap">
+            {(editPlanData.atividades || []).length === 0 && (
+              <div className="es-card">
+                <window.PlanState
+                  kind="empty"
+                  title="Nenhuma atividade registrada"
+                  message='Use "Adicionar" para criar a primeira atividade do plano.'
+                  icon="graduation-cap"
+                />
+              </div>
+            )}
             <div className="space-y-4">
               {(editPlanData.atividades || []).map((atv, idx) => (
                 <div key={idx} className="border-l-4 border-primary bg-accent/30 rounded-xl border border-border p-5 space-y-4">
@@ -571,42 +686,53 @@ window.EditPlan = function EditPlan({
                     <span className="text-xs font-bold text-primary uppercase tracking-wider">Atividade {idx + 1}</span>
                   </div>
                   {/* Título */}
-                  <div>
-                    <label className="block text-xs font-bold text-muted-foreground mb-1">Título</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={atv.titulo || ''}
-                        onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'titulo')}
-                        className="flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                      />
+                  <window.PlanField
+                    label="Título"
+                    htmlFor={`edit-atv-${idx}-titulo`}
+                    action={
                       <button
+                        type="button"
+                        className="plan-field__action-btn plan-hit"
+                        aria-label={`Editar Título da Atividade ${idx + 1} no editor completo`}
                         onClick={() => handleOpenFieldModal('atividades', `Título - Atividade ${idx + 1}`, atv.titulo, 'input', idx, 'titulo')}
-                        className="p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
                       >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
+                        <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                        Editar
                       </button>
-                    </div>
-                  </div>
+                    }
+                  >
+                    <input
+                      id={`edit-atv-${idx}-titulo`}
+                      type="text"
+                      value={atv.titulo || ''}
+                      onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'titulo')}
+                    />
+                  </window.PlanField>
                   {/* Visão Geral da Atividade */}
-                  <div>
-                    <label className="block text-xs font-bold text-muted-foreground mb-1">Visão Geral</label>
-                    <div className="flex items-start gap-2">
-                      <textarea
-                        rows={2}
-                        value={atv.visao_geral || ''}
-                        onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'visao_geral')}
-                        className="flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                      />
+                  <window.PlanField
+                    label="Visão Geral"
+                    htmlFor={`edit-atv-${idx}-visao`}
+                    action={
                       <button
+                        type="button"
+                        className="plan-field__action-btn plan-hit"
+                        aria-label={`Editar Visão Geral da Atividade ${idx + 1} no editor completo`}
                         onClick={() => handleOpenFieldModal('atividades', `Visão Geral - Atividade ${idx + 1}`, atv.visao_geral, 'textarea', idx, 'visao_geral')}
-                        className="p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
                       >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
+                        <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                        Editar
                       </button>
-                    </div>
-                    {summarizerSupported === true && (
-                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                    }
+                  >
+                    <textarea
+                      id={`edit-atv-${idx}-visao`}
+                      rows={2}
+                      value={atv.visao_geral || ''}
+                      onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'visao_geral')}
+                    />
+                  </window.PlanField>
+                  {summarizerSupported === true && (
+                    <div className="flex items-center gap-2 flex-wrap">
                         <button
                           type="button"
                           onClick={() => resumirCampo(
@@ -618,7 +744,7 @@ window.EditPlan = function EditPlan({
                           disabled={isSummarizing}
                           className="px-3 py-1.5 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
-                          <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSummarizing ? 'animate-spin' : ''}`}>auto_awesome</span>
+                          <span aria-hidden="true" className={`app-icon text-[14px] ${isSummarizing ? 'animate-spin' : ''}`} data-icon="magic-wand" />
                           <span>{isSummarizing ? 'Resumindo...' : 'Resumir com IA'}</span>
                         </button>
                         {undoAtividadeVisao && undoAtividadeVisao.idx === idx && atv.visao_geral === undoAtividadeVisao.applied && (
@@ -631,152 +757,234 @@ window.EditPlan = function EditPlan({
                             }}
                             className="px-3 py-1.5 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted transition flex items-center gap-1 cursor-pointer"
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">undo</span>
+                            <span aria-hidden="true" className="app-icon text-[14px]" data-icon="arrow-counter-clockwise" />
                             <span>Desfazer resumo</span>
                           </button>
                         )}
                       </div>
                     )}
-                  </div>
                   {/* Descrição */}
-                  <div>
-                    <label className="block text-xs font-bold text-muted-foreground mb-1">Descrição Detalhada</label>
-                    <div className="flex items-start gap-2">
-                      <textarea
-                        rows={4}
-                        value={atv.descricao || ''}
-                        onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'descricao')}
-                        className="flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                      />
+                  <window.PlanField
+                    label="Descrição Detalhada"
+                    htmlFor={`edit-atv-${idx}-descricao`}
+                    action={
                       <button
+                        type="button"
+                        className="plan-field__action-btn plan-hit"
+                        aria-label={`Editar Descrição da Atividade ${idx + 1} no editor completo`}
                         onClick={() => handleOpenFieldModal('atividades', `Descrição - Atividade ${idx + 1}`, atv.descricao, 'textarea', idx, 'descricao')}
-                        className="p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
                       >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
+                        <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                        Editar
                       </button>
-                    </div>
-                  </div>
+                    }
+                  >
+                    <textarea
+                      id={`edit-atv-${idx}-descricao`}
+                      rows={4}
+                      value={atv.descricao || ''}
+                      onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'descricao')}
+                    />
+                  </window.PlanField>
                   {/* Equívoco e Diferenciação */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-muted-foreground mb-1">Equívoco Comum</label>
-                      <div className="flex items-start gap-2">
-                        <textarea
-                          rows={2}
-                          value={atv.equivoco_comum || ''}
-                          onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'equivoco_comum')}
-                          className="flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                        />
+                    <window.PlanField
+                      label="Equívoco Comum"
+                      htmlFor={`edit-atv-${idx}-equivoco`}
+                      action={
                         <button
+                          type="button"
+                          className="plan-field__action-btn plan-hit"
+                          aria-label={`Editar Equívoco da Atividade ${idx + 1} no editor completo`}
                           onClick={() => handleOpenFieldModal('atividades', `Equívoco - Atividade ${idx + 1}`, atv.equivoco_comum, 'textarea', idx, 'equivoco_comum')}
-                          className="p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
                         >
-                          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
+                          <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                          Editar
                         </button>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-muted-foreground mb-1">Diferenciação (DUA)</label>
-                      <div className="flex items-start gap-2">
-                        <textarea
-                          rows={2}
-                          value={atv.diferenciacao || ''}
-                          onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'diferenciacao')}
-                          className="flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                        />
+                      }
+                    >
+                      <textarea
+                        id={`edit-atv-${idx}-equivoco`}
+                        rows={2}
+                        value={atv.equivoco_comum || ''}
+                        onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'equivoco_comum')}
+                      />
+                    </window.PlanField>
+                    <window.PlanField
+                      label="Diferenciação (DUA)"
+                      htmlFor={`edit-atv-${idx}-diferenciacao`}
+                      action={
                         <button
+                          type="button"
+                          className="plan-field__action-btn plan-hit"
+                          aria-label={`Editar Diferenciação DUA da Atividade ${idx + 1} no editor completo`}
                           onClick={() => handleOpenFieldModal('atividades', `Diferenciação - Atividade ${idx + 1}`, atv.diferenciacao, 'textarea', idx, 'diferenciacao')}
-                          className="p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
                         >
-                          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
+                          <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                          Editar
                         </button>
-                      </div>
-                    </div>
+                      }
+                    >
+                      <textarea
+                        id={`edit-atv-${idx}-diferenciacao`}
+                        rows={2}
+                        value={atv.diferenciacao || ''}
+                        onChange={(e) => handleEditPlanFieldChange('atividades', e.target.value, idx, 'diferenciacao')}
+                      />
+                    </window.PlanField>
                   </div>
                 </div>
               ))}
             </div>
+          </window.PlanCard>
+          </div>
           </div>
 
-          {/* === Seção: Avaliação === */}
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <h2 className="font-bold text-sm text-primary mb-4 flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">assignment</span>
-              Avaliação / Ticket de Saída
-            </h2>
-            <div className="space-y-4">
+          {/* === Bloco 4 · Avaliação === */}
+          <div className="plan-section-group">
+            <div className="plan-section-group__header">
+              <span className="plan-section-group__icon" data-icon="clipboard-text" />
               <div>
-                <label className="block text-xs font-bold text-muted-foreground mb-1.5">Tarefa</label>
-                <div className="flex items-start gap-2">
-                  <textarea
-                    rows={3}
-                    value={editPlanData.avaliacao?.tarefa || ''}
-                    onChange={(e) => handleEditPlanFieldChange('avaliacao.tarefa', e.target.value)}
-                    className="flex-1 bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                  />
-                  <button
-                    onClick={() => handleOpenFieldModal('avaliacao.tarefa', 'Tarefa de Avaliação', editPlanData.avaliacao?.tarefa, 'textarea')}
-                    className="p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
-                  >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-muted-foreground mb-1.5">Resposta Exemplar</label>
-                <div className="flex items-start gap-2">
-                  <textarea
-                    rows={3}
-                    value={editPlanData.avaliacao?.resposta_exemplar || ''}
-                    onChange={(e) => handleEditPlanFieldChange('avaliacao.resposta_exemplar', e.target.value)}
-                    className="flex-1 bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                  />
-                  <button
-                    onClick={() => handleOpenFieldModal('avaliacao.resposta_exemplar', 'Resposta Exemplar', editPlanData.avaliacao?.resposta_exemplar, 'textarea')}
-                    className="p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
-                  >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">edit</span>
-                  </button>
-                </div>
+                <p className="plan-section-group__eyebrow">Bloco 4 · Avaliação</p>
+                <h2 className="plan-section-group__title">Como você vai avaliar a aprendizagem</h2>
               </div>
             </div>
-          </div>
+            <div className="plan-section-group__body">
+              {/* === Seção: Avaliação === */}
+          <window.PlanCard title="Avaliação / Ticket de Saída" icon="clipboard-text">
+            <div className="space-y-4">
+              <window.PlanField
+                label="Tarefa"
+                htmlFor="edit-avaliacao-tarefa"
+                action={
+                  <button
+                    type="button"
+                    className="plan-field__action-btn plan-hit"
+                    aria-label="Editar Tarefa de Avaliação no editor completo"
+                    onClick={() => handleOpenFieldModal('avaliacao.tarefa', 'Tarefa de Avaliação', editPlanData.avaliacao?.tarefa, 'textarea')}
+                  >
+                    <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                    Editar
+                  </button>
+                }
+              >
+                <textarea
+                  id="edit-avaliacao-tarefa"
+                  rows={3}
+                  value={editPlanData.avaliacao?.tarefa || ''}
+                  onChange={(e) => handleEditPlanFieldChange('avaliacao.tarefa', e.target.value)}
+                />
+              </window.PlanField>
+              <window.PlanField
+                label="Resposta Exemplar"
+                htmlFor="edit-avaliacao-resposta"
+                action={
+                  <button
+                    type="button"
+                    className="plan-field__action-btn plan-hit"
+                    aria-label="Editar Resposta Exemplar no editor completo"
+                    onClick={() => handleOpenFieldModal('avaliacao.resposta_exemplar', 'Resposta Exemplar', editPlanData.avaliacao?.resposta_exemplar, 'textarea')}
+                  >
+                    <span aria-hidden="true" className="app-icon" data-icon="pencil" />
+                    Editar
+                  </button>
+                }
+              >
+                <textarea
+                  id="edit-avaliacao-resposta"
+                  rows={3}
+                  value={editPlanData.avaliacao?.resposta_exemplar || ''}
+                  onChange={(e) => handleEditPlanFieldChange('avaliacao.resposta_exemplar', e.target.value)}
+                />
+              </window.PlanField>
+            </div>
+          </window.PlanCard>
 
-          {/* === Seção: Habilidades BNCC (Read-only, sem caixa — hierarquia por conteúdo) === */}
-          <section aria-label="Habilidades BNCC vinculadas" className="px-1 py-2">
-            <h2 className="font-bold text-sm text-primary mb-3 flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">menu_book</span>
-              Habilidades BNCC
-            </h2>
+          {/* === Seção: Habilidades BNCC === */}
+          <window.PlanCard title="Habilidades BNCC" icon="book-open">
             {(editPlanData.habilidades || []).length === 0 ? (
-              <p className="text-xs text-muted-foreground">Nenhuma habilidade vinculada a este plano.</p>
+              <div className="es-card">
+                <window.PlanState
+                  kind="empty"
+                  title="Nenhuma habilidade vinculada"
+                  message="Vincule habilidades BNCC ao plano na tela de Novo Plano."
+                  icon="book-open"
+                />
+              </div>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {(editPlanData.habilidades || []).map((h, idx) => (
-                  <div key={idx} className="inline-flex items-center gap-1.5 bg-accent border border-border rounded-full px-3 py-1.5">
-                    <span className="text-xs font-bold text-primary font-mono">{h.codigo || h}</span>
-                  </div>
-                ))}
+              <div className="flex flex-wrap gap-2 pt-3">
+                {(editPlanData.habilidades || []).map((h, idx) => {
+                  const codigoHab = h.codigo || h;
+                  const slug = (typeof window.EixoTheme !== 'undefined' && typeof window.EixoTheme.doCodigo === 'function')
+                    ? window.EixoTheme.doCodigo(codigoHab)
+                    : null;
+                  const eixo = slug ? window.EixoTheme.lista().find((e) => e.slug === slug) : null;
+                  const chipClass = slug ? 'bncc-chip--' + slug : 'bncc-chip--outro';
+                  return (
+                    <div
+                      key={idx}
+                      className={`bncc-chip ${chipClass}`}
+                      title={eixo ? 'Eixo: ' + eixo.nome : undefined}
+                    >
+                      <span className="text-xs font-bold text-primary font-mono">{codigoHab}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
-          </section>
+          </window.PlanCard>
+          </div>
+          </div>
 
-          {/* Botão Salvar no final */}
-          <div className="flex justify-end gap-3 pb-8">
+          {/* Rodapé de ações — PlanActions do kit de planejamento */}
+          <window.PlanActions align="end">
             <button
               onClick={() => { setEditPlanData(null); setCurrentView('lesson_plan'); }}
-              className="px-5 py-3 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition cursor-pointer"
+              className="plan-btn"
             >
               Cancelar
             </button>
             <button
-              onClick={handleSaveFullEdit}
-              className="px-6 py-3 rounded-full bg-primary text-primary-foreground text-sm font-bold transition hover:brightness-110 flex items-center gap-2 cursor-pointer"
+              onClick={() => {
+                setIsSaving(true);
+                setSaveStatus('saving');
+                Promise.resolve(handleSaveFullEdit())
+                  .then(() => {
+                    setSaveStatus('saved');
+                    setDirty(false);
+                    if (typeof showNotification === 'function') showNotification('Alterações salvas com sucesso');
+                    setTimeout(() => {
+                      setSaveStatus('idle');
+                      setIsSaving(false);
+                    }, 2000);
+                  })
+                  .catch(() => {
+                    setSaveStatus('idle');
+                    setIsSaving(false);
+                  });
+              }}
+              disabled={isSaving}
+              className="plan-btn plan-btn--primary"
+              aria-label="Salvar Alterações"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">save</span>
-              Salvar Alterações
+              {saveStatus === 'saved' ? (
+                <>
+                  <span aria-hidden="true" className="app-icon text-[18px]" data-icon="check" />
+                  Salvo
+                </>
+              ) : saveStatus === 'saving' ? (
+                <>
+                  <span aria-hidden="true" className="app-icon text-[18px] animate-spin" data-icon="loader-circle" />
+                  Salvando…
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true" className="app-icon text-[18px]" data-icon="floppy-disk" />
+                  Salvar Alterações
+                </>
+              )}
             </button>
-          </div>
+          </window.PlanActions>
 
         </div>
       </div>

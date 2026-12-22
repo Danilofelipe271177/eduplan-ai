@@ -54,8 +54,9 @@ window.LazyErrorFallback = function LazyErrorFallback({
     className: "inline-flex items-center justify-center w-16 h-16 rounded-full bg-destructive/10 mb-4"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-destructive text-2xl"
-  }, "error")), /*#__PURE__*/React.createElement("h3", {
+    className: "app-icon text-destructive text-2xl",
+    "data-icon": "warning-circle"
+  })), /*#__PURE__*/React.createElement("h3", {
     className: "text-lg font-semibold text-foreground mb-2"
   }, "Erro ao carregar ", viewName), /*#__PURE__*/React.createElement("p", {
     className: "text-muted-foreground text-sm mb-4"

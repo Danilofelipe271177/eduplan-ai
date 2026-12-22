@@ -51,8 +51,10 @@ function _notifyUnauthorized(status) {
 
 window.api = {
 
-  // Upload de Documento Contextual (RAG)
+  // Upload de Documento Contextual (RAG) — DEPRECATED: use window.UploadApi.upload()
+  // Mantido para compatibilidade; o novo fluxo assíncrono usa UploadApi direto.
   async uploadContext(formData) {
+    console.warn('[DEPRECATED] api.uploadContext: use window.UploadApi.upload()');
     const res = await fetch('/api/ai/upload-context', {
       method: 'POST',
       headers: window.EduAuth.headers(),

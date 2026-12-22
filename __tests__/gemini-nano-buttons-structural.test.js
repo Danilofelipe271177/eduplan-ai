@@ -4,6 +4,8 @@ const path = require('path');
 const ler = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
 const lessonPlanSource = ler('app/static/js/views/LessonPlan.jsx');
+// Referência Astrynx: IDs das categorias vivem em support-categories.js
+const supportCategoriesSource = ler('app/static/js/constants/support-categories.js');
 const appSource = ler('app/static/app.jsx');
 const aiFactorySource = ler('app/static/js/services/ai-factory.js');
 
@@ -15,16 +17,17 @@ describe('gemini-nano-buttons-structural', () => {
     expect(lessonPlanSource).toContain('supportAiReady');
   });
 
-  test('LessonPlan botões têm disabled={!supportAiReady || supportLoadingId === b.id}', () => {
-    expect(lessonPlanSource).toContain('disabled={!supportAiReady || supportLoadingId === b.id}');
+  test('LessonPlan botões desabilitam sem IA pronta ou gerando (bloqueado)', () => {
+    expect(lessonPlanSource).toContain('const bloqueado = gerando || (!supportAiReady && !material);');
+    expect(lessonPlanSource).toContain('disabled={bloqueado}');
   });
 
-  test('LessonPlan contém os 5 botões com IDs dever_casa, mais_opcoes, avaliacoes_formativas, ganchos, teste_10x5', () => {
-    expect(lessonPlanSource).toContain('dever_casa');
-    expect(lessonPlanSource).toContain('mais_opcoes');
-    expect(lessonPlanSource).toContain('avaliacoes_formativas');
-    expect(lessonPlanSource).toContain('ganchos');
-    expect(lessonPlanSource).toContain('teste_10x5');
+  test('Categorias de apoio contêm os 5 botões com IDs dever_casa, mais_opcoes, avaliacoes_formativas, ganchos, teste_10x5', () => {
+    expect(supportCategoriesSource).toContain('dever_casa');
+    expect(supportCategoriesSource).toContain('mais_opcoes');
+    expect(supportCategoriesSource).toContain('avaliacoes_formativas');
+    expect(supportCategoriesSource).toContain('ganchos');
+    expect(supportCategoriesSource).toContain('teste_10x5');
   });
 
   // --- app.jsx tests ---

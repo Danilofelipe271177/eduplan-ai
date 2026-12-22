@@ -5,14 +5,29 @@ window.Explorer = function Explorer(props) {
     filters, setFilters,
     currentPage, setCurrentPage,
     totalPages, totalSkills,
-    basket, toggleBasket,
+    basket, toggleBasket, setBasket,
     openSkillDetail,
     formatGradeLabel,
     cleanAndFormatSkillText,
     filterOptions,
     activeQuickChip, setActiveQuickChip,
-    QUICK_PEDAGOGICAL_SUGGESTIONS
+    QUICK_PEDAGOGICAL_SUGGESTIONS,
+    novoPlanoForm,
+    setNovoPlanoForm
   } = props;
+
+  const handleIncludeAndPlan = (codigo) => {
+    const skill = skills.find(s => s.codigo === codigo) || allLocalSkills.find(s => s.codigo === codigo);
+    setBasket([codigo]);
+    if (setNovoPlanoForm && skill) {
+      setNovoPlanoForm(prev => ({
+        ...prev,
+        serie: skill.etapa || skill.ano || prev.serie,
+        disciplina: skill.componente || skill.area || prev.disciplina
+      }));
+    }
+    setCurrentView('novo_plano');
+  };
 
   return (
           <div key="explorer-view" className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 md:py-8 w-full min-w-0 max-w-full overflow-x-hidden space-y-4 sm:space-y-6 pb-40 md:pb-12">
@@ -33,7 +48,7 @@ window.Explorer = function Explorer(props) {
                   onClick={() => setCurrentView('novo_plano')}
                   className="rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary-foreground">auto_fix_high</span>
+                  <span aria-hidden="true" className="app-icon text-[16px] text-primary-foreground" data-icon="magic-wand" />
                   <span>Criar Novo Plano</span>
                 </button>
               </>}
@@ -46,7 +61,7 @@ window.Explorer = function Explorer(props) {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-foreground flex items-center gap-1">
-                    <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">search</span>
+                    <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="magnifying-glass" />
                     <span>Pesquisa Curricular</span>
                   </span>
                   {filters.q && (
@@ -57,7 +72,7 @@ window.Explorer = function Explorer(props) {
                 </div>
 
                 <div className="relative w-full min-w-0">
-                  <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none">search</span>
+                  <span aria-hidden="true" className="app-icon absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none" data-icon="magnifying-glass" />
                   <input
                     type="text"
                     value={filters.q}
@@ -79,7 +94,7 @@ window.Explorer = function Explorer(props) {
                       }}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
                     >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
+                      <span aria-hidden="true" className="app-icon text-[16px]" data-icon="x" />
                     </button>
                   )}
                 </div>
@@ -88,7 +103,7 @@ window.Explorer = function Explorer(props) {
               {/* Sugestões Rápidas em Duas Linhas (Sem Barra de Rolagem Horizontal) */}
               <div className="space-y-1.5 w-full">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  <span className="material-symbols-outlined text-[15px] text-amber-500">tips_and_updates</span>
+                  <span className="app-icon text-[15px] text-amber-500" data-icon="lightbulb" />
                   <span>Sugestões Rápidas:</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 w-full">
@@ -114,11 +129,9 @@ window.Explorer = function Explorer(props) {
                       >
                         <span
                           aria-hidden="true"
-                          className="material-symbols-outlined chip-icon"
+                          className="app-icon chip-icon"
                           style={{ fontVariationSettings: isSelected ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
-                        >
-                          {chip.icon}
-                        </span>
+                         data-icon={chip.icon} />
                         <span className="truncate">{chip.label}</span>
                       </button>
                     );
@@ -188,7 +201,7 @@ window.Explorer = function Explorer(props) {
                         : 'border border-border hover:bg-muted text-foreground'
                     }`}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">menu_book</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="book-open" />
                     <span>BNCC</span>
                   </button>
 
@@ -200,7 +213,7 @@ window.Explorer = function Explorer(props) {
                         : 'border border-border hover:bg-muted text-foreground'
                     }`}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">memory</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="cpu" />
                     <span>Computação</span>
                   </button>
 
@@ -212,7 +225,7 @@ window.Explorer = function Explorer(props) {
                         : 'border border-border hover:bg-muted text-foreground'
                     }`}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">label</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="tag" />
                     <span>Diretrizes RN</span>
                   </button>
 
@@ -224,7 +237,7 @@ window.Explorer = function Explorer(props) {
                         : 'border border-border hover:bg-muted text-foreground'
                     }`}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">target</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="target" />
                     <span>Mapa de Foco</span>
                   </button>
                 </div>
@@ -238,7 +251,7 @@ window.Explorer = function Explorer(props) {
                     }}
                     className="w-full sm:w-auto mt-2 px-3 py-1 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">filter_alt_off</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="funnel-x" />
                     <span>Limpar Filtros</span>
                   </button>
                 )}
@@ -255,6 +268,18 @@ window.Explorer = function Explorer(props) {
               </div>
             </div>
 
+            {/* Legenda dos Eixos de Computação (só quando a página tem eixo) */}
+            {skills.some((s) => window.EixoTheme.info(s)) && (
+              <div className="eixo-legenda" role="note" aria-label="Legenda dos eixos de Computação">
+                {window.EixoTheme.lista().map((e) => (
+                  <span key={e.slug} className={'eixo--' + e.slug + ' eixo-legenda-item'}>
+                    <span className="eixo-dot" aria-hidden="true" />
+                    <span className="eixo-label">{e.nome}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+
             {/* Grid de Cards de Habilidades (100% Fluido e Responsivo) */}
             {loadingSkills ? (
               <div role="status" aria-live="polite" aria-busy="true" aria-label="Carregando catálogo pedagógico">
@@ -263,7 +288,7 @@ window.Explorer = function Explorer(props) {
               </div>
             ) : skills.length === 0 ? (
               <div className="p-8 text-center bg-card rounded-2xl border border-border space-y-3 w-full">
-                <span aria-hidden="true" className="material-symbols-outlined text-muted-foreground text-[40px]">search_off</span>
+                <span aria-hidden="true" className="app-icon text-muted-foreground text-[40px]" data-icon="magnifying-glass" />
                 <h3 className="font-bold text-foreground text-sm">Nenhuma habilidade encontrada</h3>
                 <p className="text-muted-foreground text-xs">Tente ajustar os filtros selecionados ou limpar a busca.</p>
                 <button
@@ -274,18 +299,18 @@ window.Explorer = function Explorer(props) {
                   }}
                   className="rounded-full bg-primary text-primary-foreground px-4 py-2 font-bold text-xs transition hover:brightness-95 inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">refresh</span>
+                  <span aria-hidden="true" className="app-icon text-[16px]" data-icon="arrows-clockwise" />
                   <span>Ver Todas as Habilidades</span>
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 w-full min-w-0">
+              <div className="skill-grid">
                 {skills.map((skill, idx) => {
                   const codigo = skill.codigo || '';
                   const inBasket = basket.includes(codigo);
                   const gradeLabel = formatGradeLabel(skill);
                   const isRnDirect = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.startsWith('RN-COMP');
-                  const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)' || (skill.tag && skill.tag.startsWith('RN')) || skill.tag === 'Diretrizes do RN';
+                  const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)';
                   const isComp = (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação') && !isRnExclusive;
                   const semanticMatch = skill.semanticMatch || 0;
                   const hasActiveQuery = !!(filters.q && filters.q.trim());
@@ -300,107 +325,106 @@ window.Explorer = function Explorer(props) {
                     semantic_similarity: 'Similaridade semântica'
                   };
                   const matchTypeLabel = matchTypeLabels[skill.match_type] || (skill.match_type ? skill.match_type : 'Similaridade semântica');
-                  // EDU-10: faixa qualitativa, sem percentual fabricado.
-                  const semanticBand = semanticMatch >= 70 ? 'alta' : semanticMatch >= 40 ? 'média' : 'baixa';
                   const semanticTooltip = showSemanticBadge
-                    ? ('Relevância ' + semanticBand + ' • ' + matchTypeLabel)
+                    ? ('Relevância semântica: ' + semanticMatch + '% • ' + matchTypeLabel)
                     : '';
-                  const semanticBadgeClass = semanticMatch >= 70
+                  const semanticBadgeClass = semanticMatch >= 90
                     ? 'bg-primary text-primary-foreground border-primary'
-                    : semanticMatch >= 40
+                    : semanticMatch >= 75
                       ? 'bg-primary/10 text-primary border-primary/30'
                       : 'bg-muted text-muted-foreground border-border';
 
+                  const habilidadeTexto = cleanAndFormatSkillText(skill.habilidade).join('\n\n');
+
                   return (
-                    <div
+                    <article
                       key={codigo || 'unknown-' + idx}
-                      className="bg-card border border-border rounded-2xl p-3 sm:p-4 md:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between w-full min-w-0 max-w-full overflow-visible "
+                      data-eixo={window.EixoTheme.info(skill) ? window.EixoTheme.info(skill).slug : 'none'}
+                      className={'skill-card eixo-bar ' + window.EixoTheme.classe(skill)}
                     >
-                      <div className="space-y-2 min-w-0">
-                        {/* Header do Card com Código e Badges */}
-                        <div className="flex items-center justify-between gap-1.5 flex-nowrap w-full min-w-0">
-                          <span className="bg-primary/10 text-primary border border-primary/30 font-mono text-xs font-bold px-2 py-0.5 rounded-full shrink-0">
-                            {codigo}
-                          </span>
+                      <div className="skill-card__head">
+                        <span className="skill-card__code">{codigo}</span>
 
-                          <div className="flex items-center gap-1 flex-wrap justify-end shrink-0">
-                            {showSemanticBadge && (
-                              <span
-                                title={semanticTooltip}
-                                aria-label={semanticTooltip}
-                                className={'text-xs font-extrabold px-1.5 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-0.5 ' + semanticBadgeClass}
-                              >
-                                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">psychology</span>
-                                <span>{'Relevância ' + semanticBand}</span>
-                              </span>
-                            )}
-                            {skill.em_foco && (
-                              <span className="bg-[#f7b928]/15 text-amber-700 dark:text-amber-400 text-xs font-bold px-1.5 py-0.5 rounded-full border border-[#f7b928]/30 shrink-0 inline-flex items-center gap-1">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[13px] font-normal">filter_center_focus</span>
-                                Foco
-                              </span>
-                            )}
-                            {isRnExclusive ? (
-                              <span className="bg-muted text-foreground text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0">
-                                Diretriz RN
-                              </span>
-                            ) : isComp ? (
-                              <span className="bg-primary/10 text-primary text-xs font-bold px-1.5 py-0.5 rounded-full border border-primary/30 shrink-0">
-                                Computação
-                              </span>
-                            ) : (
-                              <span className="bg-[#00b87a]/10 text-[#00b87a] text-xs font-bold px-1.5 py-0.5 rounded-full border border-[#00b87a]/30 shrink-0">
-                                BNCC
-                              </span>
-                            )}
-                          </div>
+                        <div className="skill-card__badges">
+                          {window.EixoTheme.info(skill) && (
+                            <span
+                              className={'eixo-chip eixo--' + window.EixoTheme.info(skill).slug}
+                              title={'Eixo: ' + window.EixoTheme.nome(skill)}
+                            >
+                              {window.EixoTheme.info(skill).curto}
+                            </span>
+                          )}
+                          {showSemanticBadge && (
+                            <span
+                              title={semanticTooltip}
+                              aria-label={semanticTooltip}
+                              className={'text-xs font-extrabold px-1.5 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-0.5 ' + semanticBadgeClass}
+                            >
+                              <span aria-hidden="true" className="app-icon text-[14px]" data-icon="brain" />
+                              <span>{semanticMatch}%</span>
+                            </span>
+                          )}
+                          {skill.em_foco && (
+                            <span className="skill-card__foco">
+                              <span aria-hidden="true" className="app-icon text-[13px] font-normal" data-icon="crosshair" />
+                              Foco
+                            </span>
+                          )}
+                          {isRnExclusive ? (
+                            <span className="bg-muted text-foreground text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0">
+                              Diretriz RN
+                            </span>
+                          ) : isComp ? (
+                            <span className="bg-muted text-foreground/90 text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0">
+                              Computação
+                            </span>
+                          ) : (
+                            <span className="bg-[#00b87a]/10 text-[#00b87a] text-xs font-bold px-1.5 py-0.5 rounded-full border border-[#00b87a]/30 shrink-0">
+                              BNCC
+                            </span>
+                          )}
                         </div>
-
-                        {/* Disciplina & Série */}
-                        <div className="text-xs font-semibold text-primary flex items-center gap-1 min-w-0">
-                          <span className="truncate">{skill.componente || skill.area || (isRnDirect ? 'Computação' : 'Geral')}</span>
-                          <span className="text-border">•</span>
-                          <span className="text-muted-foreground shrink-0">{gradeLabel || (isRnDirect ? 'Diretrizes (RN)' : 'Geral')}</span>
-                        </div>
-
-                        {/* Enunciado Formatado */}
-                        <p className="text-xs text-foreground leading-relaxed line-clamp-4 text-justify break-words">
-                          {cleanAndFormatSkillText(skill.habilidade).join('\n\n')}
-                        </p>
-
-                        {/* Unidade Temática */}
-                        {skill.unidade_tematica && (
-                          <div className="text-xs text-muted-foreground bg-muted p-1.5 rounded-lg border border-border truncate">
-                            <span className="font-semibold text-foreground">Unidade:</span> {skill.unidade_tematica}
-                          </div>
-                        )}
                       </div>
 
-                      {/* Card Actions com Áreas de Toque Amplo */}
-                      <div className="pt-2.5 border-t border-border flex items-center justify-between gap-1.5 mt-3 w-full min-w-0">
+                      <div className="skill-card__meta">
+                        <span className="skill-card__meta-dot" aria-hidden="true" />
+                        <span className="truncate">{skill.componente || skill.area || (isRnDirect ? 'Computação' : 'Geral')}</span>
+                        <span aria-hidden="true">•</span>
+                        <span className="shrink-0">{gradeLabel || (isRnDirect ? 'Diretrizes (RN)' : 'Geral')}</span>
+                      </div>
+
+                      <p className="skill-card__eyebrow">Objeto de conhecimento</p>
+                      <h3 className="skill-card__title">
+                        {skill.objeto_conhecimento || skill.unidade_tematica || skill.campo_experiencia || skill.componente || 'Conteúdo curricular'}
+                      </h3>
+
+                      <blockquote className="skill-card__quote" title={habilidadeTexto}>
+                        {habilidadeTexto}
+                      </blockquote>
+
+                      <div className="skill-card__actions">
                         <button
+                          type="button"
                           onClick={() => openSkillDetail(codigo)}
-                          className="text-xs font-bold text-primary hover:underline flex items-center gap-1 py-1 px-1 shrink-0 cursor-pointer"
+                          aria-label={`Ver detalhes da habilidade ${codigo}`}
+                          className="skill-card__btn skill-card__btn--ghost"
                         >
+                          <span aria-hidden="true" className="app-icon text-[14px]" data-icon="eye" />
                           <span>Ver Detalhes</span>
-                          <span aria-hidden="true" className="material-symbols-outlined text-sm">arrow_forward</span>
                         </button>
 
                         <button
-                          onClick={() => toggleBasket(codigo)}
+                          type="button"
+                          onClick={() => handleIncludeAndPlan(codigo)}
                           aria-pressed={inBasket}
-                          aria-label={inBasket ? `Remover ${codigo} da cesta` : `Incluir ${codigo} na cesta`}
-                          className={`text-xs font-bold px-2.5 py-1.5 rounded-full transition flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer ${
-                            inBasket
-                              ? 'bg-primary text-primary-foreground shadow-xs'
-                              : 'border border-border hover:bg-muted text-foreground'
-                          }`}
+                          aria-label={`Adicionar ao plano (${codigo})`}
+                          className={'skill-card__btn ' + (inBasket ? 'skill-card__btn--active' : 'skill-card__btn--primary')}
                         >
-                          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">{inBasket ? 'check' : 'add'}</span>
-                          <span>{inBasket ? 'Incluído' : '+ Incluir'}</span>
+                          <span aria-hidden="true" className="app-icon text-[14px]" data-icon={inBasket ? 'check' : 'add'} />
+                          <span>Adicionar ao plano</span>
                         </button>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
@@ -445,7 +469,7 @@ window.Explorer = function Explorer(props) {
                   className="px-3 py-1.5 bg-primary text-primary-foreground hover:brightness-95 rounded-full text-xs font-extrabold flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer"
                 >
                   <span>Planejar</span>
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                  <span aria-hidden="true" className="app-icon text-[14px]" data-icon="arrow-right" />
                 </button>
               </div>
             )}

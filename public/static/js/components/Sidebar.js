@@ -133,8 +133,9 @@ window.Sidebar = function Sidebar({
     "aria-label": "Criar novo plano de aula"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "auto_fix_high"), "Criar Plano com IA"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "app-icon text-[18px]",
+    "data-icon": "magic-wand"
+  }), "Criar Plano com IA"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
     className: "sidebar-section-label"
   }, "Menu"), /*#__PURE__*/React.createElement("nav", {
     className: "flex flex-col gap-0.5",
@@ -144,36 +145,39 @@ window.Sidebar = function Sidebar({
     "aria-current": currentView === 'explorer' ? 'page' : undefined,
     className: navItemClass(currentView === 'explorer')
   }, /*#__PURE__*/React.createElement("span", {
-    className: "material-symbols-outlined text-[20px] shrink-0 transition-none",
+    className: "app-icon text-[20px] shrink-0 transition-none",
     style: {
       fontVariationSettings: currentView === 'explorer' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400"
     },
-    "aria-hidden": "true"
-  }, "travel_explore"), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    "data-icon": "globe"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "text-left leading-tight"
   }, "Explorador Curricular")), /*#__PURE__*/React.createElement("button", {
     onClick: () => setCurrentView('second_brain'),
     "aria-current": currentView === 'second_brain' ? 'page' : undefined,
     className: navItemClass(currentView === 'second_brain')
   }, /*#__PURE__*/React.createElement("span", {
-    className: "material-symbols-outlined text-[20px] shrink-0 transition-none",
+    className: "app-icon text-[20px] shrink-0 transition-none",
     style: {
       fontVariationSettings: currentView === 'second_brain' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400"
     },
-    "aria-hidden": "true"
-  }, "psychology_alt"), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    "data-icon": "head-circuit"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "text-left leading-tight"
   }, "Caderno Pedag\xF3gico")), /*#__PURE__*/React.createElement("button", {
     onClick: () => setCurrentView('saved_plans'),
     "aria-current": currentView === 'saved_plans' ? 'page' : undefined,
     className: navItemClass(currentView === 'saved_plans')
   }, /*#__PURE__*/React.createElement("span", {
-    className: "material-symbols-outlined text-[20px] shrink-0 transition-none",
+    className: "app-icon text-[20px] shrink-0 transition-none",
     style: {
       fontVariationSettings: currentView === 'saved_plans' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400"
     },
-    "aria-hidden": "true"
-  }, "description"), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    "data-icon": "file-text"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "text-left leading-tight flex-1"
   }, "Meus Planos"), savedPlans && savedPlans.length > 0 && /*#__PURE__*/React.createElement("span", {
     className: `sidebar-badge ${currentView === 'saved_plans' ? 'active' : 'inactive'}`
@@ -200,14 +204,16 @@ window.Sidebar = function Sidebar({
   }, shortSubText))))), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col gap-1 border-t border-border pt-2 pb-1"
   }, /*#__PURE__*/React.createElement(window.ThemeToggle, {
+    key: String(isDarkMode),
     isDarkMode: isDarkMode,
     onToggle: () => setIsDarkMode(prev => !prev)
   }), authUser ? /*#__PURE__*/React.createElement("div", {
     className: "sidebar-user-row"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[22px] text-muted-foreground shrink-0"
-  }, "account_circle"), /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[22px] text-muted-foreground shrink-0",
+    "data-icon": "user-circle"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "flex-1 min-w-0 truncate text-sm font-semibold text-foreground"
   }, authUser), /*#__PURE__*/React.createElement("button", {
     onClick: onLogout,
@@ -218,8 +224,9 @@ window.Sidebar = function Sidebar({
     className: "sidebar-cta-btn w-full px-4 py-2.5 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "login"), /*#__PURE__*/React.createElement("span", null, "Entrar")), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[18px]",
+    "data-icon": "sign-in"
+  }), /*#__PURE__*/React.createElement("span", null, "Entrar")), /*#__PURE__*/React.createElement("div", {
     className: "px-3 pt-2 pb-1 text-[11px] text-muted-foreground leading-snug opacity-60"
   }, "Produzido pelo NATE da 2\xAA DIREC"))));
 };

@@ -192,8 +192,14 @@ describe('Fechar filtros — X fecha e o painel permanece fechado', () => {
     window.NEW_FILTERS_ENABLED = true;
     renderPlans();
 
-    // Abre via foco na busca (comportamento oficial, sem botão "Abrir filtros")
+    // Referência: desktop abre pelo botão Filtros; foco na busca não abre
     const searchbox = focusSearchbox();
+    expect(document.getElementById('saved-plans-filter-popover')).toBeNull();
+    const trigger = document.getElementById('saved-plans-filter-trigger');
+    expect(trigger).not.toBeNull();
+    act(() => {
+      trigger.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
     expect(document.getElementById('saved-plans-filter-popover')).not.toBeNull();
 
     // Clica no X dentro do popover
@@ -228,13 +234,18 @@ describe('Fechar filtros — X fecha e o painel permanece fechado', () => {
     expect(document.getElementById('saved-plans-filter-sheet')).toBeNull();
   });
 
-  test('caminho normal intacto: foco na busca (sem fechar antes) continua abrindo', () => {
+  test('caminho normal intacto: botão Filtros abre; foco na busca não (desktop)', () => {
     viewport = 'desktop';
     window.NEW_FILTERS_ENABLED = true;
     renderPlans();
 
     expect(document.getElementById('saved-plans-filter-popover')).toBeNull();
     focusSearchbox();
+    expect(document.getElementById('saved-plans-filter-popover')).toBeNull();
+    const trigger = document.getElementById('saved-plans-filter-trigger');
+    act(() => {
+      trigger.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
     expect(document.getElementById('saved-plans-filter-popover')).not.toBeNull();
   });
 });

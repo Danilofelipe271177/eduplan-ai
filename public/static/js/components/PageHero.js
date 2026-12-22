@@ -24,8 +24,9 @@ window.PageHero = function PageHero({
     className: "flex items-center gap-2 min-w-0"
   }, idx > 0 && /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "chevron_right"), crumb.current ? /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[14px]",
+    "data-icon": "caret-right"
+  }), crumb.current ? /*#__PURE__*/React.createElement("span", {
     className: "text-foreground font-semibold truncate"
   }, crumb.label) : crumb.accent ? /*#__PURE__*/React.createElement("span", {
     className: "text-primary font-medium truncate"
@@ -34,23 +35,14 @@ window.PageHero = function PageHero({
     className: "hover:text-primary transition-colors truncate"
   }, crumb.label) : /*#__PURE__*/React.createElement("span", {
     className: "truncate"
-  }, crumb.label)))), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "max-w-2xl space-y-2 min-w-0"
-  }, badge && /*#__PURE__*/React.createElement("div", {
-    className: "inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-accent text-accent-foreground rounded-full text-xs font-semibold"
-  }, badgeIcon && /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, badgeIcon), /*#__PURE__*/React.createElement("span", null, badge)), /*#__PURE__*/React.createElement("h2", {
-    id: titleId,
-    className: "font-extrabold text-xl sm:text-2xl md:text-3xl tracking-tight text-foreground leading-tight"
-  }, title), subtitle && /*#__PURE__*/React.createElement("p", {
-    className: "text-muted-foreground text-xs sm:text-sm leading-relaxed"
-  }, subtitle)), actions && /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto"
-  }, actions)), extra && /*#__PURE__*/React.createElement("div", {
+  }, crumb.label)))), /*#__PURE__*/React.createElement(window.PlanPageHeader, {
+    icon: badgeIcon,
+    badge: badge,
+    title: title,
+    titleId: titleId,
+    subtitle: subtitle,
+    actions: actions
+  }), extra && /*#__PURE__*/React.createElement("div", {
     className: "mt-4 sm:mt-5"
   }, extra));
 };

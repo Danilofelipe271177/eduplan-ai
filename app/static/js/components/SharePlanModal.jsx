@@ -13,7 +13,7 @@ window.SharePlanModal = function SharePlanModal({
         <div className="px-6 pt-6 pb-4 border-b border-border flex justify-between items-center">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">share</span>
+              <span aria-hidden="true" className="app-icon text-[20px]" data-icon="share-network" />
             </div>
             <div>
               <h2 id="share-plan-title" className="font-extrabold text-lg text-foreground leading-tight">
@@ -26,7 +26,7 @@ window.SharePlanModal = function SharePlanModal({
             onClick={() => setSharePlanModal(null)}
             className="text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition cursor-pointer"
           >
-            <span aria-hidden="true" className="material-symbols-outlined">close</span>
+            <span aria-hidden="true" className="app-icon" data-icon="x" />
           </button>
         </div>
 
@@ -51,7 +51,7 @@ window.SharePlanModal = function SharePlanModal({
               }}
               className="w-full py-3 px-4 rounded-full bg-[#00b87a] hover:brightness-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">chat</span>
+              <span aria-hidden="true" className="app-icon text-[18px]" data-icon="chat-circle" />
               <span>Enviar no WhatsApp</span>
             </button>
 
@@ -64,7 +64,7 @@ window.SharePlanModal = function SharePlanModal({
               }}
               className="w-full py-3 px-4 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">content_copy</span>
+              <span aria-hidden="true" className="app-icon text-[18px]" data-icon="copy" />
               <span>Copiar Texto Completo</span>
             </button>
           </div>
@@ -77,7 +77,7 @@ window.SharePlanModal = function SharePlanModal({
             }}
             className="w-full py-2.5 px-4 rounded-full border border-border hover:bg-muted text-foreground font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">link</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="link" />
             <span>Copiar Link do DocenteIA</span>
           </button>
         </div>

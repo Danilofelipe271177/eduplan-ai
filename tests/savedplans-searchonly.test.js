@@ -30,11 +30,12 @@ describe('SavedPlans — filtros abrem no clique da busca (sem botão)', () => {
     expect(s.includes('<window.FilterSidebar')).toBe(false);
   });
 
-  test('foco na busca abre o painel (roteia por breakpoint)', () => {
+  test('foco na busca abre só no mobile; desktop usa botão Filtros (referência)', () => {
     const s = src();
     expect(s).toContain('onFocus');
-    expect(s).toContain('setIsPopoverOpen(true)');
+    expect(s).toContain('if (isDesktop) return;');
     expect(s).toContain('setIsSheetOpen(true)');
+    expect(s).toContain('handleToggleFilters');
   });
 
   test('caminho moderno: sem dropdown de sugestões (só filtros)', () => {

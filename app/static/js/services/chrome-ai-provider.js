@@ -1,5 +1,5 @@
 import { AIProvider } from './ai-provider.js';
-import { OBJECTIVE_SCHEMA, LESSON_PLAN_SCHEMA, EXERCISES_SCHEMA, SUMMARY_SCHEMA } from '../schemas/pedagogical-schemas.js';
+import { OBJECTIVE_SCHEMA, LESSON_PLAN_SCHEMA, SUPPORT_LESSON_SCHEMA, EXERCISES_SCHEMA, SUMMARY_SCHEMA } from '../schemas/pedagogical-schemas.js?v=7.8';
 
 export const CHROME_AI_ENGINE = 'Gemini Nano (Local)';
 
@@ -208,6 +208,20 @@ function firstError(err) {
   return err && err.message ? err.message : String(err);
 }
 
+// Padrão profissional dos materiais de apoio ao professor (os 5 presets do modal do
+// plano). É injetado nos templates de generateMaterial: sem ele o material vira uma
+// lista de exercícios genérica — sem contexto, sem o padrão de item do ENEM e com risco
+// de o modelo inventar dados "atuais" que não pode verificar.
+const SUPPORT_QUALITY_RULES = `Padrão de qualidade obrigatório (vale para todo o material):
+1. Português do Brasil, linguagem clara e direta de professor para professor, adequada à etapa informada (Educação Infantil, Anos Iniciais, Anos Finais ou Ensino Médio), sem jargão acadêmico e sem ambiguidade.
+2. Contextualize sempre: cada questão ou atividade parte de uma situação concreta do cotidiano do estudante (casa, escola, bairro, transporte, mercado, esporte, redes sociais, trabalho da família) ou de um tema contemporâneo real (meio ambiente e clima, água e energia, saúde e alimentação, tecnologia e inteligência artificial, cidadania e convivência, consumo e sustentabilidade, mídia e desinformação, diversidade e cultura local). Prefira temas atuais que continuam relevantes por anos, não modismos.
+3. Nunca invente informação: não crie estatística, data, notícia, lei, pesquisa ou citação. Quando precisar de número, tabela ou gráfico, use dados simples e plausíveis, apresentados como "dados simplificados para fins didáticos".
+4. Padrão de item do ENEM (aplicar apenas em Anos Finais e Ensino Médio): o item começa pelo contexto/situação-problema (2 a 4 linhas) e só então apresenta o comando; as alternativas têm extensão e estrutura parecidas, com uma única correta e as demais como distratores plausíveis derivados de erros conceituais típicos da etapa; quando ajudar, apoie o item em tabela, gráfico, esquema ou texto de divulgação; explicite a interdisciplinaridade e a área do conhecimento (Linguagens, Matemática, Ciências da Natureza, Ciências Humanas) quando ela existir. Nunca afirme que a questão "caiu no ENEM" e nunca cite ano, número de questão ou prova específica do exame.
+5. Progressão cognitiva: distribua os itens pelos níveis da Taxonomia de Bloom (do lembrar ao criar), com pelo menos um item de aplicação ou de análise.
+6. Comentário que ensina: explique por que a alternativa correta está correta e qual erro de raciocínio a principal distratora revela.
+7. Inclusão (DUA/AEE): quando houver barreira de leitura ou de registro, indique a adaptação simples (leitura em voz alta, apoio visual, tempo adicional, resposta oral).
+8. Material pronto para usar: derive tudo do plano de aula anexado (tema, habilidade BNCC, o que vem antes e depois), não repita o plano e não exija recurso que a escola não tem (sem laboratório ou internet se não estiverem previstos).`;
+
 export class ChromeAIProvider extends AIProvider {
   constructor(options = {}) {
     super();
@@ -353,34 +367,40 @@ export class ChromeAIProvider extends AIProvider {
       exercises: `
 Gere ${numQuestions} questões de múltipla escolha em PT-BR, em JSON válido.
 
-- Tipo: Exercícios de BNCC
+- Tipo: exercícios alinhados à BNCC
 - Tema: ${theme}
-- Série: ${educationLevel}
-- Codigo BNCC: ${bnccCode}
-- Numero de alternativas por questao: ${numOptions}
-- Nivel da Taxonomia de Bloom: ${params.bloom_level || 'compreender'}
+- Série/etapa: ${educationLevel}
+- Código BNCC: ${bnccCode}
+- Alternativas por questão: ${numOptions}
+- Nível de Taxonomia de Bloom dominante: ${params.bloom_level || 'compreender'}
+
+${SUPPORT_QUALITY_RULES}
 
 ${contextBlock}
 Estrutura JSON obrigatoria:
 {
   "type": "exercises",
-  "title": "Titulo do material",
+  "title": "Título curto e específico (tema + etapa)",
+  "instructions": "Orientações ao estudante: o que fazer, tempo estimado, o que entregar e critério de conclusão",
   "questions": [
     {
-      "statement": "Enunciado da questao",
-      "options": ["Alternativa A", "Alternativa B", "Alternativa C", "Alternativa D", "Alternativa E"],
-      "correct_answer": "Alternativa correta",
-      "explanation": "Explicacao detalhada"
+      "statement": "Contexto/situação-problema (2 a 4 linhas) e, na sequência, o comando da questão",
+      "options": ["Alternativa A", "Alternativa B", "Alternativa C", "Alternativa D"],
+      "correct_answer": "Texto exato da alternativa correta",
+      "explanation": "Por que a correta está certa e qual erro conceitual a principal distratora revela"
     }
   ],
   "answer_key": [
-    {"number": 1, "answer": "Alternativa correta", "comment": "Comentario do gabarito"}
+    {"number": 1, "answer": "Texto exato da alternativa correta", "comment": "Observação de ensino: retomada rápida, adaptação DUA/AEE ou conexão com o cotidiano"}
   ]
 }
 
-O array "options" deve ter EXATAMENTE ${numOptions} strings (a primeira e a alternativa A).
-Gere EXATAMENTE ${numQuestions} questoes.
-Responda APENAS com JSON puro valido.
+Regras de forma:
+- "options" tem EXATAMENTE ${numOptions} alternativas, sem os prefixos "A)", "B)" etc.
+- "correct_answer" repete literalmente o texto de uma das alternativas.
+- "instructions" diz o que o estudante deve fazer, o tempo estimado, o que entregar e o critério de conclusão.
+- Gere EXATAMENTE ${numQuestions} questões.
+- Responda APENAS com JSON puro válido, sem markdown e sem texto fora do JSON.
       `.trim(),
 
       summary: `
@@ -409,35 +429,41 @@ Responda APENAS com JSON puro valido.
       `.trim(),
 
       lesson_plan: `
-Gere um complemento de roteiro de aula em PT-BR, em JSON valido.
+Gere um COMPLEMENTO de roteiro de aula em PT-BR, em JSON válido.
 
-Este material e um COMPLEMENTO de um plano de aula ja existente (veja o
-CONTEXTO DO PLANO abaixo). Nao repita o plano inteiro: produza apenas o
-complemento pedido na INSTRUCAO ESPECIFICA.
+Você recebe um plano de aula já pronto (CONTEXTO DO PLANO, abaixo). Produza apenas o
+complemento pedido na INSTRUÇÃO ESPECÍFICA: não repita o plano, mantenha o tema, a
+habilidade BNCC e a progressão da aula.
 
 - Tema: ${theme}
-- Serie: ${educationLevel}
-- Codigo BNCC: ${bnccCode}
-- Duracao: ${params.duration || '1 Aula (50 min)'}
+- Série/etapa: ${educationLevel}
+- Código BNCC: ${bnccCode}
+- Duração da aula: ${params.duration || '1 Aula (50 min)'}
 - Metodologia: ${params.methodology || 'Investigativa'}
-- Nivel da Taxonomia de Bloom: ${params.bloom_level || 'compreender'}
+- Nível de Taxonomia de Bloom dominante: ${params.bloom_level || 'compreender'}
+
+${SUPPORT_QUALITY_RULES}
 
 ${contextBlock}
 Estrutura JSON obrigatoria:
 {
   "type": "lesson_plan",
-  "title": "Titulo do complemento",
-  "objective": "Objetivo de aprendizagem mensuravel",
-  "materials": ["Material 1", "Material 2"],
+  "title": "Título curto do complemento",
+  "overview": "Visão geral em 2 a 3 linhas: o que este complemento entrega e para quem",
+  "objective": "Objetivo de aprendizagem mensurável (verbo observável + o que o estudante faz)",
   "timeline": [
-    {"time": "0-10 min", "teacher_action": "Acao do professor", "student_activity": "Atividade do estudante"}
+    {"time": "0-10 min", "teacher_action": "O que o professor faz ou diz, com os recursos necessários entre parênteses", "student_activity": "O que o estudante faz (registro, discussão, produção)"}
   ],
-  "formative_eval": "Descricao da avaliacao formativa"
+  "formative_eval": "Como verificar a aprendizagem, com critérios de êxito observáveis"
 }
 
-Inclua no minimo 3 momentos na timeline (abertura, desenvolvimento, fechamento).
-Responda APENAS com JSON puro valido.
+Regras de forma:
+- De 3 a 6 momentos na timeline, cada um de 5 a 15 minutos e compatível com a duração da aula informada.
+- Cada "teacher_action" termina com os recursos necessários entre parênteses, sem exigir o que a escola não tem.
+- "formative_eval" descreve o que o professor observa e como registra, não uma prova.
+- Responda APENAS com JSON puro válido, sem markdown e sem texto fora do JSON.
       `.trim(),
+
 
       default: `
 Gere um material didatico em PT-BR, em JSON valido.
@@ -458,7 +484,10 @@ Responda APENAS com JSON puro valido.
     const schemaMap = {
       exercises: EXERCISES_SCHEMA,
       summary: SUMMARY_SCHEMA,
-      lesson_plan: LESSON_PLAN_SCHEMA,
+      // Complemento de roteiro: schema próprio (objective/timeline/formative_eval).
+      // LESSON_PLAN_SCHEMA é o plano completo e tem additionalProperties: false, o que
+      // proibia justamente os campos pedidos no prompt.
+      lesson_plan: SUPPORT_LESSON_SCHEMA,
     };
     const schema = schemaMap[materialType] || MATERIAL_SCHEMA;
 
@@ -474,6 +503,7 @@ Responda APENAS com JSON puro valido.
           status: 'success',
           type: 'exercises',
           title: parsed.title || `${theme} - Exercícios`,
+          instructions: parsed.instructions || '',
           questions: questions.map((q, i) => ({
             statement: q.statement || `Questão ${i + 1}`,
             options: q.options || ['A', 'B', 'C', 'D'],

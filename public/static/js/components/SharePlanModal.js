@@ -21,8 +21,9 @@ window.SharePlanModal = function SharePlanModal({
     className: "w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "share")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "app-icon text-[20px]",
+    "data-icon": "share-network"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
     id: "share-plan-title",
     className: "font-extrabold text-lg text-foreground leading-tight"
   }, "Compartilhar Plano de Aula"), /*#__PURE__*/React.createElement("p", {
@@ -32,8 +33,9 @@ window.SharePlanModal = function SharePlanModal({
     className: "text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined"
-  }, "close"))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon",
+    "data-icon": "x"
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "p-6 space-y-5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "p-4 bg-muted/50 rounded-2xl border border-border"
@@ -53,8 +55,9 @@ window.SharePlanModal = function SharePlanModal({
     className: "w-full py-3 px-4 rounded-full bg-[#00b87a] hover:brightness-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "chat"), /*#__PURE__*/React.createElement("span", null, "Enviar no WhatsApp")), /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[18px]",
+    "data-icon": "chat-circle"
+  }), /*#__PURE__*/React.createElement("span", null, "Enviar no WhatsApp")), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       const text = `PLANO DE AULA: ${sharePlanModal.tema}\nDisciplina: ${sharePlanModal.disciplina}\nSérie/Ano: ${sharePlanModal.serie}\nDuração: ${sharePlanModal.duracao}\n\nOBJETIVOS:\n${(sharePlanModal.objetivos || []).map(o => '• ' + o).join('\n')}\n\nETAPAS:\n${(sharePlanModal.etapas || []).map(e => e.titulo + ':\n' + e.descricao).join('\n\n')}\n\nDocenteIA - Plataforma Pedagógica BNCC`;
       navigator.clipboard.writeText(text);
@@ -64,8 +67,9 @@ window.SharePlanModal = function SharePlanModal({
     className: "w-full py-3 px-4 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "content_copy"), /*#__PURE__*/React.createElement("span", null, "Copiar Texto Completo"))), /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[18px]",
+    "data-icon": "copy"
+  }), /*#__PURE__*/React.createElement("span", null, "Copiar Texto Completo"))), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       navigator.clipboard.writeText(window.location.href);
       showNotification('Link da aplicação copiado com sucesso!');
@@ -74,6 +78,7 @@ window.SharePlanModal = function SharePlanModal({
     className: "w-full py-2.5 px-4 rounded-full border border-border hover:bg-muted text-foreground font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "link"), /*#__PURE__*/React.createElement("span", null, "Copiar Link do DocenteIA"))));
+    className: "app-icon text-[16px]",
+    "data-icon": "link"
+  }), /*#__PURE__*/React.createElement("span", null, "Copiar Link do DocenteIA"))));
 };

@@ -43,8 +43,9 @@ window.BackupModal = function BackupModal({
     className: "w-11 h-11 rounded-full bg-accent text-primary flex items-center justify-center"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[24px]"
-  }, "backup_table")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "app-icon text-[24px]",
+    "data-icon": "table"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
     id: "backup-title",
     className: "font-extrabold text-lg sm:text-xl text-foreground leading-tight"
   }, "Central de Backup & Restaura\xE7\xE3o"), /*#__PURE__*/React.createElement("p", {
@@ -60,15 +61,17 @@ window.BackupModal = function BackupModal({
     className: "text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "close"))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[20px]",
+    "data-icon": "x"
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar text-xs"
   }, backupError && /*#__PURE__*/React.createElement("div", {
     className: "p-4 bg-destructive/10 border border-destructive/30 rounded-2xl flex items-start gap-3 text-destructive"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px] shrink-0 mt-0.5"
-  }, "error"), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[20px] shrink-0 mt-0.5",
+    "data-icon": "warning-circle"
+  }), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 text-xs"
   }, /*#__PURE__*/React.createElement("p", {
     className: "font-bold"
@@ -84,8 +87,9 @@ window.BackupModal = function BackupModal({
     className: "w-8 h-8 rounded-full bg-accent text-primary flex items-center justify-center"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "file_download")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+    className: "app-icon text-[18px]",
+    "data-icon": "file-arrow-down"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
     className: "font-bold text-sm text-foreground"
   }, "Exportar Acervo Atual"), /*#__PURE__*/React.createElement("p", {
     className: "text-muted-foreground text-xs"
@@ -103,8 +107,9 @@ window.BackupModal = function BackupModal({
     className: "px-4 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-xs transition flex items-center gap-2 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "download"), /*#__PURE__*/React.createElement("span", null, "Baixar Backup (.json)")))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[18px]",
+    "data-icon": "download"
+  }), /*#__PURE__*/React.createElement("span", null, "Baixar Backup (.json)")))), /*#__PURE__*/React.createElement("div", {
     className: "space-y-3"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
@@ -112,8 +117,9 @@ window.BackupModal = function BackupModal({
     className: "w-8 h-8 rounded-full bg-accent text-primary flex items-center justify-center"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "upload_file")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
+    className: "app-icon text-[18px]",
+    "data-icon": "file-arrow-up"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
     className: "font-bold text-sm text-foreground"
   }, "Restaurar / Importar Planos"), /*#__PURE__*/React.createElement("p", {
     className: "text-muted-foreground text-xs"
@@ -149,8 +155,9 @@ window.BackupModal = function BackupModal({
     className: "w-12 h-12 rounded-full bg-accent text-primary flex items-center justify-center"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[28px]"
-  }, "cloud_upload")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "app-icon text-[28px]",
+    "data-icon": "cloud-arrow-up"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
     className: "font-bold text-foreground text-sm"
   }, backupImportFile ? backupImportFile.name : 'Arraste e solte o arquivo .json aqui'), /*#__PURE__*/React.createElement("p", {
     className: "text-muted-foreground text-xs mt-0.5"
@@ -162,8 +169,9 @@ window.BackupModal = function BackupModal({
     className: "text-xs font-extrabold uppercase tracking-wider text-[#00b87a] flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "check_circle"), " Arquivo Verificado"), /*#__PURE__*/React.createElement("h5", {
+    className: "app-icon text-[14px]",
+    "data-icon": "check-circle"
+  }), " Arquivo Verificado"), /*#__PURE__*/React.createElement("h5", {
     className: "font-bold text-sm text-foreground mt-0.5"
   }, backupPreviewData.total_plans, " ", backupPreviewData.total_plans === 1 ? 'plano encontrado' : 'planos encontrados')), /*#__PURE__*/React.createElement("div", {
     className: "text-right text-xs text-muted-foreground"
@@ -233,9 +241,11 @@ window.BackupModal = function BackupModal({
     className: "px-6 py-2.5 rounded-full bg-[#00b87a] hover:brightness-95 text-white font-bold text-xs transition flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
   }, isProcessingBackup ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] animate-spin"
-  }, "progress_activity"), /*#__PURE__*/React.createElement("span", null, "Importando Planos...")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[16px] animate-spin",
+    "data-icon": "circle-notch"
+  }), /*#__PURE__*/React.createElement("span", null, "Importando Planos...")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "system_update_alt"), /*#__PURE__*/React.createElement("span", null, "Confirmar e Importar ", backupPreviewData.total_plans, " Planos"))))));
+    className: "app-icon text-[16px]",
+    "data-icon": "download"
+  }), /*#__PURE__*/React.createElement("span", null, "Confirmar e Importar ", backupPreviewData.total_plans, " Planos"))))));
 };
