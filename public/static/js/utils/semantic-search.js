@@ -1,140 +1,214 @@
-window.fuzzyMatchCodigo = function fuzzyMatchCodigo(query, code) {
-  if (!query || !code) return false;
-  const q = window.normalizeSemanticText(query);
-  const c = window.normalizeSemanticText(code);
-  if (!q || !c) return false;
+// Busca semântica local do Explorador Curricular.
+//
+// Alinhada à API /api/semantic-search (app/routes/curriculum.py): score
+// honesto sem piso artificial, expansão só quando a consulta é o conceito
+// (frase) do grafo pedagógico e limiar de corte que mantém os totais em
+// dezenas. A versão anterior dava 99% para vizinhos de código, 65-85% para
+// qualquer acerto de sinônimo solto e casava por substring ("bolo" dentro
+// de "símbolos"), o que inflava os resultados para centenas/milhares.
 
-  if (q === c) return true;
-  if (c.includes(q) || q.includes(c)) return true;
-  if (q.length >= 4 && c.startsWith(q)) return true;
+window.SEMANTIC_RESULT_LIMIT = 120;
+window.SEMANTIC_MATCH_THRESHOLD = 0.45;
 
-  for (const qv of window.charVariations(q)) {
-    if (c.includes(qv) || qv.includes(c)) return true;
-  }
+// Tokens de expansão genéricos demais para, sozinhos, trazerem um item.
+const SEMANTIC_GENERIC_EXPANSION = new Set([
+  'dados', 'etica', 'logica', 'codigo', 'modelos', 'modelo', 'consumo',
+  'sociedade', 'reconhecimento', 'caracteristicas', 'organismos',
+  'reproducao', 'dialogo', 'conclusao', 'opiniao', 'discurso', 'cultura',
+  'digital', 'sociais', 'natural', 'naturais', 'global', 'critica',
+  'critico', 'leitura', 'problemas', 'resolucao', 'espacial', 'area',
+]);
 
-  const qNums = q.replace(/[a-z]/g, '');
-  const cNums = c.replace(/[a-z]/g, '');
-  if (qNums && cNums && qNums === cNums) {
-    const qPrefix = q.replace(/[0-9]/g, '');
-    const cPrefix = c.replace(/[0-9]/g, '');
-    if (cPrefix.startsWith(qPrefix) || qPrefix.startsWith(cPrefix)) return true;
-  }
+function semanticStem(token) {
+  let t = token;
+  if (t.length > 4 && t.endsWith('oes')) t = t.slice(0, -3) + 'ao';
+  else if (t.length > 4 && t.endsWith('aes')) t = t.slice(0, -3) + 'ao';
+  if (t.length > 3 && t.endsWith('s')) t = t.slice(0, -1);
+  return t;
+}
 
-  const lenDiff = Math.abs(q.length - c.length);
-  if (lenDiff <= 3 && q.length >= 4) {
-    const minLen = Math.min(q.length, c.length);
-    if (minLen >= 4) {
-      const prefixLen = Math.min(3, minLen);
-      let prefixOk = true;
-      for (let i = 0; i < prefixLen; i++) {
-        if (q[i] !== c[i]) { prefixOk = false; break; }
-      }
-      if (prefixOk) {
-        let mismatches = lenDiff;
-        const maxCheck = Math.max(q.length, c.length);
-        for (let i = prefixLen; i < maxCheck; i++) {
-          if (q[i % q.length] !== c[i % c.length]) {
-            mismatches++;
-            if (mismatches > 2) break;
-          }
-        }
-        if (mismatches <= 2) return true;
-      }
+function semanticTokens(text) {
+  return window.normalizeSemanticText(text || '')
+    .split(' ')
+    .filter(t => t.length > 1 && !window.STOPWORDS_PT_SET.has(t))
+    .map(semanticStem);
+}
+
+// Qualidade do casamento de um termo da consulta num campo: palavra
+// inteira (após stemming leve) vale 1; prefixo longo compartilhado
+// (sustentabilidade x sustentavel, climatica x clima) vale menos.
+// Substring no meio da palavra nunca casa.
+function semanticTermQuality(term, fieldTokens) {
+  let best = 0;
+  for (const ft of fieldTokens) {
+    if (ft === term) return 1;
+    const minLen = Math.min(ft.length, term.length);
+    if (minLen >= 5 && (ft.startsWith(term) || term.startsWith(ft))) {
+      best = Math.max(best, 0.8);
     }
   }
+  return best;
+}
 
+function semanticPhraseIn(phraseTokens, fieldTokens) {
+  if (phraseTokens.length < 2 || fieldTokens.length < phraseTokens.length) return false;
+  for (let i = 0; i <= fieldTokens.length - phraseTokens.length; i++) {
+    let ok = true;
+    for (let j = 0; j < phraseTokens.length; j++) {
+      if (semanticTermQuality(phraseTokens[j], [fieldTokens[i + j]]) === 0) { ok = false; break; }
+    }
+    if (ok) return true;
+  }
   return false;
+}
+
+// Consulta em formato de código: token único alfanumérico com letras e
+// dígitos (EF01CI02, EM13CNT206, RNCNBIO005, EF03CO10RN...).
+window.isSemanticCodeQuery = function isSemanticCodeQuery(rawQuery) {
+  const q = String(rawQuery || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return q.length >= 5 && /[A-Z]/.test(q) && /[0-9]/.test(q) && !/\s/.test(String(rawQuery || '').trim());
 };
+
+function semanticCodeKey(code) {
+  return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+// Código exato, variante direta (EF01CI02-1ANO) ou prefixo digitado.
+// Sem fuzzy para vizinhos: EF01CI02 não traz EF01CI01.
+window.fuzzyMatchCodigo = function fuzzyMatchCodigo(query, code) {
+  if (!window.isSemanticCodeQuery(query) || !code) return false;
+  const q = semanticCodeKey(query);
+  const c = semanticCodeKey(code);
+  if (!q || !c) return false;
+  const variants = window.charVariations(q.toLowerCase()).map(v => v.toUpperCase());
+  return variants.some(v => c === v || c.startsWith(v));
+};
+
+// Tokens normalizados por habilidade, cacheados: a busca roda a cada
+// tecla sobre o catálogo inteiro e renormalizar tudo custava ~300ms.
+const semanticFieldsCache = new WeakMap();
+function semanticSkillFields(skill) {
+  let fields = semanticFieldsCache.get(skill);
+  if (!fields) {
+    fields = [
+      { tokens: semanticTokens(skill.habilidade), weight: 1 },
+      { tokens: semanticTokens(skill.objeto_conhecimento), weight: 0.9 },
+      { tokens: semanticTokens(skill.unidade_tematica), weight: 0.75 },
+      { tokens: semanticTokens(skill.eixo), weight: 0.75 },
+      { tokens: semanticTokens(skill.campo_experiencia), weight: 0.6 },
+      { tokens: semanticTokens(skill.componente), weight: 0.45 },
+      { tokens: semanticTokens(skill.area), weight: 0.45 },
+    ];
+    semanticFieldsCache.set(skill, fields);
+  }
+  return fields;
+}
 
 window.calculateSemanticSimilarity = function calculateSemanticSimilarity(rawQuery, skill) {
   if (!rawQuery || !skill) return { score: 0, percent: 0, isMatch: false };
   const query = window.normalizeSemanticText(rawQuery);
   if (!query) return { score: 0, percent: 0, isMatch: false };
 
-  const codigo = window.normalizeSemanticText(skill.codigo || '');
-  if (codigo && window.fuzzyMatchCodigo(query, skill.codigo || '')) {
-    return { score: 0.99, percent: 99, isMatch: true };
-  }
-
-  const queryTerms = query.split(' ').filter(t => t.length > 1 && !window.STOPWORDS_PT_SET.has(t));
-  if (queryTerms.length === 0) {
-    const isCodePartial = codigo.includes(query);
-    return { score: isCodePartial ? 0.95 : 0, percent: isCodePartial ? 95 : 0, isMatch: isCodePartial };
-  }
-
-  const expandedConcepts = new Set(queryTerms);
-  for (const [concept, syns] of Object.entries(window.PEDAGOGICAL_CONCEPT_GRAPH)) {
-    const normConcept = window.normalizeSemanticText(concept);
-    const conceptTerms = normConcept.split(' ');
-    const isConceptMatch = conceptTerms.some(t => queryTerms.includes(t)) || query.includes(normConcept);
-    if (isConceptMatch) {
-      syns.forEach(s => {
-        const normSyn = window.normalizeSemanticText(s);
-        normSyn.split(' ').forEach(st => {
-          if (st.length > 2 && !window.STOPWORDS_PT_SET.has(st)) expandedConcepts.add(st);
-        });
-      });
+  // 1) Busca por código: restrita ao exato/variantes/prefixo.
+  if (window.isSemanticCodeQuery(rawQuery)) {
+    const q = semanticCodeKey(rawQuery);
+    const c = semanticCodeKey(skill.codigo || '');
+    const variants = window.charVariations(q.toLowerCase()).map(v => v.toUpperCase());
+    for (const v of variants) {
+      if (c === v) return { score: 1, percent: 100, isMatch: true, matchType: 'exact_code' };
     }
+    for (const v of variants) {
+      // Variante direta: mesmo código-base com sufixo (-1ANO, RN...).
+      if (c.startsWith(v) && c.length > v.length) {
+        const extra = c.length - v.length;
+        const score = extra <= 4 ? 0.96 : 0.9;
+        return { score, percent: Math.round(score * 100), isMatch: true, matchType: 'partial_code' };
+      }
+    }
+    return { score: 0, percent: 0, isMatch: false };
   }
 
-  const habText = window.normalizeSemanticText(skill.habilidade || '');
-  const objText = window.normalizeSemanticText(skill.objeto_conhecimento || '');
-  const undText = window.normalizeSemanticText(skill.unidade_tematica || '');
-  const cmpText = window.normalizeSemanticText(skill.componente || '');
-  const eixText = window.normalizeSemanticText(skill.eixo || '');
-  const camText = window.normalizeSemanticText(skill.campo_experiencia || '');
+  const queryTerms = semanticTokens(rawQuery);
+  if (queryTerms.length === 0) return { score: 0, percent: 0, isMatch: false };
 
-  const fullText = `${codigo} ${habText} ${objText} ${undText} ${cmpText} ${eixText} ${camText}`;
+  const fields = semanticSkillFields(skill);
+  const allTokens = fields.filter(f => f.weight >= 0.6).flatMap(f => f.tokens);
 
-  let rawHits = 0;
-  let exactPhraseBonus = 0;
-  if (query.length > 3 && fullText.includes(query)) {
-    exactPhraseBonus = 0.25;
+  // 2) Expansão só quando a consulta é o conceito (frase inteira ou
+  //    termo único igual à chave), nunca por palavra solta do conceito.
+  const synonyms = [];
+  for (const [concept, syns] of Object.entries(window.PEDAGOGICAL_CONCEPT_GRAPH || {})) {
+    const conceptTokens = semanticTokens(concept);
+    const isConcept = conceptTokens.length === queryTerms.length
+      && conceptTokens.every((t, i) => t === queryTerms[i]);
+    if (isConcept) syns.forEach(s => synonyms.push(semanticTokens(s)));
   }
 
+  // 3) Casamento direto dos termos da consulta.
+  let matchedWeight = 0;
+  let bestFieldWeight = 0;
   for (const term of queryTerms) {
-    if (fullText.includes(term)) {
-      rawHits++;
+    let quality = 0;
+    for (const field of fields) {
+      const q = semanticTermQuality(term, field.tokens);
+      if (q > 0) {
+        quality = Math.max(quality, q);
+        bestFieldWeight = Math.max(bestFieldWeight, field.weight * q);
+      }
+    }
+    matchedWeight += quality;
+  }
+  const coverage = matchedWeight / queryTerms.length;
+  const phraseHit = queryTerms.length > 1
+    && fields.some(f => f.weight >= 0.75 && semanticPhraseIn(queryTerms, f.tokens));
+
+  // 4) Sinônimos: frase sinônima inteira ou tokens fortes distintos.
+  let synonymPhraseHit = false;
+  const synonymTokenHits = new Set();
+  for (const synTokens of synonyms) {
+    if (synTokens.length > 1 && fields.some(f => semanticPhraseIn(synTokens, f.tokens))) {
+      synonymPhraseHit = true;
+    }
+    // Token solto só conta vindo de sinônimo de palavra única: quebrar
+    // "meio ambiente"/"energia limpa" em tokens traria centenas de itens
+    // por "ambiente"/"energia" isolados.
+    if (synTokens.length === 1) {
+      const st = synTokens[0];
+      if (st.length >= 5 && !SEMANTIC_GENERIC_EXPANSION.has(st)
+        && semanticTermQuality(st, allTokens) > 0) {
+        synonymTokenHits.add(st);
+      }
     }
   }
-  const rawRatio = rawHits / queryTerms.length;
+  const expansionBonus = Math.min(0.1,
+    (synonymPhraseHit ? 0.06 : 0) + synonymTokenHits.size * 0.02);
 
-  if (rawHits === 0 && exactPhraseBonus === 0) {
-    let expHits = 0;
-    const expList = Array.from(expandedConcepts);
-    for (const exp of expList) {
-      if (fullText.includes(exp)) expHits++;
-    }
-    if (expHits === 0) {
-      return { score: 0, percent: 0, isMatch: false };
-    }
-    const expRatio = expHits / Math.max(expList.length, 1);
-    const softScore = Math.min(0.85, 0.65 + expRatio * 0.25);
-    return { score: softScore, percent: Math.round(softScore * 100), isMatch: true };
+  let score = 0;
+  if (phraseHit) {
+    score = 0.86 + expansionBonus;
+  } else if (coverage >= 0.99) {
+    // Todos os termos presentes (frase quebrada ou termo único forte).
+    score = 0.62 + bestFieldWeight * 0.18 + expansionBonus;
+  } else if (coverage >= 0.5 && queryTerms.length > 1) {
+    // Parte dos termos: só entra se a expansão confirmar o conceito.
+    // É o que barra "mudanças de direção" em "mudanças climáticas".
+    score = synonymPhraseHit || synonymTokenHits.size >= 2
+      ? 0.46 + expansionBonus
+      : coverage * 0.5;
+  } else if (synonymPhraseHit) {
+    score = 0.6;
+  } else if (synonymTokenHits.size >= 3) {
+    score = 0.56;
+  } else if (synonymTokenHits.size === 2) {
+    score = 0.5;
   }
+  // Um único sinônimo solto não basta: era a maior fonte de inflação.
 
-  let fieldBonus = 0;
-  if (queryTerms.some(t => habText.includes(t))) fieldBonus += 0.15;
-  if (queryTerms.some(t => objText.includes(t))) fieldBonus += 0.12;
-  if (queryTerms.some(t => undText.includes(t))) fieldBonus += 0.08;
-  if (queryTerms.some(t => cmpText.includes(t))) fieldBonus += 0.05;
-
-  let expHits = 0;
-  const expList = Array.from(expandedConcepts);
-  for (const exp of expList) {
-    if (fullText.includes(exp)) expHits++;
-  }
-  const expRatio = expHits / Math.max(expList.length, 1);
-
-  const rawScore = (rawRatio * 0.50) + exactPhraseBonus + fieldBonus + (expRatio * 0.15);
-  let finalPercent = Math.round(Math.min(0.98, Math.max(0.68, 0.68 + (rawScore * 0.30))) * 100);
-  if (rawRatio === 1.0 && (exactPhraseBonus > 0 || fieldBonus > 0.20)) {
-    finalPercent = Math.min(99, Math.max(92, finalPercent + 4));
-  }
-
+  score = Math.min(0.97, Math.round(score * 10000) / 10000);
   return {
-    score: finalPercent / 100,
-    percent: finalPercent,
-    isMatch: true
+    score,
+    percent: Math.round(score * 100),
+    isMatch: score >= window.SEMANTIC_MATCH_THRESHOLD,
+    matchType: 'semantic',
   };
 };

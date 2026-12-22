@@ -1261,22 +1261,14 @@ function App() {
             });
           }
         }
-        if (scoredItems.length > 0) {
-          scoredItems.sort((a, b) => {
-            if (b.semantic_score !== a.semantic_score) return b.semantic_score - a.semantic_score;
-            return (a.codigo || '').localeCompare(b.codigo || '');
-          });
-          res = scoredItems;
-        } else {
-          const queryNorm = norm(queryTrim);
-          res = res.filter(item => {
-            return window.fuzzyMatchCodigo(queryTrim, item.codigo || '') || norm(item.habilidade).includes(queryNorm) || norm(item.componente).includes(queryNorm) || norm(item.unidade_tematica).includes(queryNorm) || norm(item.objeto_conhecimento).includes(queryNorm) || norm(item.eixo).includes(queryNorm) || norm(item.campo_experiencia).includes(queryNorm);
-          }).map(item => ({
-            ...item,
-            semantic_score: 0.65,
-            semanticMatch: 65
-          }));
-        }
+        // Sem fallback por substring: termo fora do domínio retorna zero
+        // e a UI mostra o estado vazio. Teto de resultados conceituais
+        // mantém a busca em dezenas, como a API /api/semantic-search.
+        scoredItems.sort((a, b) => {
+          if (b.semantic_score !== a.semantic_score) return b.semantic_score - a.semantic_score;
+          return (a.codigo || '').localeCompare(b.codigo || '');
+        });
+        res = scoredItems.slice(0, window.SEMANTIC_RESULT_LIMIT || 120);
         const endTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
         setSemanticLatencyMs(Math.max(1, Math.round(endTime - startTime)));
       } else {
