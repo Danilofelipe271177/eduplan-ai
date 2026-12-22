@@ -10,7 +10,8 @@ const fs = require('fs');
 const path = require('path');
 
 global.window = global;
-eval(fs.readFileSync(path.join(__dirname, '../app/static/js/utils/coverage.js'), 'utf8'));
+// require (não eval) para o Jest instrumentar a cobertura do arquivo real.
+require('../app/static/js/utils/coverage.js');
 
 const catalog = JSON.parse(
   fs.readFileSync(path.join(__dirname, '../app/static/bncc_all_skills.json'), 'utf8')
