@@ -706,6 +706,13 @@ function App() {
     metodologia: 'investigativa',
     bloom_level: 'compreender'
   });
+
+  // Quem pré-preenche o plano (grafo/caderno) marca preservação: o reset ao
+  // entrar em 'novo_plano' não pode apagar turma/tema/descrição recém-postos.
+  const preserveNovoPlanoRef = React.useRef(false);
+  const preserveNovoPlanoForm = React.useCallback(() => {
+    preserveNovoPlanoRef.current = true;
+  }, []);
   const [isDurationDropdownOpen, setIsDurationDropdownOpen] = useState(false);
   const [isMethodologyDropdownOpen, setIsMethodologyDropdownOpen] = useState(false);
   const [isBloomDropdownOpen, setIsBloomDropdownOpen] = useState(false);
@@ -1035,6 +1042,10 @@ function App() {
   // Resetar formulário de novo plano ao navegar para a view 'novo_plano'
   useEffect(() => {
     if (currentView === 'novo_plano') {
+      if (preserveNovoPlanoRef.current) {
+        preserveNovoPlanoRef.current = false;
+        return;
+      }
       setNovoPlanoForm({
         class_id: '',
         class_name: '',
@@ -3031,7 +3042,10 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     setSelectedClassForJournal: setSelectedClassForJournal,
     showNotification: showNotification,
     statsData: statsData,
-    allLocalSkills: allLocalSkills
+    allLocalSkills: allLocalSkills,
+    setBasket: setBasket,
+    setTurmaDescricao: setTurmaDescricao,
+    preserveNovoPlanoForm: preserveNovoPlanoForm
   }), currentView === 'explorer' && /*#__PURE__*/React.createElement(window.Explorer, {
     currentView: currentView,
     setCurrentView: setCurrentView,
