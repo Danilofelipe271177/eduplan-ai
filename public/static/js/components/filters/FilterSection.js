@@ -81,7 +81,7 @@ function FilterSection({
     ${className}
   `;
   return /*#__PURE__*/React.createElement("section", {
-    className: "border-b border-border last:border-0"
+    className: "rounded-2xl border border-border bg-[var(--surface-container-low,#f0f4f9)]/60 p-2.5 min-w-0"
   }, /*#__PURE__*/React.createElement("button", {
     id: headerId,
     type: "button",
@@ -94,7 +94,7 @@ function FilterSection({
     className: "flex items-center gap-2 min-w-0 flex-1"
   }, icon && /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px] text-muted-foreground flex-shrink-0"
+    className: "material-symbols-outlined text-[18px] text-blue-700 flex-shrink-0"
   }, icon), /*#__PURE__*/React.createElement("span", {
     className: "font-label-sm text-label-sm text-foreground uppercase tracking-wider truncate flex-1"
   }, title), totalCount > 0 && /*#__PURE__*/React.createElement("span", {

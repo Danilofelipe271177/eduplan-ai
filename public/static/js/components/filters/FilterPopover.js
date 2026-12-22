@@ -20,7 +20,8 @@ function FilterPopover({
 }) {
   const wrapperRef = useRef(null);
   const {
-    isFiltering = false
+    isFiltering = false,
+    onClearAll
   } = sidebarProps;
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -73,7 +74,7 @@ function FilterPopover({
     ref: wrapperRef,
     role: "dialog",
     "aria-label": "Filtros de planos de aula",
-    className: "absolute z-50 left-0 right-0 mx-auto top-full mt-2 w-[min(400px,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-popover border border-border rounded-2xl shadow-lg p-3"
+    className: "absolute z-50 left-0 right-0 top-full mt-2 w-full max-h-[min(78vh,720px)] overflow-y-auto overscroll-contain bg-popover border border-border rounded-3xl shadow-xl p-4 sm:p-5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between px-1 pb-2 border-b border-border flex-shrink-0"
   }, /*#__PURE__*/React.createElement("div", {
@@ -86,14 +87,20 @@ function FilterPopover({
   }, "Filtros"), isFiltering && /*#__PURE__*/React.createElement("span", {
     className: "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold",
     "aria-label": `${activeFilterCount} filtros ativos`
-  }, activeFilterCount)), /*#__PURE__*/React.createElement("button", {
+  }, activeFilterCount)), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1"
+  }, isFiltering && onClearAll && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onClearAll,
+    className: "min-h-[44px] px-3 rounded-full text-xs font-bold text-blue-700 hover:bg-primary/10 transition-colors cursor-pointer"
+  }, "Limpar tudo"), /*#__PURE__*/React.createElement("button", {
     onClick: onClose,
     className: "min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center",
     "aria-label": "Fechar filtros"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "material-symbols-outlined text-[24px]"
-  }, "close"))), /*#__PURE__*/React.createElement(FilterSidebar, _extends({
+  }, "close")))), /*#__PURE__*/React.createElement(FilterSidebar, _extends({
     variant: "panel"
   }, sidebarProps)), children);
 }

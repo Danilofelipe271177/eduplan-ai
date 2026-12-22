@@ -740,7 +740,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     }), /*#__PURE__*/React.createElement("span", {
       className: "hidden sm:inline"
     }, "Filtros"), isFiltering && /*#__PURE__*/React.createElement("span", {
-      className: "inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold bg-primary-foreground/20 text-primary-foreground"
+      className: `inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${isPopoverOpen ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary text-primary-foreground'}`
     }, activeFilterCount), /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
       className: "app-icon text-[14px]",
@@ -840,10 +840,10 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }, "Planos Encontrados", /*#__PURE__*/React.createElement("span", {
         className: "ml-2 text-xs font-semibold text-muted-foreground"
       }, filteredSavedPlans.length)), /*#__PURE__*/React.createElement("div", {
-        className: "flex items-center gap-2 flex-wrap"
+        className: "flex items-center gap-0 flex-wrap rounded-full border border-border bg-card pl-3 pr-1 py-1 shadow-xs"
       }, /*#__PURE__*/React.createElement("label", {
         htmlFor: "sort-select",
-        className: "text-xs text-outline whitespace-nowrap"
+        className: "text-xs font-semibold text-muted-foreground whitespace-nowrap"
       }, "Ordenado por"), typeof window !== 'undefined' && window.Dropdown && /*#__PURE__*/React.createElement(window.Dropdown, {
         open: isSortMenuOpen,
         onToggle: () => setIsSortMenuOpen(!isSortMenuOpen),
@@ -862,7 +862,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           "aria-expanded": expanded,
           "aria-label": "Ordenar planos",
           onClick: toggle,
-          className: `inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-full border text-xs font-bold transition-colors cursor-pointer ${expanded ? 'bg-card border-ring ring-2 ring-ring text-foreground' : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted'}`
+          className: `inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-bold transition-colors cursor-pointer ${expanded ? 'bg-primary/10 text-blue-700 ring-2 ring-ring' : 'text-blue-700 hover:bg-primary/10'}`
         }, /*#__PURE__*/React.createElement("span", {
           "aria-hidden": "true",
           className: "app-icon text-[16px]",

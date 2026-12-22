@@ -771,7 +771,7 @@ function SavedPlansInner(props) {
             <span aria-hidden="true" className="app-icon text-[16px]" data-icon="funnel-simple" />
             <span className="hidden sm:inline">Filtros</span>
             {isFiltering && (
-              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold bg-primary-foreground/20 text-primary-foreground">
+              <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${isPopoverOpen ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary text-primary-foreground'}`}>
                 {activeFilterCount}
               </span>
             )}
@@ -881,8 +881,8 @@ function SavedPlansInner(props) {
                 {filteredSavedPlans.length}
               </span>
             </h2>
-            <div className="flex items-center gap-2 flex-wrap">
-              <label htmlFor="sort-select" className="text-xs text-outline whitespace-nowrap">
+            <div className="flex items-center gap-0 flex-wrap rounded-full border border-border bg-card pl-3 pr-1 py-1 shadow-xs">
+              <label htmlFor="sort-select" className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
                 Ordenado por
               </label>
               {/* O Dropdown chega por script clássico (window.Dropdown), como os
@@ -905,10 +905,10 @@ function SavedPlansInner(props) {
                     aria-expanded={expanded}
                     aria-label="Ordenar planos"
                     onClick={toggle}
-                    className={`inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                       expanded
-                        ? 'bg-card border-ring ring-2 ring-ring text-foreground'
-                        : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                        ? 'bg-primary/10 text-blue-700 ring-2 ring-ring'
+                        : 'text-blue-700 hover:bg-primary/10'
                     }`}
                   >
                     <span aria-hidden="true" className="app-icon text-[16px]" data-icon={sortAtual.icon} />

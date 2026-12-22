@@ -11,7 +11,7 @@ function FilterPopover({
   ...sidebarProps
 }) {
   const wrapperRef = useRef(null);
-  const { isFiltering = false } = sidebarProps;
+  const { isFiltering = false, onClearAll } = sidebarProps;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -71,7 +71,7 @@ function FilterPopover({
       ref={wrapperRef}
       role="dialog"
       aria-label="Filtros de planos de aula"
-      className="absolute z-50 left-0 right-0 mx-auto top-full mt-2 w-[min(400px,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-popover border border-border rounded-2xl shadow-lg p-3"
+      className="absolute z-50 left-0 right-0 top-full mt-2 w-full max-h-[min(78vh,720px)] overflow-y-auto overscroll-contain bg-popover border border-border rounded-3xl shadow-xl p-4 sm:p-5"
     >
       <div className="flex items-center justify-between px-1 pb-2 border-b border-border flex-shrink-0">
         <div className="flex items-center gap-2">
@@ -83,6 +83,16 @@ function FilterPopover({
             </span>
           )}
         </div>
+        <div className="flex items-center gap-1">
+        {isFiltering && onClearAll && (
+          <button
+            type="button"
+            onClick={onClearAll}
+            className="min-h-[44px] px-3 rounded-full text-xs font-bold text-blue-700 hover:bg-primary/10 transition-colors cursor-pointer"
+          >
+            Limpar tudo
+          </button>
+        )}
         <button
           onClick={onClose}
           className="min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center"
@@ -90,6 +100,7 @@ function FilterPopover({
         >
           <span aria-hidden="true" className="material-symbols-outlined text-[24px]">close</span>
         </button>
+        </div>
       </div>
 
       <FilterSidebar

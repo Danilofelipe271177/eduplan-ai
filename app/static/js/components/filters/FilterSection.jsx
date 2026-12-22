@@ -76,7 +76,7 @@ function FilterSection({
   `;
 
   return (
-    <section className="border-b border-border last:border-0">
+    <section className="rounded-2xl border border-border bg-[var(--surface-container-low,#f0f4f9)]/60 p-2.5 min-w-0">
       <button
         id={headerId}
         type="button"
@@ -88,7 +88,7 @@ function FilterSection({
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {icon && (
-            <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-muted-foreground flex-shrink-0">
+            <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-blue-700 flex-shrink-0">
               {icon}
             </span>
           )}

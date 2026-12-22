@@ -146,7 +146,7 @@ function MobileFilterSheet({
     onDeactivate: onClose
   }, /*#__PURE__*/React.createElement("div", {
     ref: sheetRef,
-    className: "fixed bottom-0 left-0 right-0 mx-auto w-full sm:max-w-[420px] h-[70vh] max-h-[70vh] bg-surface/95 backdrop-blur-md border-t border-border rounded-t-2xl shadow-2xl flex flex-col",
+    className: "fixed bottom-0 left-0 right-0 mx-auto w-full sm:max-w-[560px] h-[86dvh] max-h-[86dvh] bg-surface/95 backdrop-blur-md border-t border-border rounded-t-2xl shadow-2xl flex flex-col",
     style: sheetStyle,
     onTouchStart: handleTouchStart,
     onTouchMove: handleTouchMove,

@@ -278,7 +278,7 @@ function FilterSidebar({
 
   return (
     <RootTag {...rootProps}>
-      <div className="px-1 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-3 min-w-0">
+      <div className="pt-3 grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0 items-start">
         <FilterSection
           title="Disciplinas"
           sectionKey="disciplinas"
@@ -437,10 +437,10 @@ function FilterSidebar({
             no grid 2 colunas). */}
         <div className="col-span-full space-y-4">
           {isFiltering && (
-            <div className="pt-4 border-t border-border">
+            <div className="flex justify-end">
               <button
                 onClick={handleClearAll}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] rounded-full text-sm font-bold text-blue-700 bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer"
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-[16px]">filter_alt_off</span>
                 <span>Limpar todos os filtros</span>
