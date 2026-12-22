@@ -13,7 +13,7 @@
 // abaixo da pilha — agora com o hook data-sup-action="docx" que o e2e
 // mede. Alternativas em 2 colunas com a última ocupando a linha
 // inteira, resposta correta marcada e "Comentário que ensina" em faixa
-// teal de alta legibilidade.
+// azul de alta legibilidade.
 //
 // Script CLÁSSICO (text/babel): depende de window.ModalBase e de
 // window.suporteCategoriaDe (js/constants/support-categories.js).
@@ -39,7 +39,7 @@ window.SupportMaterialModal = function SupportMaterialModal({
 
   var cat = (window.suporteCategoriaDe && supportPreset && supportPreset.id)
     ? window.suporteCategoriaDe(supportPreset.id)
-    : (window.SUPPORT_CATEGORIA_PADRAO || { id: '', rotulo: 'Material de apoio', icone: 'auto_awesome', accent: '#0f766e', soft: '#ccfbf1', line: '#99f6e4' });
+    : (window.SUPPORT_CATEGORIA_PADRAO || { id: '', rotulo: 'Material de apoio', icone: 'auto_awesome', accent: '#0866ff', soft: '#e7f0ff', line: '#bcd6ff' });
 
   // A entrada salva no plano traz `titulo` e `gerado_em`; o payload que
   // chega no modal (`supportMaterial`) traz o conteúdo gerado.
