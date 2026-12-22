@@ -514,7 +514,8 @@ window.SecondBrain = function SecondBrain(props) {
     newJournalForm, setNewJournalForm,
     setSelectedClassForJournal,
     showNotification,
-    statsData
+    statsData,
+    allLocalSkills
   } = props;
 
   const [journalWriterOk, setJournalWriterOk] = React.useState(null);
@@ -1309,7 +1310,7 @@ window.SecondBrain = function SecondBrain(props) {
                           <span aria-hidden="true" className="app-icon text-primary" data-icon="chart-line" />
                           <span>Painel de Progressão Curricular por Turma</span>
                         </h3>
-                        <p className="text-xs text-slate-500">Cálculo proporcional exato com base nas habilidades oficiais da disciplina e ano letivo 2026.</p>
+                        <p className="text-xs text-slate-500">Base: habilidades oficiais da disciplina e do ano no catálogo (BNCC, Computação e Diretrizes do RN), ano letivo 2026.</p>
                       </div>
                       <span className="px-3 py-1 bg-accent text-primary font-bold rounded-full text-xs self-start sm:self-auto">
                         Ano Letivo 2026
@@ -1318,64 +1319,13 @@ window.SecondBrain = function SecondBrain(props) {
 
                     <div className="space-y-6 nb-stagger">
                       {(() => {
-                        const getStatsByDimension = (cls) => {
-                          const gradeStr = (cls.grade || cls.name || '').toLowerCase();
-                          const subjectStr = (cls.subject || '').trim().toLowerCase();
-                          const yearMatch = gradeStr.match(/([1-9])\s*º?/);
-                          const yearDigit = yearMatch ? yearMatch[1] : '7';
-                          const formattedCodePrefix = `0${yearDigit}`;
-
-                          // Totais da Matriz
-                          let totalBncc = 16;
-                          let totalComp = 11;
-                          let totalRn = 1;
-
-                          if (subjectStr.includes('ciência')) {
-                            totalBncc = yearDigit === '7' ? 16 : yearDigit === '8' ? 16 : yearDigit === '9' ? 17 : yearDigit === '6' ? 14 : 16;
-                            totalRn = 0;
-                          } else if (subjectStr.includes('geografia')) {
-                            totalBncc = yearDigit === '8' ? 24 : yearDigit === '7' ? 12 : yearDigit === '9' ? 18 : yearDigit === '6' ? 13 : 24;
-                            totalRn = yearDigit === '8' ? 1 : 0;
-                          } else if (subjectStr.includes('história') || subjectStr.includes('historia')) {
-                            totalBncc = yearDigit === '9' ? 36 : yearDigit === '8' ? 27 : yearDigit === '7' ? 17 : yearDigit === '6' ? 19 : 36;
-                            totalRn = yearDigit === '8' ? 1 : 0;
-                          } else if (subjectStr.includes('matemática') || subjectStr.includes('matematica')) {
-                            totalBncc = yearDigit === '7' ? 37 : yearDigit === '8' ? 27 : yearDigit === '9' ? 23 : yearDigit === '6' ? 34 : 27;
-                            totalRn = 0;
-                          } else if (subjectStr.includes('portuguesa') || subjectStr.includes('português')) {
-                            totalBncc = yearDigit === '7' ? 14 : yearDigit === '8' ? 53 : yearDigit === '9' ? 12 : yearDigit === '6' ? 106 : 16;
-                            totalRn = 0;
-                          }
-
-                          // Computação por ano CNE 2022
-                          totalComp = yearDigit === '6' ? 23 : yearDigit === '7' ? 12 : yearDigit === '8' ? 11 : yearDigit === '9' ? 11 : 10;
-
-                          // Se a disciplina for sem Diretriz específica do RN, considera o total de diretrizes do segmento ou 1
-                          if (totalRn === 0) totalRn = 1;
-
-                          // Contagem das habilidades trabalhadas na turma
-                          const taught = cls.taught_skills || [];
-                          const taughtBncc = taught.filter(c => !c.startsWith('RN-') && !c.includes('CO') && !c.startsWith('RN-COMP')).length;
-                          const taughtComp = taught.filter(c => c.includes('CO') || c.startsWith('RN-COMP')).length;
-                          const taughtRn = taught.filter(c => c.startsWith('RN-')).length;
-
-                          // Percentuais
-                          const pctBncc = Math.min(100, (taughtBncc / totalBncc) * 100);
-                          const pctComp = Math.min(100, (taughtComp / totalComp) * 100);
-                          const pctRn = Math.min(100, (taughtRn / totalRn) * 100);
-
-                          return {
-                            totalBncc,
-                            totalComp,
-                            totalRn,
-                            taughtBncc,
-                            taughtComp,
-                            taughtRn,
-                            pctBncc,
-                            pctComp,
-                            pctRn
-                          };
-                        };
+                        const catalog = (allLocalSkills && allLocalSkills.length > 0)
+                          ? allLocalSkills : (window._bncc_skills_cache || []);
+                        const getStatsByDimension = (cls) => window.CoverageCalc.computeCoverage(cls, catalog);
+                        const fmtPct = (pct) => window.CoverageCalc.formatPct(pct);
+                        const meterFoot = (m) => m.pct === null
+                          ? <span>Sem habilidade desta fonte para a disciplina/ano</span>
+                          : <><span>{m.taught} de {m.total} registradas</span><span>{Math.max(0, m.total - m.taught)} restantes</span></>;
 
                         return classesList.map((cls, i) => {
                           const stats = getStatsByDimension(cls);
@@ -1404,45 +1354,36 @@ window.SecondBrain = function SecondBrain(props) {
                                   <div className="nb-meter" data-tone="bncc">
                                     <div className="nb-meter__head">
                                       <span>1. BNCC Geral</span>
-                                      <strong>{stats.pctBncc.toFixed(1)}%</strong>
+                                      <strong>{fmtPct(stats.bncc.pct)}</strong>
                                     </div>
                                     <div className="nb-meter__track">
-                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctBncc / 100 }} />
+                                      <div className="nb-meter__fill" style={{ '--pct': (stats.bncc.pct || 0) / 100 }} />
                                     </div>
-                                    <div className="nb-meter__foot">
-                                      <span>{stats.taughtBncc} de {stats.totalBncc} registradas</span>
-                                      <span>{Math.max(0, stats.totalBncc - stats.taughtBncc)} restantes</span>
-                                    </div>
+                                    <div className="nb-meter__foot">{meterFoot(stats.bncc)}</div>
                                   </div>
 
                                   {/* 2. MEDIDOR BNCC COMPUTAÇÃO */}
                                   <div className="nb-meter" data-tone="comp">
                                     <div className="nb-meter__head">
                                       <span>2. BNCC Computação</span>
-                                      <strong>{stats.pctComp.toFixed(1)}%</strong>
+                                      <strong>{fmtPct(stats.comp.pct)}</strong>
                                     </div>
                                     <div className="nb-meter__track">
-                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctComp / 100 }} />
+                                      <div className="nb-meter__fill" style={{ '--pct': (stats.comp.pct || 0) / 100 }} />
                                     </div>
-                                    <div className="nb-meter__foot">
-                                      <span>{stats.taughtComp} de {stats.totalComp} registradas</span>
-                                      <span>{Math.max(0, stats.totalComp - stats.taughtComp)} restantes</span>
-                                    </div>
+                                    <div className="nb-meter__foot">{meterFoot(stats.comp)}</div>
                                   </div>
 
                                   {/* 3. MEDIDOR DIRETRIZES DO RN */}
                                   <div className="nb-meter" data-tone="rn">
                                     <div className="nb-meter__head">
                                       <span>3. Diretrizes do RN</span>
-                                      <strong>{stats.pctRn.toFixed(1)}%</strong>
+                                      <strong>{fmtPct(stats.rn.pct)}</strong>
                                     </div>
                                     <div className="nb-meter__track">
-                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctRn / 100 }} />
+                                      <div className="nb-meter__fill" style={{ '--pct': (stats.rn.pct || 0) / 100 }} />
                                     </div>
-                                    <div className="nb-meter__foot">
-                                      <span>{stats.taughtRn} de {stats.totalRn} registradas</span>
-                                      <span>{Math.max(0, stats.totalRn - stats.taughtRn)} restantes</span>
-                                    </div>
+                                    <div className="nb-meter__foot">{meterFoot(stats.rn)}</div>
                                   </div>
 
                                 </div>
@@ -1451,8 +1392,10 @@ window.SecondBrain = function SecondBrain(props) {
                                 <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
                                   <span className="text-xs font-bold text-slate-500 mr-1">Habilidades Conectadas:</span>
                                   {(cls.taught_skills || []).map((code) => {
-                                    const isRN = code.startsWith('RN-');
-                                    const isComp = code.includes('CO') || code.startsWith('RN-COMP');
+                                    const base = String(code).split('-')[0].toUpperCase();
+                                    const isRN = stats.rn.codes.includes(base);
+                                    const isComp = stats.comp.codes.includes(base);
+                                    const isIgnored = stats.ignored.includes(String(code).toUpperCase());
 
                                     const badgeStyle = isRN
                                       ? 'nb-chip nb-chip--rn bg-[#b45309] border-[#b45309] text-white dark:bg-[#b45309] dark:border-[#b45309] dark:text-white'
@@ -1465,7 +1408,7 @@ window.SecondBrain = function SecondBrain(props) {
                                         {isRN && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="bank" />}
                                         {isComp && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="monitor" />}
                                         {!isRN && !isComp && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="book-open" />}
-                                        <span>{code}</span>
+                                        <span>{code}{isIgnored ? ' (não conta)' : ''}</span>
                                       </span>
                                     );
                                   })}
@@ -3711,7 +3654,7 @@ window.SecondBrain = function SecondBrain(props) {
                         <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Habilidades (Separadas por vírgula)</label>
                         <input
                           type="text"
-                          placeholder="EF08GE20, RN-GEO-08"
+                          placeholder="EF08GE20, EF08GE21RN"
                           value={newJournalForm.bncc_codes}
                           onChange={e => setNewJournalForm({ ...newJournalForm, bncc_codes: e.target.value })}
                           className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
