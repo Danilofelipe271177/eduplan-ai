@@ -8,7 +8,7 @@
 // asset fora do precache) recebia `offlineFallback()` — um documento HTML com
 // status 200 — e o browser entregava esse HTML ao <script>; o Babel entao
 // quebrava com "Unexpected token '<'" e o app inteiro nao subia.
-const CACHE_NAME = 'docenteia-pwa-95713229a3ae';
+const CACHE_NAME = 'docenteia-pwa-33402afb5c61';
 const BNCC_DATA_CACHE = 'eduplan-bncc-data-v2';
 
 // Assets fundamentais para funcionamento offline do App Shell
