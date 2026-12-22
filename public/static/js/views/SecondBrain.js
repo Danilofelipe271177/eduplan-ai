@@ -3836,7 +3836,7 @@ window.SecondBrain = function SecondBrain(props) {
     size: "lg",
     panelClassName: "nb-modal"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "nb-modal__cover nb-modal__cover--turma"
+    className: "nb-modal__cover"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon nb-modal__cover-icon",
@@ -3887,10 +3887,12 @@ window.SecondBrain = function SecondBrain(props) {
     },
     className: "space-y-4"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-turma-nome",
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "Nome / Identifica\xE7\xE3o da Turma"), /*#__PURE__*/React.createElement("input", {
     type: "text",
     required: true,
+    id: "sb-turma-nome",
     placeholder: "Ex: 8\xBA Ano B - Vespertino",
     value: newClassForm.name,
     onChange: e => setNewClassForm({
@@ -3901,9 +3903,11 @@ window.SecondBrain = function SecondBrain(props) {
   })), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 sm:grid-cols-3 gap-3"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-turma-componente",
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "Componente Curricular"), /*#__PURE__*/React.createElement("select", {
     required: true,
+    id: "sb-turma-componente",
     value: newClassForm.subject,
     onChange: e => setNewClassForm({
       ...newClassForm,
@@ -3921,12 +3925,14 @@ window.SecondBrain = function SecondBrain(props) {
   }, /*#__PURE__*/React.createElement("option", null, "L\xEDngua Portuguesa"), /*#__PURE__*/React.createElement("option", null, "L\xEDngua Inglesa"), /*#__PURE__*/React.createElement("option", null, "Arte"), /*#__PURE__*/React.createElement("option", null, "Educa\xE7\xE3o F\xEDsica"), /*#__PURE__*/React.createElement("option", null, "Matem\xE1tica"), /*#__PURE__*/React.createElement("option", null, "Ci\xEAncias da Natureza"), /*#__PURE__*/React.createElement("option", null, "Hist\xF3ria"), /*#__PURE__*/React.createElement("option", null, "Geografia"), /*#__PURE__*/React.createElement("option", null, "Ensino Religioso"), /*#__PURE__*/React.createElement("option", null, "Computa\xE7\xE3o")), /*#__PURE__*/React.createElement("optgroup", {
     label: "Ensino M\xE9dio"
   }, /*#__PURE__*/React.createElement("option", null, "Linguagens e suas Tecnologias"), /*#__PURE__*/React.createElement("option", null, "Matem\xE1tica e suas Tecnologias"), /*#__PURE__*/React.createElement("option", null, "Ci\xEAncias da Natureza e suas Tecnologias"), /*#__PURE__*/React.createElement("option", null, "Ci\xEAncias Humanas e suas Tecnologias")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-turma-alunos",
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "N\xBA de Alunos"), /*#__PURE__*/React.createElement("input", {
     type: "number",
     min: "1",
     max: "100",
     required: true,
+    id: "sb-turma-alunos",
     value: newClassForm.students_count || 30,
     onChange: e => setNewClassForm({
       ...newClassForm,
@@ -3934,8 +3940,10 @@ window.SecondBrain = function SecondBrain(props) {
     }),
     className: "w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring font-semibold"
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-turma-turno",
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "Turno"), /*#__PURE__*/React.createElement("select", {
+    id: "sb-turma-turno",
     value: newClassForm.shift,
     onChange: e => setNewClassForm({
       ...newClassForm,
@@ -3951,9 +3959,11 @@ window.SecondBrain = function SecondBrain(props) {
   }, "Noturno"), /*#__PURE__*/React.createElement("option", {
     value: "Integral"
   }, "Integral")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "sb-turma-aee",
     className: "text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1"
   }, "Observa\xE7\xF5es DUA / AEE (Inclus\xE3o)"), /*#__PURE__*/React.createElement("textarea", {
     rows: 2,
+    id: "sb-turma-aee",
     placeholder: "Ex: 2 alunos com TEA, 1 com baixa vis\xE3o...",
     value: newClassForm.aee_notes,
     onChange: e => setNewClassForm({
@@ -3977,7 +3987,7 @@ window.SecondBrain = function SecondBrain(props) {
     size: "lg",
     panelClassName: "nb-modal"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "nb-modal__cover nb-modal__cover--diario"
+    className: "nb-modal__cover"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon nb-modal__cover-icon",

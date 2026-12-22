@@ -2599,7 +2599,9 @@ button.btn-conector-computacao[aria-expanded="true"] {
   gap: 14px;
   min-height: 76px;
   padding: 14px 16px 14px calc(var(--nb-spiral) + 4px);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--brand-primary-subtle, #c6d6ec) 0%, var(--surface-container-low, #f0f1f1) 100%);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
 }
 .nb-modal__cover::before {
   content: '';
@@ -2609,43 +2611,20 @@ button.btn-conector-computacao[aria-expanded="true"] {
   left: 6px;
   width: calc(var(--nb-spiral) - 12px);
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, .75) 35%, transparent 40%),
-    linear-gradient(to right, transparent 10%, rgba(255, 255, 255, .45) 20%, rgba(255, 255, 255, .70) 50%, rgba(255, 255, 255, .45) 80%, transparent 90%);
+    radial-gradient(circle, rgba(8, 102, 255, .35) 35%, transparent 40%),
+    linear-gradient(to right, transparent 10%, rgba(8, 102, 255, .18) 20%, rgba(8, 102, 255, .32) 50%, rgba(8, 102, 255, .18) 80%, transparent 90%);
   background-size: 16px 24px, 16px 24px;
   background-repeat: repeat-y;
   background-position: center top;
   opacity: .9;
   pointer-events: none;
 }
-.nb-modal__cover--turma { background: linear-gradient(135deg, #1565c0 0%, #0d3f8f 100%); }
-/* Diário no padrão do app (referência azul): cabeçalho claro, ícone em chip azul */
-.nb-modal__cover--diario {
-  background: linear-gradient(135deg, var(--brand-primary-subtle, #c6d6ec) 0%, var(--surface-container-low, #f0f1f1) 100%);
-  border-bottom: 1px solid var(--border);
-  color: var(--text-primary);
-}
-.nb-modal__cover--diario::before {
-  background-image:
-    radial-gradient(circle, rgba(8, 102, 255, .35) 35%, transparent 40%),
-    linear-gradient(to right, transparent 10%, rgba(8, 102, 255, .18) 20%, rgba(8, 102, 255, .32) 50%, rgba(8, 102, 255, .18) 80%, transparent 90%);
-}
-.nb-modal__cover--diario .nb-modal__cover-icon {
-  color: #ffffff;
-  background: var(--brand-primary, #0866ff);
-  border-radius: var(--r-md);
-  padding: 9px;
-  font-size: 24px;
-  box-shadow: 0 4px 14px rgba(8, 102, 255, .28);
-}
-.nb-modal__cover--diario .nb-modal__eyebrow { color: var(--on-primary-container, #004faf); }
-.nb-modal__cover--diario .nb-modal__title { color: var(--text-primary); }
-.nb-modal__cover--diario .nb-modal__close { background-color: rgba(255, 255, 255, .72); color: var(--text-secondary); }
-.nb-modal__cover--diario .nb-modal__close:hover { background-color: #ffffff; color: var(--text-primary); }
-.nb-modal__cover--diario .nb-modal__close:focus-visible { outline-color: var(--brand-primary, #0866ff); }
-.dark .nb-modal__cover--diario { background: linear-gradient(135deg, #134e4a 0%, #242628 100%); }
-.dark .nb-modal__cover--diario .nb-modal__title { color: #ffffff; }
-.dark .nb-modal__cover--diario .nb-modal__eyebrow { color: #92bbf7; }
-.dark .nb-modal__cover--diario .nb-modal__close { background-color: rgba(255,255,255,.14); color:#ffffff; }
+/* Padrão compartilhado dos modais do Caderno (referência azul):
+   cabeçalho claro em degradê, ícone em chip azul, título escuro */
+.dark .nb-modal__cover { background: linear-gradient(135deg, #134e4a 0%, #242628 100%); }
+.dark .nb-modal__cover .nb-modal__title { color: #ffffff; }
+.dark .nb-modal__cover .nb-modal__eyebrow { color: #92bbf7; }
+.dark .nb-modal__cover .nb-modal__close { background-color: rgba(255,255,255,.14); color:#ffffff; }
 /* Campos do modal: hover/foco consistentes com o app */
 .nb-modal__body input, .nb-modal__body select, .nb-modal__body textarea {
   transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
@@ -2659,7 +2638,15 @@ button.btn-conector-computacao[aria-expanded="true"] {
   outline: none;
 }
 .nb-modal__body input::placeholder, .nb-modal__body textarea::placeholder { color: var(--text-tertiary, #65676b); }
-.nb-modal__cover-icon { font-size: 28px; flex: 0 0 auto; color: #ffffff; }
+.nb-modal__cover-icon {
+  flex: 0 0 auto;
+  color: #ffffff;
+  background: var(--brand-primary, #0866ff);
+  border-radius: var(--r-md);
+  padding: 9px;
+  font-size: 24px;
+  box-shadow: 0 4px 14px rgba(8, 102, 255, .28);
+}
 .nb-modal__cover-text { flex: 1 1 auto; min-width: 0; }
 .nb-modal__eyebrow {
   margin: 0;
@@ -2667,9 +2654,9 @@ button.btn-conector-computacao[aria-expanded="true"] {
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, .85);
+  color: var(--on-primary-container, #004faf);
 }
-.nb-modal__title { margin: 0; font-size: 1.125rem; font-weight: 800; color: #ffffff; letter-spacing: -.01em; }
+.nb-modal__title { margin: 0; font-size: 1.125rem; font-weight: 800; color: var(--text-primary); letter-spacing: -.01em; }
 .nb-modal__close {
   flex: 0 0 auto;
   display: inline-flex;
@@ -2678,14 +2665,14 @@ button.btn-conector-computacao[aria-expanded="true"] {
   width: 44px;
   height: 44px;
   border-radius: 9999px;
-  background-color: rgba(255, 255, 255, .16);
-  color: #ffffff;
+  background-color: rgba(255, 255, 255, .72);
+  color: var(--text-secondary);
   cursor: pointer;
   transition: background-color 160ms ease, transform 160ms var(--motion-spring);
 }
-.nb-modal__close:hover { background-color: rgba(255, 255, 255, .28); }
+.nb-modal__close:hover { background-color: #ffffff; color: var(--text-primary); }
 .nb-modal__close:active { transform: scale(.96); }
-.nb-modal__close:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.nb-modal__close:focus-visible { outline: 2px solid var(--brand-primary, #0866ff); outline-offset: 2px; }
 .nb-modal__body {
   padding: 20px 24px 24px calc(var(--nb-spiral) + 4px);
   max-height: calc(90vh - 76px);

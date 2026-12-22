@@ -3408,7 +3408,7 @@ window.SecondBrain = function SecondBrain(props) {
                 size="lg"
                 panelClassName="nb-modal"
               >
-                <div className="nb-modal__cover nb-modal__cover--turma">
+                <div className="nb-modal__cover">
                   <span aria-hidden="true" className="app-icon nb-modal__cover-icon" data-icon="users" />
                   <div className="nb-modal__cover-text">
                     <p className="nb-modal__eyebrow">Caderno Pedagógico</p>
@@ -3452,10 +3452,11 @@ window.SecondBrain = function SecondBrain(props) {
                     });
                   }} className="space-y-4">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nome / Identificação da Turma</label>
+                      <label htmlFor="sb-turma-nome" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nome / Identificação da Turma</label>
                       <input
                         type="text"
                         required
+                        id="sb-turma-nome"
                         placeholder="Ex: 8º Ano B - Vespertino"
                         value={newClassForm.name}
                         onChange={e => setNewClassForm({ ...newClassForm, name: e.target.value })}
@@ -3465,9 +3466,10 @@ window.SecondBrain = function SecondBrain(props) {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Componente Curricular</label>
+                        <label htmlFor="sb-turma-componente" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Componente Curricular</label>
                         <select
                           required
+                          id="sb-turma-componente"
                           value={newClassForm.subject}
                           onChange={e => setNewClassForm({ ...newClassForm, subject: e.target.value })}
                           className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
@@ -3507,20 +3509,22 @@ window.SecondBrain = function SecondBrain(props) {
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nº de Alunos</label>
+                        <label htmlFor="sb-turma-alunos" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nº de Alunos</label>
                         <input
                           type="number"
                           min="1"
                           max="100"
                           required
+                          id="sb-turma-alunos"
                           value={newClassForm.students_count || 30}
                           onChange={e => setNewClassForm({ ...newClassForm, students_count: parseInt(e.target.value, 10) || 1 })}
                           className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring font-semibold"
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Turno</label>
+                        <label htmlFor="sb-turma-turno" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Turno</label>
                         <select
+                          id="sb-turma-turno"
                           value={newClassForm.shift}
                           onChange={e => setNewClassForm({ ...newClassForm, shift: e.target.value })}
                           className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
@@ -3534,9 +3538,10 @@ window.SecondBrain = function SecondBrain(props) {
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Observações DUA / AEE (Inclusão)</label>
+                      <label htmlFor="sb-turma-aee" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Observações DUA / AEE (Inclusão)</label>
                       <textarea
                         rows={2}
+                        id="sb-turma-aee"
                         placeholder="Ex: 2 alunos com TEA, 1 com baixa visão..."
                         value={newClassForm.aee_notes}
                         onChange={e => setNewClassForm({ ...newClassForm, aee_notes: e.target.value })}
@@ -3573,7 +3578,7 @@ window.SecondBrain = function SecondBrain(props) {
                 size="lg"
                 panelClassName="nb-modal"
               >
-                <div className="nb-modal__cover nb-modal__cover--diario">
+                <div className="nb-modal__cover">
                   <span aria-hidden="true" className="app-icon nb-modal__cover-icon" data-icon="book-open-text" />
                   <div className="nb-modal__cover-text">
                     <p className="nb-modal__eyebrow">Caderno Pedagógico</p>
