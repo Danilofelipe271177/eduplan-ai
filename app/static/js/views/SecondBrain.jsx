@@ -99,7 +99,7 @@ window.nbCrossEdges = function nbCrossEdges(nodes, existingEdges) {
 
   return cross;
 };
-window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, graphFilterType, journalEntries, savedPlans }) {
+window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, graphFilterType, journalEntries, savedPlans, catalog }) {
               // ============================================================
               // 1. EXTRAÇÃO DE NÓS & ARESTAS FOCADOS NA TURMA COM TEXTOS COMPLETOS
               // ============================================================
@@ -127,19 +127,25 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
               });
 
               // 2. Habilidades da BNCC derivadas da turma (até 6, leque no arco superior)
-              const taughtSkills = (cls.taught_skills && cls.taught_skills.length > 0)
-                ? cls.taught_skills.slice(0, 6)
-                : ['EF07CI08', 'EF07CI07'];
+              const catalogCodes = Array.isArray(catalog) && catalog.length > 0
+                ? new Set(catalog.map((sk) => String((sk && (sk.codigo_base || sk.codigo)) || '').toUpperCase()).filter(Boolean))
+                : null;
+              const taughtSkills = [...new Set((cls.taught_skills || []).filter(Boolean)
+                .map((c) => String(c).trim().toUpperCase().replace(/-\d+ANO$/, '')))]
+                .filter((c) => !catalogCodes || catalogCodes.has(c));
               const BNCC_TONE = '#1c9cf0';
               const bnccPos = (idx, total) => {
                 if (total === 1) return { x: 450, y: 130 };
                 if (total === 2) return idx === 0 ? { x: 450, y: 130 } : { x: 230, y: 280 };
+                if (total > 6) { const ring = idx % 2; const per = Math.ceil(total / 2); const j = Math.floor(idx / 2); const a2 = (-170 + (j * 340) / Math.max(per - 1, 1)) * Math.PI / 180; const rx = ring ? 330 : 215; const ry = ring ? 215 : 145; return { x: Math.round(450 + rx * Math.cos(a2)), y: Math.round(280 + ry * Math.sin(a2)) }; }
                 const ang = (-150 + (idx * 120) / Math.max(total - 1, 1)) * Math.PI / 180;
                 return { x: Math.round(450 + 205 * Math.cos(ang)), y: Math.round(280 + 150 * Math.sin(ang)) };
               };
               const bnccMeta = (skill) => {
                 if (skill === 'EF07CI08') return { line2: 'Dinâmica dos Ecossistemas', title: `${skill} - Dinâmica dos Ecossistemas`, desc: 'Avaliar como os impactos provocados por catástrofes naturais ou ações humanas alteram a dinâmica de ecossistemas e a biodiversidade.' };
                 if (skill === 'EF07CI07') return { line2: 'Ecossistemas Brasileiros', title: `${skill} - Ecossistemas Brasileiros`, desc: 'Caracterizar os principais ecossistemas brasileiros quanto à paisagem, à quantidade de água, ao tipo de solo e à temperatura.' };
+                const found = Array.isArray(catalog) ? catalog.find((sk) => String((sk && (sk.codigo_base || sk.codigo)) || '').toUpperCase() === skill) : null;
+                if (found) return { line2: found.objeto_conhecimento || found.unidade_tematica || 'Habilidade Mobilizada', title: `${skill} - ${found.objeto_conhecimento || found.unidade_tematica || 'Habilidade Mobilizada'}`, desc: found.habilidade || found.descricao || '' };
                 return { line2: 'Habilidade Mobilizada', title: `${skill} - Habilidade Mobilizada`, desc: `Habilidade mobilizada e trabalhada no planejamento curricular da disciplina de ${cls.subject}.` };
               };
 
@@ -159,7 +165,7 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
                   badge: `BNCC (${cls.subject})`,
                   x: pos.x,
                   y: pos.y,
-                  radius: 34,
+                  radius: taughtSkills.length > 12 ? 24 : 34,
                   floatOffset: 0.8 + si * 0.4
                 });
 
@@ -175,17 +181,17 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
                 });
               });
 
-              // 3. Nó Direita: Cultura Maker (Metodologia Ativa)
-              nodes.push({
+              // 3. Nó de Metodologia: só com estilo pedagógico real da turma
+              const hasMethod = !!(cls.pedagogical_style && String(cls.pedagogical_style).trim());
+              const hasDua = !!(cls.aee_notes && String(cls.aee_notes).trim());
+              if (hasMethod) nodes.push({
                 id: 'mth-maker',
                 type: 'methodology',
-                titleLines: [
-                  'Cultura Maker',
-                  'Prática Tangível & Criação'
-                ],
-                title: 'Cultura Maker - Prática Tangível',
-                subtitle: 'Sinapse Metodológica',
-                desc: 'Construção tangível de artefatos, experimentação científica e formulação de hipóteses com materiais manipuláveis.',
+                titleLines: [String(cls.pedagogical_style).split(/[.,;]/)[0].slice(0, 42)],
+                title: String(cls.pedagogical_style).split(/[.;]/)[0],
+                subtitle: 'Metodologia da Turma',
+                desc: cls.pedagogical_style,
+                metodologiaId: window.nbMetodologiaFromText(cls.pedagogical_style),
                 icon: 'bolt',
                 color: '#f7b928',
                 badge: 'Metodologia Ativa',
@@ -195,7 +201,7 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
                 floatOffset: 1.0
               });
 
-              edges.push({
+              if (hasMethod) edges.push({
                 id: 'edge-root-maker',
                 source: 'root',
                 target: 'mth-maker',
@@ -206,17 +212,15 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
                 pulseSpeed: 1.6
               });
 
-              // 4. Nó Inferior-Direita: Gamificação & Inclusão DUA
-              nodes.push({
+              // 4. Nó DUA: só com perfil AEE/DUA real da turma
+              if (hasDua) nodes.push({
                 id: 'dua-gamificacao',
                 type: 'dua',
-                titleLines: [
-                  'Gamificação &',
-                  'Inclusão DUA / AEE'
-                ],
-                title: 'Gamificação & Inclusão DUA',
-                subtitle: 'Sinapse DUA / AEE',
-                desc: 'Múltiplos meios de engajamento através de dinâmicas lúdicas, desafios em níveis e reforço cooperativo adaptativo.',
+                titleLines: ['Inclusão DUA / AEE'],
+                title: 'Inclusão DUA / AEE da Turma',
+                subtitle: 'Perfil DUA / AEE',
+                desc: cls.aee_notes,
+                metodologiaId: 'inclusiva_personalizada',
                 icon: 'accessibility_new',
                 color: '#00b87a',
                 badge: 'Inclusão DUA',
@@ -226,7 +230,7 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
                 floatOffset: 1.5
               });
 
-              edges.push({
+              if (hasDua) edges.push({
                 id: 'edge-root-gamificacao',
                 source: 'root',
                 target: 'dua-gamificacao',
@@ -238,7 +242,7 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
               });
 
               // 5. Sinapse Cruzada Inter-Cluster (Maker ➔ DUA)
-              edges.push({
+              if (hasMethod && hasDua) edges.push({
                 id: 'cross-maker-dua',
                 source: 'mth-maker',
                 target: 'dua-gamificacao',
@@ -384,6 +388,10 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
                   icon: 'description',
                   color: '#8b5cf6',
                   badge: 'Plano de Aula',
+                  planId: p.id,
+                  planSkills: skills.map((h) => (typeof h === 'string' ? h : (h && h.codigo))).filter(Boolean),
+                  planTema: pTitle,
+                  planMetodologiaId: window.nbMetodologiaFromText(p.metodologia || ''),
                   x: pDefaultPos.x,
                   y: pDefaultPos.y,
                   radius: 26,
@@ -432,6 +440,19 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
 };
 
 
+window.nbMetodologiaFromText = function nbMetodologiaFromText(text) {
+  const t = String(text || '').toLowerCase();
+  if (/maker|prototip|mão na massa|mao na massa/.test(t)) return 'maker';
+  if (/pbl|problemas|estudos de caso|situaç/.test(t)) return 'problematizadora';
+  if (/sala de aula invertida|sala invertida|rotação|rotacao/.test(t)) return 'ativa';
+  if (/gamifica/.test(t)) return 'gamificada';
+  if (/investigativ|experiment/.test(t)) return 'investigativa';
+  if (/colaborativ|equipe|jigsaw/.test(t)) return 'colaborativa';
+  if (/híbrid|hibrid|digital|tecnolog/.test(t)) return 'hibrida_digital';
+  if (/dua|inclus|aee|personaliz/.test(t)) return 'inclusiva_personalizada';
+  return undefined;
+};
+
 // Pura e testável: contexto do grafo -> formulário do Novo Plano.
 // O gerador lê skill_codes da CESTA (basket) e classroom_description de
 // turmaDescricao — não de novoPlanoForm.skill_codes/classroom_description.
@@ -439,10 +460,12 @@ window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, gra
 window.nbPlanContextFromGraph = function nbPlanContextFromGraph({ cls, node, classNotes }) {
   const target = node || { type: 'root', title: cls && cls.name };
   const taught = Array.isArray(cls && cls.taught_skills) ? cls.taught_skills.filter(Boolean) : [];
-  const skillCodes = target.type === 'bncc' && target.code ? [target.code] : taught.slice();
-  const metodologia = target.type === 'methodology' ? 'maker'
-    : target.type === 'dua' ? 'inclusiva_personalizada'
-    : undefined;
+  const skillCodes = target.type === 'bncc' && target.code ? [target.code]
+    : target.type === 'plan' && Array.isArray(target.planSkills) && target.planSkills.length > 0 ? target.planSkills.slice()
+    : taught.slice();
+  const metodologia = target.metodologiaId || (typeof window.nbMetodologiaFromText === 'function' ? window.nbMetodologiaFromText(`${target.title || ''} ${target.desc || ''}`) : (/maker/i.test(`${target.title || ''}`) ? 'maker' : undefined))
+    || (target.type === 'plan' ? target.planMetodologiaId : (/maker/i.test(`${target.title || ''}`) ? 'maker' : undefined))
+    || (target.type === 'dua' ? 'inclusiva_personalizada' : (/maker/i.test(`${target.title || ''}`) ? 'maker' : undefined));
   const notesText = (classNotes || []).slice(0, 5)
     .map((n) => [n.title, n.desc].filter(Boolean).join(': '))
     .filter(Boolean).join(' | ');
@@ -455,14 +478,14 @@ window.nbPlanContextFromGraph = function nbPlanContextFromGraph({ cls, node, cla
   return {
     skillCodes,
     metodologia,
-    tema: target.type === 'root' ? '' : (target.title || ''),
+    tema: target.type === 'root' ? '' : (target.planTema || target.title || ''),
     classroomDescription,
     formPatch: {
       class_id: cls.id || '',
       class_name: cls.name || '',
       serie: cls.grade || '',
       disciplina: cls.subject || '',
-      tema: target.type === 'root' ? '' : (target.title || ''),
+      tema: target.type === 'root' ? '' : (target.planTema || target.title || ''),
       ...(metodologia ? { metodologia } : {}),
     },
   };
@@ -555,7 +578,8 @@ window.SecondBrain = function SecondBrain(props) {
     allLocalSkills,
     setBasket,
     setTurmaDescricao,
-    preserveNovoPlanoForm
+    preserveNovoPlanoForm,
+    viewPlanDetail, exportPlanToA4PDF, exportPlanToDocx
   } = props;
 
   const [journalWriterOk, setJournalWriterOk] = React.useState(null);
@@ -616,8 +640,8 @@ window.SecondBrain = function SecondBrain(props) {
   const nbGraphData = React.useMemo(() => {
     if (!selectedGraphClass) return null;
     const currentCls = (classesList && classesList.find(c => c.id === selectedGraphClass.id)) || selectedGraphClass;
-    return window.nbBuildGraphData({ cls: currentCls, customGraphNotes, graphFilterType, journalEntries, savedPlans });
-  }, [selectedGraphClass, classesList, customGraphNotes, graphFilterType, journalEntries, savedPlans]);
+    return window.nbBuildGraphData({ cls: currentCls, customGraphNotes, graphFilterType, journalEntries, savedPlans, catalog: allLocalSkills });
+  }, [selectedGraphClass, classesList, customGraphNotes, graphFilterType, journalEntries, savedPlans, allLocalSkills]);
 
   // Dados do RELATÓRIO A4 no escopo do componente (C1).
   // O handler `handleGenerateReport` vive FORA da IIFE do modal (que só existe
@@ -631,9 +655,7 @@ window.SecondBrain = function SecondBrain(props) {
     if (!selectedGraphClass) return null;
     const reportCls = (classesList && classesList.find((c) => c && c.id === selectedGraphClass.id)) || selectedGraphClass;
     const data = nbGraphData || {};
-    const taughtSkills = (reportCls.taught_skills && reportCls.taught_skills.length > 0)
-      ? reportCls.taught_skills.slice(0, 6)
-      : ['EF07CI08', 'EF07CI07'];
+    const taughtSkills = [...new Set((reportCls.taught_skills || []).filter(Boolean).map((c) => String(c).trim().toUpperCase().replace(/-\d+ANO$/, '')))];
     const classNotes = customGraphNotes.filter((n) => n.classId === reportCls.id || (!n.classId && reportCls.id === 'turma-7c'));
     return {
       cls: reportCls,
@@ -3030,6 +3052,21 @@ window.SecondBrain = function SecondBrain(props) {
                             }}
                           />
 
+                          {nodes.filter((n) => n.type === 'bncc').length === 0 && (
+                            <p className="nb-graph-sidebar__subtitle">Nenhuma habilidade registrada ainda nesta turma. Registre um diário de bordo para as habilidades aparecerem na rede.</p>
+                          )}
+                          {actionNodeData && actionNodeData.type === 'plan' && (() => {
+                            const planObj = (savedPlans || []).find((pl) => pl && pl.id === actionNodeData.planId);
+                            if (!planObj) return null;
+                            return (
+                              <div className="nb-graph-sidebar__secondary-actions">
+                                <button type="button" className="nb-graph-inspector__btn nb-graph-inspector__btn--ghost" onClick={() => { if (typeof viewPlanDetail === 'function') { closeGraph(); viewPlanDetail(planObj); } }}>Abrir plano</button>
+                                <button type="button" className="nb-graph-inspector__btn nb-graph-inspector__btn--ghost" onClick={() => { if (typeof exportPlanToA4PDF === 'function') exportPlanToA4PDF(planObj); }}>Exportar PDF</button>
+                                <button type="button" className="nb-graph-inspector__btn nb-graph-inspector__btn--ghost" onClick={() => { if (typeof exportPlanToDocx === 'function') exportPlanToDocx(planObj); }}>Exportar DOCX</button>
+                              </div>
+                            );
+                          })()}
+
                           {(() => {
                             const legendItems = [
                               { id: 'root', name: 'Turma', color: '#1565c0', count: studentsLabel },
@@ -3087,7 +3124,7 @@ window.SecondBrain = function SecondBrain(props) {
                             className="nb-graph-inspector__btn nb-graph-inspector__btn--primary"
                           >
                             <span aria-hidden="true" className="app-icon" data-icon="play" />
-                            <span>{activeGraphNode ? 'Planejar Aula com este Foco' : 'Planejar Aula da Turma'}</span>
+                            <span>{actionNodeData && actionNodeData.type === 'plan' ? 'Reutilizar plano como base' : activeGraphNode ? 'Planejar Aula com este Foco' : 'Planejar Aula da Turma'}</span>
                           </button>
 
                           <div className="nb-graph-sidebar__secondary-actions">

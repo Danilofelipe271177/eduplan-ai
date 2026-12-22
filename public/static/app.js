@@ -3045,7 +3045,10 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     allLocalSkills: allLocalSkills,
     setBasket: setBasket,
     setTurmaDescricao: setTurmaDescricao,
-    preserveNovoPlanoForm: preserveNovoPlanoForm
+    preserveNovoPlanoForm: preserveNovoPlanoForm,
+    viewPlanDetail: viewPlanDetail,
+    exportPlanToA4PDF: exportPlanToA4PDF,
+    exportPlanToDocx: exportPlanToDocx
   }), currentView === 'explorer' && /*#__PURE__*/React.createElement(window.Explorer, {
     currentView: currentView,
     setCurrentView: setCurrentView,
