@@ -40,7 +40,7 @@ window.LessonPlan = function LessonPlan({
   // kit e a lista já filtrada (Todos / Impressão / Avaliações).
   const supCategoriaDe = (tipo) => (
     (window.suporteCategoriaDe && window.suporteCategoriaDe(tipo))
-    || (window.SUPPORT_CATEGORIA_PADRAO || { id: '', rotulo: 'Material de apoio', icone: 'auto_awesome', accent: '#0f766e', soft: '#ccfbf1', line: '#99f6e4', descricao: '', rodape: '', prompt: '', filtros: [] })
+    || (window.SUPPORT_CATEGORIA_PADRAO || { id: '', rotulo: 'Material de apoio', icone: 'auto_awesome', accent: '#0866ff', soft: '#e7f0ff', line: '#bcd6ff', descricao: '', rodape: '', prompt: '', filtros: [] })
   );
   const supGerados = materiais.length;
   const supVisiveis = materiais.filter(m => {

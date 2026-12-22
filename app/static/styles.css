@@ -5259,25 +5259,25 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .sup-modal {
   --sup-canvas: var(--card);
   --sup-surface: var(--card);
-  --sup-recess: #f0fdfa;
-  --sup-hairline: #d6e0de;
-  --sup-hairline-strong: #c5d2d0;
-  --sup-border-control: #7b918e;
-  --sup-ink: #134e4a;
+  --sup-recess: #eef4ff;
+  --sup-hairline: #dbe4f0;
+  --sup-hairline-strong: #c6d6ec;
+  --sup-border-control: #92bbf7;
+  --sup-ink: #050505;
   --sup-ink-body: #334155;
   --sup-ink-muted: #475569;
-  --sup-action: #0f766e;
-  --sup-action-hover: #0b5c4e;
-  --sup-action-active: #0a4b41;
+  --sup-action: #0866ff;
+  --sup-action-hover: #166fe5;
+  --sup-action-active: #004faf;
   --sup-action-ink: #ffffff;
   --sup-attention-icon: #b45309;
   --sup-attention-wash: #fffbeb;
-  --sup-focus: #0f766e;
-  --sup-state-hover: #f0fdfa;
-  --sup-correct-wash: #ccfbf1;
-  --sup-comment-wash: #f0fdfa;
-  --sup-comment-line: #99f6e4;
-  --sup-shadow-card: 0 1px 2px rgba(19, 78, 74, 0.06);
+  --sup-focus: #0866ff;
+  --sup-state-hover: #eef4ff;
+  --sup-correct-wash: #e7f0ff;
+  --sup-comment-wash: #eef4ff;
+  --sup-comment-line: #bcd6ff;
+  --sup-shadow-card: 0 1px 2px rgba(8, 102, 255, 0.08);
 
   display: flex;
   flex-direction: column;
@@ -5287,24 +5287,24 @@ button.btn-conector-computacao[aria-expanded="true"] {
   color: var(--sup-ink-body);
 }
 .dark .sup-modal {
-  --sup-recess: #0d2a25;
-  --sup-hairline: #2a3f3b;
-  --sup-hairline-strong: #334b46;
-  --sup-border-control: #5c7a75;
-  --sup-ink: #d9eeea;
-  --sup-ink-body: #b6cfca;
-  --sup-ink-muted: #8fada8;
-  --sup-action: #5eead4;
-  --sup-action-hover: #99f6e4;
-  --sup-action-active: #45cdb8;
-  --sup-action-ink: #042f2e;
+  --sup-recess: #1c2b45;
+  --sup-hairline: #2e3d55;
+  --sup-hairline-strong: #3a4f6e;
+  --sup-border-control: #4a6ea3;
+  --sup-ink: #f0f2f5;
+  --sup-ink-body: #c9d4e3;
+  --sup-ink-muted: #9db2cc;
+  --sup-action: #4d94ff;
+  --sup-action-hover: #7ab0ff;
+  --sup-action-active: #2f7df6;
+  --sup-action-ink: #ffffff;
   --sup-attention-icon: #fbbf24;
   --sup-attention-wash: #2a220a;
-  --sup-focus: #5eead4;
-  --sup-state-hover: #1b322e;
-  --sup-correct-wash: #12433c;
-  --sup-comment-wash: #0d2a25;
-  --sup-comment-line: #1f5c53;
+  --sup-focus: #7ab0ff;
+  --sup-state-hover: #22334f;
+  --sup-correct-wash: #173a6e;
+  --sup-comment-wash: #1c2b45;
+  --sup-comment-line: #2f5b9e;
   --sup-shadow-card: 0 1px 2px rgba(0, 10, 8, 0.45);
 }
 
@@ -5317,16 +5317,19 @@ button.btn-conector-computacao[aria-expanded="true"] {
   gap: 12px;
   align-items: start;
   padding: 20px 20px 14px;
+  background: linear-gradient(135deg, var(--brand-primary-subtle, #c6d6ec) 0%, var(--surface-container-low, #f0f1f1) 100%);
 }
+.dark .sup-modal-head { background: linear-gradient(135deg, #0a2a66 0%, #242628 100%); }
 .sup-modal-head-ico {
   width: 32px;
   height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: var(--sup-soft, var(--sup-correct-wash));
-  color: var(--sup-accent, #0f766e);
+  border-radius: 10px;
+  background: var(--brand-primary, #0866ff);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(8, 102, 255, .28);
   font-size: 20px;
 }
 .sup-modal-head-main { min-width: 0; }
@@ -5337,8 +5340,9 @@ button.btn-conector-computacao[aria-expanded="true"] {
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--sup-ink-muted);
+  color: var(--brand-primary, #0866ff);
 }
+.dark .sup-modal-eyebrow { color: #92bbf7; }
 .sup-modal-title {
   margin: 4px 0 0;
   font-family: var(--font-display);
@@ -5364,7 +5368,7 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .sup-modal-sub .sup-modal-cat-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--sup-accent, #0f766e);
+  color: var(--sup-accent, #0866ff);
 }
 .sup-modal-count { font-variant-numeric: tabular-nums; }
 .sup-modal-sep { opacity: 0.6; }
@@ -5389,7 +5393,7 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .sup-modal-rule {
   flex: 0 0 auto;
   height: 3px;
-  background: var(--sup-accent, #0f766e);
+  background: var(--sup-accent, #0866ff);
 }
 
 /* ── Corpo do modal (head + main: rail | corpo | ações | download) ── */
@@ -5455,7 +5459,7 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .sup-modal-meta-row dd .sup-modal-chip { margin-top: 2px; }
 
 /* ── Chips (v2/02 §7): categoria usa o trio; BNCC/contagem é marca da
-   casa (teal sobre recess). Piso de 12px. ── */
+   casa (azul sobre recess). Piso de 12px. ── */
 .sup-modal-chip {
   display: inline-flex;
   align-items: center;
@@ -5574,7 +5578,7 @@ button.btn-conector-computacao[aria-expanded="true"] {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--sup-accent, #0f766e);
+  color: var(--sup-accent, #0866ff);
 }
 .sup-modal-opt-text { min-width: 0; overflow-wrap: anywhere; }
 /* Resposta correta: 4 pistas (fundo, borda, letra invertida, tag) —
@@ -5603,13 +5607,13 @@ button.btn-conector-computacao[aria-expanded="true"] {
   vertical-align: middle;
 }
 
-/* ── Comentário que ensina (v2/02 §6): wash teal + régua da categoria,
+/* ── Comentário que ensina (v2/02 §6): wash azul + régua da categoria,
    13px NUNCA itálico — o valor pedagógico do material. ── */
 .sup-modal-comentario {
   margin: 12px 0 0;
   padding: 10px 12px;
   border: 1px solid var(--sup-comment-line);
-  border-left: 3px solid var(--sup-accent, #0f766e);
+  border-left: 3px solid var(--sup-accent, #0866ff);
   border-radius: 10px;
   background: var(--sup-comment-wash);
 }
@@ -5664,7 +5668,7 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .sup-modal-tl-body p { margin: 0 0 2px; font-size: 13px; line-height: 1.5; color: var(--sup-ink-body); }
 .sup-modal-tl-body p:last-child { margin-bottom: 0; }
 
-/* ── Gabarito: linhas compactas em recess, número em mono teal ── */
+/* ── Gabarito: linhas compactas em recess, número em mono azul ── */
 .sup-modal-key {
   list-style: none;
   margin: 0;
@@ -5745,8 +5749,8 @@ button.btn-conector-computacao[aria-expanded="true"] {
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
+  padding: 0 16px;
+  border-radius: 9999px;
   border: 1px solid transparent;
   font-size: 13px;
   font-weight: 600;
@@ -5787,7 +5791,7 @@ button.btn-conector-computacao[aria-expanded="true"] {
   justify-content: center;
   gap: 8px;
   margin: 0 16px 16px;
-  border-radius: 12px;
+  border-radius: 9999px;
   border: 1px solid var(--sup-border-control);
   font-size: 13px;
   font-weight: 600;
@@ -6079,7 +6083,7 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .plan-pill--indisponivel { background: var(--muted); border-color: var(--border); color: var(--muted-foreground); }
 .plan-pill--indisponivel .plan-dot { background: var(--muted-foreground); }
 .plan-pill .app-icon { font-size: 15px; }
-/* Chip normativo BNCC — NÃO é botão (spec Stitch MCP): soft wash teal +
+/* Chip normativo BNCC — NÃO é botão (spec Stitch MCP): soft wash azul +
    borda tonal + selo + mono uppercase. Antes era um pill cinza que se
    lia como um botão desabilitado dentro da faixa de ações. */
 .plan-pill--bncc {

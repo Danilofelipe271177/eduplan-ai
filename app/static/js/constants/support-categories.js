@@ -19,7 +19,7 @@
       id: 'dever_casa',
       rotulo: 'Dever de Casa',
       icone: 'home_work',
-      accent: '#2563eb', soft: '#eff6ff', line: '#bfdbfe',
+      accent: '#0866ff', soft: '#e7f0ff', line: '#bcd6ff',
       descricao: 'Exercícios práticos com gabarito',
       rodape: 'Para casa',
       prompt: 'Crie uma atividade de dever de casa que ajude a absorver o conteúdo desta aula',
@@ -29,7 +29,7 @@
       id: 'mais_opcoes',
       rotulo: 'Opções Didáticas',
       icone: 'diversity_3',
-      accent: '#0f766e', soft: '#ccfbf1', line: '#99f6e4',
+      accent: '#1877f2', soft: '#eaf3ff', line: '#c6d6ec',
       descricao: 'Metodologias ativas & DUA',
       rodape: 'Roteiros',
       prompt: 'Inclua mais opções para os estudantes.',
@@ -39,7 +39,7 @@
       id: 'avaliacoes_formativas',
       rotulo: 'Avaliações Formativas',
       icone: 'quiz',
-      accent: '#0e7490', soft: '#ecfeff', line: '#a5f3fc',
+      accent: '#004faf', soft: '#e3edfb', line: '#a9c9fa',
       descricao: 'Rubricas & ticket de saída',
       rodape: 'Checagem',
       prompt: 'Desenvolva avaliações formativas (por exemplo, atividades de conclusão, enquetes rápidas) para cada atividade.',
@@ -69,7 +69,7 @@
 
   var PADRAO = {
     id: '', rotulo: 'Material de apoio', icone: 'auto_awesome',
-    accent: '#0f766e', soft: '#ccfbf1', line: '#99f6e4',
+    accent: '#1877f2', soft: '#eaf3ff', line: '#c6d6ec',
     descricao: '', rodape: '', prompt: '', filtros: [],
   };
 
