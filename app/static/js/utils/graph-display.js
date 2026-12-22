@@ -14,7 +14,7 @@
   'use strict';
 
   // Raio do nó raiz (Soma Cerebral da Turma) — 18px no estilo Obsidian v2 (Task 4)
-  const ROOT_RADIUS = 18;
+  const ROOT_RADIUS = 8.5;
 
   /**
    * Trunca um rótulo para caber sob o disco sem virar pílula gigante.
@@ -39,7 +39,7 @@
    * @returns {number}
    */
   function nbRadiusByDegree(degree) {
-    return 5 + Math.min(Math.max(degree, 0), 8) * 0.85;
+    return 3.2 + Math.min(Math.max(degree, 0), 9) * 0.55;
   }
 
   // Folga extra de colisão para o rótulo sob o disco (Task 3; consumida pela Task 6)
@@ -59,7 +59,7 @@
 
   // Limiar de zoom para rótulos sem prioridade (Task 4): abaixo disso, só
   // hover/seleção/busca/vizinhança/raiz revelam o rótulo. Exportado para a Task 6.
-  const LABEL_ZOOM_MIN = 1.25;
+  const LABEL_ZOOM_MIN = 0.85;
 
   // Piso de legibilidade do disco no papel (Task 8): com os raios Obsidian da
   // Task 4 (5–11.8), discos < 7px saem ilegíveis no A4 paisagem impresso/exportado.
@@ -120,7 +120,7 @@
 
   // Opacidade base da aresta em repouso (Task 4 — passe visual Obsidian): era
   // 0.25 no render inline; agora centralizada aqui (0.18, mais discreta).
-  const nbBaseEdgeOpacity = 0.18;
+  const nbBaseEdgeOpacity = 0.32;
 
   /**
    * Opacidade de stroke de uma aresta (Task 4 — visual Obsidian, valores
@@ -139,6 +139,18 @@
     if (o.isDimmed) return 0.10;
     if (o.isHighlighted) return 0.85;
     return nbBaseEdgeOpacity;
+  }
+
+  /**
+   * Fade de rótulo por zoom (assinatura Obsidian): zoom out apaga primeiro
+   * os nós de menor grau; hover/seleção/raiz mantêm opacidade cheia.
+   */
+  function nbLabelOpacity(opts, zoom, degree) {
+    const o = opts || {};
+    if (o.isHovered || o.isSelected || o.isRoot || o.isFocalConnected) return 1;
+    const z = Number(zoom ?? 1);
+    const start = 0.45 + Math.max(0, 4 - Math.min(degree || 0, 4)) * 0.09;
+    return Math.max(0, Math.min(1, (z - start) / 0.45));
   }
 
   // Medidas do rótulo em unidades do viewBox (fonte 12px/500, textAnchor
@@ -238,6 +250,7 @@
     nbTruncateLabel,
     nbRadiusByDegree,
     nbLabelVisible,
+    nbLabelOpacity,
     nbLabelBox,
     nbPlanLabels,
     nbCollisionRadius,

@@ -612,6 +612,7 @@ window.SecondBrain = function SecondBrain(props) {
   const [isExportMenuOpen, setIsExportMenuOpen] = React.useState(false);
   // Ações secundárias no mobile: Reorganizar / Física / Tela cheia
   const [isMoreMenuOpen, setIsMoreMenuOpen] = React.useState(false);
+  const [isGraphControlsOpen, setIsGraphControlsOpen] = React.useState(true);
   // Menu de contexto (botão direito) — {x, y, node|null, bgPos?}
   // node null = fundo vazio (a seleção volta ao Núcleo pelo caller com nodes[0])
   const [ctxMenu, setCtxMenu] = React.useState(null);
@@ -2546,22 +2547,8 @@ window.SecondBrain = function SecondBrain(props) {
     }))), /*#__PURE__*/React.createElement("rect", {
       width: "100%",
       height: "100%",
-      fill: "#0b1614",
-      rx: "12",
+      fill: "#141519",
       className: "graph-bg-base nb-graph-bg pointer-events-none"
-    }), /*#__PURE__*/React.createElement("rect", {
-      width: "100%",
-      height: "100%",
-      fill: "url(#modern-dot-grid)",
-      className: "graph-bg-grid nb-graph-bg pointer-events-none"
-    }), /*#__PURE__*/React.createElement("line", {
-      x1: "47",
-      y1: "0",
-      x2: "47",
-      y2: "560",
-      stroke: "rgba(56, 189, 248, 0.25)",
-      strokeWidth: "1",
-      className: "graph-bg-margin nb-graph-bg pointer-events-none"
     }), /*#__PURE__*/React.createElement("g", {
       className: "graph-viewport-clip",
       clipPath: "url(#graph-canvas-clip)"
@@ -2594,7 +2581,7 @@ window.SecondBrain = function SecondBrain(props) {
       const cx = (s.x + t.x) / 2 + nx * curve;
       const cy = (s.y + t.y) / 2 + ny * curve;
       const pathD = curve !== 0 ? `M ${s.x} ${s.y} Q ${cx} ${cy} ${t.x} ${t.y}` : `M ${s.x} ${s.y} L ${t.x} ${t.y}`;
-      const strokeColor = edge.gradientId ? `url(#${edge.gradientId})` : edge.color;
+      const strokeColor = isEdgeFocal || isHighlighted ? edge.color : '#9aa0aa';
       // Arestas finas (Obsidian, Task 4): base 0.18, realce de seleção/foco 0.85,
       // esmaecida 0.10 — via nbEdgeOpacity (graph-display.js); fallback preserva a
       // cadeia antiga se o script não carregar
@@ -2603,7 +2590,7 @@ window.SecondBrain = function SecondBrain(props) {
         isDimmed: isEdgeDimmed,
         isHighlighted
       }) : isEdgeFocal ? 0.85 : isEdgeDimmed ? 0.12 : isHighlighted ? 0.85 : 0.25;
-      const effStrokeWidth = 1;
+      const effStrokeWidth = isEdgeFocal || isHighlighted ? 1.4 : 0.8;
       return /*#__PURE__*/React.createElement("g", {
         key: edge.id,
         className: "axon-branch"
@@ -2629,6 +2616,7 @@ window.SecondBrain = function SecondBrain(props) {
       className: "nb-synapse-layer"
     }, (() => {
       try {
+        return null; // Obsidian: sem partículas sinápticas
         if (!Array.isArray(synapseParticles) || !Array.isArray(filteredEdges) || filteredEdges.length === 0) return null;
         const byId = {};
         synapseParticles.forEach(p => {
@@ -2741,22 +2729,29 @@ window.SecondBrain = function SecondBrain(props) {
         className: "graph-node-disk",
         r: r,
         fill: n.color,
-        stroke: "rgba(255,255,255,0.35)",
+        stroke: "rgba(255,255,255,0.14)",
         strokeWidth: "1"
       }), /*#__PURE__*/React.createElement("g", {
         className: "nb-graph-label",
-        transform: `translate(0, ${r + 14})`,
+        transform: `translate(0, ${r + 4}) scale(${1 / Math.max(graphZoom, 0.4)})`,
         style: {
-          display: isLabelVisible ? undefined : 'none'
+          display: isLabelVisible ? undefined : 'none',
+          opacity: typeof window.nbLabelOpacity === 'function' ? window.nbLabelOpacity({
+            isHovered,
+            isSelected,
+            isFocalConnected: isNodeConnected && !!focalNodeId
+          }, graphZoom, graphNodeDegrees[n.id] || 0) : 1,
+          transition: 'opacity 0.25s ease'
         }
       }, /*#__PURE__*/React.createElement("text", {
+        y: "11",
         textAnchor: "middle",
-        fontSize: "12",
+        fontSize: "11",
         fontWeight: "500",
-        fill: "#cbd5e1",
+        fill: "#c9ccd3",
         "data-label": "1",
-        stroke: "#0b1614",
-        strokeWidth: "3",
+        stroke: "#141519",
+        strokeWidth: "2.5",
         paintOrder: "stroke",
         pointerEvents: "none"
       }, labelText)));
@@ -2846,30 +2841,46 @@ window.SecondBrain = function SecondBrain(props) {
         className: "graph-node-disk",
         r: rootRadius,
         fill: "#1565c0",
-        stroke: "rgba(255,255,255,0.5)",
-        strokeWidth: "1.5"
+        stroke: "rgba(255,255,255,0.25)",
+        strokeWidth: "1"
       }), /*#__PURE__*/React.createElement("g", {
         className: "nb-graph-label",
-        transform: `translate(0, ${rootRadius + 14})`,
+        transform: `translate(0, ${rootRadius + 4}) scale(${1 / Math.max(graphZoom, 0.4)})`,
         style: {
           display: isRootLabelVisible ? undefined : 'none'
         }
       }, /*#__PURE__*/React.createElement("text", {
+        y: "11",
         textAnchor: "middle",
-        fontSize: "12",
+        fontSize: "11",
         fontWeight: "500",
-        fill: "#cbd5e1",
+        fill: "#c9ccd3",
         "data-label": "1",
-        stroke: "#0b1614",
-        strokeWidth: "3",
+        stroke: "#141519",
+        strokeWidth: "2.5",
         paintOrder: "stroke",
         pointerEvents: "none"
       }, rootLabelText)));
     })())))), /*#__PURE__*/React.createElement("div", {
-      className: "nb-graph-commandbar",
+      className: `nb-graph-commandbar ${isGraphControlsOpen ? 'is-open' : 'is-collapsed'}`,
       onMouseDown: e => e.stopPropagation(),
       onContextMenu: e => e.stopPropagation()
-    }, /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "nb-graph-controls-toggle",
+      "aria-expanded": isGraphControlsOpen,
+      "aria-label": isGraphControlsOpen ? 'Recolher controles do grafo' : 'Abrir controles do grafo',
+      title: "Controles do grafo",
+      onClick: () => setIsGraphControlsOpen(v => !v)
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "sliders-horizontal"
+    }), /*#__PURE__*/React.createElement("span", null, "Controles"), /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": isGraphControlsOpen ? 'caret-up' : 'caret-down'
+    })), isGraphControlsOpen && /*#__PURE__*/React.createElement("div", {
       className: "nb-graph-toolbar",
       onMouseDown: e => e.stopPropagation(),
       onContextMenu: e => e.stopPropagation()

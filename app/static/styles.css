@@ -7168,3 +7168,182 @@ button, [role="button"], input, textarea, select {
   .sup-btn--primary { flex: 1 1 100%; }
   .sup-btn:not(.sup-btn--primary) { flex: 1 1 auto; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   GRAFO ESTILO OBSIDIAN (Graph View) — canvas limpo, fundo neutro,
+   controles flutuantes recolhíveis no canto, sidebar plana.
+   Override final: redefine os tokens --nbg-* só dentro do modal do grafo.
+   ════════════════════════════════════════════════════════════════════════ */
+.nb-graph-modal.nb-graph-modal {
+  --nbg-canvas: #141519;
+  --nbg-shell: #1a1b20;
+  --nbg-surface: #212228;
+  --nbg-recess: #17181d;
+  --nbg-brand-wash: rgba(139, 124, 246, 0.16);
+  --nbg-hairline: #2e2f36;
+  --nbg-hairline-strong: #3f4048;
+  --nbg-ink: #e6e7ea;
+  --nbg-ink-body: #c9ccd3;
+  --nbg-ink-muted: #9a9da6;
+  --nbg-ink-dim: #6f727c;
+  --nbg-action: #8b7cf6;
+  --nbg-action-hover: #a294f8;
+  --nbg-action-ink: #ffffff;
+  --nbg-focus: #8b7cf6;
+  --nbg-radius-md: 8px;
+  --nbg-radius-lg: 10px;
+  grid-template-columns: minmax(0, 1fr) 17.5rem;
+  max-width: 1440px;
+  height: 96vh;
+  max-height: none;
+  border-color: #2e2f36;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+.nb-graph-overlay.nb-graph-overlay { background: rgba(10, 10, 13, 0.82); }
+.nb-graph-header {
+  min-height: 52px;
+  padding: 6px 14px;
+  background: var(--nbg-shell);
+}
+.nb-graph-header__icon { display: none; }
+.nb-graph-header__eyebrow { font-size: 10px; letter-spacing: 0.14em; color: var(--nbg-ink-dim); }
+.nb-graph-header__title { font-size: 15px; font-weight: 600; }
+.nb-graph-header__close { width: 34px; height: 34px; border-radius: 7px; background: transparent; border-color: transparent; }
+.nb-graph-header__close:hover { background: var(--nbg-state-hover); }
+.nb-graph-header__select { height: 34px; font-size: 12px; border-radius: 7px; background: var(--nbg-recess); }
+
+/* Canvas ocupa tudo, sem moldura nem margem */
+.nb-graph-body { margin: 0; }
+.nb-graph-canvas-wrapper {
+  background-color: #141519;
+  border: 0;
+  border-radius: 0;
+}
+.nb-graph-canvas { cursor: grab; }
+.nb-graph-canvas:active { cursor: grabbing; }
+.nb-node { transition: opacity 0.2s ease; }
+.nb-node:hover .graph-node-disk { filter: brightness(1.25); }
+.syn-halo { opacity: 0.55; }
+
+/* Painel de controles flutuante recolhível (canto superior direito) */
+.nb-graph-commandbar {
+  top: 12px;
+  left: auto;
+  right: 12px;
+  width: 228px;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(33, 34, 40, 0.92);
+  border: 1px solid #34353d;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+}
+.nb-graph-controls-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nbg-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nb-graph-controls-toggle:hover { background: var(--nbg-state-hover); color: var(--nbg-ink); }
+.nb-graph-controls-toggle .app-icon:last-child { margin-left: auto; }
+.nb-graph-commandbar .nb-graph-toolbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.nb-graph-commandbar__search { flex: none; }
+.nb-graph-commandbar__search .nb-graph-search {
+  min-height: 32px;
+  border-radius: 7px;
+  background: #17181d;
+  border-color: #34353d;
+  font-size: 12px;
+}
+.nb-graph-commandbar__filters { overflow: visible; }
+/* Filtros como lista vertical estilo Obsidian (grupos com contagem) */
+.nb-graph-commandbar .nb-graph-filter-pills.nb-graph-filter-pills {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  overflow: visible;
+}
+.nb-graph-commandbar .nb-graph-filter-pill.nb-graph-filter-pill {
+  justify-content: flex-start;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.nb-graph-commandbar .nb-graph-filter-pill .nb-graph-filter-count { margin-left: auto; color: var(--nbg-ink-dim); }
+.nb-graph-commandbar .nb-graph-filter-pill[aria-selected="true"] {
+  background: rgba(139, 124, 246, 0.18);
+  color: #c4bafc;
+}
+.nb-graph-commandbar .nb-graph-filter-pill[aria-selected="true"] .nb-graph-filter-count { color: #a294f8; }
+/* Ferramentas: grade discreta de ícones */
+.nb-graph-commandbar .nb-graph-toolbar-btn { width: 34px; height: 34px; border-radius: 7px; }
+.nb-graph-commandbar .nb-graph-toolbar-btn--fit { width: auto; font-size: 12px; }
+.nb-graph-commandbar .nb-graph-export-menu { right: 0; left: auto; background: #26272e; border-color: #3a3b44; }
+
+/* Zoom discreto + hint quase invisível */
+.nb-graph-zoom-dock {
+  bottom: 12px;
+  left: 12px;
+  padding: 2px;
+  background: rgba(33, 34, 40, 0.85);
+  border-color: #34353d;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.nb-graph-zoom-btn { width: 30px; height: 30px; border: 0; background: transparent; font-size: 11px; }
+.nb-graph-hint-label { background: transparent !important; border: 0 !important; color: #5c5f68 !important; font-size: 11px; }
+
+/* Sidebar plana, sem cards */
+.nb-graph-sidebar {
+  width: 17.5rem;
+  margin: 0;
+  background: var(--nbg-shell);
+  border: 0;
+  border-left: 1px solid var(--nbg-hairline);
+  border-radius: 0;
+}
+.nb-graph-sidebar__badge {
+  background: transparent;
+  color: var(--nbg-ink-dim);
+  padding: 0;
+  font-size: 10px;
+}
+.nb-graph-sidebar__title { font-size: 15px; font-weight: 600; }
+.nb-graph-inspector { background: transparent; border: 0; padding: 0; }
+.nb-graph-sidebar__actions { background: var(--nbg-shell); padding: 12px 16px; }
+.nb-graph-inspector__btn { min-height: 36px; border-radius: 7px; font-size: 12.5px; }
+.nb-graph-inspector__btn--primary { background: #6d5df0; }
+.nb-graph-inspector__btn--primary:hover { background: #7d6df2; }
+.nb-graph-legend > summary { font-family: inherit; font-size: 12px; letter-spacing: 0; }
+
+@media (max-width: 767px) {
+  .nb-graph-commandbar { width: min(228px, calc(100vw - 24px)); }
+  .nb-graph-modal.nb-graph-modal { grid-template-columns: minmax(0, 1fr); }
+}
+.nb-graph-commandbar .nb-graph-toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.nb-graph-commandbar__search, .nb-graph-commandbar__filters { flex: 1 1 100%; }
+.nb-graph-commandbar .nb-graph-toolbar-btn { flex: 0 0 auto; }
