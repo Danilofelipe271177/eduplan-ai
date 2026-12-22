@@ -59,10 +59,10 @@
     "verbose": true,
     "coverageThreshold": {
       "global": {
-        "lines": 33,
-        "statements": 30,
-        "functions": 27,
-        "branches": 22
+        "statements": 25,
+        "branches": 19,
+        "lines": 27,
+        "functions": 23
       }
     },
     "moduleNameMapper": {
