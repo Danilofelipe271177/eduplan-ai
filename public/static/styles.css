@@ -2618,7 +2618,47 @@ button.btn-conector-computacao[aria-expanded="true"] {
   pointer-events: none;
 }
 .nb-modal__cover--turma { background: linear-gradient(135deg, #1565c0 0%, #0d3f8f 100%); }
-.nb-modal__cover--diario { background: linear-gradient(135deg, #047857 0%, #065f46 100%); }
+/* Diário no padrão do app (referência azul): cabeçalho claro, ícone em chip azul */
+.nb-modal__cover--diario {
+  background: linear-gradient(135deg, var(--brand-primary-subtle, #c6d6ec) 0%, var(--surface-container-low, #f0f1f1) 100%);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+}
+.nb-modal__cover--diario::before {
+  background-image:
+    radial-gradient(circle, rgba(8, 102, 255, .35) 35%, transparent 40%),
+    linear-gradient(to right, transparent 10%, rgba(8, 102, 255, .18) 20%, rgba(8, 102, 255, .32) 50%, rgba(8, 102, 255, .18) 80%, transparent 90%);
+}
+.nb-modal__cover--diario .nb-modal__cover-icon {
+  color: #ffffff;
+  background: var(--brand-primary, #0866ff);
+  border-radius: var(--r-md);
+  padding: 9px;
+  font-size: 24px;
+  box-shadow: 0 4px 14px rgba(8, 102, 255, .28);
+}
+.nb-modal__cover--diario .nb-modal__eyebrow { color: var(--on-primary-container, #004faf); }
+.nb-modal__cover--diario .nb-modal__title { color: var(--text-primary); }
+.nb-modal__cover--diario .nb-modal__close { background-color: rgba(255, 255, 255, .72); color: var(--text-secondary); }
+.nb-modal__cover--diario .nb-modal__close:hover { background-color: #ffffff; color: var(--text-primary); }
+.nb-modal__cover--diario .nb-modal__close:focus-visible { outline-color: var(--brand-primary, #0866ff); }
+.dark .nb-modal__cover--diario { background: linear-gradient(135deg, #134e4a 0%, #242628 100%); }
+.dark .nb-modal__cover--diario .nb-modal__title { color: #ffffff; }
+.dark .nb-modal__cover--diario .nb-modal__eyebrow { color: #92bbf7; }
+.dark .nb-modal__cover--diario .nb-modal__close { background-color: rgba(255,255,255,.14); color:#ffffff; }
+/* Campos do modal: hover/foco consistentes com o app */
+.nb-modal__body input, .nb-modal__body select, .nb-modal__body textarea {
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.nb-modal__body input:hover, .nb-modal__body select:hover, .nb-modal__body textarea:hover {
+  border-color: var(--brand-primary-border, #92bbf7);
+}
+.nb-modal__body input:focus-visible, .nb-modal__body select:focus-visible, .nb-modal__body textarea:focus-visible {
+  border-color: var(--brand-primary, #0866ff);
+  box-shadow: 0 0 0 3px rgba(8, 102, 255, .18);
+  outline: none;
+}
+.nb-modal__body input::placeholder, .nb-modal__body textarea::placeholder { color: var(--text-tertiary, #65676b); }
 .nb-modal__cover-icon { font-size: 28px; flex: 0 0 auto; color: #ffffff; }
 .nb-modal__cover-text { flex: 1 1 auto; min-width: 0; }
 .nb-modal__eyebrow {
