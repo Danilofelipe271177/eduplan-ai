@@ -31,12 +31,12 @@ window.Explorer = function Explorer(props) {
     badge: "BNCC & Diretrizes RN",
     title: "Explorador Curricular",
     titleId: "explorer-title",
-    subtitle: /*#__PURE__*/React.createElement(React.Fragment, null, "Consulte ", allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.739', " habilidades com busca sem\xE2ntica e filtros pedag\xF3gicos."),
+    subtitle: /*#__PURE__*/React.createElement(React.Fragment, null, "Consulte ", allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '…', " habilidades com busca sem\xE2ntica e filtros pedag\xF3gicos."),
     actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       className: "inline-flex items-center justify-center gap-1.5 bg-card border border-border rounded-full text-foreground font-semibold text-xs px-3 py-2 shadow-xs"
     }, /*#__PURE__*/React.createElement("span", {
       className: "w-2 h-2 rounded-full bg-[#00b87a]"
-    }), /*#__PURE__*/React.createElement("span", null, "1.739 Habilidades Ativas")), /*#__PURE__*/React.createElement("button", {
+    }), /*#__PURE__*/React.createElement("span", null, allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '…', " Habilidades Ativas")), /*#__PURE__*/React.createElement("button", {
       onClick: () => setCurrentView('novo_plano'),
       className: "rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
     }, /*#__PURE__*/React.createElement("span", {

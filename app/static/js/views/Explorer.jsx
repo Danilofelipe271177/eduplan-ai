@@ -23,11 +23,11 @@ window.Explorer = function Explorer(props) {
               badge="BNCC & Diretrizes RN"
               title="Explorador Curricular"
               titleId="explorer-title"
-              subtitle={<>Consulte {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '1.739'} habilidades com busca semântica e filtros pedagógicos.</>}
+              subtitle={<>Consulte {allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '…'} habilidades com busca semântica e filtros pedagógicos.</>}
               actions={<>
                 <div className="inline-flex items-center justify-center gap-1.5 bg-card border border-border rounded-full text-foreground font-semibold text-xs px-3 py-2 shadow-xs">
                   <span className="w-2 h-2 rounded-full bg-[#00b87a]"></span>
-                  <span>1.739 Habilidades Ativas</span>
+                  <span>{allLocalSkills.length ? new Intl.NumberFormat('pt-BR').format(allLocalSkills.length) : '…'} Habilidades Ativas</span>
                 </div>
                 <button
                   onClick={() => setCurrentView('novo_plano')}

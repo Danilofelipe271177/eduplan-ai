@@ -23,7 +23,8 @@ window.SecondBrain = function SecondBrain(props) {
     newClassForm, setNewClassForm,
     newJournalForm, setNewJournalForm,
     setSelectedClassForJournal,
-    showNotification
+    showNotification,
+    statsData
   } = props;
 
   const [journalWriterOk, setJournalWriterOk] = React.useState(null);
@@ -156,12 +157,17 @@ window.SecondBrain = function SecondBrain(props) {
       icon: 'analytics', label: 'Cobertura BNCC', count: null }
   ];
 
+  // KPIs derivados de /api/stats (sem número fixo: o acervo muda).
+  const _fmt = (n) => (typeof n === 'number' ? n.toLocaleString('pt-BR') : '…');
+  const _fontes = (statsData && statsData.fontes) || {};
+  const _etapas = (statsData && statsData.por_etapa) || {};
   const KPI_LIST = [
-    { label: 'Matriz Total', value: '1.739', unit: 'habilidades', foot: '1.447 Fund. • 192 Médio • 100 Inf.' },
-    { label: 'BNCC Geral', value: '1.580', unit: 'habilidades', foot: '✓ Base Nacional Comum' },
-    { label: 'BNCC Computação', value: '110', unit: 'habilidades', foot: '43 Pens. • 31 Cult. • 27 Mundo' },
-    { label: 'Diretrizes do RN', value: '49', unit: 'SEEC/RN', foot: '49 Fund.' },
-    { label: 'Mapa de Foco', value: '396', unit: 'prioritárias', foot: '✓ Instituto Reúna' }
+    { label: 'Matriz Total', value: _fmt(statsData && statsData.total_habilidades), unit: 'habilidades',
+      foot: `${_fmt(_etapas['Ensino Fundamental'])} Fund. • ${_fmt(_etapas['Ensino Médio'])} Médio • ${_fmt(_etapas['Educação Infantil'])} Inf.` },
+    { label: 'BNCC Geral', value: _fmt(_fontes.bncc), unit: 'habilidades', foot: '✓ Base Nacional Comum' },
+    { label: 'BNCC Computação', value: _fmt(_fontes.bncc_computacao), unit: 'habilidades', foot: 'Parecer CNE/CEB nº 2/2022' },
+    { label: 'Diretrizes do RN', value: _fmt(_fontes.rn), unit: 'habilidades', foot: 'SEEC/RN' },
+    { label: 'Mapa de Foco', value: _fmt(statsData && statsData.em_foco_total), unit: 'prioritárias', foot: '✓ Instituto Reúna' }
   ];
 
   const onTabKeyDown = (e) => {

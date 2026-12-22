@@ -31,3 +31,13 @@ def test_sem_colisao_de_globais_entre_scripts_classicos():
                     decl[name].add(rel)
     colisoes = {k: sorted(v) for k, v in decl.items() if len(v) > 1}
     assert not colisoes, f"globais duplicados entre scripts: {colisoes}"
+
+
+def test_sem_contagens_antigas_nas_views():
+    """Números do acervo antigo (1.739 etc.) não voltam como literal."""
+    antigos = ["1.739", "1739", "1.580", "1.447"]
+    for rel in ["app/static/app.jsx", "app/static/js/views/Explorer.jsx",
+                "app/static/js/views/SecondBrain.jsx"]:
+        texto = (ROOT / rel).read_text(encoding="utf-8")
+        for numero in antigos:
+            assert numero not in texto, f"{numero} ainda em {rel}"
