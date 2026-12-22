@@ -57,6 +57,6 @@ window.Dropdown = function Dropdown({
   }) : null, open && /*#__PURE__*/React.createElement("div", {
     role: "listbox",
     "aria-label": menuLabel,
-    className: menuClassName || 'absolute z-50 left-0 right-0 top-full mt-2 bg-popover border border-border rounded-2xl shadow-card p-2 max-h-[380px] overflow-y-auto'
+    className: menuClassName || 'absolute z-50 left-0 right-0 top-full mt-2 bg-popover border border-border rounded-xl shadow-card p-2 max-h-[380px] overflow-y-auto'
   }, children));
 };

@@ -34,7 +34,7 @@ window.LazyErrorFallback = function LazyErrorFallback({ viewName, error, onRetry
     <div className="flex items-center justify-center min-h-[60vh]">
       <div className="text-center max-w-md">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-destructive/10 mb-4">
-          <span aria-hidden="true" className="material-symbols-outlined text-destructive text-2xl">error</span>
+          <span aria-hidden="true" className="app-icon text-destructive text-2xl" data-icon="warning-circle" />
         </div>
         <h3 className="text-lg font-semibold text-foreground mb-2">
           Erro ao carregar {viewName}

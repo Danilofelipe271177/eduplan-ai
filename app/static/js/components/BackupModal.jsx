@@ -39,7 +39,7 @@ window.BackupModal = function BackupModal({
         <div className="px-6 py-4 border-b border-border flex justify-between items-center">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-full bg-accent text-primary flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[24px]">backup_table</span>
+              <span aria-hidden="true" className="app-icon text-[24px]" data-icon="table" />
             </div>
             <div>
               <h2 id="backup-title" className="font-extrabold text-lg sm:text-xl text-foreground leading-tight">
@@ -60,14 +60,14 @@ window.BackupModal = function BackupModal({
             disabled={isProcessingBackup}
             className="text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition cursor-pointer"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
+            <span aria-hidden="true" className="app-icon text-[20px]" data-icon="x" />
           </button>
         </div>
 
         <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar text-xs">
           {backupError && (
             <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-2xl flex items-start gap-3 text-destructive">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px] shrink-0 mt-0.5">error</span>
+              <span aria-hidden="true" className="app-icon text-[20px] shrink-0 mt-0.5" data-icon="warning-circle" />
               <div className="flex-1 text-xs">
                 <p className="font-bold">Não foi possível processar o arquivo</p>
                 <p className="mt-0.5 opacity-90">{backupError}</p>
@@ -79,7 +79,7 @@ window.BackupModal = function BackupModal({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-accent text-primary flex items-center justify-center">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">file_download</span>
+                  <span aria-hidden="true" className="app-icon text-[18px]" data-icon="file-arrow-down" />
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-foreground">Exportar Acervo Atual</h4>
@@ -102,7 +102,7 @@ window.BackupModal = function BackupModal({
                 onClick={handleExportBackupJSON}
                 className="px-4 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-xs transition flex items-center gap-2 cursor-pointer"
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">download</span>
+                <span aria-hidden="true" className="app-icon text-[18px]" data-icon="download" />
                 <span>Baixar Backup (.json)</span>
               </button>
             </div>
@@ -111,7 +111,7 @@ window.BackupModal = function BackupModal({
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-accent text-primary flex items-center justify-center">
-                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">upload_file</span>
+                <span aria-hidden="true" className="app-icon text-[18px]" data-icon="file-arrow-up" />
               </div>
               <div>
                 <h4 className="font-bold text-sm text-foreground">Restaurar / Importar Planos</h4>
@@ -150,7 +150,7 @@ window.BackupModal = function BackupModal({
                 }}
               />
               <div className="w-12 h-12 rounded-full bg-accent text-primary flex items-center justify-center">
-                <span aria-hidden="true" className="material-symbols-outlined text-[28px]">cloud_upload</span>
+                <span aria-hidden="true" className="app-icon text-[28px]" data-icon="cloud-arrow-up" />
               </div>
               <div>
                 <p className="font-bold text-foreground text-sm">
@@ -167,7 +167,7 @@ window.BackupModal = function BackupModal({
                 <div className="flex items-center justify-between border-b border-border pb-3">
                   <div>
                     <span className="text-xs font-extrabold uppercase tracking-wider text-[#00b87a] flex items-center gap-1">
-                      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">check_circle</span> Arquivo Verificado
+                      <span aria-hidden="true" className="app-icon text-[14px]" data-icon="check-circle" /> Arquivo Verificado
                     </span>
                     <h5 className="font-bold text-sm text-foreground mt-0.5">
                       {backupPreviewData.total_plans} {backupPreviewData.total_plans === 1 ? 'plano encontrado' : 'planos encontrados'}
@@ -267,12 +267,12 @@ window.BackupModal = function BackupModal({
               >
                 {isProcessingBackup ? (
                   <>
-                    <span aria-hidden="true" className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                    <span aria-hidden="true" className="app-icon text-[16px] animate-spin" data-icon="circle-notch" />
                     <span>Importando Planos...</span>
                   </>
                 ) : (
                   <>
-                    <span aria-hidden="true" className="material-symbols-outlined text-[16px]">system_update_alt</span>
+                    <span aria-hidden="true" className="app-icon text-[16px]" data-icon="download" />
                     <span>Confirmar e Importar {backupPreviewData.total_plans} Planos</span>
                   </>
                 )}

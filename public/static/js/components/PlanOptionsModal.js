@@ -53,8 +53,9 @@ function PlanOptionsModal({
     className: "w-10 h-10 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "more_horiz")), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[20px]",
+    "data-icon": "dots-three"
+  })), /*#__PURE__*/React.createElement("div", {
     className: "min-w-0"
   }, /*#__PURE__*/React.createElement("h3", {
     id: "plan-options-title",
@@ -67,8 +68,9 @@ function PlanOptionsModal({
     className: "min-w-[44px] min-h-[44px] -m-1.5 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "close"))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[20px]",
+    "data-icon": "x"
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col gap-1"
   }, options.map(opt => /*#__PURE__*/React.createElement("button", {
     key: opt.label,
@@ -76,16 +78,18 @@ function PlanOptionsModal({
     className: "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-foreground hover:bg-muted transition cursor-pointer text-left min-h-[48px]"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px] text-primary"
-  }, opt.icon), /*#__PURE__*/React.createElement("span", null, opt.label))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[20px] text-primary",
+    "data-icon": opt.icon
+  }), /*#__PURE__*/React.createElement("span", null, opt.label))), /*#__PURE__*/React.createElement("div", {
     className: "h-px bg-border my-1"
   }), /*#__PURE__*/React.createElement("button", {
     onClick: makeHandler(onDelete),
     className: "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-destructive hover:bg-destructive/10 transition cursor-pointer text-left min-h-[48px]"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "delete"), /*#__PURE__*/React.createElement("span", null, "Deletar Plano")))));
+    className: "app-icon text-[20px]",
+    "data-icon": "trash"
+  }), /*#__PURE__*/React.createElement("span", null, "Deletar Plano")))));
 }
 if (typeof window !== 'undefined') {
   window.PlanOptionsModal = PlanOptionsModal;

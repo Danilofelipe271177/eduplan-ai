@@ -1,676 +1,105 @@
-window.SecondBrain = function SecondBrain(props) {
-  const {
-    currentView, setCurrentView,
-    classesList, setClassesList,
-    journalEntries, setJournalEntries,
-    savedPlans, novoPlanoForm, setNovoPlanoForm,
-    isNewClassModalOpen, setIsNewClassModalOpen,
-    isNewJournalModalOpen, setIsNewJournalModalOpen,
-    secondBrainTab, setSecondBrainTab,
-    selectedGraphClass, setSelectedGraphClass,
-    activeGraphNode, setActiveGraphNode,
-    graphFilterType, setGraphFilterType,
-    customGraphNotes, setCustomGraphNotes,
-    graphNodePositions, setGraphNodePositions,
-    graphZoom, setGraphZoom,
-    graphPanOffset, setGraphPanOffset,
-    graphMouseParallax, setGraphMouseParallax,
-    graphDraggingNodeId, setGraphDraggingNodeId,
-    isPanningGraph, setIsPanningGraph,
-    panStartCoords, setPanStartCoords,
-    isAddNoteModalOpen, setIsAddNoteModalOpen,
-    newNoteForm, setNewNoteForm,
-    newClassForm, setNewClassForm,
-    newJournalForm, setNewJournalForm,
-    setSelectedClassForJournal,
-    showNotification,
-    statsData
-  } = props;
+// Pura e testável (Task 3): construção de nós/arestas + filtro do grafo. Cópia mecânica do bloco do modal.
+// Constantes de resfriamento da física do grafo (escopo do arquivo, sem export):
+// ~160 ticks ≈ 2,7s de assentamento — resfriamento lento para a repulsão espalhar os nós.
+const ALPHA_START = 0.9;
+const ALPHA_DECAY = 0.965;
+const ALPHA_MIN = 0.003;
+// Task 3: alpha de REAQUECIMENTO — quando filteredNodes ganha ids novos, o alpha
+// resfriado sobe para 0.5 (meio caminho) só o bastante para acomodar os recém-chegados.
+const ALPHA_REHEAT = 0.5;
+window.nbResolveParentId = function nbResolveParentId(nodes, parentId) { return nodes.some(n => n.id === parentId) ? parentId : 'root'; }
+window.nbDescendantNoteIds = function nbDescendantNoteIds(notes, id) { const kids = (notes || []).filter((n) => n.parentId === id); return kids.reduce((acc, k) => acc.concat([k.id]).concat(window.nbDescendantNoteIds(notes, k.id)), []); }
+// Pura e testável (Task 5): teia de conexões cruzadas estilo Obsidian — nota→BNCC,
+// conceito↔conceito (irmãos de mesmo parentId) e plano→metodologia por palavra-chave.
+// Determinística (nunca Math.random), sem duplicar vínculos existentes e com teto de
+// 3 arestas cruzadas NOVAS por nó (contado por nó como extremo; ao atingir 3, pula as
+// demais daquele nó — ordem de processamento = ordem de criação dos nós).
+window.nbCrossEdges = function nbCrossEdges(nodes, existingEdges) {
+  const cross = [];
+  if (!Array.isArray(nodes)) return cross;
+  const byId = {};
+  nodes.forEach((n) => { if (n && n.id) byId[n.id] = n; });
+  const exists = (id) => Object.prototype.hasOwnProperty.call(byId, id);
+  const capCount = {};
+  const underCap = (id) => (capCount[id] || 0) < 3;
+  const countEdge = (a, b) => { capCount[a] = (capCount[a] || 0) + 1; capCount[b] = (capCount[b] || 0) + 1; };
+  const pairConnected = (a, b) => (existingEdges || []).some((e) =>
+    (e && ((e.source === a && e.target === b) || (e.source === b && e.target === a))));
 
-  const [journalWriterOk, setJournalWriterOk] = React.useState(null);
-  const [journalAiField, setJournalAiField] = React.useState(null);
-  const [journalUndo, setJournalUndo] = React.useState({});
-  // Perfil do cabeçalho do relatório (escola/professor), persistido no navegador
-  const [graphProfile, setGraphProfile] = React.useState(() => {
-    try { return JSON.parse(localStorage.getItem('eduplan_profile') || '{}'); } catch (_) { return {}; }
+  // 1. note-bncc (curvatura 18, sólida): nota/subnota (custom + diários) → 1º código
+  //    BNCC (/EF\d{2}[A-Z]{2}\d{2}/i) encontrado em title+desc+subtitle concatenados.
+  //    Se o nó JÁ tem aresta existente para esse bncc (journals linkam ao 1º match), não duplica.
+  nodes.forEach((n) => {
+    if (!n || (n.type !== 'note' && n.type !== 'subnote')) return;
+    const texto = [n.title, n.desc, n.subtitle].filter(Boolean).join(' ');
+    const m = texto.match(/EF\d{2}[A-Z]{2}\d{2}/i);
+    if (!m) return;
+    const bnccId = `bncc-${m[0].toUpperCase()}`;
+    if (!exists(bnccId) || pairConnected(n.id, bnccId)) return;
+    if (!underCap(n.id) || !underCap(bnccId)) return;
+    cross.push({
+      id: `xnb-${n.id}-${bnccId}`,
+      source: n.id,
+      target: bnccId,
+      color: n.color || '#f59e0b',
+      gradientId: `grad-xnb-${n.id}-${bnccId}`,
+      type: 'note-bncc',
+      curvature: 18,
+      pulseSpeed: 2.0
+    });
+    countEdge(n.id, bnccId);
   });
-  const [isReportCfgOpen, setIsReportCfgOpen] = React.useState(false);
-  const [graphSearchQuery, setGraphSearchQuery] = React.useState('');
-  const [hoveredGraphNodeId, setHoveredGraphNodeId] = React.useState(null);
-  const [isGraphFullscreen, setIsGraphFullscreen] = React.useState(false);
-  const [isExportMenuOpen, setIsExportMenuOpen] = React.useState(false);
-  const [isLegendOpen, setIsLegendOpen] = React.useState(false);
-  const [synapseTick, setSynapseTick] = React.useState(0);
-  // Menu de contexto (botão direito) — {x, y, node|null, bgPos?}
-  // node null = fundo vazio (a seleção volta ao Núcleo pelo caller com nodes[0])
-  const [ctxMenu, setCtxMenu] = React.useState(null);
-  const openCtxMenu = (node, clientX, clientY, bgPos) => {
-    if (node) setActiveGraphNode(node);
-    setCtxMenu({ x: clientX, y: clientY, node: node || null, bgPos: bgPos || null });
-  };
-  const saveGraphProfile = (patch) => {
-    setGraphProfile((prev) => {
-      const next = { ...(prev || {}), ...patch };
-      try { localStorage.setItem('eduplan_profile', JSON.stringify(next)); } catch (_) {}
-      return next;
-    });
-  };
 
-  React.useEffect(() => {
-    let cancelled = false;
-    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
-    if (!ai || typeof ai.detectCapabilities !== 'function') {
-      setJournalWriterOk(false);
-      return () => { cancelled = true; };
-    }
-    ai.detectCapabilities()
-      .then((caps) => {
-        if (!cancelled) setJournalWriterOk(!!(caps && caps.writer && caps.writer.supported));
-      })
-      .catch(() => {
-        if (!cancelled) setJournalWriterOk(false);
+  // 2. concept-mesh (curvatura 22, sólida, roxa): cada par de conceitos com o MESMO
+  //    parentId gera 1 aresta (sem inversa) — source = id alfabeticamente menor.
+  const concepts = nodes.filter((n) => n && n.type === 'concept');
+  concepts.forEach((a, i) => {
+    concepts.slice(i + 1).forEach((b) => {
+      if (!a.parentId || a.parentId !== b.parentId) return;
+      if (!underCap(a.id) || !underCap(b.id)) return;
+      const src = a.id < b.id ? a.id : b.id;
+      const tgt = a.id < b.id ? b.id : a.id;
+      cross.push({
+        id: `xcm-${src}-${tgt}`,
+        source: src,
+        target: tgt,
+        color: (byId[src] && byId[src].color) || '#8b5cf6',
+        gradientId: `grad-xcm-${src}-${tgt}`,
+        type: 'concept-mesh',
+        curvature: 22,
+        pulseSpeed: 2.1
       });
-    return () => { cancelled = true; };
-  }, []);
-
-  const notifyJournalAi = (msg) => {
-    if (typeof showNotification === 'function') showNotification(msg);
-  };
-
-  const melhorarDiario = async (field) => {
-    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
-    if (!ai || typeof ai.writeText !== 'function' || journalAiField) return;
-    const atual = (newJournalForm && newJournalForm[field]) || '';
-    if (!atual.trim()) {
-      notifyJournalAi('Escreva um trecho antes de pedir a melhoria com IA.');
-      return;
-    }
-    const rotulo = field === 'what_worked'
-      ? 'o que funcionou muito bem na aula'
-      : 'o que ajustar na próxima aula';
-    setJournalAiField(field);
-    try {
-      const sugestao = await ai.writeText(
-        `Reescreva em português do Brasil este trecho de um diário de bordo do professor sobre ${rotulo}. Mantenha o sentido, a primeira pessoa e um tamanho próximo do original, com tom reflexivo profissional. Trecho: ${atual}`,
-        'registro de diário de bordo do professor, português do Brasil, tom reflexivo profissional'
-      );
-      if (sugestao) {
-        setJournalUndo(prev => ({ ...prev, [field]: { original: atual, applied: sugestao } }));
-        setNewJournalForm(prev => ({ ...prev, [field]: sugestao }));
-        notifyJournalAi('Sugestão da IA aplicada. Use "Desfazer" para voltar ao seu texto.');
-      } else {
-        notifyJournalAi('Melhoria on-device indisponível neste navegador');
-      }
-    } catch (err) {
-      notifyJournalAi('Melhoria on-device indisponível neste navegador');
-    } finally {
-      setJournalAiField(null);
-    }
-  };
-
-  const desfazerDiario = (field) => {
-    const entry = journalUndo[field];
-    if (!entry) return;
-    setNewJournalForm(prev => ({ ...prev, [field]: entry.original }));
-    setJournalUndo(prev => {
-      const next = { ...prev };
-      delete next[field];
-      return next;
+      countEdge(a.id, b.id);
     });
-  };
+  });
 
-  const renderDiarioAiControls = (field) => {
-    if (journalWriterOk !== true) return null;
-    const entry = journalUndo[field];
-    const podeDesfazer = !!entry && (newJournalForm && newJournalForm[field]) === entry.applied;
-    return (
-      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-        <button
-          type="button"
-          onClick={() => melhorarDiario(field)}
-          disabled={journalAiField !== null}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border bg-background text-[11px] font-bold text-primary hover:bg-accent transition cursor-pointer disabled:opacity-50"
-        >
-          <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${journalAiField === field ? 'animate-spin' : ''}`}>auto_awesome</span>
-          <span>{journalAiField === field ? 'Melhorando...' : 'Melhorar com IA'}</span>
-        </button>
-        {podeDesfazer && (
-          <button
-            type="button"
-            onClick={() => desfazerDiario(field)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted transition cursor-pointer"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">undo</span>
-            <span>Desfazer</span>
-          </button>
-        )}
-      </div>
-    );
-  };
+  // 3. plan-method (curvatura 26, tracejada '6 4' — derivada do type no render):
+  //    texto do plano (title+desc) com /maker|projeto|desafio/i → mth-maker;
+  //    com /dua|inclus|adapt|gamific/i → dua-gamificacao. Um plano pode gerar as duas.
+  nodes.forEach((n) => {
+    if (!n || n.type !== 'plan') return;
+    const texto = [n.title, n.desc].filter(Boolean).join(' ');
+    [['mth-maker', /maker|projeto|desafio/i], ['dua-gamificacao', /dua|inclus|adapt|gamific/i]].forEach((par) => {
+      const methodId = par[0];
+      if (!exists(methodId) || !par[1].test(texto)) return;
+      if (!underCap(n.id) || !underCap(methodId)) return;
+      cross.push({
+        id: `xpm-${n.id}-${methodId}`,
+        source: n.id,
+        target: methodId,
+        color: n.color || '#8b5cf6',
+        gradientId: `grad-xpm-${n.id}-${methodId}`,
+        type: 'plan-method',
+        curvature: 26,
+        pulseSpeed: 2.2
+      });
+      countEdge(n.id, methodId);
+    });
+  });
 
-  const NB_TABS = [
-    { key: 'turmas', id: 'sb-tab-turmas', panel: 'sb-panel-turmas',
-      icon: 'groups', label: 'Turmas', count: classesList.length },
-    { key: 'diario', id: 'sb-tab-diario', panel: 'sb-panel-diario',
-      icon: 'auto_stories', label: 'Diário', count: journalEntries.length },
-    { key: 'cobertura', id: 'sb-tab-cobertura', panel: 'sb-panel-cobertura',
-      icon: 'analytics', label: 'Cobertura BNCC', count: null }
-  ];
-
-  // KPIs derivados de /api/stats (sem número fixo: o acervo muda).
-  const _fmt = (n) => (typeof n === 'number' ? n.toLocaleString('pt-BR') : '…');
-  const _fontes = (statsData && statsData.fontes) || {};
-  const _etapas = (statsData && statsData.por_etapa) || {};
-  const KPI_LIST = [
-    { label: 'Matriz Total', value: _fmt(statsData && statsData.total_habilidades), unit: 'habilidades',
-      foot: `${_fmt(_etapas['Ensino Fundamental'])} Fund. • ${_fmt(_etapas['Ensino Médio'])} Médio • ${_fmt(_etapas['Educação Infantil'])} Inf.` },
-    { label: 'BNCC Geral', value: _fmt(_fontes.bncc), unit: 'habilidades', foot: '✓ Base Nacional Comum' },
-    { label: 'BNCC Computação', value: _fmt(_fontes.bncc_computacao), unit: 'habilidades', foot: 'Parecer CNE/CEB nº 2/2022' },
-    { label: 'Diretrizes do RN', value: _fmt(_fontes.rn), unit: 'habilidades', foot: 'SEEC/RN' },
-    { label: 'Mapa de Foco', value: _fmt(statsData && statsData.em_foco_total), unit: 'prioritárias', foot: '✓ Instituto Reúna' }
-  ];
-
-  const onTabKeyDown = (e) => {
-    const order = NB_TABS.map(t => t.key);
-    const i = order.indexOf(secondBrainTab);
-    let next = null;
-    if (e.key === 'ArrowRight') next = order[(i + 1) % order.length];
-    else if (e.key === 'ArrowLeft') next = order[(i - 1 + order.length) % order.length];
-    else if (e.key === 'Home') next = order[0];
-    else if (e.key === 'End') next = order[order.length - 1];
-    if (!next) return;
-    e.preventDefault();
-    setSecondBrainTab(next);
-    const el = document.getElementById(`sb-tab-${next}`);
-    if (el) {
-      el.focus();
-      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-  };
-
-  const openGraph = (cls) => {
-    if (typeof document !== 'undefined') {
-      openGraph._trigger = document.activeElement;
-      document.body.style.overflow = 'hidden';
-    }
-    setSelectedGraphClass(cls);
-    setActiveGraphNode(null);
-    setGraphFilterType('all');
-    setGraphSearchQuery('');
-    setHoveredGraphNodeId(null);
-    setIsExportMenuOpen(false);
-  };
-
-  const closeGraph = () => {
-    setSelectedGraphClass(null);
-    setActiveGraphNode(null);
-    setHoveredGraphNodeId(null);
-    setIsExportMenuOpen(false);
-    setIsGraphFullscreen(false);
-    if (typeof document !== 'undefined') {
-      document.body.style.overflow = '';
-      const t = openGraph._trigger;
-      if (t && t.focus) { try { t.focus(); } catch (_) {} }
-    }
-  };
-
-  const srOnlyStyle = {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    padding: 0,
-    margin: -1,
-    overflow: 'hidden',
-    clip: 'rect(0, 0, 0, 0)',
-    whiteSpace: 'nowrap',
-    border: 0
-  };
-
-  return (
-          <div key="second-brain-view" className="second-brain-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
-            
-            {/* Header Banner Stitch Azul Gradiente Luminous */}
-            <window.PageHero
-              badgeIcon="psychology_alt"
-              badge="Segundo Cérebro & Memória Cognitiva Docente"
-              title="Caderno Pedagógico & Memória de Turmas"
-              titleId="second-brain-title"
-              subtitle="Centralize o perfil de cada turma, registre diários de bordo pós-aula e acompanhe a cobertura curricular da BNCC sem amnésia pedagógica."
-              actions={<>
-                <button
-                  onClick={() => setIsNewClassModalOpen(true)}
-                  className="bg-card text-card-foreground hover:bg-muted font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-full transition-all border border-border flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">groups</span>
-                  <span>+ Nova Turma</span>
-                </button>
-                <button
-                  onClick={() => setIsNewJournalModalOpen(true)}
-                  className="bg-primary hover:brightness-110 text-primary-foreground font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-full transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary-foreground">edit_note</span>
-                  <span>+ Diário de Bordo</span>
-                </button>
-              </>}
-            />
-
-            {/* Navegação por Abas do Segundo Cérebro */}
-            <div className="nb-book">
-              <div
-                role="tablist"
-                aria-label="Seções do Caderno Pedagógico"
-                className="nb-tablist"
-                onKeyDown={onTabKeyDown}
-              >
-                {NB_TABS.map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    role="tab"
-                    id={t.id}
-                    aria-selected={secondBrainTab === t.key}
-                    aria-controls={t.panel}
-                    tabIndex={secondBrainTab === t.key ? 0 : -1}
-                    onClick={() => setSecondBrainTab(t.key)}
-                    className="nb-tab"
-                  >
-                    <span aria-hidden="true" className="material-symbols-outlined nb-tab__icon">{t.icon}</span>
-                    <span className="nb-tab__label">{t.label}</span>
-                    {t.count !== null && (
-                      <span className="nb-tab__count" aria-label={`${t.count} registros`}>{t.count}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {/* ABA 1: MINHAS TURMAS */}
-              {secondBrainTab === 'turmas' && (
-                <div role="tabpanel" id="sb-panel-turmas" aria-labelledby="sb-tab-turmas" tabIndex={0} className="nb-panel nb-panel--turmas">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 nb-stagger">
-{classesList.map((cls, i) => (
-                        <article
-                          key={cls.id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => openGraph(cls)}
-                          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openGraph(cls))}
-                          className={`nb-card nb-card--capa nb-cover-${(i % 6) + 1} notebook-spiral nb-card--graph-hover`}
-                          style={{ '--index': i, '--i': i }}
-                          aria-label={`Caderno ${cls.name} — ${cls.subject}`}
-                        >
-                        <header className="nb-card__capa">
-                          <p className="nb-card__capa-eyebrow">{cls.subject} • {cls.shift}</p>
-                          <h3 className="nb-card__capa-title">
-                            <span className="nb-title-t">{cls.name}</span>
-                            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                          </h3>
-                        </header>
-                        <div className="nb-card__body">
-                          <div className="nb-paper">
-                          <div className="nb-head">
-                            <div className="nb-meta">
-                              <div className="nb-meta-l">
-                                <span className="nb-badge"><span className="nb-dot" aria-hidden="true"></span>Grafo Ativo</span>
-                              </div>
-                              <span className="nb-count">{cls.students_count} alunos</span>
-                            </div>
-                            <p className="nb-grade">{cls.grade}</p>
-                          </div>
-
-                          {cls.aee_notes && (
-                            <div className="nb-block nb-dua">
-                              <p className="nb-block-h">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">accessibility_new</span>
-                                <span>Inclusão &amp; DUA:</span>
-                              </p>
-                              <p className="nb-block-p">{cls.aee_notes}</p>
-                            </div>
-                          )}
-
-                          {cls.pedagogical_style && (
-                            <div className="nb-block nb-style">
-                              <p className="nb-block-h">Abordagem Didática:</p>
-                              <p className="nb-block-p">{cls.pedagogical_style}</p>
-                            </div>
-                          )}
-
-                          <div className="nb-foot">
-                            <span className="nb-skills">
-                              <span aria-hidden="true" className="material-symbols-outlined text-[14px] ic">hub</span>
-                              <span className="nb-skills-t">{cls.taught_skills ? `${cls.taught_skills.length} habilidades conectadas` : 'Sem registros'}</span>
-                            </span>
-
-                            <div className="nb-actions">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openGraph(cls);
-                                }}
-                                className="nb-btn nb-btn-graph"
-                                title="Ver Grafo Cognitivo e Conexões Curriculares"
-                              >
-                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">hub</span>
-                                <span>Grafo</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setNovoPlanoForm({
-                                    ...novoPlanoForm,
-                                    class_id: cls.id,
-                                    class_name: cls.name,
-                                    serie: cls.grade,
-                                    disciplina: cls.subject,
-                                    classroom_description: `Turma: ${cls.name} (${cls.students_count || 25} alunos, turno ${cls.shift || 'Matutino'}). Requisitos DUA e Perfil: ${cls.aee_notes || ''} | Estilo Didático: ${cls.pedagogical_style || ''}`
-                                  });
-                                  setCurrentView('novo_plano');
-                                }}
-                                className="nb-btn nb-btn-plan"
-                                title="Criar Plano de Aula com IA para esta Turma"
-                              >
-                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">auto_awesome</span>
-                                <span>Planejar Aula</span>
-                              </button>
-                            </div>
-                          </div>
-                          </div>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* ABA 2: DIÁRIO DE BORDO & REFLEXÕES PÓS-AULA */}
-              {secondBrainTab === 'diario' && (
-                <div role="tabpanel" id="sb-panel-diario" aria-labelledby="sb-tab-diario" tabIndex={0} className="nb-panel nb-panel--diario nb-stagger">
-                  {journalEntries.length === 0 && (
-                    <div className="nb-empty" role="status">
-                      <span aria-hidden="true" className="material-symbols-outlined nb-empty-ic">auto_stories</span>
-                      <p className="nb-empty-t">Nenhuma reflexão registrada</p>
-                      <p className="nb-empty-p">Registre a primeira pós-aula para montar o diário de bordo.</p>
-                      <button
-                        type="button"
-                        onClick={() => setIsNewJournalModalOpen(true)}
-                        className="nb-btn nb-btn-plan"
-                      >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">edit_note</span>
-                        <span>Diário de Bordo</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {journalEntries.map((j, i) => (
-                    <article key={j.id} className="nb-entry" style={{ '--index': i }}>
-                      <header className="nb-entry__head">
-                        <span className="nb-entry__stamp">{j.class_name} / {j.date}</span>
-                        <span
-                          className="nb-entry__rating"
-                          role="img"
-                          aria-label={`Avaliação da aula: ${j.rating || 5} de 5`}
-                        >
-                          {Array.from({ length: j.rating || 5 }).map((_, k) => (
-                            <span
-                              key={k}
-                              aria-hidden="true"
-                              className="material-symbols-outlined material-symbols-fill nb-entry__star"
-                            >star</span>
-                          ))}
-                        </span>
-                        <h3 className="nb-entry__title">{j.theme}</h3>
-                      </header>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="nb-note nb-note--good">
-                          <div className="nb-note__label">
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">thumb_up</span>
-                            <span>O que funcionou muito bem</span>
-                          </div>
-                          <p>{j.what_worked}</p>
-                        </div>
-
-                        <div className="nb-note nb-note--improve">
-                          <div className="nb-note__label">
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">psychology</span>
-                            <span>O que ajustar na próxima aula</span>
-                          </div>
-                          <p>{j.what_to_improve}</p>
-                        </div>
-                      </div>
-
-                      {j.bncc_codes && j.bncc_codes.length > 0 && (
-                        <div className="flex items-center gap-2 pt-2">
-                          <span className="text-xs font-semibold text-slate-500">Habilidades mobilizadas:</span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {j.bncc_codes.map((c, idx) => (
-                              <span key={idx} className="badge-code">{c}</span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              )}
-
-              {/* ABA 3: MAPA DE COBERTURA CURRICULAR BNCC & ESTATÍSTICAS CURRICULARES */}
-              {secondBrainTab === 'cobertura' && (
-                <div role="tabpanel" id="sb-panel-cobertura" aria-labelledby="sb-tab-cobertura" tabIndex={0} className="nb-panel nb-panel--cobertura space-y-6">
-
-                  {/* PAINEL DE KPIs ESTATÍSTICOS (PANDAS DATA ENGINE) */}
-                  {/* LEGENDA VIBRANTE FUNCIONAL V2 — faixas KPI por cor (Stitch 12fbc752) */}
-                  <div className="nb-tape-legend" role="list" aria-label="Legenda dos indicadores de cobertura">
-                    <span role="listitem"><i aria-hidden="true" data-dot="0" />Matriz Total</span>
-                    <span role="listitem"><i aria-hidden="true" data-dot="1" />BNCC Geral</span>
-                    <span role="listitem"><i aria-hidden="true" data-dot="2" />BNCC Computação</span>
-                    <span role="listitem"><i aria-hidden="true" data-dot="3" />Diretrizes do RN</span>
-                    <span role="listitem"><i aria-hidden="true" data-dot="4" />Mapa de Foco</span>
-                  </div>
-                  <div className="nb-tape nb-stagger">
-                    {KPI_LIST.map((k, i) => (
-                      <div key={k.label} className="nb-kpi" data-kpi={i} style={{ '--index': i }}>
-                        <span className="nb-kpi__label">{k.label}</span>
-                        <span className="nb-kpi__value">{k.value} <small>{k.unit}</small></span>
-                        <span className="nb-kpi__foot">{k.foot}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* PAINEL DE PROGRESSÃO CURRICULAR POR TURMA */}
-                  <div className="space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
-                      <div>
-                        <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-                          <span aria-hidden="true" className="material-symbols-outlined text-primary">monitoring</span>
-                          <span>Painel de Progressão Curricular por Turma</span>
-                        </h3>
-                        <p className="text-xs text-slate-500">Cálculo proporcional exato com base nas habilidades oficiais da disciplina e ano letivo 2026.</p>
-                      </div>
-                      <span className="px-3 py-1 bg-accent text-primary font-bold rounded-full text-xs self-start sm:self-auto">
-                        Ano Letivo 2026
-                      </span>
-                    </div>
-
-                    <div className="space-y-6 nb-stagger">
-                      {(() => {
-                        const getStatsByDimension = (cls) => {
-                          const gradeStr = (cls.grade || cls.name || '').toLowerCase();
-                          const subjectStr = (cls.subject || '').trim().toLowerCase();
-                          const yearMatch = gradeStr.match(/([1-9])\s*º?/);
-                          const yearDigit = yearMatch ? yearMatch[1] : '7';
-                          const formattedCodePrefix = `0${yearDigit}`;
-
-                          // Totais da Matriz
-                          let totalBncc = 16;
-                          let totalComp = 11;
-                          let totalRn = 1;
-
-                          if (subjectStr.includes('ciência')) {
-                            totalBncc = yearDigit === '7' ? 16 : yearDigit === '8' ? 16 : yearDigit === '9' ? 17 : yearDigit === '6' ? 14 : 16;
-                            totalRn = 0;
-                          } else if (subjectStr.includes('geografia')) {
-                            totalBncc = yearDigit === '8' ? 24 : yearDigit === '7' ? 12 : yearDigit === '9' ? 18 : yearDigit === '6' ? 13 : 24;
-                            totalRn = yearDigit === '8' ? 1 : 0;
-                          } else if (subjectStr.includes('história') || subjectStr.includes('historia')) {
-                            totalBncc = yearDigit === '9' ? 36 : yearDigit === '8' ? 27 : yearDigit === '7' ? 17 : yearDigit === '6' ? 19 : 36;
-                            totalRn = yearDigit === '8' ? 1 : 0;
-                          } else if (subjectStr.includes('matemática') || subjectStr.includes('matematica')) {
-                            totalBncc = yearDigit === '7' ? 37 : yearDigit === '8' ? 27 : yearDigit === '9' ? 23 : yearDigit === '6' ? 34 : 27;
-                            totalRn = 0;
-                          } else if (subjectStr.includes('portuguesa') || subjectStr.includes('português')) {
-                            totalBncc = yearDigit === '7' ? 14 : yearDigit === '8' ? 53 : yearDigit === '9' ? 12 : yearDigit === '6' ? 106 : 16;
-                            totalRn = 0;
-                          }
-
-                          // Computação por ano CNE 2022
-                          totalComp = yearDigit === '6' ? 23 : yearDigit === '7' ? 12 : yearDigit === '8' ? 11 : yearDigit === '9' ? 11 : 10;
-
-                          // Se a disciplina for sem Diretriz específica do RN, considera o total de diretrizes do segmento ou 1
-                          if (totalRn === 0) totalRn = 1;
-
-                          // Contagem das habilidades trabalhadas na turma
-                          const taught = cls.taught_skills || [];
-                          const taughtBncc = taught.filter(c => !c.startsWith('RN-') && !c.includes('CO') && !c.startsWith('RN-COMP')).length;
-                          const taughtComp = taught.filter(c => c.includes('CO') || c.startsWith('RN-COMP')).length;
-                          const taughtRn = taught.filter(c => c.startsWith('RN-')).length;
-
-                          // Percentuais
-                          const pctBncc = Math.min(100, (taughtBncc / totalBncc) * 100);
-                          const pctComp = Math.min(100, (taughtComp / totalComp) * 100);
-                          const pctRn = Math.min(100, (taughtRn / totalRn) * 100);
-
-                          return {
-                            totalBncc,
-                            totalComp,
-                            totalRn,
-                            taughtBncc,
-                            taughtComp,
-                            taughtRn,
-                            pctBncc,
-                            pctComp,
-                            pctRn
-                          };
-                        };
-
-                        return classesList.map((cls, i) => {
-                          const stats = getStatsByDimension(cls);
-                          const coverN = (i % 6) + 1;
-
-                          return (
-                            <div key={cls.id} className={`nb-page nb-stagger nb-cover-${coverN}`} data-cover={coverN} data-subject={cls.subject || ''} style={{ '--index': i }}>
-                              <div className="nb-page__ruler" aria-hidden="true" />
-                              <div className="nb-page__body">
-
-                                {/* CABEÇALHO DO CARD DA TURMA */}
-                                <header className="nb-page__head">
-                                  <span className="nb-page__title">
-                                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">school</span>
-                                    <span>{cls.name} ({cls.subject})</span>
-                                  </span>
-                                  <span className="badge-focus nb-cover-pill" data-subject={cls.subject || ''}>
-                                    {cls.taught_skills?.length || 0} habilidades no total
-                                  </span>
-                                </header>
-
-                                {/* AS 3 BARRAS DE CONTROLE DE PERCENTUAL CURRICULAR */}
-                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
-
-                                  {/* 1. MEDIDOR BNCC GERAL */}
-                                  <div className="nb-meter" data-tone="bncc">
-                                    <div className="nb-meter__head">
-                                      <span>1. BNCC Geral</span>
-                                      <strong>{stats.pctBncc.toFixed(1)}%</strong>
-                                    </div>
-                                    <div className="nb-meter__track">
-                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctBncc / 100 }} />
-                                    </div>
-                                    <div className="nb-meter__foot">
-                                      <span>{stats.taughtBncc} de {stats.totalBncc} registradas</span>
-                                      <span>{Math.max(0, stats.totalBncc - stats.taughtBncc)} restantes</span>
-                                    </div>
-                                  </div>
-
-                                  {/* 2. MEDIDOR BNCC COMPUTAÇÃO */}
-                                  <div className="nb-meter" data-tone="comp">
-                                    <div className="nb-meter__head">
-                                      <span>2. BNCC Computação</span>
-                                      <strong>{stats.pctComp.toFixed(1)}%</strong>
-                                    </div>
-                                    <div className="nb-meter__track">
-                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctComp / 100 }} />
-                                    </div>
-                                    <div className="nb-meter__foot">
-                                      <span>{stats.taughtComp} de {stats.totalComp} registradas</span>
-                                      <span>{Math.max(0, stats.totalComp - stats.taughtComp)} restantes</span>
-                                    </div>
-                                  </div>
-
-                                  {/* 3. MEDIDOR DIRETRIZES DO RN */}
-                                  <div className="nb-meter" data-tone="rn">
-                                    <div className="nb-meter__head">
-                                      <span>3. Diretrizes do RN</span>
-                                      <strong>{stats.pctRn.toFixed(1)}%</strong>
-                                    </div>
-                                    <div className="nb-meter__track">
-                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctRn / 100 }} />
-                                    </div>
-                                    <div className="nb-meter__foot">
-                                      <span>{stats.taughtRn} de {stats.totalRn} registradas</span>
-                                      <span>{Math.max(0, stats.totalRn - stats.taughtRn)} restantes</span>
-                                    </div>
-                                  </div>
-
-                                </div>
-
-                                {/* LISTA DE BADGES DAS HABILIDADES TRABALHADAS */}
-                                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
-                                  <span className="text-xs font-bold text-slate-500 mr-1">Habilidades Conectadas:</span>
-                                  {(cls.taught_skills || []).map((code) => {
-                                    const isRN = code.startsWith('RN-');
-                                    const isComp = code.includes('CO') || code.startsWith('RN-COMP');
-
-                                    const badgeStyle = isRN
-                                      ? 'nb-chip nb-chip--rn bg-[#b45309] border-[#b45309] text-white dark:bg-[#b45309] dark:border-[#b45309] dark:text-white'
-                                      : isComp
-                                      ? 'nb-chip nb-chip--comp bg-[#0f766e] border-[#0f766e] text-white dark:bg-[#0f766e] dark:border-[#0f766e] dark:text-white'
-                                      : 'nb-chip nb-chip--bncc bg-[#1565c0] border-[#1565c0] text-white dark:bg-[#1565c0] dark:border-[#1565c0] dark:text-white';
-
-                                    return (
-                                      <span key={code} className={`px-2.5 py-0.5 border rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 ${badgeStyle}`}>
-                                        {isRN && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">account_balance</span>}
-                                        {isComp && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">computer</span>}
-                                        {!isRN && !isComp && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">menu_book</span>}
-                                        <span>{code}</span>
-                                      </span>
-                                    );
-                                  })}
-                                </div>
-
-                              </div>
-                            </div>
-                          );
-                        });
-                      })()}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* ============================================================================ */}
-            {/* MODAL IMERSIVO: REDE NEURAL BIOLÓGICA & CONEXÕES CURRICULARES DA TURMA */}
-            {/* ============================================================================ */}
-            {selectedGraphClass && (() => {
-              const cls = selectedGraphClass;
-              const defaultSkills = ["h1", "h2", "h3", "h4", "h5", "h6"];
-              const secondSkill = "h3";
-
-              const clsIdx = Math.max(0, (classesList || []).findIndex((c) => c && c.id === cls.id));
-              const clsCover = `nb-cover-${(clsIdx % 6) + 1}`;
-              
+  return cross;
+};
+window.nbBuildGraphData = function nbBuildGraphData({ cls, customGraphNotes, graphFilterType, journalEntries, savedPlans }) {
               // ============================================================
               // 1. EXTRAÇÃO DE NÓS & ARESTAS FOCADOS NA TURMA COM TEXTOS COMPLETOS
               // ============================================================
@@ -808,46 +237,32 @@ window.SecondBrain = function SecondBrain(props) {
                 pulseSpeed: 1.8
               });
 
-              // 5. Sinapses Cruzadas Inter-Cluster (Obsidian Neural Network)
+              // 5. Sinapse Cruzada Inter-Cluster (Maker ➔ DUA)
               edges.push({
                 id: 'cross-maker-dua',
                 source: 'mth-maker',
                 target: 'dua-gamificacao',
-                color: '#2dd4bf',
+                color: '#1c9cf0',
                 gradientId: 'grad-cross',
                 type: 'cross',
                 curvature: 28,
                 pulseSpeed: 2.2
               });
 
-              if (taughtSkills.length > 0) {
-                edges.push({
-                  id: 'cross-bncc0-maker',
-                  source: `bncc-${taughtSkills[0]}`,
-                  target: 'mth-maker',
-                  color: '#38bdf8',
-                  type: 'cross',
-                  curvature: -24,
-                  pulseSpeed: 2.6
-                });
-              }
-              if (taughtSkills.length > 1) {
-                edges.push({
-                  id: 'cross-bncc1-dua',
-                  source: `bncc-${taughtSkills[1]}`,
-                  target: 'dua-gamificacao',
-                  color: '#10b981',
-                  type: 'cross',
-                  curvature: 22,
-                  pulseSpeed: 2.4
-                });
-              }
-
               // 6. Injeta Notas e Subnotas Personalizadas da Turma
               // Paleta única do Design System (visível no papel claro e no canvas escuro)
               const NOTE_COLORS = { note: '#f59e0b', subnote: '#e0245e', concept: '#8b5cf6' };
               const classNotes = customGraphNotes.filter(n => n.classId === cls.id || (!n.classId && cls.id === 'turma-7c'));
               classNotes.forEach((note, idx) => {
+                const effParentId = window.nbResolveParentId(nodes, note.parentId || 'root');
+                // Faixa hint determinística e espaçosa (Task 3): a espiral do seed effect
+                // domina na prática; nota.x/y persistido continua vencendo (?? abaixo).
+                // Row-wrap (fix de empilhamento no clamp): x cicla em 9 cols
+                // (fase 190: 190..750, nunca atinge o clamp 805 nem a célula
+                // estática do DUA em (640,430) — folga 30 ≥ 25.6) e cada volta
+                // desloca y ±35 (> raio do disco + pad de rótulo). Hint de 1
+                // frame; a espiral re-semeia.
+                const noteDefaultPos = window.nbClampNodePos(190 + (idx % 9) * 70, 430 + Math.floor(idx / 9) * 35);
                 const noteColor = NOTE_COLORS[note.type] || NOTE_COLORS.note;
                 const noteIcon = note.type === 'subnote' ? 'psychology' : (note.type === 'concept' ? 'tag' : 'sticky_note_2');
                 const noteBadge = note.type === 'subnote' ? 'Subnota / Insight IA' : (note.type === 'concept' ? 'Conceito IA' : 'Nota de Campo');
@@ -862,17 +277,17 @@ window.SecondBrain = function SecondBrain(props) {
                   icon: note.icon || noteIcon,
                   color: note.color || noteColor,
                   badge: noteBadge,
-                  x: note.x || (220 + (idx * 160) % 480),
-                  y: note.y || (420 + (idx * 50) % 120),
+                  x: note.x ?? noteDefaultPos.x,
+                  y: note.y ?? noteDefaultPos.y,
                   radius: note.radius || 26,
                   floatOffset: 0.5 + idx * 0.4,
                   isCustomNote: true,
-                  parentId: note.parentId || 'root'
+                  parentId: effParentId
                 });
 
                 edges.push({
-                  id: `edge-${note.parentId || 'root'}-${note.id}`,
-                  source: note.parentId || 'root',
+                  id: `edge-${effParentId}-${note.id}`,
+                  source: effParentId,
                   target: note.id,
                   color: note.color || noteColor,
                   gradientId: `grad-note-${note.id}`,
@@ -881,6 +296,119 @@ window.SecondBrain = function SecondBrain(props) {
                   pulseSpeed: 2.0
                 });
               });
+
+              // 7. Injeta Diários de Bordo Reais da Turma de Referência
+              const relevantJournals = (journalEntries || []).filter(j => j && j.class_id === cls.id);
+              relevantJournals.forEach((j, jIdx) => {
+                const jId = `journal-${j.id}`;
+                if (nodes.some(n => n.id === jId)) return;
+
+                let targetParentId = 'root';
+                if (j.bncc_codes) {
+                  const codes = String(j.bncc_codes).split(',').map(s => s.trim());
+                  for (let c of codes) {
+                    if (nodes.some(n => n.id === `bncc-${c}`)) {
+                      targetParentId = `bncc-${c}`;
+                      break;
+                    }
+                  }
+                }
+
+                const shortTitle = j.theme ? (j.theme.length > 20 ? j.theme.slice(0, 18) + '...' : j.theme) : 'Diário';
+                // Faixa hint determinística e espaçosa (Task 3): faixa própria dos diários
+                // Row-wrap idem notas, mas y sobe (400 − 35/volta) p/ fugir da faixa das notas.
+                const jDefaultPos = window.nbClampNodePos(150 + (jIdx % 9) * 70, 400 - Math.floor(jIdx / 9) * 35);
+
+                nodes.push({
+                  id: jId,
+                  type: 'note',
+                  titleLines: [shortTitle, j.date ? `Aula ${j.date}` : 'Registro Docente'],
+                  title: j.theme || 'Diário de Bordo',
+                  subtitle: 'Diário de Bordo da Turma',
+                  desc: j.summary || j.what_worked || j.what_to_adjust || 'Registro documentado no diário da turma.',
+                  icon: 'auto_stories',
+                  color: '#f59e0b',
+                  badge: 'Diário de Bordo',
+                  x: jDefaultPos.x,
+                  y: jDefaultPos.y,
+                  radius: 28,
+                  floatOffset: 0.6 + jIdx * 0.3,
+                  isCustomNote: false,
+                  parentId: targetParentId
+                });
+
+                edges.push({
+                  id: `edge-${targetParentId}-${jId}`,
+                  source: targetParentId,
+                  target: jId,
+                  color: '#f59e0b',
+                  gradientId: `grad-journal-${j.id}`,
+                  type: 'note',
+                  curvature: (jIdx % 2 === 0 ? 15 : -15),
+                  pulseSpeed: 1.9
+                });
+              });
+
+              // 8. Injeta Planos de Aula Salvos da Turma como sinapses ativas
+              const relevantPlans = (savedPlans || []).filter(p => p && (
+                (p.class_id && p.class_id === cls.id) ||
+                (p.class_name && p.class_name.toLowerCase() === String(cls.name || '').toLowerCase())
+              ));
+              relevantPlans.forEach((p, pIdx) => {
+                const pId = `plan-${p.id}`;
+                if (nodes.some(n => n.id === pId)) return;
+
+                let targetParentId = 'root';
+                const skills = Array.isArray(p.habilidades) ? p.habilidades : [];
+                for (let h of skills) {
+                  const code = typeof h === 'string' ? h : (h && h.codigo);
+                  if (code && nodes.some(n => n.id === `bncc-${code}`)) {
+                    targetParentId = `bncc-${code}`;
+                    break;
+                  }
+                }
+
+                const pTitle = p.tema || p.title || 'Plano de Aula';
+                const shortTitle = pTitle.length > 20 ? pTitle.slice(0, 18) + '...' : pTitle;
+                // Faixa hint determinística e espaçosa (Task 3): faixa própria dos planos (topo)
+                // Row-wrap idem notas, y desce (130 + 35/volta).
+                const pDefaultPos = window.nbClampNodePos(150 + (pIdx % 9) * 70, 130 + Math.floor(pIdx / 9) * 35);
+
+                nodes.push({
+                  id: pId,
+                  type: 'plan',
+                  titleLines: [shortTitle, p.data ? `Planejado ${p.data}` : 'Plano de Aula'],
+                  title: pTitle,
+                  subtitle: 'Plano de Aula da Turma',
+                  desc: (Array.isArray(p.objetivos) && p.objetivos[0]) || p.tema_central || pTitle,
+                  icon: 'description',
+                  color: '#8b5cf6',
+                  badge: 'Plano de Aula',
+                  x: pDefaultPos.x,
+                  y: pDefaultPos.y,
+                  radius: 26,
+                  floatOffset: 0.8 + pIdx * 0.25,
+                  isCustomNote: false,
+                  parentId: targetParentId
+                });
+
+                edges.push({
+                  id: `edge-${targetParentId}-${pId}`,
+                  source: targetParentId,
+                  target: pId,
+                  color: '#8b5cf6',
+                  gradientId: `grad-plan-${p.id}`,
+                  type: 'plan',
+                  curvature: (pIdx % 2 === 0 ? -14 : 14),
+                  pulseSpeed: 1.5
+                });
+              });
+
+              // 9. Teia de conexões cruzadas (Task 5): nota→BNCC (curv. 18),
+              //    conceito↔conceito (curv. 22) e plano→metodologia (curv. 26).
+              //    Concatenadas ANTES do filtro de subgrafo para herdar a regra
+              //    "aresta só aparece com ambos os extremos visíveis".
+              edges.push(...window.nbCrossEdges(nodes, edges));
 
               // ------------------------------------------------------------
               // FILTRO DE NÓS (subgrafo conexo: aresta só aparece com ambos os fins visíveis)
@@ -900,70 +428,1185 @@ window.SecondBrain = function SecondBrain(props) {
                 if (graphFilterType === 'notes') return true; // ambos já são root+notas
                 return true; // ambos visíveis => mesma família do filtro (root + tipo)
               });
+  return { nodes, edges, filteredNodes, filteredEdges };
+};
 
-              const activeNodeData = activeGraphNode || nodes[0];
-              const normalizedSearch = graphSearchQuery.trim().toLowerCase();
-              const matchesSearch = (n) => {
-                if (!normalizedSearch) return true;
-                return (
-                  (n.title && n.title.toLowerCase().includes(normalizedSearch)) ||
-                  (n.code && n.code.toLowerCase().includes(normalizedSearch)) ||
-                  (n.badge && n.badge.toLowerCase().includes(normalizedSearch)) ||
-                  (n.desc && n.desc.toLowerCase().includes(normalizedSearch))
-                );
+// ViewBox do SVG do grafo (viewBox="0 0 900 560", sem preserveAspectRatio => xMidYMid meet).
+const NB_GRAPH_VB = { w: 900, h: 560 };
+
+// Pura e testável (Task 4): client -> viewBox com letterbox (xMidYMid meet).
+// scale = min(rect.width/vb.w, rect.height/vb.h); offsets de centralização; SEM clamp.
+window.nbClientToViewBox = function nbClientToViewBox(rect, clientX, clientY, vb) {
+  const v = vb || NB_GRAPH_VB;
+  const scale = Math.min(rect.width / v.w, rect.height / v.h);
+  const offX = (rect.width - v.w * scale) / 2;
+  const offY = (rect.height - v.h * scale) / 2;
+  return { x: (clientX - rect.left - offX) / scale, y: (clientY - rect.top - offY) / scale };
+};
+
+// Pura e testável (Task 4): contém o nó dentro do canvas.
+window.nbClampNodePos = function nbClampNodePos(x, y) {
+  return { x: Math.min(805, Math.max(95, x)), y: Math.min(470, Math.max(50, y)) };
+};
+
+// Pura e testável (Task 4): fit do bbox dos nós visíveis — MESMA matemática do fit de impressão.
+// Deduplica os 4 blocos (impressão, export SVG, export PDF, relatório): mesmos valores de saída.
+window.nbFitView = function nbFitView(filteredNodes, positions, vb) {
+  const v = vb || NB_GRAPH_VB;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  (filteredNodes || []).forEach((n) => {
+    const p = (positions && positions[n.id]) || { x: n.x, y: n.y };
+    minX = Math.min(minX, p.x - 115); maxX = Math.max(maxX, p.x + 115);
+    minY = Math.min(minY, p.y - 70); maxY = Math.max(maxY, p.y + 85);
+  });
+  if (!isFinite(minX)) { minX = 40; minY = 40; maxX = 860; maxY = 520; }
+  const w = Math.max(maxX - minX, 50), h = Math.max(maxY - minY, 50);
+  const zoom = Math.min(Math.max(Math.min(v.w / w, v.h / h), 0.4), 2.2);
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  return { zoom, pan: { x: v.w / 2 - cx * zoom, y: v.h / 2 - cy * zoom } };
+};
+
+// Pura e testável (Task 6): zoom ancorado no ponteiro. O ponto do grafo sob o
+// cursor permanece fixo no canvas: screen = pan + zoom*ponto, então o novo pan
+// compensa o novo zoom — pan' = p - newZoom * ((p - pan) / zoom). O zoom final
+// respeita o clamp [0.4, 2.2] (mesmos limites do dock e do fit de impressão).
+window.nbZoomAtCursor = function nbZoomAtCursor(state, pointerViewBox, factor) {
+  const s = state || {};
+  const rawZoom = Number(s.zoom);
+  const zoom = (Number.isFinite(rawZoom) && rawZoom > 0) ? rawZoom : 1;
+  const pan = s.pan || { x: 0, y: 0 };
+  const p = pointerViewBox || { x: 0, y: 0 };
+  const rawFactor = Number(factor);
+  const f = Number.isFinite(rawFactor) ? rawFactor : 1;
+  const newZoom = Math.min(Math.max(zoom * f, 0.4), 2.2);
+  return {
+    zoom: newZoom,
+    pan: {
+      x: p.x - newZoom * ((p.x - pan.x) / zoom),
+      y: p.y - newZoom * ((p.y - pan.y) / zoom)
+    }
+  };
+};
+
+window.SecondBrain = function SecondBrain(props) {
+  const {
+    currentView, setCurrentView,
+    classesList, setClassesList,
+    journalEntries, setJournalEntries,
+    savedPlans, novoPlanoForm, setNovoPlanoForm,
+    isNewClassModalOpen, setIsNewClassModalOpen,
+    isNewJournalModalOpen, setIsNewJournalModalOpen,
+    secondBrainTab, setSecondBrainTab,
+    selectedGraphClass, setSelectedGraphClass,
+    activeGraphNode, setActiveGraphNode,
+    graphFilterType, setGraphFilterType,
+    customGraphNotes, setCustomGraphNotes,
+    graphNodePositions, setGraphNodePositions,
+    graphZoom, setGraphZoom,
+    graphPanOffset, setGraphPanOffset,
+    graphMouseParallax, setGraphMouseParallax,
+    graphDraggingNodeId, setGraphDraggingNodeId,
+    isPanningGraph, setIsPanningGraph,
+    panStartCoords, setPanStartCoords,
+    isAddNoteModalOpen, setIsAddNoteModalOpen,
+    newNoteForm, setNewNoteForm,
+    newClassForm, setNewClassForm,
+    newJournalForm, setNewJournalForm,
+    setSelectedClassForJournal,
+    showNotification,
+    statsData
+  } = props;
+
+  const [journalWriterOk, setJournalWriterOk] = React.useState(null);
+  const [journalAiField, setJournalAiField] = React.useState(null);
+  const [journalUndo, setJournalUndo] = React.useState({});
+  // Perfil do cabeçalho do relatório (escola/professor), persistido no navegador
+  const [graphProfile, setGraphProfile] = React.useState(() => {
+    try { return JSON.parse(localStorage.getItem('eduplan_profile') || '{}'); } catch (_) { return {}; }
+  });
+  // Menu "Exportar" da toolbar do grafo (SVG / Imprimir / PDF / Relatório)
+  const [isExportMenuOpen, setIsExportMenuOpen] = React.useState(false);
+  // Ações secundárias no mobile: Reorganizar / Física / Tela cheia
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = React.useState(false);
+  // Menu de contexto (botão direito) — {x, y, node|null, bgPos?}
+  // node null = fundo vazio (a seleção volta ao Núcleo pelo caller com nodes[0])
+  const [ctxMenu, setCtxMenu] = React.useState(null);
+  // Modal Planejar Aula a partir do grafo (abre sobre o grafo, não navega)
+  const [isModalPlanejarAulaOpen, setIsModalPlanejarAulaOpen] = React.useState(false);
+  const [modalPlanejarAulaData, setModalPlanejarAulaData] = React.useState(null);
+  // Grafo (Task 6): gatilho do modal para restaurar o foco ao fechar (useRef sobrevive aos renders).
+  const graphTriggerRef = React.useRef(null);
+  // Grafo (Task 6): garante que o scroll do body nunca fica travado se desmontar com o grafo aberto.
+  React.useEffect(() => () => { document.body.style.overflow = ''; }, []);
+  // Grafo (Task 6): trava o scroll enquanto o modal está aberto; libera ao fechar/desmontar.
+  React.useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    if (!selectedGraphClass) return undefined;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, [selectedGraphClass]);
+  const openCtxMenu = (node, clientX, clientY, bgPos) => {
+    if (node) setActiveGraphNode(node);
+    setCtxMenu({ x: clientX, y: clientY, node: node || null, bgPos: bgPos || null });
+  };
+  // Grafo (Task 3): memo no topo (ordem de hooks estável — nunca dentro do IIFE condicional do modal).
+  // Sem turma selecionada devolve null (nunca consumido: o modal só renderiza com turma).
+  const nbGraphData = React.useMemo(() => {
+    if (!selectedGraphClass) return null;
+    const currentCls = (classesList && classesList.find(c => c.id === selectedGraphClass.id)) || selectedGraphClass;
+    return window.nbBuildGraphData({ cls: currentCls, customGraphNotes, graphFilterType, journalEntries, savedPlans });
+  }, [selectedGraphClass, classesList, customGraphNotes, graphFilterType, journalEntries, savedPlans]);
+
+  // Dados do RELATÓRIO A4 no escopo do componente (C1).
+  // O handler `handleGenerateReport` vive FORA da IIFE do modal (que só existe
+  // quando o grafo está aberto). Antes, `cls`/`nodes`/`filteredNodes`/
+  // `filteredEdges`/`taughtSkills`/`classNotes` eram declarados DENTRO da IIFE
+  // → o handler estourava `ReferenceError: cls is not defined` ao gerar o
+  // relatório (o botão não fazia nada, sem feedback, e o modal não fechava).
+  // Este memo é a fonte única: o handler E o <GraphReportModal> leem o mesmo
+  // objeto, então preview e PDF não podem divergir.
+  const graphReportData = React.useMemo(() => {
+    if (!selectedGraphClass) return null;
+    const reportCls = (classesList && classesList.find((c) => c && c.id === selectedGraphClass.id)) || selectedGraphClass;
+    const data = nbGraphData || {};
+    const taughtSkills = (reportCls.taught_skills && reportCls.taught_skills.length > 0)
+      ? reportCls.taught_skills.slice(0, 6)
+      : ['EF07CI08', 'EF07CI07'];
+    const classNotes = customGraphNotes.filter((n) => n.classId === reportCls.id || (!n.classId && reportCls.id === 'turma-7c'));
+    return {
+      cls: reportCls,
+      nodes: data.nodes || [],
+      filteredNodes: data.filteredNodes || [],
+      filteredEdges: data.filteredEdges || [],
+      taughtSkills,
+      classNotes,
+    };
+  }, [selectedGraphClass, classesList, nbGraphData, customGraphNotes]);
+
+  // Synapse particles hook - chamada no topo do componente (não dentro de IIFE/JSX)
+  const synapseEdges = (nbGraphData && nbGraphData.filteredEdges) || [];
+  const synapseHookRef = React.useRef(typeof window !== 'undefined' && typeof window.useSynapseParticles === 'function' ? window.useSynapseParticles : null);
+  const synapseHook = synapseHookRef.current;
+  let synapseParticles = [];
+  try {
+    if (typeof synapseHook === 'function') {
+      const result = synapseHook(synapseEdges);
+      synapseParticles = Array.isArray(result) ? result : [];
+    }
+  } catch (_) {
+    synapseParticles = [];
+  }
+
+  // Task 6 (integração) / Task 3 (wiring): aplica os seeds da espiral sobre as posições
+  // salvas no estado — nbSeedUnsavedPositions decide quem precisa (ids SEM posição salva
+  // VÁLIDA: nbValidSavedPosition rejeita NaN/undefined, então salvo corrompido é
+  // re-semeado). O updater recebe prev, preserva as posições salvas PRIMEIRO e só
+  // preenche as lacunas com a espiral de Vogel — nunca Math.random, nunca sobrescreve
+  // um salvo válido.
+  React.useEffect(() => {
+    if (!nbGraphData || !nbGraphData.nodes) return;
+    if (typeof window.nbSeedUnsavedPositions !== 'function') return;
+    setGraphNodePositions((prev) => {
+      const base = prev || {};
+      const seeds = window.nbSeedUnsavedPositions(nbGraphData.nodes, base);
+      return Object.keys(seeds).length > 0 ? Object.assign({}, base, seeds) : base;
+    });
+  }, [nbGraphData]);
+
+  // Obsidian Graph: grau de conexão por nó (nº de arestas incidentes em filteredEdges) — define o raio dos discos
+  const graphNodeDegrees = React.useMemo(() => {
+    const degrees = {};
+    ((nbGraphData && nbGraphData.filteredEdges) || []).forEach((e) => {
+      degrees[e.source] = (degrees[e.source] || 0) + 1;
+      degrees[e.target] = (degrees[e.target] || 0) + 1;
+    });
+    return degrees;
+  }, [nbGraphData]);
+
+  // Obsidian Graph: raios de exibição por nó — raiz fixa ROOT_RADIUS, satélites por grau (graph-display.js)
+  const graphNodeRadii = React.useMemo(() => {
+    const radii = {};
+    ((nbGraphData && nbGraphData.filteredNodes) || []).forEach((n) => {
+      radii[n.id] = n.type === 'root'
+        ? ((typeof window !== 'undefined' && window.ROOT_RADIUS) || 24)
+        : ((typeof window !== 'undefined' && typeof window.nbRadiusByDegree === 'function')
+          ? window.nbRadiusByDegree(graphNodeDegrees[n.id] || 0)
+          : 8);
+    });
+    return radii;
+  }, [nbGraphData, graphNodeDegrees]);
+
+  // Obsidian Graph (Task 6): raios de colisão EFETIVOS — raio de exibição + folga do
+  // rótulo (nbCollisionRadius). As colisões empurram disco+rótulo, não só o disco.
+  const graphNodeCollisionRadii = React.useMemo(() => {
+    if (typeof window === 'undefined' || typeof window.nbCollisionRadius !== 'function') {
+      return graphNodeRadii; // fallback: sem graph-display.js, colide pelo raio de exibição
+    }
+    const radii = {};
+    Object.keys(graphNodeRadii).forEach((id) => {
+      radii[id] = window.nbCollisionRadius(graphNodeRadii[id]);
+    });
+    return radii;
+  }, [graphNodeRadii]);
+
+  // Obsidian Graph: estados de interatividade, vizinhança, busca e física
+  const [hoveredGraphNodeId, setHoveredGraphNodeId] = React.useState(null);
+  const [graphSearchQuery, setGraphSearchQuery] = React.useState('');
+  const [isMobileDetailsOpen, setIsMobileDetailsOpen] = React.useState(false);
+  const hasManualGraphInteractionRef = React.useRef(false);
+  const fitGraphToVisibleNodes = React.useCallback(() => {
+    if (hasManualGraphInteractionRef.current) return;
+    if (!nbGraphData || !nbGraphData.filteredNodes || nbGraphData.filteredNodes.length === 0) return;
+    if (typeof window.nbFitView !== 'function') return;
+    const isNarrowViewport =
+      typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1023px)').matches;
+    const boost = isNarrowViewport ? 1.25 : 1.35;
+    const fit = window.nbFitView(nbGraphData.filteredNodes, graphNodePositions);
+    const zoom = Math.min(fit.zoom * boost, 2.2);
+    const ratio = zoom / fit.zoom;
+    const pan = {
+      x: NB_GRAPH_VB.w / 2 - (NB_GRAPH_VB.w / 2 - fit.pan.x) * ratio,
+      y: NB_GRAPH_VB.h / 2 - (NB_GRAPH_VB.h / 2 - fit.pan.y) * ratio
+    };
+    setGraphZoom(zoom);
+    setGraphPanOffset({ x: pan.x, y: pan.y });
+  }, [nbGraphData, graphNodePositions]);
+
+  // Abertura e mudança de filtro podem reenquadrar. Depois de pan/zoom manual,
+  // a escolha espacial do professor só volta a mudar por comando explícito.
+  React.useEffect(() => {
+    hasManualGraphInteractionRef.current = false;
+    const frame = requestAnimationFrame(() => {
+      fitGraphToVisibleNodes();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selectedGraphClass, graphFilterType]);
+
+  const mobileDetailsToggleRef = React.useRef(null);
+  const mobileDetailsCloseRef = React.useRef(null);
+  const wasMobileDetailsOpenRef = React.useRef(false);
+  React.useEffect(() => {
+    if (typeof window.matchMedia !== 'function' || !window.matchMedia('(max-width: 1023px)').matches) return;
+    if (isMobileDetailsOpen) {
+      if (mobileDetailsCloseRef.current) mobileDetailsCloseRef.current.focus();
+    } else if (wasMobileDetailsOpenRef.current && mobileDetailsToggleRef.current) {
+      mobileDetailsToggleRef.current.focus();
+    }
+    wasMobileDetailsOpenRef.current = isMobileDetailsOpen;
+  }, [isMobileDetailsOpen]);
+
+  const [isPhysicsActive, setIsPhysicsActive] = React.useState(true);
+  const [isGraphFullscreen, setIsGraphFullscreen] = React.useState(false);
+  // Novos modais v2
+  const [isPhysicsModalOpen, setIsPhysicsModalOpen] = React.useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = React.useState(false);
+  // Modalidade do cockpit: enquanto um diálogo ANINHADO (física, relatório,
+  // nota, planejar aula) está aberto, o cockpit NÃO pode se declarar
+  // `aria-modal="true"` — dois diálogos modais simultâneos é violação de ARIA
+  // (o leitor de tela pode anunciar e prender o diálogo errado). Também
+  // governa a guarda de Escape: o Escape deve fechar só o painel aninhado.
+  const hasNestedDialog = Boolean(
+    isPhysicsModalOpen ||
+    isReportModalOpen ||
+    isAddNoteModalOpen ||
+    isModalPlanejarAulaOpen
+  );
+  const [physicsConfig, setPhysicsConfig] = React.useState({
+    charge: -1400,
+    linkDistance: 110,
+    centerGravity: 0.02
+  });
+  // Fix (Task 3): nonce de reorganização — "Reorganizar" incrementa para o efeito da
+  // física re-EXECUTAR (re-armar o rAF) mesmo com o loop resfriado até parar. Sem o
+  // nonce, alphaRef = ALPHA_START não tem quem volte a agendar ticks: os nós caíam na
+  // espiral e ficavam congelados, sem o reheating prometido.
+  const [graphRelayoutNonce, setGraphRelayoutNonce] = React.useState(0);
+  const velocitiesRef = React.useRef({});
+  const animFrameRef = React.useRef(null);
+  const alphaRef = React.useRef(ALPHA_START);
+  // Task 3: ids visíveis do ÚLTIMO build — base do reaquecimento (nbShouldReheat)
+  const graphIdsRef = React.useRef([]);
+
+  // Reaquecimento (Task 3): quando filteredNodes ganha ids NOVOS (nota criada, filtro
+  // mais amplo, troca de turma), o alpha resfriado volta a ALPHA_REHEAT para o layout
+  // acomodar os recém-chegados; ids removidos apenas NÃO reaquecem. Declarado ANTES do
+  // reset de turma/sliders: troca de turma continua recebendo ALPHA_START por último.
+  React.useEffect(() => {
+    const nextIds = ((nbGraphData && nbGraphData.filteredNodes) || []).map((n) => n.id);
+    const verdict = (typeof window.nbShouldReheat === 'function')
+      ? window.nbShouldReheat(graphIdsRef.current, nextIds)
+      : { reheat: false };
+    if (verdict.reheat) alphaRef.current = ALPHA_REHEAT;
+    graphIdsRef.current = nextIds;
+  }, [nbGraphData]);
+
+  // Reinicia o resfriamento de física ao trocar de turma ou mexer nos sliders
+  React.useEffect(() => {
+    alphaRef.current = ALPHA_START;
+  }, [selectedGraphClass, physicsConfig]);
+
+  // Loop de simulação da física com resfriamento suave (Estilo Obsidian)
+  React.useEffect(() => {
+    if (!selectedGraphClass || !isPhysicsActive) return;
+    if (typeof window.nbStepSimulation !== 'function') return;
+
+    let isSubscribed = true;
+
+    const runPhysicsTick = () => {
+      if (!isSubscribed) return;
+      const data = nbGraphData;
+      if (data && data.filteredNodes && data.filteredNodes.length > 0 && (alphaRef.current > ALPHA_MIN || graphDraggingNodeId)) {
+        setGraphNodePositions((prevPos) => {
+          const effAlpha = graphDraggingNodeId ? 0.35 : alphaRef.current;
+          const step = window.nbStepSimulation(
+            data.filteredNodes,
+            data.filteredEdges,
+            prevPos,
+            velocitiesRef.current,
+            physicsConfig,
+            graphDraggingNodeId,
+            effAlpha,
+            graphNodeCollisionRadii
+          );
+          velocitiesRef.current = step.velocities;
+          if (!graphDraggingNodeId) {
+            alphaRef.current *= ALPHA_DECAY;
+          }
+          // Mescla em vez de substituir: nós ocultos pelo filtro ativo mantêm
+          // suas posições para o grafo não "congelar desorganizado" ao voltar.
+          return { ...prevPos, ...step.positions };
+        });
+      }
+
+      if (alphaRef.current > ALPHA_MIN || graphDraggingNodeId) {
+        animFrameRef.current = requestAnimationFrame(runPhysicsTick);
+      }
+    };
+
+    animFrameRef.current = requestAnimationFrame(runPhysicsTick);
+    return () => {
+      isSubscribed = false;
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    };
+  }, [selectedGraphClass, isPhysicsActive, nbGraphData, physicsConfig, graphDraggingNodeId, graphNodeCollisionRadii, graphRelayoutNonce]);
+  const saveGraphProfile = (patch) => {
+    setGraphProfile((prev) => {
+      const next = { ...(prev || {}), ...patch };
+      try { localStorage.setItem('eduplan_profile', JSON.stringify(next)); } catch (_) {}
+      return next;
+    });
+  };
+
+  const handleGenerateReport = () => {
+    // Lê do memo de escopo do componente (C1): antes estas variáveis viviam
+    // dentro da IIFE do modal e não existiam aqui.
+    const report = graphReportData;
+    if (!report || !report.cls || !window.exportGraphReportToPDF) {
+      showNotification && showNotification('Biblioteca de PDF ainda carregando, tente de novo.');
+      return;
+    }
+    const { cls, nodes, filteredNodes, filteredEdges, taughtSkills, classNotes } = report;
+    const nbFitRep = window.nbFitView(filteredNodes, graphNodePositions);
+    const labelOf = (n) => (n && ((n.titleLines && n.titleLines[0]) || n.title)) || '';
+    const byId = (id) => nodes.find((x) => x.id === id);
+    const FILTER_LABELS = { all: 'Todos', bncc: 'BNCC', dua: 'DUA/Inclusão', methodology: 'Metodologias', notes: 'Notas e Insights' };
+    const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
+    window.exportGraphReportToPDF({
+      svgEl: svg,
+      report: {
+        cls: {
+          id: cls.id, name: cls.name, subject: cls.subject, grade: cls.grade,
+          shift: cls.shift, students: `${cls.students_count || 25} estudantes`,
+          skills: taughtSkills
+        },
+        profile: graphProfile,
+        filterLabel: `${FILTER_LABELS[graphFilterType] || 'Todos'} (${filteredNodes.length} nós)`,
+        counts: {
+          total: filteredNodes.length,
+          bncc: filteredNodes.filter((n) => n.type === 'bncc').length,
+          dua: filteredNodes.filter((n) => n.type === 'dua').length,
+          methodology: filteredNodes.filter((n) => n.type === 'methodology').length,
+          notes: classNotes.length
+        },
+        nodes: filteredNodes.map((n) => ({
+          code: n.code || (n.id && n.id.indexOf('bncc-') === 0 ? n.id.slice(5) : ''),
+          title: labelOf(n), type: n.type, desc: n.desc || ''
+        })),
+        edges: filteredEdges.map((e) => ({
+          from: labelOf(byId(e.source)), to: labelOf(byId(e.target)), type: e.type
+        })),
+        notes: classNotes.map((n) => ({ title: n.title, desc: n.desc })),
+        aeeNotes: cls.aee_notes || '', pedStyle: cls.pedagogical_style || '',
+        fit: { zoom: nbFitRep.zoom, panX: nbFitRep.pan.x, panY: nbFitRep.pan.y }
+      }
+    });
+    setIsReportModalOpen(false);
+  };
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
+    if (!ai || typeof ai.detectCapabilities !== 'function') {
+      setJournalWriterOk(false);
+      return () => { cancelled = true; };
+    }
+    ai.detectCapabilities()
+      .then((caps) => {
+        if (!cancelled) setJournalWriterOk(!!(caps && caps.writer && caps.writer.supported));
+      })
+      .catch(() => {
+        if (!cancelled) setJournalWriterOk(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const notifyJournalAi = (msg) => {
+    if (typeof showNotification === 'function') showNotification(msg);
+  };
+
+  const melhorarDiario = async (field) => {
+    const ai = typeof window.ChromeAI !== 'undefined' && window.ChromeAI ? window.ChromeAI : null;
+    if (!ai || typeof ai.writeText !== 'function' || journalAiField) return;
+    const atual = (newJournalForm && newJournalForm[field]) || '';
+    if (!atual.trim()) {
+      notifyJournalAi('Escreva um trecho antes de pedir a melhoria com IA.');
+      return;
+    }
+    const rotulo = field === 'what_worked'
+      ? 'o que funcionou muito bem na aula'
+      : 'o que ajustar na próxima aula';
+    setJournalAiField(field);
+    try {
+      const sugestao = await ai.writeText(
+        `Reescreva em português do Brasil este trecho de um diário de bordo do professor sobre ${rotulo}. Mantenha o sentido, a primeira pessoa e um tamanho próximo do original, com tom reflexivo profissional. Trecho: ${atual}`,
+        'registro de diário de bordo do professor, português do Brasil, tom reflexivo profissional'
+      );
+      if (sugestao) {
+        setJournalUndo(prev => ({ ...prev, [field]: { original: atual, applied: sugestao } }));
+        setNewJournalForm(prev => ({ ...prev, [field]: sugestao }));
+        notifyJournalAi('Sugestão da IA aplicada. Use "Desfazer" para voltar ao seu texto.');
+      } else {
+        notifyJournalAi('Melhoria on-device indisponível neste navegador');
+      }
+    } catch (err) {
+      notifyJournalAi('Melhoria on-device indisponível neste navegador');
+    } finally {
+      setJournalAiField(null);
+    }
+  };
+
+  const desfazerDiario = (field) => {
+    const entry = journalUndo[field];
+    if (!entry) return;
+    setNewJournalForm(prev => ({ ...prev, [field]: entry.original }));
+    setJournalUndo(prev => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const renderDiarioAiControls = (field) => {
+    if (journalWriterOk !== true) return null;
+    const entry = journalUndo[field];
+    const podeDesfazer = !!entry && (newJournalForm && newJournalForm[field]) === entry.applied;
+    return (
+      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+        <button
+          type="button"
+          onClick={() => melhorarDiario(field)}
+          disabled={journalAiField !== null}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border bg-background text-[11px] font-bold text-primary hover:bg-accent transition cursor-pointer disabled:opacity-50"
+        >
+          <span aria-hidden="true" className={`app-icon text-[14px] ${journalAiField === field ? 'animate-spin' : ''}`} data-icon="magic-wand" />
+          <span>{journalAiField === field ? 'Melhorando...' : 'Melhorar com IA'}</span>
+        </button>
+        {podeDesfazer && (
+          <button
+            type="button"
+            onClick={() => desfazerDiario(field)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted transition cursor-pointer"
+          >
+            <span aria-hidden="true" className="app-icon text-[14px]" data-icon="arrow-counter-clockwise" />
+            <span>Desfazer</span>
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const NB_TABS = [
+    { key: 'turmas', id: 'sb-tab-turmas', panel: 'sb-panel-turmas',
+      icon: 'groups', label: 'Turmas', count: classesList.length },
+    { key: 'diario', id: 'sb-tab-diario', panel: 'sb-panel-diario',
+      icon: 'auto_stories', label: 'Diário', count: journalEntries.length },
+    { key: 'cobertura', id: 'sb-tab-cobertura', panel: 'sb-panel-cobertura',
+      icon: 'analytics', label: 'Cobertura BNCC', count: null }
+  ];
+
+  // KPIs derivados de /api/stats ou do catálogo local (sem número fixo).
+  const _fmtKpi = (n) => (typeof n === 'number' ? n.toLocaleString('pt-BR') : '…');
+  const _fontesKpi = (statsData && statsData.fontes) || {};
+  const _etapasKpi = (statsData && statsData.por_etapa) || {};
+  const KPI_LIST = [
+    { label: 'Matriz Total', value: _fmtKpi(statsData && statsData.total_habilidades), unit: 'habilidades',
+      foot: `${_fmtKpi(_etapasKpi['Ensino Fundamental'])} Fund. • ${_fmtKpi(_etapasKpi['Ensino Médio'])} Médio • ${_fmtKpi(_etapasKpi['Educação Infantil'])} Inf.` },
+    { label: 'BNCC Geral', value: _fmtKpi(_fontesKpi.bncc), unit: 'habilidades', foot: '✓ Base Nacional Comum' },
+    { label: 'BNCC Computação', value: _fmtKpi(_fontesKpi.bncc_computacao), unit: 'habilidades', foot: 'Parecer CNE/CEB nº 2/2022' },
+    { label: 'Diretrizes do RN', value: _fmtKpi(_fontesKpi.rn), unit: 'habilidades', foot: 'SEEC/RN' },
+    { label: 'Mapa de Foco', value: _fmtKpi(statsData && (statsData.em_foco_total ?? statsData.em_foco)), unit: 'prioritárias', foot: '✓ Instituto Reúna' }
+  ];
+
+  const onTabKeyDown = (e) => {
+    const order = NB_TABS.map(t => t.key);
+    const i = order.indexOf(secondBrainTab);
+    let next = null;
+    if (e.key === 'ArrowRight') next = order[(i + 1) % order.length];
+    else if (e.key === 'ArrowLeft') next = order[(i - 1 + order.length) % order.length];
+    else if (e.key === 'Home') next = order[0];
+    else if (e.key === 'End') next = order[order.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    setSecondBrainTab(next);
+    const el = document.getElementById(`sb-tab-${next}`);
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  };
+
+  const openGraph = (cls) => {
+    if (typeof document !== 'undefined') {
+      graphTriggerRef.current = document.activeElement;
+      document.body.style.overflow = 'hidden';
+    }
+    // Grafo (Task 6): reset antes de abrir — ids são compartilhados entre turmas, sem isso posição/zoom vazam.
+    setGraphNodePositions({});
+    setGraphZoom(1);
+    setGraphPanOffset({ x: 0, y: 0 });
+    setActiveGraphNode(null);
+    setIsMobileDetailsOpen(false);
+    hasManualGraphInteractionRef.current = false;
+    setGraphFilterType('all');
+    setGraphDraggingNodeId(null);
+    setIsPanningGraph(false);
+    setCtxMenu(null);
+    setIsAddNoteModalOpen(false);
+    setGraphSearchQuery('');
+    setHoveredGraphNodeId(null);
+    setIsGraphFullscreen(false);
+    velocitiesRef.current = {};
+    setSelectedGraphClass(cls);
+  };
+
+  const closeGraph = () => {
+    setSelectedGraphClass(null);
+    setActiveGraphNode(null);
+    setIsMobileDetailsOpen(false);
+    hasManualGraphInteractionRef.current = false;
+    setGraphSearchQuery('');
+    setHoveredGraphNodeId(null);
+    setIsGraphFullscreen(false);
+    velocitiesRef.current = {};
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+      const t = graphTriggerRef.current;
+      if (t && t.focus) { try { t.focus(); } catch (_) {} }
+    }
+  };
+
+  return (
+          <div key="second-brain-view" className="second-brain-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in">
+            
+            {/* Header Banner Stitch Azul Gradiente Luminous */}
+            <window.PageHero
+              badgeIcon="psychology_alt"
+              badge="Segundo Cérebro & Memória Cognitiva Docente"
+              title="Caderno Pedagógico & Memória de Turmas"
+              titleId="second-brain-title"
+              subtitle="Centralize o perfil de cada turma, registre diários de bordo pós-aula e acompanhe a cobertura curricular da BNCC sem amnésia pedagógica."
+              actions={<div className="flex items-center gap-2 flex-nowrap shrink-0">
+                <button
+                  onClick={() => setIsNewClassModalOpen(true)}
+                  className="bg-card text-card-foreground hover:bg-muted font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-full transition-all border border-border flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span aria-hidden="true" className="app-icon text-[18px]" data-icon="users" />
+                  <span>+ Nova Turma</span>
+                </button>
+                <button
+                  onClick={() => setIsNewJournalModalOpen(true)}
+                  className="bg-primary hover:brightness-110 text-primary-foreground font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-full transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span aria-hidden="true" className="app-icon text-[18px] text-primary-foreground" data-icon="note-pencil" />
+                  <span>+ Diário de Bordo</span>
+                </button>
+              </div>}
+            />
+
+            {/* Navegação por Abas do Segundo Cérebro */}
+            <div className="nb-book">
+              <div
+                role="tablist"
+                aria-label="Seções do Caderno Pedagógico"
+                className="nb-tablist"
+                onKeyDown={onTabKeyDown}
+              >
+                {NB_TABS.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    id={t.id}
+                    aria-selected={secondBrainTab === t.key}
+                    aria-controls={t.panel}
+                    tabIndex={secondBrainTab === t.key ? 0 : -1}
+                    onClick={() => setSecondBrainTab(t.key)}
+                    className="nb-tab"
+                  >
+                    <span aria-hidden="true" className="app-icon nb-tab__icon" data-icon={t.icon} />
+                    <span className="nb-tab__label">{t.label}</span>
+                    {t.count !== null && (
+                      <span className="nb-tab__count" aria-label={`${t.count} registros`}>{t.count}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* ABA 1: MINHAS TURMAS */}
+              {secondBrainTab === 'turmas' && (
+                <div role="tabpanel" id="sb-panel-turmas" aria-labelledby="sb-tab-turmas" tabIndex={0} className="nb-panel nb-panel--turmas">
+                  {classesList.length === 0 && (
+                    <div className="nb-empty" role="status">
+                      <span aria-hidden="true" className="app-icon nb-empty-ic" data-icon="users" />
+                      <p className="nb-empty-t">Nenhuma turma cadastrada</p>
+                      <p className="nb-empty-p">Crie a primeira ficha de turma para começar o seu caderno pedagógico.</p>
+                      <button
+                        type="button"
+                        onClick={() => setIsNewClassModalOpen(true)}
+                        className="nb-btn nb-btn-plan"
+                      >
+                        <span aria-hidden="true" className="app-icon text-[16px]" data-icon="users" />
+                        <span>Nova Turma</span>
+                      </button>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 nb-stagger">
+{classesList.map((cls, i) => (
+                        <article
+                          key={cls.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => openGraph(cls)}
+                          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openGraph(cls))}
+                          className={`nb-card nb-card--capa nb-cover-${(i % 6) + 1} notebook-spiral nb-card--graph-hover`}
+                          style={{ '--index': i, '--i': i }}
+                          aria-label={`Caderno ${cls.name} — ${cls.subject}`}
+                        >
+                        <header className="nb-card__capa">
+                          <p className="nb-card__capa-eyebrow">{cls.subject} • {cls.shift}</p>
+                          <h3 className="nb-card__capa-title">
+                            <span className="nb-title-t">{cls.name}</span>
+                            <span aria-hidden="true" className="app-icon text-[18px]" data-icon="arrow-right" />
+                          </h3>
+                        </header>
+                        <div className="nb-card__body">
+                          <div className="nb-paper">
+                          <div className="nb-head">
+                            <div className="nb-meta">
+                              <div className="nb-meta-l">
+                                <span className="nb-badge"><span className="nb-dot" aria-hidden="true"></span>Grafo Ativo</span>
+                              </div>
+                              <span className="nb-count">{cls.students_count} alunos</span>
+                            </div>
+                            <p className="nb-grade">{cls.grade}</p>
+                          </div>
+
+                          {cls.aee_notes && (
+                            <div className="nb-block nb-dua">
+                              <p className="nb-block-h">
+                                <span aria-hidden="true" className="app-icon text-[14px]" data-icon="person-arms-spread" />
+                                <span>Inclusão &amp; DUA:</span>
+                              </p>
+                              <p className="nb-block-p">{cls.aee_notes}</p>
+                            </div>
+                          )}
+
+                          {cls.pedagogical_style && (
+                            <div className="nb-block nb-style">
+                              <p className="nb-block-h">Abordagem Didática:</p>
+                              <p className="nb-block-p">{cls.pedagogical_style}</p>
+                            </div>
+                          )}
+
+                          <div className="nb-foot">
+                            <span className="nb-skills">
+                              <span aria-hidden="true" className="app-icon text-[14px] ic" data-icon="flow-arrow" />
+                              <span className="nb-skills-t">{cls.taught_skills ? `${cls.taught_skills.length} habilidades conectadas` : 'Sem registros'}</span>
+                            </span>
+
+                            <div className="nb-actions">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openGraph(cls);
+                                }}
+                                className="nb-btn nb-btn-graph"
+                                title="Ver Grafo Cognitivo e Conexões Curriculares"
+                              >
+                                <span aria-hidden="true" className="app-icon text-[16px]" data-icon="flow-arrow" />
+                                <span>Grafo</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setNovoPlanoForm({
+                                    ...novoPlanoForm,
+                                    class_id: cls.id,
+                                    class_name: cls.name,
+                                    serie: cls.grade,
+                                    disciplina: cls.subject,
+                                    classroom_description: `Turma: ${cls.name} (${cls.students_count || 25} alunos, turno ${cls.shift || 'Matutino'}). Requisitos DUA e Perfil: ${cls.aee_notes || ''} | Estilo Didático: ${cls.pedagogical_style || ''}`
+                                  });
+                                  setCurrentView('novo_plano');
+                                }}
+                                className="nb-btn nb-btn-plan"
+                                title="Criar Plano de Aula com IA para esta Turma"
+                              >
+                                <span aria-hidden="true" className="app-icon text-[16px]" data-icon="sparkle" />
+                                <span>Planejar Aula</span>
+                              </button>
+                            </div>
+                          </div>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ABA 2: DIÁRIO DE BORDO & REFLEXÕES PÓS-AULA */}
+              {secondBrainTab === 'diario' && (
+                <div role="tabpanel" id="sb-panel-diario" aria-labelledby="sb-tab-diario" tabIndex={0} className="nb-panel nb-panel--diario nb-stagger">
+                  {journalEntries.length === 0 && (
+                    <div className="nb-empty" role="status">
+                      <span aria-hidden="true" className="app-icon nb-empty-ic" data-icon="book-open-text" />
+                      <p className="nb-empty-t">Nenhuma reflexão registrada</p>
+                      <p className="nb-empty-p">Registre a primeira pós-aula para montar o diário de bordo.</p>
+                      <button
+                        type="button"
+                        onClick={() => setIsNewJournalModalOpen(true)}
+                        className="nb-btn nb-btn-plan"
+                      >
+                        <span aria-hidden="true" className="app-icon text-[16px]" data-icon="note-pencil" />
+                        <span>Diário de Bordo</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {journalEntries.map((j, i) => (
+                    <article key={j.id} className="nb-entry" style={{ '--index': i }}>
+                      <header className="nb-entry__head">
+                        <span className="nb-entry__stamp">{j.class_name} / {j.date}</span>
+                        <span
+                          className="nb-entry__rating"
+                          role="img"
+                          aria-label={`Avaliação da aula: ${j.rating || 5} de 5`}
+                        >
+                          {Array.from({ length: j.rating || 5 }).map((_, k) => (
+                            <span
+                              key={k}
+                              aria-hidden="true"
+                              className="app-icon app-icon-fill nb-entry__star"
+                             data-icon="star" />
+                          ))}
+                        </span>
+                        <h3 className="nb-entry__title">{j.theme}</h3>
+                      </header>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="nb-note nb-note--good">
+                          <div className="nb-note__label">
+                            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="thumbs-up" />
+                            <span>O que funcionou muito bem</span>
+                          </div>
+                          <p>{j.what_worked}</p>
+                        </div>
+
+                        <div className="nb-note nb-note--improve">
+                          <div className="nb-note__label">
+                            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="brain" />
+                            <span>O que ajustar na próxima aula</span>
+                          </div>
+                          <p>{j.what_to_improve}</p>
+                        </div>
+                      </div>
+
+                      {j.bncc_codes && j.bncc_codes.length > 0 && (
+                        <div className="flex items-center gap-2 pt-2">
+                          <span className="text-xs font-semibold text-slate-500">Habilidades mobilizadas:</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {j.bncc_codes.map((c, idx) => (
+                              <span key={idx} className="badge-code">{c}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {/* ABA 3: MAPA DE COBERTURA CURRICULAR BNCC & ESTATÍSTICAS CURRICULARES */}
+              {secondBrainTab === 'cobertura' && (
+                <div role="tabpanel" id="sb-panel-cobertura" aria-labelledby="sb-tab-cobertura" tabIndex={0} className="nb-panel nb-panel--cobertura space-y-6">
+
+                  {classesList.length === 0 && (
+                    <div className="nb-empty" role="status">
+                      <span aria-hidden="true" className="app-icon nb-empty-ic" data-icon="clipboard" />
+                      <p className="nb-empty-t">Nenhuma turma para acompanhar</p>
+                      <p className="nb-empty-p">Crie uma turma para preencher o mapa de cobertura curricular da BNCC.</p>
+                      <button
+                        type="button"
+                        onClick={() => setIsNewClassModalOpen(true)}
+                        className="nb-btn nb-btn-plan"
+                      >
+                        <span aria-hidden="true" className="app-icon text-[16px]" data-icon="users" />
+                        <span>Nova Turma</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* PAINEL DE KPIs ESTATÍSTICOS (PANDAS DATA ENGINE) */}
+                  {/* LEGENDA VIBRANTE FUNCIONAL V2 — faixas KPI por cor (Stitch 12fbc752) */}
+                  <div className="nb-tape-legend" role="list" aria-label="Legenda dos indicadores de cobertura">
+                    <span role="listitem"><i aria-hidden="true" data-dot="0" />Matriz Total</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="1" />BNCC Geral</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="2" />BNCC Computação</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="3" />Diretrizes do RN</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="4" />Mapa de Foco</span>
+                  </div>
+                  <div className="nb-tape nb-stagger">
+                    {KPI_LIST.map((k, i) => (
+                      <div key={k.label} className="nb-kpi" data-kpi={i} style={{ '--index': i }}>
+                        <span className="nb-kpi__label">{k.label}</span>
+                        <span className="nb-kpi__value">{k.value} <small>{k.unit}</small></span>
+                        <span className="nb-kpi__foot">{k.foot}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* PAINEL DE PROGRESSÃO CURRICULAR POR TURMA */}
+                  {classesList.length > 0 && (
+                  <div className="space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                      <div>
+                        <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
+                          <span aria-hidden="true" className="app-icon text-primary" data-icon="chart-line" />
+                          <span>Painel de Progressão Curricular por Turma</span>
+                        </h3>
+                        <p className="text-xs text-slate-500">Cálculo proporcional exato com base nas habilidades oficiais da disciplina e ano letivo 2026.</p>
+                      </div>
+                      <span className="px-3 py-1 bg-accent text-primary font-bold rounded-full text-xs self-start sm:self-auto">
+                        Ano Letivo 2026
+                      </span>
+                    </div>
+
+                    <div className="space-y-6 nb-stagger">
+                      {(() => {
+                        const getStatsByDimension = (cls) => {
+                          const gradeStr = (cls.grade || cls.name || '').toLowerCase();
+                          const subjectStr = (cls.subject || '').trim().toLowerCase();
+                          const yearMatch = gradeStr.match(/([1-9])\s*º?/);
+                          const yearDigit = yearMatch ? yearMatch[1] : '7';
+                          const formattedCodePrefix = `0${yearDigit}`;
+
+                          // Totais da Matriz
+                          let totalBncc = 16;
+                          let totalComp = 11;
+                          let totalRn = 1;
+
+                          if (subjectStr.includes('ciência')) {
+                            totalBncc = yearDigit === '7' ? 16 : yearDigit === '8' ? 16 : yearDigit === '9' ? 17 : yearDigit === '6' ? 14 : 16;
+                            totalRn = 0;
+                          } else if (subjectStr.includes('geografia')) {
+                            totalBncc = yearDigit === '8' ? 24 : yearDigit === '7' ? 12 : yearDigit === '9' ? 18 : yearDigit === '6' ? 13 : 24;
+                            totalRn = yearDigit === '8' ? 1 : 0;
+                          } else if (subjectStr.includes('história') || subjectStr.includes('historia')) {
+                            totalBncc = yearDigit === '9' ? 36 : yearDigit === '8' ? 27 : yearDigit === '7' ? 17 : yearDigit === '6' ? 19 : 36;
+                            totalRn = yearDigit === '8' ? 1 : 0;
+                          } else if (subjectStr.includes('matemática') || subjectStr.includes('matematica')) {
+                            totalBncc = yearDigit === '7' ? 37 : yearDigit === '8' ? 27 : yearDigit === '9' ? 23 : yearDigit === '6' ? 34 : 27;
+                            totalRn = 0;
+                          } else if (subjectStr.includes('portuguesa') || subjectStr.includes('português')) {
+                            totalBncc = yearDigit === '7' ? 14 : yearDigit === '8' ? 53 : yearDigit === '9' ? 12 : yearDigit === '6' ? 106 : 16;
+                            totalRn = 0;
+                          }
+
+                          // Computação por ano CNE 2022
+                          totalComp = yearDigit === '6' ? 23 : yearDigit === '7' ? 12 : yearDigit === '8' ? 11 : yearDigit === '9' ? 11 : 10;
+
+                          // Se a disciplina for sem Diretriz específica do RN, considera o total de diretrizes do segmento ou 1
+                          if (totalRn === 0) totalRn = 1;
+
+                          // Contagem das habilidades trabalhadas na turma
+                          const taught = cls.taught_skills || [];
+                          const taughtBncc = taught.filter(c => !c.startsWith('RN-') && !c.includes('CO') && !c.startsWith('RN-COMP')).length;
+                          const taughtComp = taught.filter(c => c.includes('CO') || c.startsWith('RN-COMP')).length;
+                          const taughtRn = taught.filter(c => c.startsWith('RN-')).length;
+
+                          // Percentuais
+                          const pctBncc = Math.min(100, (taughtBncc / totalBncc) * 100);
+                          const pctComp = Math.min(100, (taughtComp / totalComp) * 100);
+                          const pctRn = Math.min(100, (taughtRn / totalRn) * 100);
+
+                          return {
+                            totalBncc,
+                            totalComp,
+                            totalRn,
+                            taughtBncc,
+                            taughtComp,
+                            taughtRn,
+                            pctBncc,
+                            pctComp,
+                            pctRn
+                          };
+                        };
+
+                        return classesList.map((cls, i) => {
+                          const stats = getStatsByDimension(cls);
+                          const coverN = (i % 6) + 1;
+
+                          return (
+                            <div key={cls.id} className={`nb-page nb-stagger nb-cover-${coverN}`} data-cover={coverN} data-subject={cls.subject || ''} style={{ '--index': i }}>
+                              <div className="nb-page__ruler" aria-hidden="true" />
+                              <div className="nb-page__body">
+
+                                {/* CABEÇALHO DO CARD DA TURMA */}
+                                <header className="nb-page__head">
+                                  <span className="nb-page__title">
+                                    <span aria-hidden="true" className="app-icon text-[18px]" data-icon="graduation-cap" />
+                                    <span>{cls.name} ({cls.subject})</span>
+                                  </span>
+                                  <span className="badge-focus nb-cover-pill" data-subject={cls.subject || ''}>
+                                    {cls.taught_skills?.length || 0} habilidades no total
+                                  </span>
+                                </header>
+
+                                {/* AS 3 BARRAS DE CONTROLE DE PERCENTUAL CURRICULAR */}
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
+
+                                  {/* 1. MEDIDOR BNCC GERAL */}
+                                  <div className="nb-meter" data-tone="bncc">
+                                    <div className="nb-meter__head">
+                                      <span>1. BNCC Geral</span>
+                                      <strong>{stats.pctBncc.toFixed(1)}%</strong>
+                                    </div>
+                                    <div className="nb-meter__track">
+                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctBncc / 100 }} />
+                                    </div>
+                                    <div className="nb-meter__foot">
+                                      <span>{stats.taughtBncc} de {stats.totalBncc} registradas</span>
+                                      <span>{Math.max(0, stats.totalBncc - stats.taughtBncc)} restantes</span>
+                                    </div>
+                                  </div>
+
+                                  {/* 2. MEDIDOR BNCC COMPUTAÇÃO */}
+                                  <div className="nb-meter" data-tone="comp">
+                                    <div className="nb-meter__head">
+                                      <span>2. BNCC Computação</span>
+                                      <strong>{stats.pctComp.toFixed(1)}%</strong>
+                                    </div>
+                                    <div className="nb-meter__track">
+                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctComp / 100 }} />
+                                    </div>
+                                    <div className="nb-meter__foot">
+                                      <span>{stats.taughtComp} de {stats.totalComp} registradas</span>
+                                      <span>{Math.max(0, stats.totalComp - stats.taughtComp)} restantes</span>
+                                    </div>
+                                  </div>
+
+                                  {/* 3. MEDIDOR DIRETRIZES DO RN */}
+                                  <div className="nb-meter" data-tone="rn">
+                                    <div className="nb-meter__head">
+                                      <span>3. Diretrizes do RN</span>
+                                      <strong>{stats.pctRn.toFixed(1)}%</strong>
+                                    </div>
+                                    <div className="nb-meter__track">
+                                      <div className="nb-meter__fill" style={{ '--pct': stats.pctRn / 100 }} />
+                                    </div>
+                                    <div className="nb-meter__foot">
+                                      <span>{stats.taughtRn} de {stats.totalRn} registradas</span>
+                                      <span>{Math.max(0, stats.totalRn - stats.taughtRn)} restantes</span>
+                                    </div>
+                                  </div>
+
+                                </div>
+
+                                {/* LISTA DE BADGES DAS HABILIDADES TRABALHADAS */}
+                                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
+                                  <span className="text-xs font-bold text-slate-500 mr-1">Habilidades Conectadas:</span>
+                                  {(cls.taught_skills || []).map((code) => {
+                                    const isRN = code.startsWith('RN-');
+                                    const isComp = code.includes('CO') || code.startsWith('RN-COMP');
+
+                                    const badgeStyle = isRN
+                                      ? 'nb-chip nb-chip--rn bg-[#b45309] border-[#b45309] text-white dark:bg-[#b45309] dark:border-[#b45309] dark:text-white'
+                                      : isComp
+                                      ? 'nb-chip nb-chip--comp bg-[#0f766e] border-[#0f766e] text-white dark:bg-[#0f766e] dark:border-[#0f766e] dark:text-white'
+                                      : 'nb-chip nb-chip--bncc bg-[#1565c0] border-[#1565c0] text-white dark:bg-[#1565c0] dark:border-[#1565c0] dark:text-white';
+
+                                    return (
+                                      <span key={code} className={`px-2.5 py-0.5 border rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 ${badgeStyle}`}>
+                                        {isRN && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="bank" />}
+                                        {isComp && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="monitor" />}
+                                        {!isRN && !isComp && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="book-open" />}
+                                        <span>{code}</span>
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* ============================================================================ */}
+            {/* MODAL IMERSIVO: REDE NEURAL BIOLÓGICA & CONEXÕES CURRICULARES DA TURMA */}
+            {/* ============================================================================ */}
+            {selectedGraphClass && (() => {
+              // Fonte única de verdade (C1): o modal do relatório e o handler de
+              // geração leem o MESMO memo `graphReportData` — preview e PDF não
+              // podem divergir. `edges` é só do desenho do grafo.
+              const { cls, nodes, filteredNodes, filteredEdges, taughtSkills, classNotes } = graphReportData;
+              const edges = (nbGraphData && nbGraphData.edges) || [];
+
+              // Seleção visual e foco da ação são distintos: sem escolha explícita,
+              // o root não aparece selecionado, mas continua sendo o foco da turma.
+              const selectedNodeData = activeGraphNode || null;
+              const actionNodeData = activeGraphNode || nodes[0];
+              const studentsLabel = cls.students_count !== null && cls.students_count !== undefined && String(cls.students_count).trim() !== '' && Number.isFinite(Number(cls.students_count))
+                ? `${Number(cls.students_count)} alunos`
+                : 'Número de alunos não informado';
+
+              // Obsidian Graph Focus: nó focalizado (hover ou ativo) e sua vizinhança de 1º grau
+              const focalNodeId = hoveredGraphNodeId || (activeGraphNode && activeGraphNode.id) || null;
+              const connectedNodeIds = (focalNodeId && typeof window.nbGetConnectedNodeIds === 'function')
+                ? window.nbGetConnectedNodeIds(focalNodeId, filteredEdges)
+                : new Set();
+
+              // Obsidian Search: nós que combinam com o termo pesquisado
+              const searchedNodeIds = (typeof window.nbFilterNodesBySearch === 'function')
+                ? window.nbFilterNodesBySearch(filteredNodes, graphSearchQuery)
+                : new Set(filteredNodes.map(n => n.id));
+
+              // Anti-colisão dos rótulos (30/11/2026). Os rótulos disputam UM
+              // espaço — o viewBox do grafo. O zoom escala texto E posições
+              // juntos, então a sobreposição é invariante ao zoom (medido:
+              // 8 rótulos → 5 sobreposições em 390x844 e 1 no desktop).
+              // nbPlanLabels (graph-display.js) aceita os visíveis por
+              // PRIORIDADE (raiz > seleção > hover > busca > vizinhança >
+              // grau) e oculta quem colidiria com um rótulo já aceito.
+              // getNodeLabelState é a fonte única usada pelo plano E pelo desenho.
+              const getNodeLabelState = (n) => {
+                const isRoot = !!(nodes[0] && n.id === nodes[0].id) || n.type === 'root';
+                const isHovered = hoveredGraphNodeId === n.id;
+                const isSelectedNode = !!(selectedNodeData && selectedNodeData.id === n.id);
+                const isFocalConnected = !!(focalNodeId && connectedNodeIds.has(n.id));
+                const isSearchMatched = searchedNodeIds.has(n.id);
+                const isDimmed = (focalNodeId ? !connectedNodeIds.has(n.id) : false)
+                  || (graphSearchQuery ? !isSearchMatched : false);
+                const rawText = isRoot ? n.title : ((n.titleLines && n.titleLines[0]) || n.title);
+                const text = (typeof window.nbTruncateLabel === 'function')
+                  ? window.nbTruncateLabel(rawText, isRoot ? 26 : 22)
+                  : rawText;
+                const visible = (typeof window.nbLabelVisible === 'function')
+                  ? window.nbLabelVisible({
+                      isRoot,
+                      isHovered,
+                      isSelected: isSelectedNode,
+                      isFocalConnected,
+                      isSearchActive: !!graphSearchQuery,
+                      isSearchMatched,
+                      isDimmed
+                    }, graphZoom)
+                  : true;
+                let priority = Math.min(graphNodeDegrees[n.id] || 0, 50);
+                if (isFocalConnected) priority += 200;
+                if (graphSearchQuery && isSearchMatched) priority += 300;
+                if (isHovered) priority += 400;
+                if (isSelectedNode) priority += 500;
+                if (isRoot) priority += 1000;
+                return { isRoot, visible, text, priority };
               };
 
-              // Foco estilo Obsidian: hover ou nó explicitamente selecionado ilumina vizinhos e esmaece o resto
-              const focusedNodeId = hoveredGraphNodeId || (activeGraphNode ? activeGraphNode.id : null);
-              const connectedIds = new Set();
-              if (focusedNodeId) {
-                connectedIds.add(focusedNodeId);
-                filteredEdges.forEach((e) => {
-                  if (e.source === focusedNodeId) connectedIds.add(e.target);
-                  if (e.target === focusedNodeId) connectedIds.add(e.source);
-                });
-              }
-
-              // Helper único de fit ao bounding box dos nós visíveis
-              const computeFitViewport = () => {
-                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+              const labelLayout = (() => {
+                if (typeof window === 'undefined' || typeof window.nbPlanLabels !== 'function') return null;
+                // Só quem é DESENHADO disputa espaço: o núcleo (nodes[0]) e os
+                // satélites filtrados (sem repetir a raiz).
+                const rendered = [];
+                if (nodes[0]) rendered.push(nodes[0]);
                 filteredNodes.forEach((n) => {
-                  const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
-                  minX = Math.min(minX, p.x - 105); maxX = Math.max(maxX, p.x + 105);
-                  minY = Math.min(minY, p.y - 65); maxY = Math.max(maxY, p.y + 75);
+                  if (n.type === 'root') return;
+                  if (nodes[0] && n.id === nodes[0].id) return;
+                  rendered.push(n);
                 });
-                if (!isFinite(minX)) { minX = 40; minY = 40; maxX = 860; maxY = 520; }
-                const w = Math.max(maxX - minX, 50), h = Math.max(maxY - minY, 50);
-                const fit = Math.min(Math.max(Math.min(860 / w, 520 / h), 0.45), 1.85);
-                const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-                return { zoom: fit, panX: 450 - cx * fit, panY: 280 - cy * fit };
-              };
-
-              const fitNetworkToView = () => {
-                const fit = computeFitViewport();
-                setGraphZoom(fit.zoom);
-                setGraphPanOffset({ x: fit.panX, y: fit.panY });
-              };
-
-              const shuffleGraphLayout = () => {
-                const nextPos = { root: { x: 450, y: 280 } };
-                const satellites = nodes.filter((n) => n.type !== 'root');
-                const baseAngle = Math.random() * Math.PI * 2;
-                satellites.forEach((n, idx) => {
-                  const angle = baseAngle + (idx / Math.max(satellites.length, 1)) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-                  const dist = 145 + (idx % 2) * 55 + Math.random() * 28;
-                  nextPos[n.id] = {
-                    x: Math.min(Math.max(Math.round(450 + dist * Math.cos(angle)), 90), 810),
-                    y: Math.min(Math.max(Math.round(280 + dist * 0.82 * Math.sin(angle)), 75), 485)
-                  };
+                const items = rendered.map((n) => {
+                  const state = getNodeLabelState(n);
+                  const pos = graphNodePositions[n.id] || { x: n.x, y: n.y };
+                  const r = graphNodeRadii[n.id]
+                    || (state.isRoot ? ((typeof window !== 'undefined' && window.ROOT_RADIUS) || 24) : 8);
+                  return { id: n.id, x: pos.x, y: pos.y, r, text: state.text, priority: state.priority, visible: state.visible };
                 });
-                setGraphNodePositions(nextPos);
-                setGraphZoom(1.0);
-                setGraphPanOffset({ x: 0, y: 0 });
-                setSynapseTick((t) => t + 1);
-              };
+                return window.nbPlanLabels(items);
+              })();
+              const isLabelHiddenByOverlap = (id) => !!(labelLayout && labelLayout.hidden.has(id));
 
               // Impressão WYSIWYG: ajusta o viewport ao conteúdo, imprime versão clara, restaura tudo
+              //
+              // O CSS de impressão do grafo (pdf-design.css) NÃO é carregado pela
+              // página — ele só era injetado pelo fluxo de impressão de planos.
+              // Sem ele, as regras `body.graph-printing` não existem e o modal
+              // sai no papel com o layout de tela (sidebar + fundo escuro +
+              // header). A folha é carregada sob demanda e a impressão espera
+              // o `load` — mas a espera é LIMITADA: nem uma folha lenta nem um
+              // evento `load` perdido (aba oculta, proxy) podem deixar a
+              // impressão pendurada para sempre. No pior caso o diálogo abre
+              // sem a folha e o grafo sai com o layout de tela.
+              const PRINT_STYLE_TIMEOUT_MS = 600;
+              const ensurePrintStyles = (onReady) => {
+                let settled = false;
+                const finish = () => {
+                  if (settled) return;
+                  settled = true;
+                  onReady();
+                };
+                let link = document.getElementById('pdf-design-css');
+                if (!link) {
+                  link = document.createElement('link');
+                  link.id = 'pdf-design-css';
+                  link.rel = 'stylesheet';
+                  link.href = 'static/css/pdf-design.css';
+                  document.head.appendChild(link);
+                }
+                // Folha já aplicada (impressão anterior): imprime na hora.
+                if (link.sheet) { finish(); return; }
+                link.addEventListener('load', finish, { once: true });
+                link.addEventListener('error', finish, { once: true });
+                setTimeout(finish, PRINT_STYLE_TIMEOUT_MS);
+              };
+
               const handlePrintGraph = () => {
                 if (typeof document === 'undefined' || typeof window === 'undefined') return;
                 const snap = {
@@ -973,18 +1616,9 @@ window.SecondBrain = function SecondBrain(props) {
                   title: document.title
                 };
                 // BBox dos nós visíveis (posições efetivas com drag), com folga p/ pílulas/ícones
-                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-                filteredNodes.forEach((n) => {
-                  const p = graphNodePositions[n.id] || { x: n.x, y: n.y };
-                  minX = Math.min(minX, p.x - 115); maxX = Math.max(maxX, p.x + 115);
-                  minY = Math.min(minY, p.y - 70); maxY = Math.max(maxY, p.y + 85);
-                });
-                if (!isFinite(minX)) { minX = 40; minY = 40; maxX = 860; maxY = 520; }
-                const w = Math.max(maxX - minX, 50), h = Math.max(maxY - minY, 50);
-                const fit = Math.min(Math.max(Math.min(900 / w, 560 / h), 0.4), 2.2);
-                const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-                setGraphZoom(fit);
-                setGraphPanOffset({ x: 450 - cx * fit, y: 280 - cy * fit });
+                const nbFit = window.nbFitView(filteredNodes, graphNodePositions);
+                setGraphZoom(nbFit.zoom);
+                setGraphPanOffset({ x: nbFit.pan.x, y: nbFit.pan.y });
                 // @page paisagem só durante a impressão do grafo (não afeta A4 portrait do plano)
                 const prevPageStyle = document.getElementById('graph-page-style');
                 if (prevPageStyle && prevPageStyle.parentNode) prevPageStyle.parentNode.removeChild(prevPageStyle);
@@ -999,9 +1633,24 @@ window.SecondBrain = function SecondBrain(props) {
                 try { document.title = `grafo-${(cls && cls.id) || 'turma'}`; } catch (_) {}
                 showNotification('Preparando impressão do grafo…');
                 let cleaned = false;
+                let printTimer = 0;
+                // Task 8: papel A4 — discos < 7px ficam ilegíveis. Eleva o raio dos
+                // discos de nó (nbElevateNodeRadii, graph-display.js) durante a impressão
+                // e restaura no cleanup (na tela os raios da Task 4 permanecem).
+                let printRadiusChanges = [];
+                try {
+                  const printSvg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
+                  if (printSvg && typeof window.nbElevateNodeRadii === 'function') {
+                    printRadiusChanges = window.nbElevateNodeRadii(printSvg, window.PRINT_MIN_RADIUS || 7);
+                  }
+                } catch (_) { printRadiusChanges = []; }
                 const cleanup = () => {
                   if (cleaned) return;
                   cleaned = true;
+                  if (printTimer) { try { clearTimeout(printTimer); } catch (_) {} printTimer = 0; }
+                  // Task 8: devolve os raios de exibição originais
+                  printRadiusChanges.forEach((ch) => { try { ch.el.setAttribute('r', ch.prev); } catch (_) {} });
+                  printRadiusChanges = [];
                   setGraphZoom(snap.zoom);
                   setGraphPanOffset(snap.pan);
                   setGraphNodePositions(snap.pos);
@@ -1014,35 +1663,35 @@ window.SecondBrain = function SecondBrain(props) {
                   if (mq && mq.removeEventListener) { try { mq.removeEventListener('change', onMqChange); } catch (_) {} }
                 };
                 // afterprint (diálogo fechado/impresso) + matchMedia (não depende do evento)
-                window.addEventListener('afterprint', cleanup);
+                window.addEventListener('afterprint', cleanup, { once: true });
                 const mq = (window.matchMedia) ? window.matchMedia('print') : null;
                 const onMqChange = (e) => { if (!e.matches) cleanup(); };
                 if (mq && mq.addEventListener) { try { mq.addEventListener('change', onMqChange); } catch (_) {} }
-                // Aguarda o React commitar zoom/pan e pintar (rAF duplo) antes do diálogo
+                // Timeout simples (funciona mesmo em aba oculta, onde rAF nunca dispara) antes do diálogo
                 const openDialog = () => {
-                  try { window.print(); } catch (_) { cleanup(); }
+                  ensurePrintStyles(() => {
+                    try { window.print(); } finally { cleanup(); }
+                  });
                 };
-                if (window.requestAnimationFrame) {
-                  window.requestAnimationFrame(() => window.requestAnimationFrame(() => setTimeout(openDialog, 150)));
-                } else {
-                  setTimeout(openDialog, 400);
-                }
+                printTimer = setTimeout(openDialog, 150);
               };
 
               // ---- Ações do menu de contexto (botão direito), parametrizadas pelo nó clicado ----
               const planWithNode = (n) => {
                 const target = n || nodes[0];
                 const skillFocus = target.type === 'bncc' ? [target.code] : (cls.taught_skills || []);
-                setNovoPlanoForm({
-                  ...novoPlanoForm,
+                // Abre modal de planejamento rápido sobre o grafo (não navega para novo_plano)
+                setModalPlanejarAulaData({
+                  skillCode: target.type === 'bncc' ? target.code : null,
+                  skillTitle: target.title,
                   serie: cls.grade,
                   disciplina: cls.subject,
-                  skill_codes: skillFocus,
-                  classroom_description: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${target.title}`
+                  classroomDescription: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${target.title}`,
+                  relatedSkills: skillFocus,
                 });
                 setCtxMenu(null);
-                closeGraph();
-                setCurrentView('novo_plano');
+                setIsModalPlanejarAulaOpen(true);
+                // NÃO fecha o grafo, NÃO muda view — modal abre sobre o grafo
               };
               const journalWithNode = (n) => {
                 const target = n || nodes[0];
@@ -1068,8 +1717,9 @@ window.SecondBrain = function SecondBrain(props) {
               };
               const deleteNodeNote = (n) => {
                 if (!n || !n.isCustomNote) return;
-                setCustomGraphNotes((prev) => prev.filter((x) => x.id !== n.id));
-                if (activeGraphNode && activeGraphNode.id === n.id) setActiveGraphNode(null);
+                const doomedIds = new Set([n.id].concat(window.nbDescendantNoteIds(customGraphNotes, n.id)));
+                setCustomGraphNotes((prev) => prev.filter((x) => !doomedIds.has(x.id)));
+                if (activeGraphNode && doomedIds.has(activeGraphNode.id)) setActiveGraphNode(null);
                 setCtxMenu(null);
                 showNotification('Nota removida do grafo.');
               };
@@ -1110,7 +1760,7 @@ window.SecondBrain = function SecondBrain(props) {
                 }
                 const n = m.node;
                 const items = [
-                  { icon: 'visibility', label: 'Ver detalhes', onSelect: () => { setActiveGraphNode(n); setCtxMenu(null); } },
+                  { icon: 'visibility', label: 'Ver detalhes', onSelect: () => { setActiveGraphNode(n); setIsMobileDetailsOpen(true); setCtxMenu(null); } },
                   { separator: true },
                   { icon: 'auto_awesome', label: 'Planejar Aula com este Foco', onSelect: () => planWithNode(n) },
                   { icon: 'edit_note', label: 'Registrar Diário de Bordo', onSelect: () => journalWithNode(n) },
@@ -1130,20 +1780,90 @@ window.SecondBrain = function SecondBrain(props) {
               return (
                 <div
                   id="nb-graph-print"
-                  className={`nb-graph-overlay fixed inset-0 z-50 flex items-center justify-center ${isGraphFullscreen ? 'p-0' : 'p-2 sm:p-4'} bg-black/75 backdrop-blur-md animate-fade-in select-none`}
-                  onKeyDown={(e) => { if (e.key === 'Escape') closeGraph(); }}
+                  className={`nb-graph-overlay fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none ${
+                    /* O overlay é SEM backdrop-filter e SEM animate-fade-in: um
+                       backdrop-filter ou o transform residual de um fill-mode
+                       "both" cria containing block e prende o position:fixed
+                       do modal em tela cheia dentro da área de conteúdo.
+                       A animação de entrada vive no CSS (.nb-graph-overlay) e
+                       anima apenas opacity. */
+                    isGraphFullscreen ? 'nb-graph-overlay--fullscreen' : ''
+                  }`}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Tab') {
+                      // O cockpit customizado contém o foco; diálogos aninhados
+                      // continuam usando o trap próprio do ModalBase.
+                      if (e.target && e.target.closest && e.target.closest('[data-nested-dialog]')) return;
+                      const modal = e.currentTarget.querySelector('.nb-graph-modal');
+                      if (!modal) return;
+                      const focusables = Array.from(modal.querySelectorAll(
+                        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                      )).filter((el) => (
+                        !el.closest('[data-nested-dialog]') &&
+                        el.getClientRects().length > 0 &&
+                        window.getComputedStyle(el).visibility !== 'hidden'
+                      ));
+                      const first = focusables[0];
+                      const last = focusables[focusables.length - 1];
+                      if (!first) {
+                        e.preventDefault();
+                        modal.focus();
+                        return;
+                      }
+                      if (e.shiftKey && (document.activeElement === first || document.activeElement === modal)) {
+                        e.preventDefault();
+                        last.focus();
+                      } else if (!e.shiftKey && (document.activeElement === last || document.activeElement === modal)) {
+                        e.preventDefault();
+                        first.focus();
+                      }
+                    }
+                    // Diálogos aninhados sempre consomem seu próprio Escape antes
+                    // de qualquer regra da sheet ou do cockpit.
+                    if (e.key === 'Escape' && e.target && e.target.closest && e.target.closest('[data-nested-dialog]')) return;
+                    // No mobile, Escape primeiro fecha somente a bottom sheet e
+                    // devolve o foco ao toggle; o grafo só fecha no nível seguinte.
+                    if (e.key === 'Escape' && isMobileDetailsOpen && window.matchMedia('(max-width: 1023px)').matches) {
+                      e.preventDefault();
+                      setIsMobileDetailsOpen(false);
+                      return;
+                    }
+                    // Escape dentro de um diálogo ANINHADO (física, relatório,
+                    // nota) fecha só o painel: sem esta guarda o React
+                    // propagava o Escape até o overlay e derrubava o cockpit
+                    // inteiro junto com o grafo da turma.
+                    if (e.key === 'Escape' && !(e.target && e.target.closest && e.target.closest('[data-nested-dialog]'))) closeGraph();
+                  }}
                 >
                   <div
                     role="dialog"
-                    aria-modal="true"
+                    // Modalidade exclusiva: com um diálogo aninhado aberto, o
+                    // cockpit NÃO se declara modal (dois aria-modal="true"
+                    // simultâneos é violação de ARIA — o leitor de tela pode
+                    // anunciar e prender o diálogo errado).
+                    aria-modal={hasNestedDialog ? 'false' : 'true'}
                     aria-labelledby="nb-graph-title"
                     tabIndex={-1}
-                    ref={(el) => { if (el) el.focus(); }}
-                    className={`nb-graph-modal obsidian-graph-shell flex flex-col overflow-hidden relative shadow-2xl ${
+                    // Foco do modal sem roubar o de quem já está dentro dele: o ref
+                    // inline é reexecutado em TODO commit (identidade nova a cada
+                    // render), e o `.focus()` incondicional no DIV do modal tirava o
+                    // foco do input logo após a 1ª tecla digitada nos campos internos
+                    // (buscar nó, título da nota) — só um caractere sobrevivia.
+                    // Com `contains(activeElement)` o modal só assume o foco quando
+                    // ele está fora (abertura, clique no canvas vazio), preservando
+                    // o comportamento de Escape.
+                    ref={(el) => { if (el && !el.contains(document.activeElement)) el.focus(); }}
+                    className={`nb-graph-modal ${
+                      /* Cockpit de 3 zonas (Stitch v3): grid com header, canvas e
+                         sidebar. Sem a casca de caderno (.notebook-spiral) e sem a
+                         capa da turma — o cockpit é sempre escuro. A largura/
+                         altura exatas vivem no CSS (px/px) porque o build de
+                         Tailwind de produção só contém os utilitários que o app
+                         usava quando foi gerado. */
                       isGraphFullscreen
-                        ? 'w-screen h-screen max-w-none max-h-none rounded-none'
-                        : 'rounded-2xl max-w-[1320px] w-full h-[92vh] max-h-[880px]'
-                    }`}
+                        ? 'nb-graph-modal--fullscreen'
+                        : 'nb-graph-modal--default'
+                    } overflow-hidden transition-all duration-300`}
                   >
                     
                     {/* Título compacto só da impressão (versão clara do papel) */}
@@ -1153,459 +1873,344 @@ window.SecondBrain = function SecondBrain(props) {
                     </div>
 
                     {/* ============================================================ */}
-                    {/* TOP HEADER: OBSIDIAN DARK + SELETOR DE TURMA + FECHAR */}
+                    {/* TOP HEADER: TURMA + FECHAR (fora da impressão) — FILTROS MOVIDOS PARA CIMA DO CANVAS */}
                     {/* ============================================================ */}
-                    <div className="no-print px-4 sm:px-6 py-3.5 bg-[#091113] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.2)] shrink-0">
-                          <span aria-hidden="true" className="material-symbols-outlined text-[22px]">hub</span>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.14em] leading-tight">
-                            REDE NEURAL DE APRENDIZAGEM
-                          </div>
-                          <h2 id="nb-graph-title" className="font-extrabold text-base sm:text-lg text-white tracking-tight truncate">
-                            {cls.name}
-                          </h2>
+                    <header className="nb-graph-header">
+                      <div className="nb-graph-header__left">
+                        <span className="nb-graph-header__icon" aria-hidden="true">
+                          <span className="app-icon" data-icon="brain" />
+                        </span>
+                        <div className="nb-graph-header__text">
+                          <p className="nb-graph-header__eyebrow">REDE NEURAL DE APRENDIZAGEM</p>
+                          <h2 id="nb-graph-title" className="nb-graph-header__title">{cls.name}</h2>
+                          {/* A disciplina/turno/alunos fica no painel lateral
+                              (badge + subtítulo): repetir aqui inflava o
+                              header e quebrava a faixa fixa de 72px do mockup. */}
                         </div>
                       </div>
-
-                      {/* Seletor Rápido de Turma & Botão Fechar */}
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        {Array.isArray(classesList) && classesList.length > 0 && (
-                          <div className="relative">
-                            <select
-                              aria-label="Selecionar turma"
-                              value={cls.id}
-                              onChange={(e) => {
-                                const target = classesList.find((c) => c && c.id === e.target.value);
-                                if (target) openGraph(target);
-                              }}
-                              className="appearance-none bg-[#101c1f] hover:bg-[#142327] border border-white/10 text-slate-200 text-xs font-semibold rounded-xl pl-3 pr-8 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-400/50 transition max-w-[190px] truncate"
-                            >
-                              {classesList.map((c) => (
-                                <option key={c.id} value={c.id} className="bg-[#0b1315] text-slate-200">
-                                  {c.name}
-                                </option>
-                              ))}
-                            </select>
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-slate-400 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2">
-                              expand_more
-                            </span>
-                          </div>
+                      <div className="nb-graph-header__right">
+                        {classesList && classesList.length > 1 && (
+                          <select
+                            className="nb-graph-header__select"
+                            aria-label="Trocar turma de referência"
+                            value={cls.id}
+                            onChange={(e) => {
+                              const nextCls = classesList.find((c) => c && c.id === e.target.value);
+                              if (nextCls) {
+                                velocitiesRef.current = {};
+                                setSelectedGraphClass(nextCls);
+                                setActiveGraphNode(null);
+                                setIsMobileDetailsOpen(false);
+                                hasManualGraphInteractionRef.current = false;
+                                setGraphNodePositions({});
+                              }
+                            }}
+                            title="Sincronizar com outra Turma de Referência"
+                          >
+                            {classesList.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name} ({c.subject})
+                              </option>
+                            ))}
+                          </select>
                         )}
-
                         <button
                           onClick={closeGraph}
-                          className="w-9 h-9 rounded-xl bg-[#101c1f] hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer"
-                          title="Fechar"
+                          className="nb-graph-header__close"
                           aria-label="Fechar grafo"
                         >
-                          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">close</span>
+                          <span aria-hidden="true" className="app-icon" data-icon="x" />
                         </button>
                       </div>
-                    </div>
+                    </header>
 
                     {/* ============================================================ */}
-                    {/* CORPO: CANVAS OBSIDIAN COM SINAPSES ANIMADAS + PAINEL LATERAL */}
+                    {/* CORPO: CANVAS ESPACIAL COM FÍSICA & MOVIMENTAÇÃO + PAINEL LATERAL */}
                     {/* ============================================================ */}
-                    <div className="nb-graph-body flex-1 flex flex-col lg:flex-row overflow-hidden relative bg-[#070c0e]">
+                    <div className="nb-graph-body relative">
                       
-                      {/* CANVAS DA REDE NEURAL ESTILO OBSIDIAN */}
-                      <div 
-                        className={`nb-graph-canvas obsidian-graph-canvas flex-1 bg-[#070c0e] relative overflow-hidden flex items-center justify-center ${
-                          graphDraggingNodeId ? 'cursor-grabbing' : (isPanningGraph ? 'cursor-grabbing' : 'cursor-grab')
-                        }`}
-                        style={{ touchAction: 'none' }}
+                      {/* CANVAS DA REDE NEURAL (ILHA ESCURA DE FOCO + SHELL CLARO) — wrapper com margem 16px, toolbar, zoom dock, hint */}
+                      <div className="nb-graph-canvas-wrapper">
+
+                        <div 
+                          className={`nb-graph-canvas relative overflow-hidden flex items-center justify-center ${
+                            graphDraggingNodeId ? 'cursor-grabbing' : (isPanningGraph ? 'cursor-grabbing' : 'cursor-crosshair')
+                          }`}
                         onMouseDown={(e) => {
+                          // Controles do canvas nunca iniciam pan nem selecionam a raiz na soltura.
+                          if (e.target && e.target.closest && e.target.closest('.nb-graph-commandbar, .nb-graph-zoom-dock, button, input, select, textarea, [role="tablist"]')) return;
+                          // Botão direito abre o menu de contexto, não inicia pan.
+                          // Só inicia pan se o clique foi no fundo (não em um nó — nós dão stopPropagation)
                           if (e.button === 2) return;
                           if (ctxMenu) setCtxMenu(null);
-                          if (isExportMenuOpen) setIsExportMenuOpen(false);
                           setIsPanningGraph(true);
                           setPanStartCoords({ x: e.clientX, y: e.clientY });
                         }}
                         onContextMenu={(e) => {
+                          // Fundo vazio: menu próprio + posição convertida p/ viewBox
                           if (e.target && e.target.closest && e.target.closest('g[role="button"]')) return;
                           e.preventDefault();
-                          setActiveGraphNode(null);
+                          setActiveGraphNode(nodes[0]);
                           let bgPos = null;
                           try {
                             const svgElem = e.currentTarget.querySelector('svg');
                             if (svgElem) {
-                              const r = svgElem.getBoundingClientRect();
-                              const rawX = (e.clientX - r.left) / (r.width / 900);
-                              const rawY = (e.clientY - r.top) / (r.height / 560);
-                              bgPos = {
-                                x: Math.min(Math.max(Math.round((rawX - graphPanOffset.x) / graphZoom), 40), 860),
-                                y: Math.min(Math.max(Math.round((rawY - graphPanOffset.y) / graphZoom), 40), 520)
-                              };
+                              const vbPt = window.nbClientToViewBox(svgElem.getBoundingClientRect(), e.clientX, e.clientY);
+                              bgPos = window.nbClampNodePos(
+                                Math.round((vbPt.x - graphPanOffset.x) / graphZoom),
+                                Math.round((vbPt.y - graphPanOffset.y) / graphZoom)
+                              );
                             }
                           } catch (_) { bgPos = null; }
                           openCtxMenu(null, e.clientX, e.clientY, bgPos);
                         }}
                         onMouseMove={(e) => {
+                          // 1. Drag do Nó Selecionado (conversão viewBox correta)
                           if (graphDraggingNodeId) {
                             const svgElem = e.currentTarget.querySelector('svg');
                             if (svgElem) {
-                              const svgRect = svgElem.getBoundingClientRect();
-                              const scaleX = svgRect.width / 900;
-                              const scaleY = svgRect.height / 560;
-                              const rawX = (e.clientX - svgRect.left) / scaleX;
-                              const rawY = (e.clientY - svgRect.top) / scaleY;
-                              const adjustedX = Math.round((rawX - graphPanOffset.x) / graphZoom);
-                              const adjustedY = Math.round((rawY - graphPanOffset.y) / graphZoom);
+                              const vbPt = window.nbClientToViewBox(svgElem.getBoundingClientRect(), e.clientX, e.clientY);
+                              // Inverso de translate(pan) scale(zoom) com origem 0,0
+                              const adjusted = window.nbClampNodePos(
+                                Math.round((vbPt.x - graphPanOffset.x) / graphZoom),
+                                Math.round((vbPt.y - graphPanOffset.y) / graphZoom)
+                              );
+
                               setGraphNodePositions(prev => ({
                                 ...prev,
-                                [graphDraggingNodeId]: {
-                                  x: Math.min(Math.max(adjustedX, 40), 860),
-                                  y: Math.min(Math.max(adjustedY, 40), 520)
-                                }
+                                [graphDraggingNodeId]: adjusted
                               }));
                             }
                             return;
                           }
 
+                          // 2. Pan do Canvas (convertido para unidades viewBox; delta letterbox-aware)
                           if (isPanningGraph) {
+                            hasManualGraphInteractionRef.current = true;
                             const svgElem = e.currentTarget.querySelector('svg');
-                            const scaleX = svgElem ? (svgElem.getBoundingClientRect().width / 900) : 1;
-                            const scaleY = svgElem ? (svgElem.getBoundingClientRect().height / 560) : 1;
-                            const dx = (e.clientX - panStartCoords.x) / scaleX;
-                            const dy = (e.clientY - panStartCoords.y) / scaleY;
+                            const rect = svgElem ? svgElem.getBoundingClientRect() : null;
+                            const from = rect ? window.nbClientToViewBox(rect, panStartCoords.x, panStartCoords.y) : { x: panStartCoords.x, y: panStartCoords.y };
+                            const to = rect ? window.nbClientToViewBox(rect, e.clientX, e.clientY) : { x: e.clientX, y: e.clientY };
+                            const dx = to.x - from.x;
+                            const dy = to.y - from.y;
                             setGraphPanOffset(prev => ({ x: prev.x + dx, y: prev.y + dy }));
                             setPanStartCoords({ x: e.clientX, y: e.clientY });
                             return;
                           }
                         }}
                         onMouseUp={(e) => {
+                          if (e.target && e.target.closest && e.target.closest('.nb-graph-commandbar, .nb-graph-zoom-dock, button, input, select, textarea, [role="tablist"]')) {
+                            setGraphDraggingNodeId(null);
+                            setIsPanningGraph(false);
+                            return;
+                          }
+                          // Clique no fundo vazio (sem arrasto) volta a seleção ao Núcleo.
+                          // Press iniciado em nó tem stopPropagation no mousedown (graphDraggingNodeId setado) => ignora.
                           if (!graphDraggingNodeId && panStartCoords) {
                             const moved = Math.hypot(e.clientX - panStartCoords.x, e.clientY - panStartCoords.y);
-                            if (moved < 5) setActiveGraphNode(null);
+                            if (moved < 5 && nodes[0]) setActiveGraphNode(nodes[0]);
+                          }
+                          if (graphDraggingNodeId && velocitiesRef.current) {
+                            velocitiesRef.current[graphDraggingNodeId] = { vx: 0, vy: 0 };
+                            // Re-aquece a física: os vizinhos relaxam elasticamente
+                            // após o arrasto em vez de congelar no meio do movimento.
+                            alphaRef.current = Math.max(alphaRef.current, 0.35);
                           }
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
                         }}
                         onMouseLeave={() => {
+                          if (graphDraggingNodeId && velocitiesRef.current) {
+                            velocitiesRef.current[graphDraggingNodeId] = { vx: 0, vy: 0 };
+                            alphaRef.current = Math.max(alphaRef.current, 0.35);
+                          }
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
-                          setHoveredGraphNodeId(null);
                         }}
                         onWheel={(e) => {
-                          const delta = e.deltaY < 0 ? 0.1 : -0.1;
-                          setGraphZoom(prev => Math.min(Math.max(prev + delta, 0.4), 2.4));
+                          if (e.target && e.target.closest && e.target.closest('.nb-graph-commandbar, .nb-graph-zoom-dock, button, input, select, textarea, [role="tablist"]')) return;
+                          hasManualGraphInteractionRef.current = true;
+                          // Sem preventDefault: handler React é passivo no Chrome; overlay fixed já bloqueia scroll da página
+                          // Zoom ancorado no cursor (Task 6): o ponto do grafo sob o ponteiro
+                          // permanece fixo — nbZoomAtCursor compensa o pan pelo novo zoom.
+                          const svgElem = e.currentTarget.querySelector('svg');
+                          const rect = svgElem ? svgElem.getBoundingClientRect() : null;
+                          const rawPointer = rect ? window.nbClientToViewBox(rect, e.clientX, e.clientY) : null;
+                          const pointer = (rawPointer && Number.isFinite(rawPointer.x) && Number.isFinite(rawPointer.y))
+                            ? rawPointer
+                            : { x: NB_GRAPH_VB.w / 2, y: NB_GRAPH_VB.h / 2 };
+                          const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+                          const next = window.nbZoomAtCursor({ zoom: graphZoom, pan: graphPanOffset }, pointer, factor);
+                          setGraphZoom(next.zoom);
+                          setGraphPanOffset(next.pan);
                         }}
                         onTouchStart={(e) => {
+                          if (e.target && e.target.closest && e.target.closest('.nb-graph-commandbar, .nb-graph-zoom-dock, button, input, select, textarea, [role="tablist"]')) return;
                           if (e.touches.length === 1) {
                             setIsPanningGraph(true);
                             setPanStartCoords({ x: e.touches[0].clientX, y: e.touches[0].clientY });
                           }
                         }}
                         onTouchMove={(e) => {
+                          // 1. Drag de nó no touch (mesmo caminho do mouse: viewBox + inversa do viewport + clamp)
+                          if (graphDraggingNodeId) {
+                            try {
+                              const t = e.touches[0];
+                              const svgElem = e.currentTarget.querySelector('svg');
+                              if (svgElem && t) {
+                                const vbPt = window.nbClientToViewBox(svgElem.getBoundingClientRect(), t.clientX, t.clientY);
+                                const adjusted = window.nbClampNodePos(
+                                  Math.round((vbPt.x - graphPanOffset.x) / graphZoom),
+                                  Math.round((vbPt.y - graphPanOffset.y) / graphZoom)
+                                );
+                                setGraphNodePositions(prev => ({
+                                  ...prev,
+                                  [graphDraggingNodeId]: adjusted
+                                }));
+                              }
+                            } catch (_) {}
+                            return;
+                          }
                           if (e.touches.length === 1 && isPanningGraph && !graphDraggingNodeId) {
+                            hasManualGraphInteractionRef.current = true;
                             const svgElem = e.currentTarget.querySelector('svg');
-                            const scaleX = svgElem ? (svgElem.getBoundingClientRect().width / 900) : 1;
-                            const scaleY = svgElem ? (svgElem.getBoundingClientRect().height / 560) : 1;
-                            const dx = (e.touches[0].clientX - panStartCoords.x) / scaleX;
-                            const dy = (e.touches[0].clientY - panStartCoords.y) / scaleY;
+                            const rect = svgElem ? svgElem.getBoundingClientRect() : null;
+                            const from = rect ? window.nbClientToViewBox(rect, panStartCoords.x, panStartCoords.y) : { x: panStartCoords.x, y: panStartCoords.y };
+                            const to = rect ? window.nbClientToViewBox(rect, e.touches[0].clientX, e.touches[0].clientY) : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                            const dx = to.x - from.x;
+                            const dy = to.y - from.y;
                             setGraphPanOffset(prev => ({ x: prev.x + dx, y: prev.y + dy }));
                             setPanStartCoords({ x: e.touches[0].clientX, y: e.touches[0].clientY });
                           }
                         }}
                         onTouchEnd={(e) => {
+                          if (e.target && e.target.closest && e.target.closest('.nb-graph-commandbar, .nb-graph-zoom-dock, button, input, select, textarea, [role="tablist"]')) {
+                            setGraphDraggingNodeId(null);
+                            setIsPanningGraph(false);
+                            return;
+                          }
+                          // Tap no fundo vazio (sem arrasto) volta a seleção ao Núcleo
                           try {
                             const t = e.changedTouches && e.changedTouches[0];
-                            if (t && !graphDraggingNodeId && panStartCoords) {
+                            if (t && !graphDraggingNodeId && panStartCoords && nodes[0]) {
                               const moved = Math.hypot(t.clientX - panStartCoords.x, t.clientY - panStartCoords.y);
-                              if (moved < 8) setActiveGraphNode(null);
+                              if (moved < 8) setActiveGraphNode(nodes[0]);
                             }
                           } catch (err) { /* mantém seleção atual */ }
                           setGraphDraggingNodeId(null);
                           setIsPanningGraph(false);
                         }}
                       >
-
-                        {/* BARRA SUPERIOR DO CANVAS: BUSCA + FILTROS + AÇÕES OBSIDIAN (fora da impressão) */}
+                        
                         <div
-                          className="no-print absolute top-3 left-3 right-3 z-20 pointer-events-none flex flex-col gap-2"
-                          onMouseDown={(e) => e.stopPropagation()}
+                          id="graph-canvas-panel"
+                          role="tabpanel"
+                          aria-labelledby={'graph-filter-tab-' + graphFilterType}
+                          className="nb-graph-tabpanel"
                         >
-                          <div className="pointer-events-auto bg-[#0c1518]/90 backdrop-blur-md border border-white/[0.08] rounded-2xl p-2 shadow-xl flex flex-col gap-2">
-                            {/* Linha 1: Busca + Pílulas de Filtro + Centralizar */}
-                            <div className="flex flex-wrap items-center gap-2">
-                              {/* Input Buscar Nó */}
-                              <div className="relative flex-1 min-w-[160px] max-w-[230px]">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                                  search
-                                </span>
-                                <input
-                                  type="text"
-                                  value={graphSearchQuery}
-                                  onChange={(e) => setGraphSearchQuery(e.target.value)}
-                                  placeholder="Buscar nó..."
-                                  aria-label="Buscar nó no grafo"
-                                  className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-[#070c0e] border border-white/10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-teal-400/60 focus:ring-1 focus:ring-teal-400/30 transition"
-                                />
-                                {graphSearchQuery && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setGraphSearchQuery('')}
-                                    aria-label="Limpar busca"
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
-                                  >
-                                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">close</span>
-                                  </button>
-                                )}
-                              </div>
-
-                              {/* Filtros em Pílulas */}
-                              <div role="tablist" aria-label="Filtrar nós do grafo" className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
-                                {[
-                                  { id: 'all', label: `Todos (${nodes.length})`, dot: null },
-                                  { id: 'bncc', label: `BNCC (${nodes.filter((n) => n.type === 'bncc').length})`, dot: 'bg-sky-400' },
-                                  { id: 'dua', label: `DUA (${nodes.filter((n) => n.type === 'dua').length})`, dot: 'bg-emerald-400' },
-                                  { id: 'methodology', label: `Métodos (${nodes.filter((n) => n.type === 'methodology').length})`, dot: 'bg-amber-400' },
-                                  { id: 'notes', label: `Notas (${classNotes.length})`, dot: 'bg-pink-500' }
-                                ].map((tab) => {
-                                  const active = graphFilterType === tab.id;
-                                  return (
-                                    <button
-                                      key={tab.id}
-                                      onClick={() => setGraphFilterType(tab.id)}
-                                      role="tab"
-                                      aria-selected={active}
-                                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                                        active
-                                          ? 'bg-[#5eead4] text-[#042f2e] shadow-[0_0_12px_rgba(94,234,212,0.35)]'
-                                          : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                                      }`}
-                                    >
-                                      {tab.dot && <span aria-hidden="true" className={`w-2 h-2 rounded-full ${active ? 'bg-[#042f2e]' : tab.dot}`}></span>}
-                                      <span>{tab.label}</span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={fitNetworkToView}
-                                className="ml-auto w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/10 text-slate-300 hover:text-teal-300 flex items-center justify-center transition cursor-pointer shrink-0"
-                                title="Centralizar e ajustar rede"
-                                aria-label="Centralizar rede"
-                              >
-                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">my_location</span>
-                              </button>
-                            </div>
-
-                            {/* Linha 2: Ações Rápidas (Ajustar rede, Embaralhar, Tela Cheia, Exportar) */}
-                            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <button
-                                  type="button"
-                                  onClick={fitNetworkToView}
-                                  className="px-2.5 py-1 rounded-lg hover:bg-white/[0.07] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
-                                  title="Ajustar todos os nós na tela"
-                                >
-                                  <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-teal-400">center_focus_strong</span>
-                                  <span>Ajustar rede</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={shuffleGraphLayout}
-                                  className="px-2.5 py-1 rounded-lg hover:bg-white/[0.07] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
-                                  title="Reorganizar nós organicamente"
-                                  aria-label="Reorganizar nós"
-                                >
-                                  <span aria-hidden="true" className="material-symbols-outlined text-[15px]">shuffle</span>
-                                  <span className="hidden sm:inline">Reorganizar</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setIsGraphFullscreen((v) => !v)}
-                                  className="px-2.5 py-1 rounded-lg hover:bg-white/[0.07] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
-                                  title={isGraphFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-                                  aria-label={isGraphFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-                                >
-                                  <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
-                                    {isGraphFullscreen ? 'fullscreen_exit' : 'fullscreen'}
-                                  </span>
-                                </button>
-
-                                {/* Menu Exportar (SVG, PDF, Imprimir, Relatório A4) */}
-                                <div className="relative">
-                                  <button
-                                    type="button"
-                                    onClick={() => setIsExportMenuOpen((v) => !v)}
-                                    className={`px-2.5 py-1 rounded-lg hover:bg-white/[0.07] text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-                                      isExportMenuOpen ? 'bg-white/10 text-teal-300' : 'text-slate-300 hover:text-white'
-                                    }`}
-                                    title="Exportar e Imprimir"
-                                    aria-label="Opções de exportação"
-                                    aria-expanded={isExportMenuOpen}
-                                  >
-                                    <span aria-hidden="true" className="material-symbols-outlined text-[15px]">download</span>
-                                    <span className="hidden sm:inline">Exportar</span>
-                                  </button>
-
-                                  {isExportMenuOpen && (
-                                    <div className="absolute left-0 top-9 w-48 bg-[#0e191c] border border-white/15 rounded-xl shadow-2xl p-1.5 z-30 space-y-0.5">
-                                      <button
-                                        type="button"
-                                        onClick={async () => {
-                                          setIsExportMenuOpen(false);
-                                          const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
-                                          if (!svg) return;
-                                          const fit = computeFitViewport();
-                                          if (window._exportGraphSvg) {
-                                            try {
-                                              const svgString = await window._exportGraphSvg(svg, fit);
-                                              const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-                                              const url = URL.createObjectURL(blob);
-                                              const a = document.createElement('a');
-                                              a.href = url;
-                                              const clean = String(cls.id || 'turma').replace(/[/\\?%*:|"<> ]+/g, '_').toLowerCase();
-                                              const today = new Date().toISOString().slice(0, 10);
-                                              a.download = `grafo-${clean}-${today}.svg`;
-                                              a.click();
-                                              setTimeout(() => URL.revokeObjectURL(url), 2000);
-                                              showNotification('SVG do grafo exportado com sucesso!');
-                                            } catch (err) {
-                                              console.error('Erro ao exportar SVG:', err);
-                                              showNotification('Falha ao exportar SVG.');
-                                            }
-                                          } else {
-                                            showNotification('Função de exportação SVG não disponível.');
-                                          }
-                                        }}
-                                        className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-2 cursor-pointer text-left"
-                                      >
-                                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-teal-400">download</span>
-                                        <span>Exportar SVG</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setIsExportMenuOpen(false);
-                                          const fit = computeFitViewport();
-                                          const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
-                                          if (window.exportGraphToPDF) {
-                                            window.exportGraphToPDF({
-                                              svgEl: svg,
-                                              meta: {
-                                                clsId: cls.id, clsName: cls.name, subject: cls.subject, grade: cls.grade,
-                                                nodesCount: filteredNodes.length,
-                                                fit
-                                              }
-                                            });
-                                          } else { showNotification('Biblioteca de PDF ainda carregando, tente de novo.'); }
-                                        }}
-                                        className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-2 cursor-pointer text-left"
-                                      >
-                                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-rose-400">picture_as_pdf</span>
-                                        <span>Exportar PDF</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setIsExportMenuOpen(false); handlePrintGraph(); }}
-                                        className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-2 cursor-pointer text-left"
-                                      >
-                                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-sky-400">print</span>
-                                        <span>Imprimir Grafo</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setIsExportMenuOpen(false); setIsReportCfgOpen((v) => !v); }}
-                                        className="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-2 cursor-pointer text-left"
-                                      >
-                                        <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-amber-400">description</span>
-                                        <span>Relatório A4</span>
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              <span className="hidden md:inline-flex items-center gap-1.5 text-[10px] font-mono text-teal-400/80 px-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span>
-                                <span>{filteredEdges.length} sinapses ativas</span>
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* SVG Canvas: fundo estático + viewport interno com pan/zoom */}
+                        {/* SVG Canvas: fundo estático + viewport interno com pan/zoom.
+                            O tabpanel contém apenas a visualização filtrada; a
+                            commandbar fica fora dessa relação ARIA, embora continue
+                            visualmente ancorada sobre o canvas. */}
                         <svg
+                          id="graph-canvas"
                           viewBox="0 0 900 560"
                           className="w-full h-full select-none"
                         >
                           <defs>
-                            {/* Grade pontilhada sutil estilo Obsidian */}
-                            <pattern id="modern-dot-grid" x="0" y="0" width="26" height="26" patternUnits="userSpaceOnUse">
-                              <circle cx="13" cy="13" r="0.9" fill="#2dd4bf" fillOpacity="0.12" />
+                            {/* Grade pontilhada sutil sobre canvas escuro (Task 6: 0.08 — mais discreta) */}
+                            <pattern id="modern-dot-grid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
+                              <circle cx="14" cy="14" r="1.1" fill="#38bdf8" fillOpacity="0.08" />
                             </pattern>
-
-                            {/* Glow suave para nós ativos */}
-                            <filter id="soft-glow" x="-40%" y="-40%" width="180%" height="180%">
-                              <feGaussianBlur stdDeviation="3.5" result="blur" />
-                              <feMerge>
-                                <feMergeNode in="blur" />
-                                <feMergeNode in="SourceGraphic" />
-                              </feMerge>
-                            </filter>
-
-                            {/* Glow intenso para impulsos sinápticos */}
-                            <filter id="synapse-glow" x="-100%" y="-100%" width="300%" height="300%">
-                              <feGaussianBlur stdDeviation="2.8" result="blur1" />
-                              <feGaussianBlur stdDeviation="5.5" result="blur2" />
-                              <feMerge>
-                                <feMergeNode in="blur2" />
-                                <feMergeNode in="blur1" />
-                                <feMergeNode in="SourceGraphic" />
-                              </feMerge>
-                            </filter>
-
-                            <radialGradient id="obsidian-vignette" cx="50%" cy="50%" r="65%">
-                              <stop offset="0%" stopColor="#0f1d21" stopOpacity="0.55" />
-                              <stop offset="100%" stopColor="#060a0c" stopOpacity="0.95" />
-                            </radialGradient>
 
                             {/* Gradientes Lineares Dinâmicos dos Axônios */}
                             <linearGradient id="grad-root-bncc1" x1="0%" y1="100%" x2="0%" y2="0%">
-                              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.85" />
-                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="100%" stopColor="#1c9cf0" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-bncc2" x1="100%" y1="50%" x2="0%" y2="50%">
-                              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.85" />
-                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="100%" stopColor="#1c9cf0" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-maker" x1="0%" y1="50%" x2="100%" y2="50%">
-                              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.85" />
-                              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="100%" stopColor="#f7b928" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-root-dua" x1="0%" y1="0%" x2="100%" y2="100%">
-                              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.85" />
-                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.95" />
+                              <stop offset="0%" stopColor="#1c9cf0" stopOpacity="0.95" />
+                              <stop offset="100%" stopColor="#00b87a" stopOpacity="0.95" />
                             </linearGradient>
 
                             <linearGradient id="grad-cross" x1="50%" y1="0%" x2="50%" y2="100%">
-                              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.7" />
-                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.85" />
+                              <stop offset="0%" stopColor="#f7b928" stopOpacity="0.85" />
+                              <stop offset="100%" stopColor="#00b87a" stopOpacity="0.95" />
                             </linearGradient>
+
+                            {/* Gradientes das arestas de notas (uma nota = um gradiente, dedup por id) */}
+                            {(() => {
+                              const STATIC_IDS = new Set(['grad-root-bncc1', 'grad-root-bncc2', 'grad-root-maker', 'grad-root-dua', 'grad-cross']);
+                              const seenGrad = new Set();
+                              return filteredEdges
+                                .filter((e) => e.gradientId && !STATIC_IDS.has(e.gradientId))
+                                .filter((e) => {
+                                  if (seenGrad.has(e.gradientId)) return false;
+                                  seenGrad.add(e.gradientId);
+                                  return true;
+                                })
+                                .map((e) => {
+                                  const sBase = nodes.find((n) => n.id === e.source);
+                                  const tBase = nodes.find((n) => n.id === e.target);
+                                  if (!sBase || !tBase) return null;
+                                  const s = graphNodePositions[sBase.id] || { x: sBase.x, y: sBase.y };
+                                  const t = graphNodePositions[tBase.id] || { x: tBase.x, y: tBase.y };
+                                  // Task 6: gradiente da aresta vai do tom do nó de ORIGEM para o tom
+                                  // do alvo — nas cruzadas: nota→BNCC (azul), conceito↔conceito (roxo),
+                                  // plano→metodologia (âmbar). Demais arestas seguem e.color nas duas pontas.
+                                  const CROSS_TARGET_TONE = { 'note-bncc': '#1c9cf0', 'concept-mesh': '#8b5cf6', 'plan-method': '#f7b928' };
+                                  const endTone = CROSS_TARGET_TONE[e.type] || e.color;
+                                  return (
+                                    <linearGradient key={e.gradientId} id={e.gradientId} gradientUnits="userSpaceOnUse" x1={s.x} y1={s.y} x2={t.x} y2={t.y}>
+                                      <stop offset="0%" stopColor={e.color} stopOpacity="0.95" />
+                                      <stop offset="100%" stopColor={endTone} stopOpacity="0.95" />
+                                    </linearGradient>
+                                  );
+                                });
+                            })()}
+
+                            {/* Recorte do canvas. O <svg> tem viewBox 900x560 com o
+                                preserveAspectRatio padrão (xMidYMid meet): a área do viewBox
+                                é encaixada dentro da caixa do elemento e sobram faixas
+                                (letterbox) entre as duas. O overflow: hidden do <svg> recorta
+                                apenas na caixa do elemento, então com zoom/pan o conteúdo era
+                                pintado nessas faixas — sobre o papel claro e fora da ilha
+                                escura do grafo. Este clip prende o viewport de pan/zoom
+                                exatamente à área do viewBox (mesmo raio do fundo, rx=12). */}
+                            <clipPath id="graph-canvas-clip">
+                              <rect x="0" y="0" width="900" height="560" rx="12" />
+                            </clipPath>
                           </defs>
 
-                          {/* Fundo canvas Obsidian */}
-                          <rect width="100%" height="100%" fill="#070c0e" className="graph-bg-base pointer-events-none" />
-                          <rect width="100%" height="100%" fill="url(#obsidian-vignette)" className="graph-bg-base pointer-events-none" />
-                          <rect width="100%" height="100%" fill="url(#modern-dot-grid)" className="graph-bg-grid pointer-events-none" />
+                          {/* Fundo canvas escuro (ilha de foco) + grade + margem */}
+                          <rect width="100%" height="100%" fill="#0b1614" rx="12" className="graph-bg-base nb-graph-bg pointer-events-none" />
+                          <rect width="100%" height="100%" fill="url(#modern-dot-grid)" className="graph-bg-grid nb-graph-bg pointer-events-none" />
+                          <line x1="47" y1="0" x2="47" y2="560" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1" className="graph-bg-margin nb-graph-bg pointer-events-none" />
 
-                          {/* Viewport pan/zoom: só nós e arestas transformam, fundo fica fixo */}
+                          {/* Viewport pan/zoom: só nós e arestas transformam, fundo fica fixo.
+                              O recorte mora num <g> SEM transform: o clip-path é aplicado no
+                              sistema de coordenadas do próprio elemento, então pôr o clip no
+                              mesmo <g> do pan/zoom escalava o recorte junto com o grafo (com
+                              scale(2.2) o clip virava 2,2x o canvas e não recortava nada).
+                              Aqui o recorte fica no espaço do viewBox — as faixas do letterbox
+                              (papel claro, fora da ilha escura) deixam de receber conteúdo. */}
+                          <g className="graph-viewport-clip" clipPath="url(#graph-canvas-clip)">
                           <g
                             className="graph-viewport"
                             transform={`translate(${graphPanOffset.x}, ${graphPanOffset.y}) scale(${graphZoom})`}
                           >
-                          {/* 1. Conexões Axônicas + Animação de Sinapses */}
+                          {/* 1. Conexões em traço único (minimalista) */}
                           <g className="neural-axons">
                             {filteredEdges.map((edge, edgeIdx) => {
                               const sBase = nodes.find(n => n.id === edge.source);
@@ -1615,12 +2220,10 @@ window.SecondBrain = function SecondBrain(props) {
                               const s = graphNodePositions[sBase.id] || { x: sBase.x, y: sBase.y };
                               const t = graphNodePositions[tBase.id] || { x: tBase.x, y: tBase.y };
 
-                              const isEdgeFocused = focusedNodeId
-                                ? (edge.source === focusedNodeId || edge.target === focusedNodeId)
-                                : false;
-                              const isDimmedByFocus = focusedNodeId && !isEdgeFocused;
-                              const isDimmedBySearch = normalizedSearch && !matchesSearch(sBase) && !matchesSearch(tBase);
-
+                              const isHighlighted = selectedNodeData && (selectedNodeData.id === tBase.id || selectedNodeData.id === sBase.id);
+                              const isEdgeFocal = focalNodeId ? (edge.source === focalNodeId || edge.target === focalNodeId) : false;
+                              const isEdgeDimmed = focalNodeId ? !isEdgeFocal : false;
+                              
                               const dx = t.x - s.x;
                               const dy = t.y - s.y;
                               const len = Math.hypot(dx, dy) || 1;
@@ -1629,116 +2232,109 @@ window.SecondBrain = function SecondBrain(props) {
                               const curve = edge.curvature || 0;
                               const cx = (s.x + t.x) / 2 + nx * curve;
                               const cy = (s.y + t.y) / 2 + ny * curve;
-
-                              const pathD = curve !== 0
+                              
+                              const pathD = curve !== 0 
                                 ? `M ${s.x} ${s.y} Q ${cx} ${cy} ${t.x} ${t.y}`
                                 : `M ${s.x} ${s.y} L ${t.x} ${t.y}`;
 
                               const strokeColor = edge.gradientId ? `url(#${edge.gradientId})` : edge.color;
-                              const durSec = ((edge.pulseSpeed || 1.9) * (isEdgeFocused ? 0.65 : 0.95)).toFixed(2);
-                              const beginOffset = `${((edgeIdx * 0.43) % 1.8).toFixed(2)}s`;
-                              const echoBegin = `${(((edgeIdx * 0.43) + parseFloat(durSec) * 0.5) % 2.4).toFixed(2)}s`;
+                              // Arestas finas (Obsidian, Task 4): base 0.18, realce de seleção/foco 0.85,
+                              // esmaecida 0.10 — via nbEdgeOpacity (graph-display.js); fallback preserva a
+                              // cadeia antiga se o script não carregar
+                              const effStrokeOpacity = (typeof window.nbEdgeOpacity === 'function') ? window.nbEdgeOpacity({ isFocal: isEdgeFocal, isDimmed: isEdgeDimmed, isHighlighted }) : (isEdgeFocal ? 0.85 : (isEdgeDimmed ? 0.12 : (isHighlighted ? 0.85 : 0.25)));
+                              const effStrokeWidth = 1;
 
                               return (
-                                <g
-                                  key={`${edge.id}-${synapseTick}`}
-                                  className="axon-branch transition-opacity duration-300"
-                                  style={{ opacity: (isDimmedByFocus || isDimmedBySearch) ? 0.14 : 1 }}
-                                >
-                                  {/* Trilha base do axônio (estilo fino Obsidian) */}
+                                <g key={edge.id} className="axon-branch">
                                   <path
                                     id={`axon-${edge.id}`}
                                     d={pathD}
                                     fill="none"
                                     stroke={strokeColor}
-                                    strokeOpacity={isEdgeFocused ? 0.85 : 0.32}
-                                    strokeWidth={isEdgeFocused ? 2.1 : 1.25}
-                                    strokeDasharray={edge.type === 'cross' ? '4 4' : undefined}
+                                    strokeOpacity={effStrokeOpacity}
+                                    strokeWidth={effStrokeWidth}
+                                    strokeDasharray={['cross', 'plan-method'].includes(edge.type) ? '6 4' : undefined}
                                     strokeLinecap="round"
-                                    className={isEdgeFocused ? 'syn-edge-active' : undefined}
-                                    style={isEdgeFocused ? { color: edge.color } : undefined}
+                                    className={`nb-edge ${isHighlighted || isEdgeFocal ? 'syn-edge-active' : ''}`}
+                                    style={(isHighlighted || isEdgeFocal) ? { color: edge.color, transition: 'stroke-opacity 0.2s ease' } : { transition: 'stroke-opacity 0.2s ease' }}
                                   />
-
-                                  {/* Fluxo elétrico contínuo sutil sobre a ligação */}
-                                  <path
-                                    d={pathD}
-                                    fill="none"
-                                    stroke={edge.color}
-                                    strokeOpacity={isEdgeFocused ? 0.55 : 0.22}
-                                    strokeWidth={isEdgeFocused ? 2 : 1.2}
-                                    strokeLinecap="round"
-                                    className="syn-axon-flow"
-                                  />
-
-                                  {/* Impulso Sináptico Principal (Potencial de Ação) */}
-                                  <circle
-                                    className="syn-dot"
-                                    r={isEdgeFocused ? 4.2 : (edge.type === 'cross' ? 2.6 : 3.2)}
-                                    fill="#ffffff"
-                                    stroke={edge.color}
-                                    strokeWidth="2"
-                                    filter="url(#synapse-glow)"
-                                    style={{ color: edge.color }}
-                                  >
-                                    <animateMotion
-                                      dur={`${durSec}s`}
-                                      begin={beginOffset}
-                                      repeatCount="indefinite"
-                                    >
-                                      <mpath href={`#axon-${edge.id}`} />
-                                    </animateMotion>
-                                  </circle>
-
-                                  {/* Segundo Impulso Sináptico (Eco / Bidirecionalidade visual) */}
-                                  <circle
-                                    className="syn-dot syn-dot-echo"
-                                    r={isEdgeFocused ? 2.8 : 2.0}
-                                    fill={edge.color}
-                                    fillOpacity="0.85"
-                                    filter="url(#synapse-glow)"
-                                    style={{ color: edge.color }}
-                                  >
-                                    <animateMotion
-                                      dur={`${durSec}s`}
-                                      begin={echoBegin}
-                                      repeatCount="indefinite"
-                                    >
-                                      <mpath href={`#axon-${edge.id}`} />
-                                    </animateMotion>
-                                  </circle>
                                 </g>
                               );
                             })}
                           </g>
 
-                          {/* 2. Nós Satélites Estilo Obsidian (Esferas Luminosas + Rótulo Flutuante) */}
+                          {/* Synapse particle layer */}
+                          <g id="synapse-layer" className="nb-synapse-layer">
+                            {(() => {
+                              try {
+                                if (!Array.isArray(synapseParticles) || !Array.isArray(filteredEdges) || filteredEdges.length === 0) return null;
+                                const byId = {};
+                                synapseParticles.forEach(p => { if (p && p.id) byId[p.id] = p; });
+                                return filteredEdges.map(e => {
+                                  const pos = byId[e.id] || { x: 0, y: 0 };
+                                  return (
+                                    <circle
+                                      key={`syn-${e.id}`}
+                                      className="nb-synapse"
+                                      cx={pos.x}
+                                      cy={pos.y}
+                                      r="2.5"
+                                      fill={e.color || '#fff'}
+                                      opacity="0.8"
+                                    />
+                                  );
+                                });
+                              } catch (_) {
+                                return null;
+                              }
+                            })()}
+                          </g>
+
+                          {/* 2. Nós Satélites: discos coloridos por tipo + rótulos híbridos sob demanda */}
                           <g className="dendrite-nodes">
                             {filteredNodes.filter(n => n.type !== 'root').map((n) => {
-                              const isSelected = activeGraphNode && activeGraphNode.id === n.id;
-                              const isHovered = hoveredGraphNodeId === n.id;
-                              const isDragging = graphDraggingNodeId === n.id;
-                              const isConnected = focusedNodeId ? connectedIds.has(n.id) : true;
-                              const isSearchMatch = matchesSearch(n);
-                              const dimmed = (focusedNodeId && !isConnected) || (normalizedSearch && !isSearchMatch);
-
+                              const isSelected = selectedNodeData && selectedNodeData.id === n.id;
                               const pos = graphNodePositions[n.id] || { x: n.x, y: n.y };
-                              const nodeRadius = n.isCustomNote ? 9.5 : 11.5;
-                              const shortLabel = (n.titleLines && n.titleLines[0]) || n.code || n.title;
+                              // Disco por grau de conexão (graph-display.js): mais conectado, maior
+                              const r = graphNodeRadii[n.id] || 8;
+                              const isHovered = hoveredGraphNodeId === n.id;
+
+                              // Efeitos Obsidian: foco na vizinhança conectada e filtro de busca
+                              const isNodeFocal = focalNodeId === n.id;
+                              const isNodeConnected = connectedNodeIds.has(n.id);
+                              const isNodeDimmed = focalNodeId ? !isNodeConnected : false;
+                              const isSearchMatched = graphSearchQuery ? searchedNodeIds.has(n.id) : true;
+                              const isSearchDimmed = graphSearchQuery ? !isSearchMatched : false;
+                              const nodeOpacity = (isNodeDimmed || isSearchDimmed) ? 0.22 : 1.0;
+
+                              // Rótulo híbrido (sempre no DOM, display alternado — ruling R4):
+                              // a visibilidade por zoom/prioridade vem de getNodeLabelState
+                              // (fonte única) e o passe anti-colisão pode ocultar de vez.
+                              const labelState = getNodeLabelState(n);
+                              const isLabelVisible = labelState.visible && !isLabelHiddenByOverlap(n.id);
+                              const labelText = labelState.text;
 
                               return (
                                 <g
                                   key={n.id}
                                   transform={`translate(${pos.x}, ${pos.y})`}
+                                  style={{ opacity: nodeOpacity, transition: 'opacity 0.2s ease' }}
                                   onMouseEnter={() => setHoveredGraphNodeId(n.id)}
-                                  onMouseLeave={() => setHoveredGraphNodeId((prev) => (prev === n.id ? null : prev))}
+                                  onMouseLeave={() => setHoveredGraphNodeId(null)}
                                   onMouseDown={(e) => {
-                                    if (e.button === 2) return;
+                                    if (e.button === 2) return; // botão direito abre menu, não arrasta
                                     e.stopPropagation();
                                     if (ctxMenu) setCtxMenu(null);
                                     setGraphDraggingNodeId(n.id);
                                     setActiveGraphNode(n);
                                   }}
-                                  onClick={(e) => { e.stopPropagation(); setActiveGraphNode(n); }}
+                                  onTouchStart={(e) => {
+                                    e.stopPropagation();
+                                    if (ctxMenu) setCtxMenu(null);
+                                    setGraphDraggingNodeId(n.id);
+                                    setActiveGraphNode(n);
+                                  }}
+                                  onClick={(e) => { e.stopPropagation(); setActiveGraphNode(n); setIsMobileDetailsOpen(true); }}
                                   onContextMenu={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
@@ -1752,108 +2348,116 @@ window.SecondBrain = function SecondBrain(props) {
                                     if (e.key === 'Enter' || e.key === ' ') {
                                       e.preventDefault();
                                       setActiveGraphNode(n);
+                                      setIsMobileDetailsOpen(true);
                                     }
                                   }}
-                                  className="cursor-grab active:cursor-grabbing group transition-opacity duration-300"
-                                  style={{ opacity: dimmed ? 0.2 : 1 }}
+                                  className="cursor-grab active:cursor-grabbing group nb-node"
                                 >
                                   <title>{n.title}</title>
 
-                                  {/* Halo pulsante ao selecionar ou passar o mouse */}
-                                  {(isSelected || isHovered) && (
+                                  {/* (1) Alvo de hit: área generosa de mouse sem poluir o disco */}
+                                  <circle r={r + 10} fill="transparent" />
+
+                                  {/* (2) Anel de busca neon (preservado p/ e2e) */}
+                                  {graphSearchQuery && isSearchMatched && (
                                     <circle
-                                      className="syn-halo"
-                                      r={nodeRadius + 8}
+                                      r={r + 9}
                                       fill="none"
-                                      stroke={n.color}
-                                      strokeWidth="2"
+                                      stroke="#10b981"
+                                      strokeWidth="2.5"
+                                      strokeDasharray="4 2"
                                     />
                                   )}
 
-                                  {/* Aura suave permanente estilo Obsidian */}
-                                  <circle
-                                    r={nodeRadius + 4}
-                                    fill={n.color}
-                                    fillOpacity={isSelected || isHovered ? 0.26 : 0.12}
-                                    className="pointer-events-none transition-all duration-200"
-                                  />
-
-                                  {/* Corpo do Nó Obsidian */}
-                                  <circle
-                                    r={isSelected || isHovered || isDragging ? nodeRadius + 2 : nodeRadius}
-                                    fill={n.color}
-                                    stroke={isSelected || isHovered ? '#ffffff' : 'rgba(255,255,255,0.28)'}
-                                    strokeWidth={isSelected || isHovered ? 2 : 1.2}
-                                    filter={isSelected || isHovered ? 'url(#soft-glow)' : undefined}
-                                    className="transition-all duration-200"
-                                  />
-
-                                  {/* Brilho especular interno */}
-                                  <circle
-                                    cx={-nodeRadius * 0.28}
-                                    cy={-nodeRadius * 0.28}
-                                    r={nodeRadius * 0.28}
-                                    fill="#ffffff"
-                                    fillOpacity="0.4"
-                                    className="pointer-events-none"
-                                  />
-
-                                  {/* Rótulo limpo estilo Obsidian abaixo do nó */}
-                                  <text
-                                    x="0"
-                                    y={nodeRadius + 17}
-                                    textAnchor="middle"
-                                    className={`select-none pointer-events-none transition-all duration-200 ${
-                                      isSelected || isHovered ? 'text-[13px] font-bold' : 'text-[12px] font-semibold'
-                                    }`}
-                                    fill={isSelected || isHovered ? '#f8fafc' : '#cbd5e1'}
-                                    style={{ paintOrder: 'stroke', stroke: '#070c0e', strokeWidth: '4px', strokeLinejoin: 'round' }}
-                                  >
-                                    {shortLabel}
-                                  </text>
-
-                                  {/* Subtítulo sutil apenas quando selecionado ou em hover */}
-                                  {(isSelected || isHovered) && n.titleLines && n.titleLines[1] && (
-                                    <text
-                                      x="0"
-                                      y={nodeRadius + 31}
-                                      textAnchor="middle"
-                                      className="text-[10px] font-medium select-none pointer-events-none"
-                                      fill="#94a3b8"
-                                      style={{ paintOrder: 'stroke', stroke: '#070c0e', strokeWidth: '3.5px', strokeLinejoin: 'round' }}
-                                    >
-                                      {n.titleLines[1]}
-                                    </text>
+                                  {/* (3) Halo de seleção, foco de vizinhança ou hover */}
+                                  {(isSelected || isNodeFocal || isHovered) && (
+                                    <circle
+                                      className="syn-halo"
+                                      r={r + 6}
+                                      fill="none"
+                                      stroke={n.color}
+                                      strokeWidth="2.5"
+                                    />
                                   )}
+
+                                  {/* (4) Disco do nó: cor por tipo, sem ícone/membrana/pílula.
+                                      graph-node-disk marca o disco p/ o piso de legibilidade no papel (Task 8) */}
+                                  <circle
+                                    className="graph-node-disk"
+                                    r={r}
+                                    fill={n.color}
+                                    stroke="rgba(255,255,255,0.35)"
+                                    strokeWidth="1"
+                                  />
+
+                                  {/* Rótulo híbrido sob demanda (no DOM p/ o print forçar visível) */}
+                                  <g
+                                    className="nb-graph-label"
+                                    transform={`translate(0, ${r + 14})`}
+                                    style={{ display: isLabelVisible ? undefined : 'none' }}
+                                  >
+                                    <text
+                                      textAnchor="middle"
+                                      fontSize="12"
+                                      fontWeight="500"
+                                      fill="#cbd5e1"
+                                      data-label="1"
+                                      stroke="#0b1614"
+                                      strokeWidth="3"
+                                      paintOrder="stroke"
+                                      pointerEvents="none"
+                                    >
+                                      {labelText}
+                                    </text>
+                                  </g>
                                 </g>
                               );
                             })}
                           </g>
 
-                          {/* 3. Nó Central da Turma (Núcleo Obsidian Maior) */}
+                          {/* 3. Soma Cerebral Central da Turma (disco raiz + rótulo híbrido) */}
                           {nodes[0] && (() => {
                             const posRoot = graphNodePositions[nodes[0].id] || { x: nodes[0].x, y: nodes[0].y };
-                            const isDraggingRoot = graphDraggingNodeId === nodes[0].id;
-                            const isSelected = activeGraphNode && activeGraphNode.id === nodes[0].id;
-                            const isHovered = hoveredGraphNodeId === nodes[0].id;
-                            const isConnected = focusedNodeId ? connectedIds.has(nodes[0].id) : true;
-                            const isSearchMatch = matchesSearch(nodes[0]);
-                            const dimmed = (focusedNodeId && !isConnected) || (normalizedSearch && !isSearchMatch);
-                            const rootR = 23;
+                            const isSelected = selectedNodeData && selectedNodeData.id === nodes[0].id;
+                            // Disco raiz fixo (graph-display.js) + hover para halo/rótulo
+                            const rootRadius = graphNodeRadii[nodes[0].id] || ((typeof window !== 'undefined' && window.ROOT_RADIUS) || 24);
+                            const isRootHovered = hoveredGraphNodeId === nodes[0].id;
+
+                            // Efeitos Obsidian no nó raiz
+                            const isRootFocal = focalNodeId === nodes[0].id;
+                            const isRootConnected = connectedNodeIds.has(nodes[0].id);
+                            const isRootDimmed = focalNodeId ? !isRootConnected : false;
+                            const isRootSearchMatched = graphSearchQuery ? searchedNodeIds.has(nodes[0].id) : true;
+                            const isRootSearchDimmed = graphSearchQuery ? !isRootSearchMatched : false;
+                            const rootOpacity = (isRootDimmed || isRootSearchDimmed) ? 0.25 : 1.0;
+
+                            // Rótulo híbrido da raiz (Task 6): isRoot fixa a visibilidade em
+                            // QUALQUER zoom — a Soma Cerebral é sempre identificável.
+                            // A raiz tem a MAIOR prioridade no passe anti-colisão.
+                            const rootLabelState = getNodeLabelState(nodes[0]);
+                            const isRootLabelVisible = rootLabelState.visible && !isLabelHiddenByOverlap(nodes[0].id);
+                            const rootLabelText = rootLabelState.text;
 
                             return (
                               <g
                                 transform={`translate(${posRoot.x}, ${posRoot.y})`}
+                                style={{ opacity: rootOpacity, transition: 'opacity 0.2s ease' }}
                                 onMouseEnter={() => setHoveredGraphNodeId(nodes[0].id)}
-                                onMouseLeave={() => setHoveredGraphNodeId((prev) => (prev === nodes[0].id ? null : prev))}
+                                onMouseLeave={() => setHoveredGraphNodeId(null)}
                                 onMouseDown={(e) => {
-                                  if (e.button === 2) return;
+                                  if (e.button === 2) return; // botão direito abre menu, não arrasta
                                   e.stopPropagation();
                                   if (ctxMenu) setCtxMenu(null);
                                   setGraphDraggingNodeId(nodes[0].id);
                                   setActiveGraphNode(nodes[0]);
                                 }}
-                                onClick={(e) => { e.stopPropagation(); setActiveGraphNode(nodes[0]); }}
+                                onTouchStart={(e) => {
+                                  e.stopPropagation();
+                                  if (ctxMenu) setCtxMenu(null);
+                                  setGraphDraggingNodeId(nodes[0].id);
+                                  setActiveGraphNode(nodes[0]);
+                                }}
+                                onClick={(e) => { e.stopPropagation(); setActiveGraphNode(nodes[0]); setIsMobileDetailsOpen(true); }}
                                 onContextMenu={(e) => {
                                   e.preventDefault();
                                   e.stopPropagation();
@@ -1867,88 +2471,403 @@ window.SecondBrain = function SecondBrain(props) {
                                   if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
                                     setActiveGraphNode(nodes[0]);
+                                    setIsMobileDetailsOpen(true);
                                   }
                                 }}
-                                className="cursor-grab active:cursor-grabbing group transition-opacity duration-300"
-                                style={{ opacity: dimmed ? 0.25 : 1 }}
+                                className="cursor-grab active:cursor-grabbing group nb-node"
                               >
                                 <title>{nodes[0].title}</title>
 
-                                {/* Anel somático pulsante */}
-                                <circle
-                                  className="syn-soma-ring"
-                                  r={rootR + 9}
-                                  fill="none"
-                                  stroke="#3b82f6"
-                                  strokeWidth="1.5"
-                                />
+                                {/* (1) Alvo de hit da raiz: área generosa de mouse */}
+                                <circle r={rootRadius + 12} fill="transparent" />
 
-                                {/* Halo extra quando selecionado/hover */}
-                                {(isSelected || isHovered) && (
+                                {/* (2) Anel de busca neon no Núcleo (preservado) */}
+                                {graphSearchQuery && isRootSearchMatched && (
+                                  <circle
+                                    r={rootRadius + 9}
+                                    fill="none"
+                                    stroke="#10b981"
+                                    strokeWidth="2.5"
+                                    strokeDasharray="4 2"
+                                  />
+                                )}
+
+                                {/* (3) Halo de seleção, foco de vizinhança ou hover */}
+                                {(isSelected || isRootFocal || isRootHovered) && (
                                   <circle
                                     className="syn-halo"
-                                    r={rootR + 11}
+                                    r={rootRadius + 6}
                                     fill="none"
-                                    stroke="#60a5fa"
+                                    stroke="#1565c0"
                                     strokeWidth="2.5"
                                   />
                                 )}
 
-                                {/* Aura radial */}
+                                {/* (4) Disco da raiz: sem ícone, textos internos ou pílula inferior.
+                                    graph-node-disk marca o disco p/ o piso de legibilidade no papel (Task 8) */}
                                 <circle
-                                  r={rootR + 8}
-                                  fill="#3b82f6"
-                                  fillOpacity={isSelected || isHovered ? 0.28 : 0.16}
-                                  className="pointer-events-none"
+                                  className="graph-node-disk"
+                                  r={rootRadius}
+                                  fill="#1565c0"
+                                  stroke="rgba(255,255,255,0.5)"
+                                  strokeWidth="1.5"
                                 />
 
-                                {/* Corpo do Núcleo */}
-                                <circle
-                                  r={isSelected || isHovered || isDraggingRoot ? rootR + 2 : rootR}
-                                  fill="#2563eb"
-                                  stroke={isSelected || isHovered ? '#ffffff' : '#60a5fa'}
-                                  strokeWidth={isSelected || isHovered ? 2.5 : 1.8}
-                                  filter="url(#soft-glow)"
-                                  className="transition-all duration-200"
-                                />
-
-                                {/* Brilho especular */}
-                                <circle
-                                  cx={-rootR * 0.28}
-                                  cy={-rootR * 0.28}
-                                  r={rootR * 0.26}
-                                  fill="#ffffff"
-                                  fillOpacity="0.35"
-                                  className="pointer-events-none"
-                                />
-
-                                {/* Rótulo principal abaixo do Núcleo */}
-                                <text
-                                  x="0"
-                                  y={rootR + 20}
-                                  textAnchor="middle"
-                                  className="text-[13.5px] font-bold select-none pointer-events-none"
-                                  fill="#f8fafc"
-                                  style={{ paintOrder: 'stroke', stroke: '#070c0e', strokeWidth: '4.5px', strokeLinejoin: 'round' }}
+                                {/* Rótulo híbrido da raiz (no DOM p/ o print forçar visível) */}
+                                <g
+                                  className="nb-graph-label"
+                                  transform={`translate(0, ${rootRadius + 14})`}
+                                  style={{ display: isRootLabelVisible ? undefined : 'none' }}
                                 >
-                                  {nodes[0].title}
-                                </text>
+                                  <text
+                                    textAnchor="middle"
+                                    fontSize="12"
+                                    fontWeight="500"
+                                    fill="#cbd5e1"
+                                    data-label="1"
+                                    stroke="#0b1614"
+                                    strokeWidth="3"
+                                    paintOrder="stroke"
+                                    pointerEvents="none"
+                                  >
+                                    {rootLabelText}
+                                  </text>
+                                </g>
                               </g>
                             );
                           })()}
                           </g>{/* /graph-viewport */}
+                          </g>{/* /graph-viewport-clip */}
                         </svg>
+                        </div>{/* /graph-canvas-panel */}
+
+                        <div
+                          className="nb-graph-commandbar"
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onContextMenu={(e) => e.stopPropagation()}
+                        >
+                        {/* TOOLBAR FLUTUANTE (Stitch v3): pílula no topo-esquerdo do canvas.
+                            Busca + centralizar + reorganizar + física + tela cheia + menu
+                            Exportar (SVG / Imprimir / PDF / Relatório).
+                            Fica DENTRO de .nb-graph-canvas (o container com overflow:hidden):
+                            o menu abre para a direita e nunca invade a sidebar, e o export de
+                            SVG encontra o <svg> do grafo por closest('.nb-graph-canvas'). */}
+                        <div
+                          className="nb-graph-toolbar"
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onContextMenu={(e) => e.stopPropagation()}
+                        >
+                          {/* 1. Busca em tempo real (Obsidian Search) — largura fixa em
+                              .nb-graph-search: as utilitárias w-28/sm:w-36/focus:w-44 não
+                              existem no tailwind.css pré-compilado e viram no-op silencioso. */}
+                          <div className="nb-graph-toolbar__search nb-graph-commandbar__search relative flex items-center">
+                            <span aria-hidden="true" className="app-icon absolute left-2.5 pointer-events-none" data-icon="magnifying-glass" />
+                            <input
+                              type="text"
+                              placeholder="Buscar nó..."
+                              value={graphSearchQuery}
+                              onChange={(e) => setGraphSearchQuery(e.target.value)}
+                              className="nb-graph-search h-8 rounded-full bg-slate-900/90 border border-white/15 text-slate-200 text-xs placeholder:text-slate-500 focus:border-primary transition-all outline-none"
+                              title="Pesquisar nós por código BNCC, título ou conteúdo"
+                              aria-label="Buscar no grafo"
+                            />
+                            {graphSearchQuery && (
+                              <button
+                                onClick={() => setGraphSearchQuery('')}
+                                className="absolute right-2 text-slate-400 hover:text-white text-xs cursor-pointer"
+                                aria-label="Limpar termo da busca"
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+
+                          <GraphFilterPills
+                            activeFilter={graphFilterType}
+                            onFilterChange={setGraphFilterType}
+                            className="nb-graph-commandbar__filters"
+                            counts={{
+                              all: nodes.length,
+                              bncc: nodes.filter((n) => n.type === 'bncc').length,
+                              dua: nodes.filter((n) => n.type === 'dua').length,
+                              methodology: nodes.filter((n) => n.type === 'methodology').length,
+                              notes: nodes.filter((n) => n.type === 'note' || n.type === 'subnote' || n.type === 'concept').length
+                            }}
+                          />
+
+                          {/* 2. Centralizar visão sem alterar o enquadramento manual */}
+                          <button
+                            onClick={() => { hasManualGraphInteractionRef.current = true; setGraphZoom(1.0); setGraphPanOffset({ x: 0, y: 0 }); }}
+                            className="nb-graph-toolbar-btn nb-graph-toolbar-btn--optional"
+                            title="Centralizar visão"
+                            aria-label="Centralizar visão"
+                          >
+                            <span aria-hidden="true" className="app-icon" data-icon="crosshair" />
+                          </button>
+
+                          <button
+                            onClick={() => { hasManualGraphInteractionRef.current = false; fitGraphToVisibleNodes(); }}
+                            className="nb-graph-toolbar-btn nb-graph-toolbar-btn--fit"
+                            title="Ajustar à rede"
+                            aria-label="Ajustar à rede"
+                          >
+                            <span aria-hidden="true" className="app-icon" data-icon="crosshair" />
+                            <span>Ajustar rede</span>
+                          </button>
+
+                          {/* 3. Reorganizar (Task 3): redistribui todos os nós visíveis na espiral
+                              áurea, reseta o alpha e incrementa o nonce para re-armar a física. */}
+                          <button
+                            onClick={() => { hasManualGraphInteractionRef.current = true; const ids = (nbGraphData.filteredNodes || []).map(n => n.id); setGraphNodePositions(window.nbSpreadPositions(ids)); alphaRef.current = ALPHA_START; setGraphRelayoutNonce((v) => v + 1); }}
+                            className="nb-graph-toolbar-btn nb-graph-toolbar-btn--optional"
+                            title="Reorganizar o grafo"
+                            aria-label="Reorganizar o grafo"
+                          >
+                            <span aria-hidden="true" className="app-icon" data-icon="shuffle" />
+                          </button>
+
+                          {/* 4. Ajustar física (modal v2) */}
+                          <button
+                            onClick={() => setIsPhysicsModalOpen(true)}
+                            className="nb-graph-toolbar-btn nb-graph-toolbar-btn--optional"
+                            title="Ajustar física"
+                            aria-label="Ajustar física"
+                          >
+                            <span aria-hidden="true" className="app-icon" data-icon="settings" />
+                          </button>
+
+                          {/* 5. Alternar modo tela cheia */}
+                          <button
+                            onClick={() => setIsGraphFullscreen((v) => !v)}
+                            className="nb-graph-toolbar-btn nb-graph-toolbar-btn--optional"
+                            title={isGraphFullscreen ? 'Restaurar tamanho da janela' : 'Modo tela cheia imersiva'}
+                            aria-label="Alternar tela cheia"
+                          >
+                            <span aria-hidden="true" className="app-icon" data-icon={isGraphFullscreen ? 'fullscreen_exit' : 'fullscreen'} />
+                          </button>
+
+                          {/* 6. Mais opções no mobile: ações de menor frequência saem do canvas. */}
+                          <div className="nb-graph-more">
+                            <window.Dropdown
+                              open={isMoreMenuOpen}
+                              onToggle={() => setIsMoreMenuOpen((v) => !v)}
+                              onClose={() => setIsMoreMenuOpen(false)}
+                              menuLabel="Mais opções do grafo"
+                              menuClassName="nb-graph-export-menu nb-graph-more-menu"
+                              renderTrigger={({ ref, expanded, toggle }) => (
+                                <button
+                                  ref={ref}
+                                  onClick={toggle}
+                                  className={`nb-graph-toolbar-btn nb-graph-more${expanded ? ' is-active' : ''}`}
+                                  title="Mais opções"
+                                  aria-label="Mais opções"
+                                  aria-haspopup="listbox"
+                                  aria-expanded={expanded}
+                                >
+                                  <span aria-hidden="true" className="app-icon" data-icon="settings" />
+                                  <span>Mais</span>
+                                </button>
+                              )}
+                            >
+                              <button
+                                role="option"
+                                aria-selected={false}
+                                onClick={() => {
+                                  hasManualGraphInteractionRef.current = true;
+                                  setGraphZoom(1.0);
+                                  setGraphPanOffset({ x: 0, y: 0 });
+                                  setIsMoreMenuOpen(false);
+                                }}
+                                className="nb-graph-export-menu__item"
+                                aria-label="Centralizar visão"
+                              >
+                                <span aria-hidden="true" className="app-icon" data-icon="crosshair" />
+                                <span>Centralizar</span>
+                              </button>
+                              <button
+                                role="option"
+                                aria-selected={false}
+                                onClick={() => {
+                                  const ids = (nbGraphData.filteredNodes || []).map(n => n.id);
+                                  hasManualGraphInteractionRef.current = true;
+                                  setGraphNodePositions(window.nbSpreadPositions(ids));
+                                  alphaRef.current = ALPHA_START;
+                                  setGraphRelayoutNonce((v) => v + 1);
+                                  setIsMoreMenuOpen(false);
+                                }}
+                                className="nb-graph-export-menu__item"
+                                aria-label="Reorganizar o grafo"
+                              >
+                                <span aria-hidden="true" className="app-icon" data-icon="shuffle" />
+                                <span>Reorganizar</span>
+                              </button>
+                              <button
+                                role="option"
+                                aria-selected={false}
+                                onClick={() => { setIsPhysicsModalOpen(true); setIsMoreMenuOpen(false); }}
+                                className="nb-graph-export-menu__item"
+                                aria-label="Ajustar física"
+                              >
+                                <span aria-hidden="true" className="app-icon" data-icon="settings" />
+                                <span>Física</span>
+                              </button>
+                              <button
+                                role="option"
+                                aria-selected={false}
+                                onClick={() => { setIsGraphFullscreen((v) => !v); setIsMoreMenuOpen(false); }}
+                                className="nb-graph-export-menu__item"
+                                aria-label="Alternar tela cheia"
+                              >
+                                <span aria-hidden="true" className="app-icon" data-icon={isGraphFullscreen ? 'fullscreen_exit' : 'fullscreen'} />
+                                <span>{isGraphFullscreen ? 'Tamanho normal' : 'Tela cheia'}</span>
+                              </button>
+                            </window.Dropdown>
+                          </div>
+
+                          {/* 7. Exportar: menu único (SVG / Imprimir / PDF / Relatório). O menu
+                              ancora no gatilho e abre para a DIREITA (a pílula fica no
+                              topo-esquerdo do canvas); no mobile abre para a esquerda. */}
+                          <div className="nb-graph-export">
+                            <window.Dropdown
+                              open={isExportMenuOpen}
+                              onToggle={() => setIsExportMenuOpen((v) => !v)}
+                              onClose={() => setIsExportMenuOpen(false)}
+                              menuLabel="Exportar o grafo"
+                              menuClassName="nb-graph-export-menu"
+                              renderTrigger={({ ref, expanded, toggle }) => (
+                                <button
+                                  ref={ref}
+                                  onClick={toggle}
+                                  className={`nb-graph-toolbar-btn${expanded ? ' is-active' : ''}`}
+                                  title="Exportar o grafo (SVG, PDF, impressão ou relatório)"
+                                  aria-label="Exportar grafo"
+                                  aria-haspopup="listbox"
+                                  aria-expanded={expanded}
+                                >
+                                  <span aria-hidden="true" className="app-icon" data-icon="download" />
+                                </button>
+                              )}
+                            >
+                              <button
+                                role="option"
+                                aria-selected={false}
+                                onClick={async (e) => {
+                                  setIsExportMenuOpen(false);
+                                  const svg = e.currentTarget.closest('.nb-graph-canvas').querySelector('svg');
+                                  if (!svg) return;
+
+                                  // Calcula fit idêntico ao botão PDF (viewport exato dos nós visíveis)
+                                  const nbFitSvg = window.nbFitView(filteredNodes, graphNodePositions);
+                                  const fit = { zoom: nbFitSvg.zoom, panX: nbFitSvg.pan.x, panY: nbFitSvg.pan.y };
+
+                                  if (window._exportGraphSvg) {
+                                    try {
+                                      const svgString = await window._exportGraphSvg(svg, fit);
+                                      const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                                      const url = URL.createObjectURL(blob);
+                                      const a = document.createElement('a');
+                                      a.href = url;
+                                      const clean = String(cls.id || 'turma').replace(/[/\\?%*:|"<> ]+/g, '_').toLowerCase();
+                                      const today = new Date().toISOString().slice(0, 10);
+                                      a.download = `grafo-${clean}-${today}.svg`;
+                                      a.click();
+                                      setTimeout(() => URL.revokeObjectURL(url), 2000);
+                                      showNotification('SVG do grafo exportado com sucesso!');
+                                    } catch (err) {
+                                      console.error('Erro ao exportar SVG:', err);
+                                      showNotification('Falha ao exportar SVG.');
+                                    }
+                                  } else {
+                                    showNotification('Função de exportação SVG não disponível.');
+                                  }
+                                }}
+                                className="nb-graph-export-menu__item"
+                                title="Exportar grafo como SVG (vetorial, fidelidade 1:1)"
+                                aria-label="Exportar grafo como SVG"
+                              >
+                                <span aria-hidden="true" className="app-icon" data-icon="download" />
+                                <span>SVG</span>
+                              </button>
+
+                              <button
+                                role="option"
+                                aria-selected={false}
+                                onClick={() => { handlePrintGraph(); setIsExportMenuOpen(false); }}
+                                className="nb-graph-export-menu__item"
+                                title="Imprimir grafo como aparece na tela"
+                                aria-label="Imprimir grafo"
+                              >
+                                <span aria-hidden="true" className="app-icon" data-icon="printer" />
+                                <span>Imprimir</span>
+                              </button>
+
+                              <button
+                                role="option"
+                                aria-selected={false}
+                                onClick={() => {
+                                  setIsExportMenuOpen(false);
+                                  // Fit bbox dos nós visíveis (mesma matemática do handlePrintGraph)
+                                  const nbFitPdf = window.nbFitView(filteredNodes, graphNodePositions);
+                                  const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
+                                  if (window.exportGraphToPDF) {
+                                    window.exportGraphToPDF({
+                                      svgEl: svg,
+                                      meta: {
+                                        clsId: cls.id, clsName: cls.name, subject: cls.subject, grade: cls.grade,
+                                        nodesCount: filteredNodes.length,
+                                        fit: { zoom: nbFitPdf.zoom, panX: nbFitPdf.pan.x, panY: nbFitPdf.pan.y }
+                                      }
+                                    });
+                                  } else { showNotification('Biblioteca de PDF ainda carregando, tente de novo.'); }
+                                }}
+                                className="nb-graph-export-menu__item"
+                                title="Exportar grafo como PDF (A4 paisagem)"
+                                aria-label="Exportar grafo como PDF"
+                              >
+                                <span aria-hidden="true" className="app-icon" data-icon="file-text" />
+                                <span>PDF</span>
+                              </button>
+
+                              <button
+                                role="option"
+                                aria-selected={false}
+                                onClick={() => { setIsReportModalOpen(true); setIsExportMenuOpen(false); }}
+                                className="nb-graph-export-menu__item"
+                                title="Relatório A4 profissional do grafo"
+                                aria-label="Configurar relatório A4"
+                              >
+                                <span aria-hidden="true" className="app-icon" data-icon="file-text" />
+                                <span>Relatório</span>
+                              </button>
+                            </window.Dropdown>
+                          </div>
+                        </div>
+                        </div>{/* /nb-graph-commandbar */}
+
+                        {graphSearchQuery.trim() && searchedNodeIds.size === 0 && (
+                          <div className="nb-graph-search-empty" role="status">
+                            <p className="nb-graph-search-empty__title">Nenhum nó encontrado para “{graphSearchQuery}”.</p>
+                            <p className="nb-graph-search-empty__copy">Revise o termo ou limpe a busca para voltar a ver a rede.</p>
+                            <button
+                              type="button"
+                              onClick={() => setGraphSearchQuery('')}
+                              className="nb-graph-search-empty__action"
+                            >
+                              Limpar busca
+                            </button>
+                          </div>
+                        )}
 
                         {/* Empty state: filtro sem nós (fora da impressão) */}
-                        {filteredNodes.length <= 1 && (
+                        {filteredNodes.length <= 1 && !graphSearchQuery.trim() && (
                           <div className="no-print absolute inset-0 flex items-center justify-center pointer-events-none p-6">
-                            <div className="pointer-events-auto max-w-xs text-center bg-[#0c1518]/95 border border-white/10 rounded-2xl px-5 py-4 shadow-xl">
+                            <div className="pointer-events-auto max-w-xs text-center bg-slate-900/90 border border-white/10 rounded-2xl px-5 py-4 shadow-xl">
                               <p className="text-sm font-bold text-white">Nada por aqui neste filtro</p>
                               <p className="text-xs text-slate-400 mt-1">Adicione uma nota ou troque para Todos para ver a rede completa.</p>
                               <div className="mt-3 flex items-center justify-center gap-2">
                                 <button
                                   onClick={() => setGraphFilterType('all')}
-                                  className="px-3 py-2 min-h-[36px] rounded-full bg-[#5eead4] text-[#042f2e] text-xs font-bold cursor-pointer"
+                                  className="px-3 py-2 min-h-[36px] rounded-full bg-primary text-primary-foreground text-xs font-bold cursor-pointer"
                                 >
                                   Ver tudo
                                 </button>
@@ -1963,354 +2882,214 @@ window.SecondBrain = function SecondBrain(props) {
                           </div>
                         )}
 
-                        {/* Config do relatório: escola/professor + gerar (fora da impressão) */}
-                        {isReportCfgOpen && (
-                          <div
-                            onMouseDown={(e) => e.stopPropagation()}
-                            className="no-print absolute top-28 left-4 z-30 w-72 bg-[#0c1518] border border-white/15 rounded-2xl p-4 shadow-2xl space-y-3"
-                          >
-                            <div className="flex items-center justify-between">
-                              <p className="text-xs font-bold text-white">Cabeçalho do relatório A4</p>
-                              <button
-                                type="button"
-                                onClick={() => setIsReportCfgOpen(false)}
-                                className="text-slate-400 hover:text-white cursor-pointer"
-                                aria-label="Fechar configuração"
-                              >
-                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
-                              </button>
-                            </div>
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-bold text-slate-400">Escola / Instituição</label>
-                              <input
-                                type="text"
-                                value={graphProfile.school || ''}
-                                onChange={(e) => saveGraphProfile({ school: e.target.value })}
-                                placeholder="Ex: E. M. Paulo Freire"
-                                className="w-full px-3 py-2 rounded-xl bg-[#070c0e] border border-white/10 text-white text-xs placeholder-slate-500 focus:ring-2 focus:ring-teal-400/50 focus:outline-none"
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-bold text-slate-400">Professor(a)</label>
-                              <input
-                                type="text"
-                                value={graphProfile.teacher || ''}
-                                onChange={(e) => saveGraphProfile({ teacher: e.target.value })}
-                                placeholder="Ex: Maria Silva"
-                                className="w-full px-3 py-2 rounded-xl bg-[#070c0e] border border-white/10 text-white text-xs placeholder-slate-500 focus:ring-2 focus:ring-teal-400/50 focus:outline-none"
-                              />
-                            </div>
-                            <button
-                              onClick={() => {
-                                setIsReportCfgOpen(false);
-                                const fit = computeFitViewport();
-                                const labelOf = (n) => (n && ((n.titleLines && n.titleLines[0]) || n.title)) || '';
-                                const byId = (id) => nodes.find((x) => x.id === id);
-                                const FILTER_LABELS = { all: 'Todos', bncc: 'BNCC', dua: 'DUA/Inclusão', methodology: 'Metodologias', notes: 'Notas e Insights' };
-                                const svg = document.querySelector('#nb-graph-print .nb-graph-canvas svg');
-                                if (window.exportGraphReportToPDF) {
-                                  window.exportGraphReportToPDF({
-                                    svgEl: svg,
-                                    report: {
-                                      cls: {
-                                        id: cls.id, name: cls.name, subject: cls.subject, grade: cls.grade,
-                                        shift: cls.shift, students: `${cls.students_count || 25} estudantes`,
-                                        skills: taughtSkills
-                                      },
-                                      profile: graphProfile,
-                                      filterLabel: `${FILTER_LABELS[graphFilterType] || 'Todos'} (${filteredNodes.length} nós)`,
-                                      counts: {
-                                        total: filteredNodes.length,
-                                        bncc: filteredNodes.filter((n) => n.type === 'bncc').length,
-                                        dua: filteredNodes.filter((n) => n.type === 'dua').length,
-                                        methodology: filteredNodes.filter((n) => n.type === 'methodology').length,
-                                        notes: classNotes.length
-                                      },
-                                      nodes: filteredNodes.map((n) => ({
-                                        code: n.code || (n.id && n.id.indexOf('bncc-') === 0 ? n.id.slice(5) : ''),
-                                        title: labelOf(n), type: n.type, desc: n.desc || ''
-                                      })),
-                                      edges: filteredEdges.map((e) => ({
-                                        from: labelOf(byId(e.source)), to: labelOf(byId(e.target)), type: e.type
-                                      })),
-                                      notes: classNotes.map((n) => ({ title: n.title, desc: n.desc })),
-                                      aeeNotes: cls.aee_notes || '', pedStyle: cls.pedagogical_style || '',
-                                      fit
-                                    }
-                                  });
-                                } else { showNotification('Biblioteca de PDF ainda carregando, tente de novo.'); }
-                              }}
-                              className="w-full px-3 py-2 min-h-[40px] rounded-xl bg-[#5eead4] text-[#042f2e] text-xs font-bold cursor-pointer transition hover:bg-[#2dd4bf] flex items-center justify-center gap-1.5"
-                            >
-                              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">download</span>
-                              <span>Gerar relatório A4</span>
-                            </button>
-                          </div>
-                        )}
+                        {/* Hint pan/zoom (dentro do wrapper, rodapé centralizado) */}
+                        <div className="no-print absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none">
+                          <span className="nb-graph-hint-label hidden sm:inline px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10 text-slate-400 font-medium">
+                            Arraste para navegar • Scroll para zoom
+                          </span>
+                        </div>
 
-                        {/* CONTROLES DE ZOOM (DOCK ESCURO COMPACTO) */}
-                        <div
-                          onMouseDown={(e) => e.stopPropagation()}
-                          className="no-print absolute bottom-4 left-4 bg-[#0c1518]/90 backdrop-blur-md p-1 rounded-xl border border-white/10 flex items-center gap-0.5 shadow-lg z-20"
-                        >
+                        {/* Zoom dock (dentro do wrapper, canto inferior esquerdo) */}
+                        <div className="nb-graph-zoom-dock">
                           <button
-                            onClick={() => setGraphZoom(prev => Math.min(prev + 0.15, 2.4))}
-                            className="w-9 h-9 rounded-lg hover:bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer transition"
+                            onClick={() => { hasManualGraphInteractionRef.current = true; setGraphZoom(prev => Math.min(prev + 0.15, 2.2)); }}
+                            className="nb-graph-zoom-btn"
                             title="Aumentar Zoom"
                             aria-label="Aumentar zoom"
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">add</span>
+                            <span aria-hidden="true" className="app-icon" data-icon="plus" />
                           </button>
                           <button
                             onClick={() => {
+                              hasManualGraphInteractionRef.current = true;
                               setGraphZoom(1.0);
                               setGraphPanOffset({ x: 0, y: 0 });
                               setGraphNodePositions({});
                             }}
-                            className="px-2.5 h-9 rounded-lg hover:bg-white/10 text-slate-200 text-xs font-mono font-bold cursor-pointer transition flex items-center gap-1"
-                            title="Resetar Posições & Zoom (100%)"
-                            aria-label="Resetar zoom e posições"
+                            className="nb-graph-zoom-btn"
+                            title="Resetar zoom e posições para 100%"
+                            aria-label={`Resetar zoom e posições (zoom atual ${Math.round(graphZoom * 100)}%)`}
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[13px] text-teal-400">my_location</span>
+                            <span aria-hidden="true" className="app-icon" data-icon="crosshair" />
                             <span>{Math.round(graphZoom * 100)}%</span>
                           </button>
                           <button
-                            onClick={() => setGraphZoom(prev => Math.max(prev - 0.15, 0.4))}
-                            className="w-9 h-9 rounded-lg hover:bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer transition"
+                            onClick={() => { hasManualGraphInteractionRef.current = true; setGraphZoom(prev => Math.max(prev - 0.15, 0.4)); }}
+                            className="nb-graph-zoom-btn"
                             title="Diminuir Zoom"
                             aria-label="Diminuir zoom"
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">remove</span>
+                            <span aria-hidden="true" className="app-icon" data-icon="minus" />
                           </button>
-                        </div>
-
-                        {/* Hint discreto na base */}
-                        <div className="no-print absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none hidden sm:block">
-                          <span className="px-3 py-1 rounded-full bg-[#0c1518]/85 border border-white/[0.08] text-slate-400 text-[11px] font-medium backdrop-blur-sm">
-                            Arraste para navegar • Scroll para zoom
-                          </span>
                         </div>
                       </div>
 
-                      {/* PAINEL LATERAL DIREITO OBSIDIAN (fora da impressão: só o grafo sai no papel) */}
+                        </div>
+
+                        <button
+                          ref={mobileDetailsToggleRef}
+                          type="button"
+                          className="nb-graph-mobile-details-toggle"
+                          aria-expanded={isMobileDetailsOpen}
+                          aria-controls="nb-graph-details-sidebar"
+                          onClick={() => setIsMobileDetailsOpen((open) => !open)}
+                        >
+                          <span className="nb-graph-mobile-details-toggle__label">Detalhes do nó</span>
+                          <span className="nb-graph-mobile-details-toggle__summary">
+                            {selectedNodeData ? selectedNodeData.title : 'Selecione um nó'}
+                          </span>
+                          <span aria-hidden="true" className="app-icon" data-icon={isMobileDetailsOpen ? 'caret-down' : 'caret-up'} />
+                        </button>
+
+                        </div>
+
+                      {/* PAINEL LATERAL DIREITO (fora da impressão: só o grafo sai no papel) */}
                       {/* ============================================================ */}
-                      <div className="no-print w-full lg:w-[350px] bg-[#091113] border-t lg:border-t-0 lg:border-l border-white/[0.08] p-5 flex flex-col justify-between overflow-y-auto space-y-5 shrink-0">
+                      <div
+                        id="nb-graph-details-sidebar"
+                        className={`nb-graph-sidebar ${isMobileDetailsOpen ? 'is-open' : ''}`}
+                      >
+                        <button
+                          ref={mobileDetailsCloseRef}
+                          type="button"
+                          className="nb-graph-sidebar__mobile-close"
+                          aria-label="Fechar detalhes do nó"
+                          onClick={() => setIsMobileDetailsOpen(false)}
+                        >
+                          <span aria-hidden="true" className="app-icon" data-icon="x" />
+                        </button>
                         
-                        <div className="space-y-4">
+                        {/* Conteúdo rolável do painel (o rodapé de ações é fixo) */}
+                        <div className="nb-graph-sidebar__content">
                           {/* Badge da Turma */}
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-teal-500/15 text-teal-300 border border-teal-400/25">
-                              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">hub</span>
-                              <span>{cls.students_count || 25} ALUNOS</span>
-                            </span>
-                            <span className="text-[11px] font-mono text-slate-500">
-                              {filteredNodes.length} nós
+                          <div className="nb-graph-sidebar__header">
+                            <span className="nb-graph-sidebar__badge">
+                              <span aria-hidden="true" className="app-icon" data-icon="brain" />
+                              <span>{studentsLabel.toUpperCase()}</span>
                             </span>
                           </div>
 
                           {/* Título & Disciplina */}
                           <div>
-                            <h3 className="font-extrabold text-lg text-white tracking-tight">
-                              {cls.name}
-                            </h3>
-                            <p className="text-xs text-slate-400 mt-0.5">{cls.subject} • {cls.shift}</p>
+                            <h3 className="nb-graph-sidebar__title">{cls.name}</h3>
+                            <p className="nb-graph-sidebar__subtitle">{cls.subject} • {cls.shift}</p>
                           </div>
 
-                          {/* Card Dinâmico: Empty state ou Nó Selecionado com Conexões */}
-                          {!activeGraphNode ? (
-                            <div className="bg-[#0e191c] rounded-2xl p-5 border border-white/[0.08] text-center space-y-2.5 shadow-inner">
-                              <div className="w-10 h-10 mx-auto rounded-xl bg-teal-500/10 border border-teal-400/20 flex items-center justify-center text-teal-300">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">psychology</span>
-                              </div>
-                              <h4 className="font-bold text-sm text-white">
-                                Explore a rede da turma
-                              </h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">
-                                Selecione um nó no grafo para ver detalhes e conexões.
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="bg-[#0e191c] rounded-2xl p-4 border border-teal-400/30 space-y-3 shadow-lg">
-                              <div className="flex items-center justify-between gap-2">
-                                <span 
-                                  className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase"
-                                  style={{ backgroundColor: `${activeNodeData.color}22`, color: activeNodeData.color, border: `1px solid ${activeNodeData.color}45` }}
-                                >
-                                  {activeNodeData.badge || activeNodeData.subtitle}
-                                </span>
-                                <div className="flex items-center gap-1">
-                                  {activeNodeData.isCustomNote && (
-                                    <button
-                                      onClick={() => {
-                                        setCustomGraphNotes(prev => prev.filter(n => n.id !== activeNodeData.id));
-                                        setActiveGraphNode(null);
-                                        showNotification('Nota removida do grafo da turma!');
-                                      }}
-                                      className="p-1 text-rose-400 hover:text-rose-300 hover:bg-rose-950/60 rounded-md transition text-xs flex items-center gap-1 cursor-pointer"
-                                      title="Excluir esta Nota"
-                                    >
-                                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">delete</span>
-                                    </button>
-                                  )}
-                                  <button 
-                                    onClick={() => setActiveGraphNode(null)} 
-                                    className="text-slate-400 hover:text-white text-xs cursor-pointer p-1 rounded-md hover:bg-white/10 transition"
-                                    title="Voltar à visão geral"
-                                    aria-label="Desmarcar nó"
-                                  >
-                                    <span aria-hidden="true" className="material-symbols-outlined text-[15px]">close</span>
-                                  </button>
-                                </div>
-                              </div>
+                          {/* Card Dinâmico do Nó Selecionado */}
+                          <window.GraphInspector
+                            activeNode={activeGraphNode}
+                            classData={cls}
+                            onCreateNote={() => {
+                              setNewNoteForm({
+                                type: 'note',
+                                title: '',
+                                desc: '',
+                                parentId: actionNodeData ? actionNodeData.id : 'root'
+                              });
+                              setIsAddNoteModalOpen(true);
+                            }}
+                          />
 
-                              <div>
-                                <h4 className="font-bold text-sm text-white leading-snug">
-                                  {activeNodeData.title}
-                                </h4>
-                                <p className="text-xs text-slate-300 leading-relaxed mt-1.5">
-                                  {activeNodeData.desc}
-                                </p>
-                              </div>
-
-                              {/* Conexões Sinápticas Clicáveis */}
-                              {(() => {
-                                const neighbors = filteredEdges
-                                  .filter((e) => e.source === activeNodeData.id || e.target === activeNodeData.id)
-                                  .map((e) => {
-                                    const otherId = e.source === activeNodeData.id ? e.target : e.source;
-                                    return filteredNodes.find((n) => n.id === otherId);
-                                  })
-                                  .filter(Boolean);
-                                if (neighbors.length === 0) return null;
-                                return (
-                                  <div className="pt-2.5 border-t border-white/[0.07] space-y-1.5">
-                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                      Conexões ({neighbors.length})
-                                    </span>
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {neighbors.map((nb) => (
-                                        <button
-                                          key={nb.id}
-                                          type="button"
-                                          onClick={() => setActiveGraphNode(nb)}
-                                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/10 border border-white/10 text-[11px] text-slate-200 transition cursor-pointer"
-                                        >
-                                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: nb.color }}></span>
-                                          <span className="truncate max-w-[140px]">
-                                            {(nb.titleLines && nb.titleLines[0]) || nb.title}
+                          {(() => {
+                            const legendItems = [
+                              { id: 'root', name: 'Turma', color: '#1565c0', count: studentsLabel },
+                              { id: 'bncc', name: 'Habilidades BNCC', color: '#1c9cf0', count: nodes.filter((n) => n.type === 'bncc').length },
+                              { id: 'dua', name: 'DUA / Inclusão', color: '#00b87a', count: nodes.filter((n) => n.type === 'dua').length },
+                              { id: 'methodology', name: 'Metodologias', color: '#f7b928', count: nodes.filter((n) => n.type === 'methodology').length },
+                              { id: 'note', name: 'Notas de Campo', color: '#f59e0b', count: nodes.filter((n) => n.type === 'note').length },
+                              { id: 'subnote', name: 'Subnotas / Insights', color: '#e0245e', count: nodes.filter((n) => n.type === 'subnote').length },
+                              { id: 'concept', name: 'Conceitos / Tags', color: '#8b5cf6', count: nodes.filter((n) => n.type === 'concept').length },
+                              { id: 'plan', name: 'Planos de Aula', color: '#8b5cf6', count: nodes.filter((n) => n.type === 'plan').length }
+                            ].filter((item) => item.id === 'root' || item.count > 0);
+                            return (
+                              <details className="nb-graph-legend">
+                                <summary className="nb-graph-legend__summary">
+                                  <span className="nb-graph-legend__label">
+                                    <span aria-hidden="true" className="app-icon" data-icon="shapes" />
+                                    <span>Legenda da Rede</span>
+                                  </span>
+                                  <span className="nb-graph-legend__summary-count">{legendItems.length} tipos</span>
+                                </summary>
+                                <div className="nb-graph-legend__items">
+                                  {legendItems.map((item) => (
+                                    <div className="nb-graph-legend__item" key={item.id}>
+                                      <span className="nb-graph-legend__dot" style={{ background: item.color }} />
+                                      <div className="nb-graph-legend__info">
+                                        <div className="nb-graph-legend__row">
+                                          <span className="nb-graph-legend__name">{item.name}</span>
+                                          <span className="nb-graph-legend__count">
+                                            {item.id === 'root' ? item.count : `${item.count} nós`}
                                           </span>
-                                        </button>
-                                      ))}
+                                        </div>
+                                      </div>
                                     </div>
-                                  </div>
-                                );
-                              })()}
-                            </div>
-                          )}
-
-                          {/* LEGENDA DA REDE (EXPANSÍVEL ESTILO OBSIDIAN) */}
-                          <div className="bg-[#0e191c]/80 rounded-2xl border border-white/[0.07] overflow-hidden">
-                            <button
-                              type="button"
-                              onClick={() => setIsLegendOpen((v) => !v)}
-                              aria-expanded={isLegendOpen}
-                              className="w-full px-4 py-3 flex items-center justify-between text-xs hover:bg-white/[0.03] transition cursor-pointer"
-                            >
-                              <span className="font-semibold text-slate-300 flex items-center gap-2">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-slate-400">lan</span>
-                                <span>Legenda da Rede</span>
-                              </span>
-                              <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                                <span>5 tipos</span>
-                                <span aria-hidden="true" className={`material-symbols-outlined text-[16px] transition-transform duration-200 ${isLegendOpen ? 'rotate-180' : ''}`}>
-                                  expand_more
-                                </span>
-                              </span>
-                            </button>
-
-                            {isLegendOpen && (
-                              <div className="px-4 pb-3.5 pt-1 space-y-2 border-t border-white/[0.06] text-xs">
-                                {[
-                                  { color: '#2563eb', label: 'Núcleo da Turma', desc: `${cls.students_count || 25} alunos` },
-                                  { color: '#1c9cf0', label: 'Sinapse BNCC', desc: 'Habilidades curriculares' },
-                                  { color: '#00b87a', label: 'Inclusão DUA / AEE', desc: 'Engajamento adaptativo' },
-                                  { color: '#f7b928', label: 'Metodologia Ativa', desc: 'Maker & projetos' },
-                                  { color: '#e0245e', label: 'Notas & Insights', desc: 'Registros e conceitos' }
-                                ].map((item) => (
-                                  <div key={item.label} className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color, boxShadow: `0 0 8px ${item.color}` }}></span>
-                                      <span className="text-slate-200 font-medium">{item.label}</span>
-                                    </div>
-                                    <span className="text-[11px] text-slate-500">{item.desc}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
+                                  ))}
+                                </div>
+                              </details>
+                            );
+                          })()}
                         </div>
 
-                        {/* Botões de Ação na Base */}
-                        <div className="pt-4 border-t border-white/[0.08] space-y-2.5">
+                        {/* Botões de Ação na Base (rodapé fixo do painel) */}
+                        <div className="nb-graph-sidebar__actions">
                           <button
                             onClick={() => {
-                              const skillFocus = activeNodeData.type === 'bncc' ? [activeNodeData.code] : (cls.taught_skills || []);
+                              const skillFocus = actionNodeData.type === 'bncc' ? [actionNodeData.code] : (cls.taught_skills || []);
                               setNovoPlanoForm({
                                 ...novoPlanoForm,
                                 serie: cls.grade,
                                 disciplina: cls.subject,
                                 skill_codes: skillFocus,
-                                classroom_description: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${activeNodeData.title}`
+                                classroom_description: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${actionNodeData.title}`
                               });
                               closeGraph();
                               setCurrentView('novo_plano');
                             }}
-                            className="w-full py-3 px-4 bg-[#5eead4] hover:bg-[#2dd4bf] text-[#042f2e] rounded-xl text-xs sm:text-sm font-bold transition shadow-[0_0_20px_rgba(94,234,212,0.2)] flex items-center justify-center gap-2 cursor-pointer"
+                            className="nb-graph-inspector__btn nb-graph-inspector__btn--primary"
                           >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">play_arrow</span>
+                            <span aria-hidden="true" className="app-icon" data-icon="play" />
                             <span>{activeGraphNode ? 'Planejar Aula com este Foco' : 'Planejar Aula da Turma'}</span>
                           </button>
 
-                          <div className="grid grid-cols-2 gap-2">
+                          <div className="nb-graph-sidebar__secondary-actions">
                             <button
                               onClick={() => {
                                 setSelectedClassForJournal(cls);
                                 setNewJournalForm({
                                   ...newJournalForm,
                                   class_id: cls.id,
-                                  theme: `Aula sobre ${activeNodeData.title}`,
-                                  bncc_codes: activeNodeData.type === 'bncc' ? activeNodeData.code : (cls.taught_skills || []).join(', ')
+                                  theme: `Aula sobre ${actionNodeData.title}`,
+                                  bncc_codes: actionNodeData.type === 'bncc' ? actionNodeData.code : (cls.taught_skills || []).join(', ')
                                 });
                                 closeGraph();
                                 setIsNewJournalModalOpen(true);
                               }}
-                              className="py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="nb-graph-inspector__btn nb-graph-inspector__btn--ghost"
                             >
-                              <span aria-hidden="true" className="material-symbols-outlined text-[15px]">menu_book</span>
+                              <span aria-hidden="true" className="app-icon" data-icon="book-open" />
                               <span>Registrar Diário</span>
                             </button>
-
                             <button
+                              type="button"
                               onClick={() => {
                                 setNewNoteForm({
                                   type: 'note',
                                   title: '',
                                   desc: '',
-                                  parentId: activeNodeData ? activeNodeData.id : 'root'
+                                  parentId: actionNodeData ? actionNodeData.id : 'root'
                                 });
                                 setIsAddNoteModalOpen(true);
                               }}
-                              className="py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="nb-graph-inspector__btn nb-graph-inspector__btn--ghost"
+                              title="Adicionar Nova Nota"
                             >
-                              <span aria-hidden="true" className="material-symbols-outlined text-[15px]">add</span>
+                              <span aria-hidden="true" className="app-icon" data-icon="plus" />
                               <span>Nota</span>
                             </button>
                           </div>
                         </div>
 
-                      </div>
                     </div>
-
                     {/* MENU DE CONTEXTO do botão direito (nó ou fundo vazio) */}
                     {ctxMenu && window.GraphContextMenu && (() => {
                       const built = ctxMenuItems();
@@ -2327,22 +3106,62 @@ window.SecondBrain = function SecondBrain(props) {
                     })()}
 
                     {/* ============================================================ */}
+                    {/* MODAL: CONFIGURAÇÃO DE FÍSICA (v2) */}
+                    {/* ============================================================ */}
+                    <window.GraphPhysicsModal
+                      isOpen={isPhysicsModalOpen}
+                      onClose={() => setIsPhysicsModalOpen(false)}
+                      physicsConfig={physicsConfig}
+                      onConfigChange={setPhysicsConfig}
+                      onReset={() => { setPhysicsConfig({ charge: -1400, linkDistance: 110, centerGravity: 0.02 }); setGraphNodePositions({}); }}
+                      isPhysicsActive={isPhysicsActive}
+                      onTogglePhysics={() => setIsPhysicsActive((v) => !v)}
+                    />
+
+                    {/* ============================================================ */}
+                    {/* MODAL: RELATÓRIO A4 (v2) */}
+                    {/* ============================================================ */}
+                    <window.GraphReportModal
+                      isOpen={isReportModalOpen}
+                      onClose={() => setIsReportModalOpen(false)}
+                      cls={cls}
+                      graphProfile={graphProfile}
+                      onProfileChange={saveGraphProfile}
+                      filteredNodes={filteredNodes}
+                      filteredEdges={filteredEdges}
+                      classNotes={classNotes}
+                      taughtSkills={taughtSkills}
+                      graphFilterType={graphFilterType}
+                      graphZoom={graphZoom}
+                      graphPanOffset={graphPanOffset}
+                      graphNodePositions={graphNodePositions}
+                      nodes={nodes}
+                      onGenerateReport={handleGenerateReport}
+                    />
+
+                    {/* ============================================================ */}
                     {/* MODAL: ADICIONAR NOTA / SUBNOTA NO GRAFO */}
                     {/* ============================================================ */}
                     {isAddNoteModalOpen && (
-                      <div className="no-print absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
-                        <div className="bg-slate-900 border border-[#2dd4bf]/40 rounded-2xl max-w-lg w-full p-6 text-white shadow-2xl space-y-5">
+                      <window.ModalBase
+                        onClose={() => setIsAddNoteModalOpen(false)}
+                        labelledBy="nb-add-note-title"
+                        describedBy="nb-add-note-desc"
+                        size="lg"
+                        panelClassName="nb-add-note-modal"
+                      >
+                        <div className="p-6 text-white space-y-5">
                           
                           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                             <div className="flex items-center gap-2.5">
                               <div className="w-8 h-8 rounded-xl bg-[#2dd4bf]/20 border border-[#2dd4bf]/40 flex items-center justify-center text-[#2dd4bf]">
-                                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add_circle</span>
+                                <span aria-hidden="true" className="app-icon text-[20px]" data-icon="plus-circle" />
                               </div>
                               <div>
-                                <h3 className="font-bold text-base text-white">
+                                <h3 id="nb-add-note-title" className="font-bold text-base text-white">
                                   Adicionar Nota / Insight ao Grafo
                                 </h3>
-                                <p className="text-xs text-slate-500">Turma: {cls.name}</p>
+                                <p id="nb-add-note-desc" className="text-xs text-slate-500">Turma: {cls.name}</p>
                               </div>
                             </div>
                             <button
@@ -2350,7 +3169,7 @@ window.SecondBrain = function SecondBrain(props) {
                               className="w-9 h-9 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition"
                               aria-label="Fechar adicionar nota"
                             >
-                              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">close</span>
+                              <span aria-hidden="true" className="app-icon text-[18px]" data-icon="x" />
                             </button>
                           </div>
 
@@ -2381,7 +3200,7 @@ window.SecondBrain = function SecondBrain(props) {
                                 id: `note-${Date.now()}`,
                                 classId: cls.id,
                                 type: newNoteForm.type,
-                                parentId: newNoteForm.parentId || 'root',
+                                parentId: window.nbResolveParentId(nodes, newNoteForm.parentId || 'root'),
                                 titleLines: [
                                   newNoteForm.title.length > 20 ? newNoteForm.title.substring(0, 20) + '...' : newNoteForm.title,
                                   typeBadges[newNoteForm.type]
@@ -2398,6 +3217,11 @@ window.SecondBrain = function SecondBrain(props) {
                               };
 
                               setCustomGraphNotes(prev => [newNote, ...prev]);
+                              // Task 6 (integração): registra a posição escolhida (ex.: drop do
+                              // "Adicionar Nota aqui") ANTES do rebuild — o seed espiral cobre só
+                              // ids SEM posição, então a escolha do usuário vira posição salva
+                              // e não é sobrescrita pela espiral.
+                              setGraphNodePositions(prev => ({ ...prev, [newNote.id]: { x: newNote.x, y: newNote.y } }));
                               setActiveGraphNode(newNote);
                               setIsAddNoteModalOpen(false);
                               showNotification('Nova nota conectada à Rede Neural com sucesso! ✨');
@@ -2423,7 +3247,7 @@ window.SecondBrain = function SecondBrain(props) {
                                         : 'border-slate-700 text-slate-500 bg-slate-800/60 hover:bg-slate-800'
                                     }`}
                                   >
-                                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{t.icon}</span>
+                                    <span aria-hidden="true" className="app-icon text-[18px]" data-icon={t.icon} />
                                     <span className="text-xs">{t.label}</span>
                                   </button>
                                 ))}
@@ -2452,8 +3276,9 @@ window.SecondBrain = function SecondBrain(props) {
                                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none cursor-pointer"
                               >
                                 <option value="root">Núcleo Central da Turma ({cls.name})</option>
-                                <option value={`bncc-${defaultSkills[0]}`}>Habilidade BNCC {defaultSkills[0]}</option>
-                                {secondSkill && <option value={`bncc-${secondSkill}`}>Habilidade BNCC {secondSkill}</option>}
+                                {nodes.filter((n) => n.type === 'bncc').map((n) => (
+                                  <option key={n.id} value={n.id}>Habilidade BNCC {n.code || n.id}</option>
+                                ))}
                                 <option value="mth-maker">Metodologia Ativa (Cultura Maker)</option>
                                 <option value="dua-gamificacao">Inclusão DUA &amp; AEE (Gamificação)</option>
                               </select>
@@ -2483,14 +3308,14 @@ window.SecondBrain = function SecondBrain(props) {
                                 type="submit"
                                 className="px-5 py-2 rounded-full bg-primary hover:brightness-110 text-primary-foreground font-bold transition cursor-pointer flex items-center gap-1.5"
                               >
-                                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">hub</span>
+                                <span aria-hidden="true" className="app-icon text-[16px]" data-icon="flow-arrow" />
                                 <span>Conectar ao Grafo</span>
                               </button>
                             </div>
                           </form>
 
                         </div>
-                      </div>
+                      </window.ModalBase>
                     )}
 
                   </div>
@@ -2508,7 +3333,7 @@ window.SecondBrain = function SecondBrain(props) {
                 panelClassName="nb-modal"
               >
                 <div className="nb-modal__cover nb-modal__cover--turma">
-                  <span aria-hidden="true" className="material-symbols-outlined nb-modal__cover-icon">groups</span>
+                  <span aria-hidden="true" className="app-icon nb-modal__cover-icon" data-icon="users" />
                   <div className="nb-modal__cover-text">
                     <p className="nb-modal__eyebrow">Caderno Pedagógico</p>
                     <h3 id="sb-modal-turma-title" className="nb-modal__title">Cadastrar Nova Turma</h3>
@@ -2519,12 +3344,12 @@ window.SecondBrain = function SecondBrain(props) {
                     className="nb-modal__close"
                     aria-label="Fechar diálogo"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined">close</span>
+                    <span aria-hidden="true" className="app-icon" data-icon="x" />
                   </button>
                 </div>
 
                 <div className="nb-modal__body">
-                  <p id="sb-modal-turma-desc" className="sr-only" style={srOnlyStyle}>
+                  <p id="sb-modal-turma-desc" className="sr-only">
                     Formulário de cadastro de turma com identificação, componente curricular, turno e observações de inclusão.
                   </p>
 
@@ -2565,13 +3390,45 @@ window.SecondBrain = function SecondBrain(props) {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Componente Curricular</label>
-                        <input
-                          type="text"
+                        <select
                           required
                           value={newClassForm.subject}
                           onChange={e => setNewClassForm({ ...newClassForm, subject: e.target.value })}
                           className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
-                        />
+                        >
+                          <option value="">Selecione um componente</option>
+                          <optgroup label="Educação Infantil">
+                            <option>Campos de Experiência</option>
+                          </optgroup>
+                          <optgroup label="Ensino Fundamental - Anos Iniciais">
+                            <option>Língua Portuguesa</option>
+                            <option>Matemática</option>
+                            <option>Ciências da Natureza</option>
+                            <option>História</option>
+                            <option>Geografia</option>
+                            <option>Arte</option>
+                            <option>Educação Física</option>
+                            <option>Ensino Religioso</option>
+                          </optgroup>
+                          <optgroup label="Ensino Fundamental - Anos Finais">
+                            <option>Língua Portuguesa</option>
+                            <option>Língua Inglesa</option>
+                            <option>Arte</option>
+                            <option>Educação Física</option>
+                            <option>Matemática</option>
+                            <option>Ciências da Natureza</option>
+                            <option>História</option>
+                            <option>Geografia</option>
+                            <option>Ensino Religioso</option>
+                            <option>Computação</option>
+                          </optgroup>
+                          <optgroup label="Ensino Médio">
+                            <option>Linguagens e suas Tecnologias</option>
+                            <option>Matemática e suas Tecnologias</option>
+                            <option>Ciências da Natureza e suas Tecnologias</option>
+                            <option>Ciências Humanas e suas Tecnologias</option>
+                          </optgroup>
+                        </select>
                       </div>
                       <div>
                         <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nº de Alunos</label>
@@ -2604,7 +3461,7 @@ window.SecondBrain = function SecondBrain(props) {
                       <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Observações DUA / AEE (Inclusão)</label>
                       <textarea
                         rows={2}
-                        placeholder="Ex: 2 estudantes precisam de rotina visual; 1 precisa de fonte ampliada (sem nomes nem diagnósticos)"
+                        placeholder="Ex: 2 alunos com TEA, 1 com baixa visão..."
                         value={newClassForm.aee_notes}
                         onChange={e => setNewClassForm({ ...newClassForm, aee_notes: e.target.value })}
                         className="w-full bg-input border border-border rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-ring"
@@ -2641,7 +3498,7 @@ window.SecondBrain = function SecondBrain(props) {
                 panelClassName="nb-modal"
               >
                 <div className="nb-modal__cover nb-modal__cover--diario">
-                  <span aria-hidden="true" className="material-symbols-outlined nb-modal__cover-icon">auto_stories</span>
+                  <span aria-hidden="true" className="app-icon nb-modal__cover-icon" data-icon="book-open-text" />
                   <div className="nb-modal__cover-text">
                     <p className="nb-modal__eyebrow">Caderno Pedagógico</p>
                     <h3 id="sb-modal-diario-title" className="nb-modal__title">Registrar Reflexão Pós-Aula</h3>
@@ -2652,12 +3509,12 @@ window.SecondBrain = function SecondBrain(props) {
                     className="nb-modal__close"
                     aria-label="Fechar diálogo"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined">close</span>
+                    <span aria-hidden="true" className="app-icon" data-icon="x" />
                   </button>
                 </div>
 
                 <div className="nb-modal__body">
-                  <p id="sb-modal-diario-desc" className="sr-only" style={srOnlyStyle}>
+                  <p id="sb-modal-diario-desc" className="sr-only">
                     Formulário de registro pós-aula com turma, tema da aula, o que funcionou, o que ajustar, avaliação e habilidades mobilizadas.
                   </p>
 
@@ -2733,7 +3590,7 @@ window.SecondBrain = function SecondBrain(props) {
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
                             <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                              <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">description</span>
+                              <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="file-text" />
                               <span>Tema / Objeto da Aula</span>
                             </label>
                             {matchedPlans.length > 0 && (
@@ -2878,6 +3735,34 @@ window.SecondBrain = function SecondBrain(props) {
                   </form>
                 </div>
               </window.ModalBase>
+            )}
+
+            {/* MODAL: PLANEJAR AULA A PARTIR DO GRAFO (ModalPlanejarAula) */}
+            {isModalPlanejarAulaOpen && window.ModalPlanejarAula && (
+              <window.ModalPlanejarAula
+                isOpen={isModalPlanejarAulaOpen}
+                data={modalPlanejarAulaData}
+                onClose={() => {
+                  setIsModalPlanejarAulaOpen(false);
+                  setTimeout(() => setModalPlanejarAulaData(null), 200);
+                }}
+                onGenerate={(planData) => {
+                  setNovoPlanoForm({
+                    ...novoPlanoForm,
+                    titulo: planData.titulo,
+                    serie: planData.serie,
+                    disciplina: planData.disciplina,
+                    skill_codes: planData.relatedSkills,
+                    classroom_description: planData.classroomDescription,
+                    metodologia: planData.metodologia,
+                    observacoes: planData.observacoes,
+                    duracao: planData.duracao,
+                    turma: planData.turma,
+                  });
+                  closeGraph();
+                  setCurrentView('novo_plano');
+                }}
+              />
             )}
 
           </div>

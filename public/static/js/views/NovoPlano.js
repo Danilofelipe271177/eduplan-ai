@@ -41,7 +41,8 @@ window.NovoPlano = function NovoPlano({
   turmaDescricao,
   isGenerating,
   generatingStep,
-  allLocalSkills
+  allLocalSkills,
+  ragUploadProgress
 }) {
   const bloomLevels = BLOOM_LEVELS && BLOOM_LEVELS.length > 0 ? BLOOM_LEVELS : window.BLOOM_LEVELS || [];
   const resolveBloomInfo = getBloomInfo || window.getBloomInfo || null;
@@ -50,8 +51,16 @@ window.NovoPlano = function NovoPlano({
   // ---- Catálogo BNCC + seleção de habilidades (Componente + Etapa/Ano) ----
   const skillMatch = window.skillSelection;
   const [isSkillsDropdownOpen, setIsSkillsDropdownOpen] = React.useState(false);
+  const [isSkillsCatalogOpen, setIsSkillsCatalogOpen] = React.useState(false);
   const [relaxarComponente, setRelaxarComponente] = React.useState(false);
   const [listaLimite, setListaLimite] = React.useState(100);
+  const [isSuggestOpen, setIsSuggestOpen] = React.useState(false);
+  const [suggestedSkills, setSuggestedSkills] = React.useState([]);
+  const [suggestLoading, setSuggestLoading] = React.useState(false);
+  const [suggestPool, setSuggestPool] = React.useState([]);
+  const [suggestOffset, setSuggestOffset] = React.useState(0);
+  const [suggestError, setSuggestError] = React.useState('');
+  const suggestButtonRef = React.useRef(null);
   const catalogoSkills = React.useMemo(() => {
     if (Array.isArray(allLocalSkills) && allLocalSkills.length > 0) return allLocalSkills;
     return Array.isArray(window._bncc_skills_cache) ? window._bncc_skills_cache : [];
@@ -92,6 +101,23 @@ window.NovoPlano = function NovoPlano({
     if (typeof window.deriveComponente !== 'function') return '';
     return window.deriveComponente(basket, catalogoSkills) || '';
   }, [basket, catalogoSkills]);
+  const basketSignature = (basket || []).join('|');
+
+  // A cesta mudou por acao do proprio Conector (adicionar sugestao / todas)?
+  // Os handlers ja removem o item adicionado do pool; zerar as sugestoes aqui
+  // deixava o modal em branco apos "Adicionar" (bug). Mudancas na cesta vindas
+  // de fora do conector continuam invalidando as sugestoes (reset normal).
+  const cestaMudouPeloConectorRef = React.useRef(false);
+  React.useEffect(() => {
+    if (cestaMudouPeloConectorRef.current) {
+      cestaMudouPeloConectorRef.current = false;
+      return;
+    }
+    setSuggestOffset(0);
+    setSuggestPool([]);
+    setSuggestedSkills([]);
+    setSuggestError('');
+  }, [basketSignature]);
   const avisoDivergenciaRef = React.useRef('');
   React.useEffect(() => {
     const normalizar = valor => window.normComp ? window.normComp(valor) : valor || '';
@@ -147,34 +173,92 @@ window.NovoPlano = function NovoPlano({
     const dentro = new Set(habilidadesFiltradas.map(s => s.codigo));
     return basket.filter(c => !dentro.has(c));
   }, [basket, habilidadesFiltradas]);
+  const carregarSugestoes = async () => {
+    const habilidadesDaCesta = (basket || []).map(codigo => catalogoSkills.find(s => s && s.codigo === codigo)).filter(Boolean);
+    if (habilidadesDaCesta.length === 0) {
+      if (showNotification) showNotification('Selecione uma habilidade primeiro');
+      return;
+    }
+    const {
+      buildConnectorQuery,
+      rankConnectorCandidates,
+      windowSuggestions,
+      CONNECTOR_WINDOW
+    } = window;
+    if (typeof buildConnectorQuery !== 'function' || typeof rankConnectorCandidates !== 'function' || typeof windowSuggestions !== 'function') {
+      if (showNotification) showNotification('Erro ao buscar sugestões');
+      return;
+    }
+    setIsSuggestOpen(true);
+    setSuggestError('');
+    setSuggestLoading(true);
+    try {
+      const {
+        params
+      } = buildConnectorQuery(habilidadesDaCesta, novoPlanoForm);
+      const res = await fetch('/api/semantic-search?' + new URLSearchParams(params).toString());
+      if (!res.ok) throw new Error('Erro na busca');
+      const data = await res.json();
+      const results = Array.isArray(data) ? data : data.results || data.items || [];
+      const pool = rankConnectorCandidates(results, habilidadesDaCesta, basket);
+      const janela = windowSuggestions(pool, suggestOffset, CONNECTOR_WINDOW || 6);
+      setSuggestPool(pool);
+      setSuggestedSkills(janela.items);
+      setSuggestOffset(janela.nextOffset);
+    } catch (e) {
+      setSuggestPool([]);
+      setSuggestedSkills([]);
+      setSuggestOffset(0);
+      setSuggestError('Não foi possível conectar com a cesta. Tente novamente.');
+    } finally {
+      setSuggestLoading(false);
+    }
+  };
+  const adicionarSugestao = codigo => {
+    if (!codigo) return;
+    cestaMudouPeloConectorRef.current = true;
+    toggleBasket(codigo);
+    setSuggestedSkills(prev => prev.filter(entry => {
+      const skill = entry && entry.skill ? entry.skill : entry;
+      return String(skill && (skill.codigo || skill.code || skill.id) || '') !== codigo;
+    }));
+    setSuggestPool(prev => prev.filter(entry => {
+      const skill = entry && entry.skill ? entry.skill : entry;
+      return String(skill && (skill.codigo || skill.code || skill.id) || '') !== codigo;
+    }));
+  };
+  const adicionarTodasSugestoes = () => {
+    cestaMudouPeloConectorRef.current = true;
+    (suggestedSkills || []).forEach(entry => {
+      const skill = entry && entry.skill ? entry.skill : entry;
+      const codigo = String(skill && (skill.codigo || skill.code || skill.id) || '');
+      if (codigo) toggleBasket(codigo);
+    });
+    setSuggestedSkills([]);
+    setSuggestPool([]);
+    setIsSuggestOpen(false);
+  };
   return /*#__PURE__*/React.createElement("div", {
     key: "novo-plano-view",
     className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "sticky top-0 z-40 -mt-6 md:-mt-8 pt-6 md:pt-8 pb-4 bg-background/95 backdrop-blur-xl -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8"
-  }, /*#__PURE__*/React.createElement(window.PageHero, {
-    badgeIcon: "auto_fix_high",
-    badge: "IA Pedag\xF3gica Especializada",
+  }, /*#__PURE__*/React.createElement(window.PlanPageHeader, {
+    eyebrow: "IA Pedagogica Especializada",
     title: "Gerador de Plano de Aula Inteligente",
-    titleId: "novo-plano-title",
-    subtitle: "Preencha os dados essenciais da aula. Nossa IA integrar\xE1 automaticamente as habilidades e metodologias ativas alinhadas \xE0 BNCC e Diretrizes do RN."
-  })), /*#__PURE__*/React.createElement("form", {
+    subtitle: "Preencha os dados essenciais da aula.",
+    icon: "sparkle",
+    badge: "BNCC",
+    onBack: () => setCurrentView('saved_plans'),
+    children: /*#__PURE__*/React.createElement("span", {
+      className: "plan-header-meta"
+    }, "COMPONENTE \xB7 S\xC9RIE \xB7 DURA\xC7\xC3O")
+  }), /*#__PURE__*/React.createElement("form", {
     onSubmit: handleGeneratePlan,
     className: "space-y-6"
+  }, /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Contexto Escolar",
+    icon: "school",
+    description: "Defina o ano e componente curricular."
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-card border border-border rounded-2xl p-6 space-y-6"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-3 pb-3 border-b border-border"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "school")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-    className: "font-bold text-lg text-foreground"
-  }, "1. Contexto Escolar"), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground"
-  }, "Defina o ano e componente curricular."))), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 md:grid-cols-2 gap-5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "md:col-span-2 p-4 rounded-2xl bg-accent border border-border space-y-2"
@@ -184,8 +268,9 @@ window.NovoPlano = function NovoPlano({
     className: "text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-primary"
-  }, "psychology"), /*#__PURE__*/React.createElement("span", null, "Vincular \xE0 Turma do Caderno Pedag\xF3gico (Sincroniza\xE7\xE3o Oficial)")), novoPlanoForm.class_id && /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[16px] text-primary",
+    "data-icon": "brain"
+  }), /*#__PURE__*/React.createElement("span", null, "Vincular \xE0 Turma do Caderno Pedag\xF3gico (Sincroniza\xE7\xE3o Oficial)")), novoPlanoForm.class_id && /*#__PURE__*/React.createElement("span", {
     className: "text-xs font-bold text-[#00b87a] flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("span", {
     className: "w-2 h-2 rounded-full bg-[#00b87a]"
@@ -225,15 +310,15 @@ window.NovoPlano = function NovoPlano({
     value: cls.id
   }, cls.name, " \u2022 ", cls.subject, " (", cls.grade, ") - ", cls.students_count || 25, " alunos"))), /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-muted-foreground"
-  }, "Ao selecionar uma turma cadastrada, a s\xE9rie, disciplina, perfil de inclus\xE3o DUA e habilidades s\xE3o preenchidos automaticamente.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block"
-  }, "Etapa / Ano Escolar"), /*#__PURE__*/React.createElement("select", {
+  }, "Ao selecionar uma turma cadastrada, a s\xE9rie, disciplina, perfil de inclus\xE3o DUA e habilidades s\xE3o preenchidos automaticamente.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Etapa / Ano Escolar",
+    htmlFor: "serie"
+  }, /*#__PURE__*/React.createElement("select", {
     value: novoPlanoForm.serie,
     onChange: e => setNovoPlanoForm({
       ...novoPlanoForm,
       serie: e.target.value
-    }),
-    className: "w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
+    })
   }, /*#__PURE__*/React.createElement("optgroup", {
     label: "Educa\xE7\xE3o Infantil"
   }, /*#__PURE__*/React.createElement("option", {
@@ -272,16 +357,16 @@ window.NovoPlano = function NovoPlano({
     value: "2\xAA S\xE9rie - Ensino M\xE9dio"
   }, "2\xAA S\xE9rie - Ensino M\xE9dio"), /*#__PURE__*/React.createElement("option", {
     value: "3\xAA S\xE9rie - Ensino M\xE9dio"
-  }, "3\xAA S\xE9rie - Ensino M\xE9dio")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block"
-  }, "Componente Curricular"), /*#__PURE__*/React.createElement("select", {
+  }, "3\xAA S\xE9rie - Ensino M\xE9dio"))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Componente Curricular",
+    htmlFor: "disciplina"
+  }, /*#__PURE__*/React.createElement("select", {
     value: disciplinaAtual,
     onChange: e => setNovoPlanoForm({
       ...novoPlanoForm,
       disciplina: e.target.value,
       disciplinaTouched: true
-    }),
-    className: "w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-ring outline-none transition-all"
+    })
   }, opcoesComponente.length === 0 ? /*#__PURE__*/React.createElement("option", {
     value: ""
   }, disciplinaAtual || 'derivado da habilidade') : /*#__PURE__*/React.createElement(React.Fragment, null, !disciplinaAtual && /*#__PURE__*/React.createElement("option", {
@@ -289,50 +374,55 @@ window.NovoPlano = function NovoPlano({
   }, "derivado da habilidade"), opcoesComponente.map(comp => /*#__PURE__*/React.createElement("option", {
     key: comp,
     value: comp
-  }, comp)))), /*#__PURE__*/React.createElement("p", {
-    className: "text-[11px] text-muted-foreground mt-1.5"
-  }, etapaAtual === 'Educação Infantil' ? 'Na Educação Infantil o catálogo é organizado por Campo de Experiência.' : etapaAtual === 'Ensino Médio' ? 'No Ensino Médio o catálogo é organizado por Área de Conhecimento.' : `Opções derivadas do catálogo BNCC para ${etapaAtual || 'a etapa selecionada'}.`)), /*#__PURE__*/React.createElement("div", {
+  }, comp)))))), /*#__PURE__*/React.createElement("div", {
     className: "md:col-span-2"
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block"
-  }, "Tema da Aula"), /*#__PURE__*/React.createElement("input", {
+  }, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Tema da Aula",
+    htmlFor: "tema"
+  }, /*#__PURE__*/React.createElement("input", {
     type: "text",
     value: novoPlanoForm.tema,
     onChange: e => setNovoPlanoForm({
       ...novoPlanoForm,
       tema: e.target.value
     }),
-    className: "w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-ring outline-none transition-all",
     placeholder: "Ex: Introdu\xE7\xE3o a Algoritmos e Resolu\xE7\xE3o de Problemas",
     required: true
-  })))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card border border-border rounded-2xl p-6 space-y-4"
+  }))))), /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Habilidades BNCC & RN",
+    icon: "bookmark",
+    description: "C\xF3digos selecionados para ancorar este plano."
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between pb-3 border-b border-border"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-3"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "account_tree")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-    className: "font-bold text-lg text-foreground"
-  }, "2. Habilidades da BNCC & RN"), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground"
-  }, "C\xF3digos selecionados para ancorar este plano."))), /*#__PURE__*/React.createElement("button", {
+    className: "catalogo-actions"
+  }, /*#__PURE__*/React.createElement("button", {
     type: "button",
-    onClick: () => setCurrentView('explorer'),
-    className: "text-xs font-bold text-primary bg-accent px-3.5 py-2 rounded-full hover:bg-muted transition-colors flex items-center gap-1.5"
+    onClick: () => setIsSkillsCatalogOpen(!isSkillsCatalogOpen),
+    "aria-haspopup": "dialog",
+    "aria-expanded": isSkillsCatalogOpen,
+    className: "btn-catalogo-primary"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "travel_explore"), /*#__PURE__*/React.createElement("span", null, "Abrir Cat\xE1logo"))), /*#__PURE__*/React.createElement(window.Dropdown, {
+    className: "app-icon",
+    "data-icon": isSkillsCatalogOpen ? 'close' : 'content_paste'
+  }), /*#__PURE__*/React.createElement("span", null, isSkillsCatalogOpen ? 'Fechar catálogo' : 'Catálogo completo')), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    ref: suggestButtonRef,
+    "aria-haspopup": "dialog",
+    "aria-expanded": isSuggestOpen,
+    onClick: () => {
+      carregarSugestoes();
+    },
+    className: "btn-conector-computacao"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon",
+    "data-icon": "hub"
+  }), /*#__PURE__*/React.createElement("span", null, "Conector Transversal Computa\xE7\xE3o"))), /*#__PURE__*/React.createElement(window.Dropdown, {
     open: isSkillsDropdownOpen,
     onToggle: () => setIsSkillsDropdownOpen(!isSkillsDropdownOpen),
     onClose: () => setIsSkillsDropdownOpen(false),
     menuLabel: "Selecionar habilidades da BNCC",
-    menuClassName: "absolute z-50 left-0 right-0 top-full mt-2 bg-popover border border-border rounded-2xl shadow-card p-2 max-h-[420px] overflow-y-auto",
+    menuClassName: "absolute z-50 left-0 right-0 top-full mt-2 bg-popover border border-border rounded-2xl shadow-card p-2 max-h-[420px] overflow-y-auto dropdown-scroll pr-1.5",
     renderTrigger: ({
       ref,
       expanded,
@@ -348,8 +438,9 @@ window.NovoPlano = function NovoPlano({
       className: "flex items-center gap-2 min-w-0"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[18px] text-primary"
-    }, "add_circle"), /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[18px] text-primary",
+      "data-icon": "plus-circle"
+    }), /*#__PURE__*/React.createElement("span", {
       className: "font-semibold truncate"
     }, "Adicionar habilidades")), /*#__PURE__*/React.createElement("span", {
       className: "shrink-0 flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-accent text-primary border border-border"
@@ -358,13 +449,18 @@ window.NovoPlano = function NovoPlano({
     className: "p-4 text-center text-xs text-muted-foreground"
   }, "Selecione uma Etapa / Ano Escolar v\xE1lida para listar as habilidades.") : habilidadesFiltradas.length === 0 ? /*#__PURE__*/React.createElement("div", {
     className: "p-4 text-center space-y-3"
-  }, /*#__PURE__*/React.createElement("p", {
+  }, catalogoSkills.length === 0 ? /*#__PURE__*/React.createElement(window.PlanState, {
+    kind: "error",
+    title: "Cat\xE1logo indispon\xEDvel",
+    message: "Verifique a conex\xE3o e recarregue a p\xE1gina.",
+    icon: "warning"
+  }) : /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-muted-foreground"
-  }, catalogoSkills.length === 0 ? /*#__PURE__*/React.createElement(React.Fragment, null, "Cat\xE1logo de habilidades indispon\xEDvel. Verifique a conex\xE3o e recarregue a p\xE1gina.") : /*#__PURE__*/React.createElement(React.Fragment, null, "Nenhuma habilidade de ", /*#__PURE__*/React.createElement("b", {
+  }, "Nenhuma habilidade de ", /*#__PURE__*/React.createElement("b", {
     className: "text-foreground"
   }, disciplinaAtual), " em", ' ', /*#__PURE__*/React.createElement("b", {
     className: "text-foreground"
-  }, serieAtual), " no cat\xE1logo.")), catalogoSkills.length > 0 && /*#__PURE__*/React.createElement("button", {
+  }, serieAtual), " no cat\xE1logo."), catalogoSkills.length > 0 && /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setRelaxarComponente(true),
     className: "bg-primary text-primary-foreground px-4 py-2 rounded-full text-xs font-bold transition-all hover:brightness-110"
@@ -394,7 +490,8 @@ window.NovoPlano = function NovoPlano({
       role: "option",
       "aria-selected": marcada,
       onClick: () => toggleBasket(codigo),
-      className: `w-full text-left flex items-start gap-3 px-3 py-2 rounded-xl transition-colors ${marcada ? 'bg-accent' : 'hover:bg-muted'}`
+      "data-eixo": window.EixoTheme.info(skill) ? window.EixoTheme.info(skill).slug : 'none',
+      className: `w-full text-left flex items-start gap-3 px-3 py-2 rounded-xl transition-colors eixo-bar ${window.EixoTheme.classe(skill)} ${marcada ? 'bg-accent' : 'hover:bg-muted'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
       className: `mt-0.5 w-4 h-4 shrink-0 rounded border flex items-center justify-center text-[10px] font-bold ${marcada ? 'bg-primary border-primary text-primary-foreground' : 'border-border bg-input'}`
@@ -408,7 +505,10 @@ window.NovoPlano = function NovoPlano({
       className: "text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#f7b928]/15 text-[#f7b928]"
     }, "FOCO"), isRn && /*#__PURE__*/React.createElement("span", {
       className: "text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#00b87a]/15 text-[#00b87a]"
-    }, "RN")), /*#__PURE__*/React.createElement("span", {
+    }, "RN"), window.EixoTheme.info(skill) && /*#__PURE__*/React.createElement("span", {
+      className: 'eixo-chip eixo--' + window.EixoTheme.info(skill).slug,
+      title: 'Eixo: ' + window.EixoTheme.nome(skill)
+    }, window.EixoTheme.info(skill).curto)), /*#__PURE__*/React.createElement("span", {
       className: "block text-xs text-foreground/90 mt-0.5",
       style: {
         display: '-webkit-box',
@@ -421,51 +521,54 @@ window.NovoPlano = function NovoPlano({
     type: "button",
     onClick: () => setListaLimite(listaLimite + 200),
     className: "w-full text-center text-[11px] font-bold text-primary py-2 rounded-xl hover:bg-muted transition-colors"
-  }, "Mostrar mais (", habilidadesFiltradas.length - listaLimite, " restantes)"))), /*#__PURE__*/React.createElement("div", null, basket.length === 0 ? /*#__PURE__*/React.createElement("div", {
-    className: "p-6 bg-muted rounded-xl border border-dashed border-border text-center"
-  }, /*#__PURE__*/React.createElement("p", {
-    className: "text-muted-foreground text-xs sm:text-sm mb-3"
-  }, "Nenhuma habilidade adicionada \xE0 cesta ainda."), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: () => setCurrentView('explorer'),
-    className: "bg-primary text-primary-foreground px-4 py-2 rounded-full text-xs font-bold transition-all hover:brightness-110"
-  }, "Explorar Habilidades BNCC")) : /*#__PURE__*/React.createElement("div", {
+  }, "Mostrar mais (", habilidadesFiltradas.length - listaLimite, " restantes)"))), /*#__PURE__*/React.createElement("div", null, basket.length === 0 ? /*#__PURE__*/React.createElement(window.PlanState, {
+    kind: "empty",
+    title: "Cesta vazia",
+    message: "Nenhuma habilidade adicionada \xE0 cesta ainda.",
+    icon: "sparkle",
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => setCurrentView('explorer'),
+      className: "bg-primary text-primary-foreground px-4 py-2 rounded-full text-xs font-bold transition-all hover:brightness-110"
+    }, "Explorar Habilidades BNCC")
+  }) : /*#__PURE__*/React.createElement("div", {
     className: "flex flex-wrap gap-2 pt-1"
-  }, basket.map(code => /*#__PURE__*/React.createElement("span", {
-    key: code,
-    className: "inline-flex items-center gap-1.5 bg-accent text-primary font-mono text-xs font-bold px-3 py-1.5 rounded-full border border-border"
-  }, /*#__PURE__*/React.createElement("span", null, code), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: () => toggleBasket(code),
-    className: "hover:text-destructive transition-colors"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "close"))))), cestaForaDoFiltro.length > 0 && /*#__PURE__*/React.createElement("p", {
+  }, basket.map(code => {
+    const slugCesta = window.EixoTheme.doCodigo(code);
+    const eixoCesta = slugCesta ? window.EixoTheme.lista().find(eixo => eixo.slug === slugCesta) : null;
+    return /*#__PURE__*/React.createElement("span", {
+      key: code,
+      className: 'inline-flex items-center gap-1.5 bg-accent text-primary font-mono text-xs font-bold px-3 py-1.5 rounded-full border border-border ' + (slugCesta ? 'eixo--' + slugCesta : ''),
+      title: eixoCesta ? 'Eixo: ' + eixoCesta.nome : undefined
+    }, slugCesta && /*#__PURE__*/React.createElement("span", {
+      className: "eixo-dot",
+      "aria-hidden": "true"
+    }), /*#__PURE__*/React.createElement("span", null, code), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => toggleBasket(code),
+      className: "hover:text-destructive transition-colors"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "x"
+    })));
+  })), cestaForaDoFiltro.length > 0 && /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] text-muted-foreground pt-2"
-  }, cestaForaDoFiltro.length, " habilidade(s) da cesta est\xE3o fora do filtro atual de", ' ', rotuloFiltro, " \u2014 elas continuam v\xE1lidas para gerar o plano."))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card border border-border rounded-2xl p-6 space-y-6"
+  }, cestaForaDoFiltro.length, " habilidade(s) da cesta est\xE3o fora do filtro atual de", ' ', rotuloFiltro, " \u2014 elas continuam v\xE1lidas para gerar o plano."))), /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Estrat\xE9gia Pedag\xF3gica & RAG",
+    icon: "psychology",
+    description: "Metodologias e upload de documentos para contexto."
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-3 pb-3 border-b border-border"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "psychology")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-    className: "font-bold text-lg text-foreground"
-  }, "3. Estrat\xE9gia Pedag\xF3gica & RAG"), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground"
-  }, "Metodologias e upload de documentos para contexto."))), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 md:grid-cols-2 gap-5"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center justify-between"
+    className: "plan-field__label mb-2 flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {
     className: "flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-[#f7b928]"
-  }, "schedule"), "Dura\xE7\xE3o Prevista"), /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[16px] text-[#f7b928]",
+    "data-icon": "clock"
+  }), "Dura\xE7\xE3o Prevista"), /*#__PURE__*/React.createElement("span", {
     className: "text-xs font-semibold px-2 py-0.5 rounded-full bg-[#f7b928]/10 text-[#f7b928] border border-[#f7b928]/30"
   }, novoPlanoForm.duracao || 50, " min")), /*#__PURE__*/React.createElement(window.Dropdown, {
     open: isDurationDropdownOpen,
@@ -476,7 +579,7 @@ window.NovoPlano = function NovoPlano({
     },
     onClose: () => setIsDurationDropdownOpen(false),
     menuLabel: "Carga hor\xE1ria",
-    menuClassName: "absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto",
+    menuClassName: "absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg animate-in fade-in zoom-in-95 duration-150 p-2 pr-1.5 max-h-[380px] overflow-y-auto dropdown-scroll",
     renderTrigger: ({
       ref: triggerRef,
       expanded,
@@ -494,8 +597,9 @@ window.NovoPlano = function NovoPlano({
         className: "flex items-center gap-2.5 min-w-0"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[20px] text-[#f7b928] shrink-0 select-none"
-      }, currentDur.icon || 'schedule'), /*#__PURE__*/React.createElement("div", {
+        className: "app-icon text-[20px] text-[#f7b928] shrink-0 select-none",
+        "data-icon": currentDur.icon || 'schedule'
+      }), /*#__PURE__*/React.createElement("div", {
         className: "min-w-0"
       }, /*#__PURE__*/React.createElement("div", {
         className: "flex items-center gap-1.5"
@@ -507,13 +611,14 @@ window.NovoPlano = function NovoPlano({
         className: "flex items-center gap-1 shrink-0 text-muted-foreground transition-colors"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: `material-symbols-outlined text-[20px] transition-transform duration-200 ${isDurationDropdownOpen ? 'rotate-180 text-primary' : ''}`
-      }, "expand_more")));
+        className: `app-icon text-[20px] transition-transform duration-200 ${isDurationDropdownOpen ? 'rotate-180 text-primary' : ''}`,
+        "data-icon": "caret-down"
+      })));
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "px-3 py-2 border-b border-border mb-1.5 flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider"
+    className: "plan-field__label"
   }, "Carga Hor\xE1ria"), /*#__PURE__*/React.createElement("span", {
     className: "text-xs text-[#f7b928] font-semibold"
   }, "Presets Sugeridos")), /*#__PURE__*/React.createElement("div", {
@@ -535,8 +640,9 @@ window.NovoPlano = function NovoPlano({
       className: `w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isSelected ? 'bg-[#f7b928]/10 border border-[#f7b928]/30' : 'hover:bg-muted border border-transparent'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[20px] text-[#f7b928] shrink-0 mt-0.5 select-none"
-    }, preset.icon || 'schedule'), /*#__PURE__*/React.createElement("div", {
+      className: "app-icon text-[20px] text-[#f7b928] shrink-0 mt-0.5 select-none",
+      "data-icon": preset.icon || 'schedule'
+    }), /*#__PURE__*/React.createElement("div", {
       className: "flex-1 min-w-0"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center justify-between gap-2"
@@ -544,8 +650,9 @@ window.NovoPlano = function NovoPlano({
       className: `text-sm font-bold ${isSelected ? 'text-foreground' : 'text-foreground'}`
     }, preset.aulas, " (", preset.tipo, ")"), isSelected && /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[#f7b928] text-[18px] shrink-0"
-    }, "check_circle")), /*#__PURE__*/React.createElement("p", {
+      className: "app-icon text-[#f7b928] text-[18px] shrink-0",
+      "data-icon": "check-circle"
+    })), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-muted-foreground mt-0.5 leading-snug"
     }, preset.descricao)));
   })), /*#__PURE__*/React.createElement("div", {
@@ -572,13 +679,14 @@ window.NovoPlano = function NovoPlano({
     onClick: () => setIsDurationDropdownOpen(false),
     className: "px-3 py-1.5 bg-primary text-primary-foreground hover:brightness-110 rounded-full text-xs font-semibold transition-all cursor-pointer"
   }, "OK"))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center justify-between"
+    className: "plan-field__label mb-2 flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {
     className: "flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-primary"
-  }, "psychology"), "Abordagem Metodol\xF3gica"), /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[16px] text-primary",
+    "data-icon": "brain"
+  }), "Abordagem Metodol\xF3gica"), /*#__PURE__*/React.createElement("span", {
     className: "text-xs font-semibold px-2 py-0.5 rounded-full bg-accent text-primary border border-border"
   }, "8 Macroabordagens")), /*#__PURE__*/React.createElement(window.Dropdown, {
     open: isMethodologyDropdownOpen,
@@ -589,7 +697,7 @@ window.NovoPlano = function NovoPlano({
     },
     onClose: () => setIsMethodologyDropdownOpen(false),
     menuLabel: "Macroabordagem did\xE1tica",
-    menuClassName: "absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto",
+    menuClassName: "absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg animate-in fade-in zoom-in-95 duration-150 p-2 pr-1.5 max-h-[380px] overflow-y-auto dropdown-scroll",
     renderTrigger: ({
       ref: triggerRef,
       expanded,
@@ -607,8 +715,9 @@ window.NovoPlano = function NovoPlano({
         className: "flex items-center gap-2.5 min-w-0"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[20px] text-primary shrink-0 select-none"
-      }, currentMethod.icon || 'psychology'), /*#__PURE__*/React.createElement("div", {
+        className: "app-icon text-[20px] text-primary shrink-0 select-none",
+        "data-icon": currentMethod.icon || 'psychology'
+      }), /*#__PURE__*/React.createElement("div", {
         className: "min-w-0"
       }, /*#__PURE__*/React.createElement("div", {
         className: "flex items-center gap-2"
@@ -620,13 +729,14 @@ window.NovoPlano = function NovoPlano({
         className: "flex items-center gap-1 shrink-0 text-muted-foreground transition-colors"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: `material-symbols-outlined text-[20px] transition-transform duration-200 ${isMethodologyDropdownOpen ? 'rotate-180 text-primary' : ''}`
-      }, "expand_more")));
+        className: `app-icon text-[20px] transition-transform duration-200 ${isMethodologyDropdownOpen ? 'rotate-180 text-primary' : ''}`,
+        "data-icon": "caret-down"
+      })));
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "px-3 py-2 border-b border-border mb-1 flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider"
+    className: "plan-field__label"
   }, "Macroabordagem Did\xE1tica"), /*#__PURE__*/React.createElement("span", {
     className: "text-xs text-primary font-semibold"
   }, "BNCC & Inova\xE7\xE3o")), /*#__PURE__*/React.createElement("div", {
@@ -648,8 +758,9 @@ window.NovoPlano = function NovoPlano({
       className: `w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isSelected ? 'bg-accent border border-border' : 'hover:bg-muted border border-transparent'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: `material-symbols-outlined text-[20px] shrink-0 mt-0.5 select-none ${isSelected ? 'text-primary' : 'text-muted-foreground'}`
-    }, method.icon || 'psychology'), /*#__PURE__*/React.createElement("div", {
+      className: `app-icon text-[20px] shrink-0 mt-0.5 select-none ${isSelected ? 'text-primary' : 'text-muted-foreground'}`,
+      "data-icon": method.icon || 'psychology'
+    }), /*#__PURE__*/React.createElement("div", {
       className: "flex-1 min-w-0"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center justify-between gap-2"
@@ -657,8 +768,9 @@ window.NovoPlano = function NovoPlano({
       className: `text-sm font-bold ${isSelected ? 'text-primary' : 'text-foreground'}`
     }, method.nome), isSelected && /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-primary text-[18px] shrink-0"
-    }, "check_circle")), /*#__PURE__*/React.createElement("p", {
+      className: "app-icon text-primary text-[18px] shrink-0",
+      "data-icon": "check-circle"
+    })), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-muted-foreground mt-0.5 leading-snug"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-semibold text-muted-foreground"
@@ -666,13 +778,14 @@ window.NovoPlano = function NovoPlano({
   })))), /*#__PURE__*/React.createElement("div", {
     className: "md:col-span-2"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center justify-between"
+    className: "plan-field__label mb-2 flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {
     className: "flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-primary"
-  }, "psychology_alt"), "N\xEDvel Cognitivo \u2014 Taxonomia de Bloom"), currentBloom && /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[16px] text-primary",
+    "data-icon": "head-circuit"
+  }), "N\xEDvel Cognitivo \u2014 Taxonomia de Bloom"), currentBloom && /*#__PURE__*/React.createElement("span", {
     className: "text-xs font-semibold px-2 py-0.5 rounded-full bg-accent text-primary border border-border normal-case tracking-normal"
   }, "N\xEDvel ", currentBloom.nivel, " de 6")), /*#__PURE__*/React.createElement(window.Dropdown, {
     open: isBloomDropdownOpen,
@@ -683,7 +796,7 @@ window.NovoPlano = function NovoPlano({
     },
     onClose: () => setIsBloomDropdownOpen(false),
     menuLabel: "N\xEDvel cognitivo da Taxonomia de Bloom",
-    menuClassName: "absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 p-2 max-h-[380px] overflow-y-auto",
+    menuClassName: "absolute z-50 left-0 right-0 top-full mt-2 bg-card border border-border rounded-2xl shadow-lg animate-in fade-in zoom-in-95 duration-150 p-2 pr-1.5 max-h-[380px] overflow-y-auto dropdown-scroll",
     renderTrigger: ({
       ref: triggerRef,
       expanded,
@@ -700,8 +813,9 @@ window.NovoPlano = function NovoPlano({
         className: "flex items-center gap-2.5 min-w-0"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[20px] text-primary shrink-0 select-none"
-      }, currentBloom && currentBloom.icon || 'psychology_alt'), /*#__PURE__*/React.createElement("div", {
+        className: "app-icon text-[20px] text-primary shrink-0 select-none",
+        "data-icon": currentBloom && currentBloom.icon || 'psychology_alt'
+      }), /*#__PURE__*/React.createElement("div", {
         className: "min-w-0"
       }, /*#__PURE__*/React.createElement("div", {
         className: "flex items-center gap-2"
@@ -713,13 +827,14 @@ window.NovoPlano = function NovoPlano({
         className: "flex items-center gap-1 shrink-0 text-muted-foreground transition-colors"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: `material-symbols-outlined text-[20px] transition-transform duration-200 ${isBloomDropdownOpen ? 'rotate-180 text-primary' : ''}`
-      }, "expand_more")));
+        className: `app-icon text-[20px] transition-transform duration-200 ${isBloomDropdownOpen ? 'rotate-180 text-primary' : ''}`,
+        "data-icon": "caret-down"
+      })));
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "px-3 py-2 border-b border-border mb-1 flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-xs font-bold text-muted-foreground uppercase tracking-wider"
+    className: "plan-field__label"
   }, "N\xEDvel Cognitivo"), /*#__PURE__*/React.createElement("span", {
     className: "text-xs text-primary font-semibold"
   }, "Bloom Revisada")), /*#__PURE__*/React.createElement("div", {
@@ -738,11 +853,12 @@ window.NovoPlano = function NovoPlano({
         });
         setIsBloomDropdownOpen(false);
       },
-      className: `w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isSelected ? 'bg-accent border border-border' : 'hover:bg-muted border border-transparent'}`
+      className: `w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${isSelected ? 'bg-violet-100 border border-violet-300' : 'hover:bg-muted border border-transparent'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: `material-symbols-outlined text-[20px] shrink-0 mt-0.5 select-none ${isSelected ? 'text-primary' : 'text-muted-foreground'}`
-    }, level.icon || 'psychology_alt'), /*#__PURE__*/React.createElement("div", {
+      className: `app-icon text-[20px] shrink-0 mt-0.5 select-none ${isSelected ? 'text-primary' : 'text-muted-foreground'}`,
+      "data-icon": level.icon || 'psychology_alt'
+    }), /*#__PURE__*/React.createElement("div", {
       className: "flex-1 min-w-0"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center justify-between gap-2"
@@ -750,8 +866,9 @@ window.NovoPlano = function NovoPlano({
       className: `text-sm font-bold ${isSelected ? 'text-primary' : 'text-foreground'}`
     }, level.nivel, ". ", level.nome), isSelected && /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-primary text-[18px] shrink-0"
-    }, "check_circle")), /*#__PURE__*/React.createElement("p", {
+      className: "app-icon text-primary text-[18px] shrink-0",
+      "data-icon": "check-circle"
+    })), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-muted-foreground mt-0.5 leading-snug"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-semibold text-muted-foreground"
@@ -762,8 +879,9 @@ window.NovoPlano = function NovoPlano({
     className: "text-xs text-muted-foreground mt-1.5 leading-snug flex items-start gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-primary shrink-0"
-  }, "tips_and_updates"), /*#__PURE__*/React.createElement("span", null, "A IA vai priorizar o n\xEDvel ", currentBloom.nome, " nos objetivos, atividades e avalia\xE7\xE3o."))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[16px] text-primary shrink-0",
+    "data-icon": "lightbulb"
+  }), /*#__PURE__*/React.createElement("span", null, "A IA vai priorizar o n\xEDvel ", currentBloom.nome, " nos objetivos, atividades e avalia\xE7\xE3o."))), /*#__PURE__*/React.createElement("div", {
     className: "md:col-span-2 p-5 bg-card rounded-2xl border border-border space-y-3"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
@@ -773,8 +891,9 @@ window.NovoPlano = function NovoPlano({
     className: `w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${ragDocName ? 'bg-primary text-primary-foreground' : 'bg-accent text-primary'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, ragDocName ? 'description' : 'upload_file')), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[20px]",
+    "data-icon": ragDocName ? 'description' : 'upload_file'
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2 flex-wrap"
   }, /*#__PURE__*/React.createElement("h4", {
     className: "font-bold text-sm text-foreground"
@@ -793,13 +912,15 @@ window.NovoPlano = function NovoPlano({
     title: "Visualizar pr\xE9via do texto e tabelas extra\xEDdas"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "visibility"), /*#__PURE__*/React.createElement("span", null, "Visualizar Pr\xE9via")), /*#__PURE__*/React.createElement("label", {
+    className: "app-icon text-[16px]",
+    "data-icon": "eye"
+  }), /*#__PURE__*/React.createElement("span", null, "Visualizar Pr\xE9via")), /*#__PURE__*/React.createElement("label", {
     className: "bg-card border border-border text-primary hover:bg-muted font-bold text-xs px-3.5 py-2.5 rounded-full cursor-pointer transition-all flex items-center gap-2 shrink-0"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, ragDocName ? 'swap_horiz' : 'attach_file'), /*#__PURE__*/React.createElement("span", null, isUploadingRag ? 'Extraindo...' : ragDocName ? 'Substituir PDF' : 'Anexar PDF / Texto'), /*#__PURE__*/React.createElement("input", {
+    className: "app-icon text-[16px]",
+    "data-icon": ragDocName ? 'swap_horiz' : 'attach_file'
+  }), /*#__PURE__*/React.createElement("span", null, isUploadingRag ? 'Extraindo...' : ragDocName ? 'Substituir PDF' : 'Anexar PDF / Texto'), /*#__PURE__*/React.createElement("input", {
     type: "file",
     onChange: handleFileUpload,
     accept: ".pdf,.txt,.docx",
@@ -811,8 +932,24 @@ window.NovoPlano = function NovoPlano({
     title: "Remover documento contextual"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "delete")))), ragDocName && /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[18px]",
+    "data-icon": "trash"
+  })))), isUploadingRag && ragUploadProgress && /*#__PURE__*/React.createElement("div", {
+    className: "pt-2 border-t border-border space-y-2 animate-fade-in"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between text-xs"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-medium text-foreground"
+  }, ragUploadProgress.phase === 'enviando' ? `Enviando... ${ragUploadProgress.pct}%` : `Extraindo (${ragUploadProgress.pages_done || 0}/${ragUploadProgress.pages_total || '?'} páginas) — ${ragUploadProgress.pct || 0}%`), /*#__PURE__*/React.createElement("span", {
+    className: "text-muted-foreground font-mono"
+  }, ragUploadProgress.pct || 0, "%")), /*#__PURE__*/React.createElement("div", {
+    className: "h-1.5 bg-muted rounded-full overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "h-full bg-primary transition-all duration-300",
+    style: {
+      width: `${Math.min(Math.max(ragUploadProgress.pct || 0, 0), 100)}%`
+    }
+  }))), ragDocName && /*#__PURE__*/React.createElement("div", {
     className: "pt-2 border-t border-border flex items-center gap-2 flex-wrap"
   }, /*#__PURE__*/React.createElement("div", {
     className: "inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-xl text-xs font-semibold text-foreground border border-border"
@@ -820,8 +957,9 @@ window.NovoPlano = function NovoPlano({
     className: "inline-flex items-center gap-1 px-2.5 py-1 bg-[#f7b928]/10 text-[#f7b928] rounded-xl text-xs font-bold border border-[#f7b928]/30"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "table_chart"), /*#__PURE__*/React.createElement("span", null, ragDocTables, " ", ragDocTables === 1 ? 'tabela encontrada' : 'tabelas encontradas')), ragDocText && /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[14px]",
+    "data-icon": "table"
+  }), /*#__PURE__*/React.createElement("span", null, ragDocTables, " ", ragDocTables === 1 ? 'tabela encontrada' : 'tabelas encontradas')), ragDocText && /*#__PURE__*/React.createElement("span", {
     className: "text-xs text-muted-foreground font-mono"
   }, "(", ragDocText.length, " caracteres indexados)"))))), !objectivesApproved ?
   /*#__PURE__*/
@@ -836,13 +974,15 @@ window.NovoPlano = function NovoPlano({
     className: "bg-primary hover:brightness-110 text-primary-foreground font-bold text-sm sm:text-base px-8 py-3.5 rounded-full flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "auto_fix_high"), /*#__PURE__*/React.createElement("span", null, isGeneratingObjectives ? 'Gerando objetivos de aprendizagem com IA...' : 'Gerar objetivos de aprendizagem')), basket.length === 0 && /*#__PURE__*/React.createElement("p", {
+    className: "app-icon text-[20px]",
+    "data-icon": "magic-wand"
+  }), /*#__PURE__*/React.createElement("span", null, isGeneratingObjectives ? 'Gerando objetivos de aprendizagem com IA...' : 'Gerar objetivos de aprendizagem')), basket.length === 0 && /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-[#f7b928] font-medium flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "warning"), "Selecione pelo menos uma habilidade da BNCC acima para gerar os objetivos.")) :
+    className: "app-icon text-[16px]",
+    "data-icon": "warning"
+  }), "Selecione pelo menos uma habilidade da BNCC acima para gerar os objetivos.")) :
   /*#__PURE__*/
   /* ETAPA 2: Caixa de Objetivos Sugeridos + Descrição da Turma + Botão Final */
   React.createElement("div", {
@@ -873,8 +1013,9 @@ window.NovoPlano = function NovoPlano({
     title: "Gostei dos objetivos"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "thumb_up")), /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[18px]",
+    "data-icon": "thumbs-up"
+  })), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setObjectivesFeedback('dislike'),
     "aria-pressed": objectivesFeedback === 'dislike',
@@ -883,8 +1024,9 @@ window.NovoPlano = function NovoPlano({
     title: "N\xE3o gostei dos objetivos"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "thumb_down"))))), /*#__PURE__*/React.createElement("hr", {
+    className: "app-icon text-[18px]",
+    "data-icon": "thumbs-down"
+  }))))), /*#__PURE__*/React.createElement("hr", {
     className: "border-border my-4"
   }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "text-sm font-bold text-foreground mb-2 block"
@@ -893,13 +1035,10 @@ window.NovoPlano = function NovoPlano({
   }, /*#__PURE__*/React.createElement("textarea", {
     value: turmaDescricao,
     onChange: e => setTurmaDescricao(e.target.value),
-    maxLength: 2000,
     rows: 3,
     className: "w-full bg-transparent border-0 text-foreground text-sm leading-relaxed focus:ring-0 focus:outline-none resize-y placeholder:text-muted-foreground",
     placeholder: "Por exemplo, tamanho, recursos dispon\xEDveis, necessidades de aprendizado, interesses"
-  }), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground mt-2 leading-relaxed"
-  }, "Privacidade: n\xE3o inclua nomes de estudantes nem diagn\xF3sticos identificados. Descreva necessidades de forma agregada (ex.: \"2 estudantes precisam de fonte ampliada\"). Este texto pode ser enviado a um provedor de IA para gerar o plano."))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "text-sm font-bold text-foreground mb-2 block"
   }, "Recursos que deseja utilizar na aula (opcional)"), /*#__PURE__*/React.createElement("div", {
     className: "rounded-xl border border-border bg-card p-3.5"
@@ -922,6 +1061,28 @@ window.NovoPlano = function NovoPlano({
     className: "bg-primary hover:brightness-110 text-primary-foreground font-bold text-base px-8 py-4 rounded-full flex items-center justify-center gap-2.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "auto_fix_high"), /*#__PURE__*/React.createElement("span", null, isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'))))));
+    className: "app-icon text-[20px]",
+    "data-icon": "magic-wand"
+  }), /*#__PURE__*/React.createElement("span", null, isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'))))), isSkillsCatalogOpen && /*#__PURE__*/React.createElement(window.SkillCatalogModal, {
+    open: isSkillsCatalogOpen,
+    onClose: () => setIsSkillsCatalogOpen(false),
+    skills: catalogoSkills,
+    basket: basket,
+    toggleBasket: toggleBasket,
+    serieInicial: serieAtual,
+    disciplinaInicial: disciplinaDerivada,
+    showNotification: showNotification
+  }), /*#__PURE__*/React.createElement(window.ComputacaoConnectorModal, {
+    open: isSuggestOpen,
+    onClose: () => setIsSuggestOpen(false),
+    suggestions: suggestedSkills,
+    loading: suggestLoading,
+    error: suggestError,
+    basketCount: (basket || []).length,
+    onAdd: adicionarSugestao,
+    onAddAll: adicionarTodasSugestoes,
+    onRegenerate: () => {
+      carregarSugestoes();
+    }
+  }));
 };

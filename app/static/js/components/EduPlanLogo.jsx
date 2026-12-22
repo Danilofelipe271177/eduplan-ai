@@ -1,5 +1,5 @@
 // ============================================================
-// COMPONENTE: Logo Brand Oficial DocenteIA — estilo Twitter/X
+// COMPONENTE: Logo Brand Oficial EduPlan AI — estilo Twitter/X
 // ============================================================
 window.EduPlanLogo = function EduPlanLogo({
   size = 'md',           // 'sm' | 'md' | 'lg'
@@ -41,8 +41,8 @@ window.EduPlanLogo = function EduPlanLogo({
     >
       <div className="relative flex-shrink-0">
         <img
-          src="icons/logo.png"
-          alt="DocenteIA"
+          src="/icons/logo.png"
+          alt="EduPlan AI"
           className={`${cfg.box} object-contain transition-transform duration-150 group-hover:scale-105`}
         />
       </div>
@@ -51,10 +51,10 @@ window.EduPlanLogo = function EduPlanLogo({
         <div className="flex flex-col leading-none">
           <div className="flex items-center gap-1.5">
             <span className={`${cfg.title} font-extrabold tracking-tight text-foreground transition-colors group-hover:text-primary`}>
-              Docente
+              EduPlan
             </span>
             <span className={`font-bold ${cfg.badge} bg-primary text-primary-foreground rounded-md uppercase tracking-wider`}>
-              IA
+              AI
             </span>
           </div>
 

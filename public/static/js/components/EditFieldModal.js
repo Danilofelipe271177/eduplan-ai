@@ -33,8 +33,9 @@ window.EditFieldModal = function EditFieldModal({
     className: "w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "edit_note")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "app-icon text-[20px]",
+    "data-icon": "note-pencil"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
     id: "edit-field-title",
     className: "font-extrabold text-base text-foreground leading-tight"
   }, "Editar Campo"), /*#__PURE__*/React.createElement("p", {
@@ -48,8 +49,9 @@ window.EditFieldModal = function EditFieldModal({
     className: "text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined"
-  }, "close"))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon",
+    "data-icon": "x"
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "p-5 flex-1 overflow-y-auto space-y-4"
   }, editFieldModal.fieldType === 'input' ? /*#__PURE__*/React.createElement("input", {
     type: "text",
@@ -92,11 +94,13 @@ window.EditFieldModal = function EditFieldModal({
     className: "px-4 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground text-xs font-bold transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
   }, isAiRefining ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] animate-spin"
-  }, "progress_activity"), /*#__PURE__*/React.createElement("span", null, "Refinando...")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[16px] animate-spin",
+    "data-icon": "circle-notch"
+  }), /*#__PURE__*/React.createElement("span", null, "Refinando...")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "send"), /*#__PURE__*/React.createElement("span", null, "Aplicar")))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[16px]",
+    "data-icon": "paper-plane"
+  }), /*#__PURE__*/React.createElement("span", null, "Aplicar")))), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-wrap gap-2"
   }, ['Mais prático e mão na massa', 'Mais inclusivo (DUA)', 'Simplificar linguagem'].map(sug => /*#__PURE__*/React.createElement("button", {
     key: sug,
@@ -109,13 +113,15 @@ window.EditFieldModal = function EditFieldModal({
     className: "px-3 py-1.5 rounded-full bg-background border border-border text-xs font-medium text-primary hover:bg-muted transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "auto_awesome"), /*#__PURE__*/React.createElement("span", null, sug)))), isAiRefining && /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[14px]",
+    "data-icon": "magic-wand"
+  }), /*#__PURE__*/React.createElement("span", null, sug)))), isAiRefining && /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2 text-xs text-primary"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] animate-spin"
-  }, "auto_awesome"), /*#__PURE__*/React.createElement("span", null, "A IA est\xE1 refinando o texto com base na sua instru\xE7\xE3o...")))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[16px] animate-spin",
+    "data-icon": "sparkle"
+  }), /*#__PURE__*/React.createElement("span", null, "A IA est\xE1 refinando o texto com base na sua instru\xE7\xE3o...")))), /*#__PURE__*/React.createElement("div", {
     className: "px-5 py-4 border-t border-border flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => {
@@ -125,8 +131,9 @@ window.EditFieldModal = function EditFieldModal({
     className: `px-4 py-2.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${aiRefineModal ? 'bg-accent text-primary border-primary/40' : 'bg-background text-primary border-border hover:bg-muted'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "auto_fix_high"), "Assim mas..."), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[16px]",
+    "data-icon": "magic-wand"
+  }), "Assim mas..."), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => {
@@ -140,6 +147,7 @@ window.EditFieldModal = function EditFieldModal({
     className: "px-5 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground text-sm font-bold transition flex items-center gap-1.5 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "check"), "Salvar"))));
+    className: "app-icon text-[16px]",
+    "data-icon": "check"
+  }), "Salvar"))));
 };

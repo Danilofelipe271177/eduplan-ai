@@ -17,13 +17,49 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   // Fallbacks inline mantêm a view renderizável em SSR/jest e em entries sem
   // bundle (Bug 5 — public/ sem context/hooks).
   const W = typeof window !== 'undefined' ? window : {};
+
+  // Ordenação dos planos — fonte única para o menu do header e os chips do sidebar.
+  // `label` é o texto completo (header); `chipLabel` é a forma curta (sidebar).
+  const SORT_OPTIONS = [{
+    key: 'recentes',
+    label: 'Mais recentes',
+    chipLabel: 'Recentes',
+    icon: 'arrow_downward'
+  }, {
+    key: 'antigos',
+    label: 'Mais antigos',
+    chipLabel: 'Antigos',
+    icon: 'arrow_upward'
+  }, {
+    key: 'az',
+    label: 'A-Z',
+    chipLabel: 'A-Z',
+    icon: 'sort_by_alpha'
+  }, {
+    key: 'za',
+    label: 'Z-A',
+    chipLabel: 'Z-A',
+    icon: 'sort_by_alpha'
+  }, {
+    key: 'disciplina',
+    label: 'Por disciplina',
+    chipLabel: 'Por disciplina',
+    icon: 'menu_book'
+  }, {
+    key: 'serie',
+    label: 'Por série',
+    chipLabel: 'Por série',
+    icon: 'grade'
+  }];
+  const sortOptionOf = key => SORT_OPTIONS.find(opt => opt.key === key) || SORT_OPTIONS[0];
   const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback(props) {
     return React.createElement('div', {
       className: 'relative w-full min-w-0'
     }, React.createElement('span', {
-      className: 'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none',
-      'aria-hidden': 'true'
-    }, 'search'), React.createElement('input', {
+      className: 'app-icon absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none',
+      'aria-hidden': 'true',
+      'data-icon': 'search'
+    }), React.createElement('input', {
       type: 'text',
       value: props.value,
       onChange: e => props.onChange(e.target.value),
@@ -40,9 +76,10 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       title: 'Limpar busca',
       'aria-label': 'Limpar busca'
     }, React.createElement('span', {
-      className: 'material-symbols-outlined text-[16px]',
-      'aria-hidden': 'true'
-    }, 'close')));
+      className: 'app-icon text-[16px]',
+      'aria-hidden': 'true',
+      'data-icon': 'x'
+    })));
   };
   const ActiveFiltersBar = W.ActiveFiltersBar || function ActiveFiltersBarFallback() {
     return null;
@@ -251,22 +288,26 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         className: "min-w-0"
       }, /*#__PURE__*/React.createElement("article", {
         "aria-labelledby": `plan-title-${plan.id}`,
-        className: `group plan-card-fixed flex flex-col h-[312px] rounded-xl border border-border border-l-[5px] ${colors.border} bg-card shadow-xs hover:shadow-md transition-shadow w-full min-w-0 overflow-hidden`
-      }, /*#__PURE__*/React.createElement("div", {
+        className: "group plan-card-fixed relative flex flex-col h-[312px] rounded-xl border-l border-r border-b border-border bg-card shadow-xs hover:shadow-md transition-shadow w-full min-w-0 overflow-hidden"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: `absolute left-0 right-0 top-0 h-1 ${colors.dot || 'bg-primary'}`
+      }), /*#__PURE__*/React.createElement("div", {
         className: "flex items-center gap-2.5 px-4 pt-3"
       }, /*#__PURE__*/React.createElement("div", {
         "aria-hidden": "true",
         className: `w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text}`
       }, /*#__PURE__*/React.createElement("span", {
-        className: "material-symbols-outlined text-[20px]"
-      }, colors.icon || 'school')), /*#__PURE__*/React.createElement("div", {
+        className: "app-icon text-[20px]",
+        "data-icon": colors.icon || 'school'
+      })), /*#__PURE__*/React.createElement("div", {
         className: "min-w-0 flex-1 flex items-center gap-1.5 flex-wrap"
       }, bnccCode && /*#__PURE__*/React.createElement("span", {
         className: "inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider shrink-0"
       }, typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode), /*#__PURE__*/React.createElement("span", {
         className: `text-xs font-bold uppercase tracking-wider ${colors.text} truncate`
       }, plan.disciplina || 'Geral'))), /*#__PURE__*/React.createElement("div", {
-        className: "px-4 pt-1.5 flex items-center gap-1.5 flex-wrap"
+        className: "px-4 pt-1 flex items-center gap-1.5 flex-wrap"
       }, matchedClassName && /*#__PURE__*/React.createElement("span", {
         className: "inline-flex items-center px-1.5 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0"
       }, matchedClassName), /*#__PURE__*/React.createElement("span", {
@@ -275,41 +316,42 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }, "\u2022"), /*#__PURE__*/React.createElement("time", {
         className: "text-xs text-muted-foreground font-medium shrink-0"
       }, _formatPlanDate(plan))), /*#__PURE__*/React.createElement("h3", {
-        className: "px-4 mt-1 min-w-0"
+        className: "px-4 mt-0.5 min-w-0"
       }, /*#__PURE__*/React.createElement("button", {
         type: "button",
         id: `plan-title-${plan.id}`,
         "aria-label": `Ver detalhes do plano ${plan.tema}`,
         onClick: () => onViewDetail(plan),
         className: "block w-full text-left font-bold text-sm text-foreground group-hover:text-primary transition-colors cursor-pointer line-clamp-2 break-words min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded"
-      }, plan.tema)), plan.visao_geral ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
+      }, plan.tema)), plan.visao_geral && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
         id: resumoId,
-        className: isExpanded ? 'block px-4 text-xs text-muted-foreground leading-[22px] min-h-[66px] max-h-[66px] break-words overflow-y-auto mt-0.5' : 'block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5'
+        className: isExpanded ? 'block px-4 text-xs text-muted-foreground leading-[22px] min-h-[66px] max-h-[66px] break-words overflow-y-auto' : 'block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden'
       }, plan.visao_geral), /*#__PURE__*/React.createElement("button", {
         type: "button",
         "aria-expanded": isExpanded,
         "aria-controls": resumoId,
         onClick: () => toggleResumo(plan.id),
         className: "mx-4 self-start text-primary text-xs font-semibold min-h-[44px] px-1 rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-      }, isExpanded ? 'ver menos' : 'ver mais')) : /*#__PURE__*/React.createElement("p", {
-        "aria-hidden": "true",
-        className: "block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5"
+      }, isExpanded ? 'ver menos' : 'ver mais')), /*#__PURE__*/React.createElement("div", {
+        className: "mt-auto"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "border-t border-border"
       }), /*#__PURE__*/React.createElement("div", {
-        className: "px-4 flex items-center gap-2 mt-1 text-xs text-muted-foreground min-w-0"
+        className: "px-4 pt-1 flex items-center gap-2 text-xs text-muted-foreground min-w-0"
       }, /*#__PURE__*/React.createElement("span", {
         className: "truncate"
       }, plan.serie), /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
         className: "text-muted-foreground"
       }, "\u2022"), /*#__PURE__*/React.createElement("span", {
-        className: "shrink-0"
+        className: "font-mono text-[11px] font-semibold text-foreground shrink-0"
       }, plan.duracao), plan.habilidades?.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
         className: "text-muted-foreground"
       }, "\u2022"), /*#__PURE__*/React.createElement("span", {
-        className: "shrink-0"
+        className: "font-mono text-[11px] font-semibold text-foreground shrink-0"
       }, plan.habilidades.length, " hab."))), /*#__PURE__*/React.createElement("div", {
-        className: "px-3 pb-2 pt-1 mt-auto flex items-center justify-end gap-1"
+        className: "px-3 pb-1 flex items-center justify-end gap-1"
       }, /*#__PURE__*/React.createElement("button", {
         onClick: e => {
           e.stopPropagation();
@@ -320,8 +362,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         "aria-label": `Baixar PDF do plano ${plan.tema}`
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[18px]"
-      }, "picture_as_pdf")), /*#__PURE__*/React.createElement("button", {
+        className: "app-icon text-[18px]",
+        "data-icon": "file-text"
+      })), /*#__PURE__*/React.createElement("button", {
         onClick: e => {
           e.stopPropagation();
           onOpenOptions(plan);
@@ -332,8 +375,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         "aria-haspopup": "dialog"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[18px]"
-      }, "more_vert")))));
+        className: "app-icon text-[18px]",
+        "data-icon": "dots-three-vertical"
+      }))))));
     }));
   }
   function SavedPlansInner(props) {
@@ -470,6 +514,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     const isDesktop = useMediaQuery('(min-width: 1024px)');
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+    const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
     // Timestamp do último fechamento explícito (X / Escape / clique fora).
     const suppressReopenRef = useRef(0);
     const [isBundleLoaded, setIsBundleLoaded] = useState(() => typeof window !== 'undefined' && (typeof window.FilterPopover === 'function' || typeof window.FilterSidebar === 'function'));
@@ -594,25 +639,60 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     // popover ancorado no desktop, bottom sheet no mobile/tablet.
     // No caminho moderno o dropdown de sugestões é desligado (só filtros);
     // o legado mantém as sugestões e os chips como antes.
+    // Mobile/tablet: foco (ou clique) na busca abre a bottom sheet — continua
+    // como estava. Desktop: NÃO abre sozinho. O painel in-flow abria por cima
+    // do grid de cards quando o professor só queria digitar um termo; lá o
+    // gatilho é explícito (botão "Filtros" ou os atalhos de seção).
     const handleSearchFocus = useCallback(() => {
       if (!NEW_FILTERS_ENABLED) return;
       // Ignora o refoco programático que o fechamento provoca (devolução de
       // foco do popover/sheet). Foco real do usuário após a janela reabre.
       if (Date.now() - suppressReopenRef.current < FILTER_REOPEN_SUPPRESS_MS) return;
-      if (isDesktop) setIsPopoverOpen(true);else setIsSheetOpen(true);
+      if (isDesktop) return;
+      setIsSheetOpen(true);
     }, [NEW_FILTERS_ENABLED, isDesktop]);
 
-    // F2: atalhos deep-link para abrir o painel na seção desejada
-    const handleShortcutClick = useCallback(section => {
-      if (!NEW_FILTERS_ENABLED) return;
-      // Abre o painel e expande a seção correspondente
-      if (isDesktop) setIsPopoverOpen(true);else setIsSheetOpen(true);
-      // A seção é controlada via collapsedSections no FilterContext
-      actions.toggleSection(section);
-    }, [NEW_FILTERS_ENABLED, isDesktop, actions]);
+    // Gatilho explícito do painel in-flow no desktop (botão "Filtros").
+    const handleToggleFilters = useCallback(() => {
+      setIsPopoverOpen(open => !open);
+    }, []);
+
+    // Linha de atalhos deep-link REMOVIDA (spec filtros compactos §5.1):
+    // o gatilho único do painel é o botão "Filtros" ao lado da busca.
+
+    const activeFiltersBar = isFiltering ? /*#__PURE__*/React.createElement(ActiveFiltersBar, {
+      filters: {
+        search,
+        disciplines,
+        classes,
+        sort,
+        period
+      },
+      onRemoveFilter: (key, value) => {
+        if (key === 'search') {
+          setSearch('');
+        } else if (key === 'disciplines') {
+          toggleDiscipline(value);
+        } else if (key === 'classes') {
+          toggleClass(value);
+        } else if (key === 'sort') {
+          setSort('recentes');
+        } else if (key === 'period') {
+          setPeriod('todos');
+        }
+      },
+      onClearAll: clearAll,
+      totalResults: filteredSavedPlans.length,
+      totalPlans: savedPlans.length,
+      variant: isDesktop ? 'compact' : 'default'
+    }) : null;
     const searchBar = /*#__PURE__*/React.createElement("div", {
       className: "relative shadow-md focus-within:ring-2 focus-within:ring-primary/20",
       onFocus: NEW_FILTERS_ENABLED ? handleSearchFocus : undefined
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-stretch gap-2"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex-1 min-w-0"
     }, /*#__PURE__*/React.createElement(UnifiedSearchBar, {
       value: search,
       onChange: setSearch,
@@ -640,89 +720,34 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         }
       },
       onSkillSelect: skill => actions.addRecentSearch(skill)
-    }), NEW_FILTERS_ENABLED && /*#__PURE__*/React.createElement("div", {
-      className: "mt-3 flex flex-wrap items-center gap-2",
-      role: "group",
-      "aria-label": "Atalhos para filtros"
-    }, /*#__PURE__*/React.createElement("button", {
+    })), NEW_FILTERS_ENABLED && isDesktop && /*#__PURE__*/React.createElement("button", {
+      id: "saved-plans-filter-trigger",
       type: "button",
-      onClick: () => handleShortcutClick('disciplinas'),
-      className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]",
-      "data-section": "disciplinas",
-      "aria-label": "Filtrar por Disciplina"
+      "data-filter-trigger": "",
+      "aria-expanded": isPopoverOpen,
+      "aria-controls": "saved-plans-filter-popover",
+      "aria-label": isFiltering ? `Filtros, ${activeFilterCount} ativos` : 'Filtros',
+      onClick: handleToggleFilters,
+      className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer min-h-[44px] min-w-[44px] border ${isPopoverOpen ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border-border hover:bg-muted'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px]"
-    }, "menu_book"), /*#__PURE__*/React.createElement("span", null, "Disciplina"), /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[16px]",
+      "data-icon": "funnel-simple"
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "hidden sm:inline"
+    }, "Filtros"), isFiltering && /*#__PURE__*/React.createElement("span", {
+      className: "inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold bg-primary-foreground/20 text-primary-foreground"
+    }, activeFilterCount), /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "expand_more")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => handleShortcutClick('turmas'),
-      className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]",
-      "data-section": "turmas",
-      "aria-label": "Filtrar por Turma"
-    }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px]"
-    }, "groups"), /*#__PURE__*/React.createElement("span", null, "Turma"), /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "expand_more")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => handleShortcutClick('ordenacao'),
-      className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]",
-      "data-section": "ordenacao",
-      "aria-label": "Ordenar planos"
-    }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px]"
-    }, "sort"), /*#__PURE__*/React.createElement("span", null, "Ordenar"), /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "expand_more")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => handleShortcutClick('periodo'),
-      className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]",
-      "data-section": "periodo",
-      "aria-label": "Filtrar por Per\xEDodo"
-    }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px]"
-    }, "calendar_month"), /*#__PURE__*/React.createElement("span", null, "Per\xEDodo"), /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "expand_more"))), NEW_FILTERS_ENABLED && FilterPopover && isDesktop && /*#__PURE__*/React.createElement(FilterPopover, _extends({
+      className: "app-icon text-[14px]",
+      "data-icon": isPopoverOpen ? 'expand_less' : 'expand_more'
+    }))), NEW_FILTERS_ENABLED && FilterPopover && isDesktop && /*#__PURE__*/React.createElement(FilterPopover, _extends({
       id: "saved-plans-filter-popover",
       isOpen: isPopoverOpen,
       onClose: handleCloseFilters,
-      activeFilterCount: activeFilterCount
-    }, filterSidebarProps), presetNode));
-    const activeFiltersBar = isFiltering ? /*#__PURE__*/React.createElement(ActiveFiltersBar, {
-      filters: {
-        search,
-        disciplines,
-        classes,
-        sort,
-        period
-      },
-      onRemoveFilter: (key, value) => {
-        if (key === 'search') {
-          setSearch('');
-        } else if (key === 'disciplines') {
-          toggleDiscipline(value);
-        } else if (key === 'classes') {
-          toggleClass(value);
-        } else if (key === 'sort') {
-          setSort('recentes');
-        } else if (key === 'period') {
-          setPeriod('todos');
-        }
-      },
-      onClearAll: clearAll,
-      totalResults: filteredSavedPlans.length,
-      totalPlans: savedPlans.length
-    }) : null;
+      activeFilterCount: activeFilterCount,
+      inFlow: true
+    }, filterSidebarProps), activeFiltersBar, presetNode));
     const listRenderer = NEW_FILTERS_ENABLED ? VirtualizedPlanList ? /*#__PURE__*/React.createElement(VirtualizedPlanList, {
       plans: pagedPlans,
       onViewDetail: viewPlanDetail,
@@ -752,8 +777,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           className: "w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 shadow-xs"
         }, /*#__PURE__*/React.createElement("span", {
           "aria-hidden": "true",
-          className: "material-symbols-outlined text-[36px] text-primary"
-        }, "description")), /*#__PURE__*/React.createElement("div", {
+          className: "app-icon text-[36px] text-primary",
+          "data-icon": "file-text"
+        })), /*#__PURE__*/React.createElement("div", {
           role: "status",
           "aria-live": "polite"
         }, /*#__PURE__*/React.createElement("h3", {
@@ -765,16 +791,18 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           className: "rounded-full bg-primary text-primary-foreground font-bold text-xs px-5 py-2.5 transition hover:brightness-95 flex items-center gap-1.5 cursor-pointer active:scale-95 mx-auto min-h-[48px]"
         }, /*#__PURE__*/React.createElement("span", {
           "aria-hidden": "true",
-          className: "material-symbols-outlined text-[16px]"
-        }, "auto_fix_high"), /*#__PURE__*/React.createElement("span", null, "Criar Primeiro Plano"))));
+          className: "app-icon text-[16px]",
+          "data-icon": "magic-wand"
+        }), /*#__PURE__*/React.createElement("span", null, "Criar Primeiro Plano"))));
       }
       if (filteredSavedPlans.length === 0) {
         return /*#__PURE__*/React.createElement("div", {
           className: "bg-card rounded-xl border border-border p-8 text-center shadow-xs w-full min-w-0 space-y-3"
         }, /*#__PURE__*/React.createElement("span", {
           "aria-hidden": "true",
-          className: "material-symbols-outlined text-[32px] text-muted-foreground"
-        }, "search_off"), /*#__PURE__*/React.createElement("h3", {
+          className: "app-icon text-[32px] text-muted-foreground",
+          "data-icon": "magnifying-glass"
+        }), /*#__PURE__*/React.createElement("h3", {
           className: "font-bold text-sm text-foreground"
         }, "Nenhum plano encontrado"), /*#__PURE__*/React.createElement("p", {
           className: "text-muted-foreground text-xs"
@@ -785,15 +813,18 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           className: "inline-flex items-center gap-1 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-bold transition hover:brightness-95 cursor-pointer min-h-[48px]"
         }, /*#__PURE__*/React.createElement("span", {
           "aria-hidden": "true",
-          className: "material-symbols-outlined text-[14px]"
-        }, "restart_alt"), /*#__PURE__*/React.createElement("span", null, "Restaurar todos")), /*#__PURE__*/React.createElement("button", {
+          className: "app-icon text-[14px]",
+          "data-icon": "arrows-counter-clockwise"
+        }), /*#__PURE__*/React.createElement("span", null, "Restaurar todos")), /*#__PURE__*/React.createElement("button", {
           onClick: () => setCurrentView('novo_plano'),
           className: "inline-flex items-center gap-1 px-4 py-2 rounded-full border border-border text-foreground text-xs font-bold transition hover:bg-muted cursor-pointer min-h-[48px]"
         }, /*#__PURE__*/React.createElement("span", {
           "aria-hidden": "true",
-          className: "material-symbols-outlined text-[14px]"
-        }, "add"), /*#__PURE__*/React.createElement("span", null, "Criar novo plano"))));
+          className: "app-icon text-[14px]",
+          "data-icon": "plus"
+        }), /*#__PURE__*/React.createElement("span", null, "Criar novo plano"))));
       }
+      const sortAtual = sortOptionOf(sort);
       return /*#__PURE__*/React.createElement("div", {
         className: "w-full min-w-0 space-y-4"
       }, /*#__PURE__*/React.createElement("div", {
@@ -809,25 +840,54 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }, /*#__PURE__*/React.createElement("label", {
         htmlFor: "sort-select",
         className: "text-xs text-outline whitespace-nowrap"
-      }, "Ordenado por"), /*#__PURE__*/React.createElement("select", {
-        id: "sort-select",
-        value: sort,
-        onChange: e => setSort(e.target.value),
-        className: "min-h-[44px] min-w-[44px] px-3 py-2 text-sm border border-border rounded-lg bg-white text-foreground focus:ring-2 focus:ring-ring focus:outline-none cursor-pointer",
-        "aria-label": "Ordenar planos"
-      }, /*#__PURE__*/React.createElement("option", {
-        value: "recentes"
-      }, "Mais recentes"), /*#__PURE__*/React.createElement("option", {
-        value: "antigos"
-      }, "Mais antigos"), /*#__PURE__*/React.createElement("option", {
-        value: "az"
-      }, "A-Z"), /*#__PURE__*/React.createElement("option", {
-        value: "za"
-      }, "Z-A"), /*#__PURE__*/React.createElement("option", {
-        value: "disciplina"
-      }, "Por disciplina"), /*#__PURE__*/React.createElement("option", {
-        value: "serie"
-      }, "Por s\xE9rie")))), listRenderer, /*#__PURE__*/React.createElement("div", {
+      }, "Ordenado por"), typeof window !== 'undefined' && window.Dropdown && /*#__PURE__*/React.createElement(window.Dropdown, {
+        open: isSortMenuOpen,
+        onToggle: () => setIsSortMenuOpen(!isSortMenuOpen),
+        onClose: () => setIsSortMenuOpen(false),
+        menuLabel: "Ordenar planos",
+        menuClassName: "absolute z-50 right-0 top-full mt-2 w-64 bg-card border border-border rounded-2xl shadow-lg overflow-hidden p-2",
+        renderTrigger: ({
+          ref: triggerRef,
+          expanded,
+          toggle
+        }) => /*#__PURE__*/React.createElement("button", {
+          ref: triggerRef,
+          type: "button",
+          id: "sort-select",
+          "aria-haspopup": "listbox",
+          "aria-expanded": expanded,
+          "aria-label": "Ordenar planos",
+          onClick: toggle,
+          className: `inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-full border text-xs font-bold transition-colors cursor-pointer ${expanded ? 'bg-card border-ring ring-2 ring-ring text-foreground' : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted'}`
+        }, /*#__PURE__*/React.createElement("span", {
+          "aria-hidden": "true",
+          className: "app-icon text-[16px]",
+          "data-icon": sortAtual.icon
+        }), /*#__PURE__*/React.createElement("span", null, sortAtual.label), /*#__PURE__*/React.createElement("span", {
+          "aria-hidden": "true",
+          className: `app-icon text-[18px] transition-transform duration-200 ${expanded ? 'rotate-180 text-primary' : ''}`,
+          "data-icon": "caret-down"
+        }))
+      }, SORT_OPTIONS.map(opt => {
+        const isSelected = sort === opt.key;
+        return /*#__PURE__*/React.createElement("button", {
+          key: opt.key,
+          type: "button",
+          role: "option",
+          "aria-selected": isSelected,
+          onClick: () => {
+            setSort(opt.key);
+            setIsSortMenuOpen(false);
+          },
+          className: `w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm transition-colors cursor-pointer ${isSelected ? 'bg-primary/10 text-primary font-bold' : 'text-foreground hover:bg-muted'}`
+        }, /*#__PURE__*/React.createElement("span", {
+          "aria-hidden": "true",
+          className: "w-5 shrink-0 flex items-center"
+        }, isSelected && /*#__PURE__*/React.createElement("span", {
+          className: "app-icon text-[18px]",
+          "data-icon": "check"
+        })), /*#__PURE__*/React.createElement("span", null, opt.label));
+      })))), listRenderer, /*#__PURE__*/React.createElement("div", {
         className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border"
       }, /*#__PURE__*/React.createElement("span", {
         role: "status",
@@ -850,8 +910,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         className: "w-11 h-11 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[18px]"
-      }, "chevron_left")), Array.from({
+        className: "app-icon text-[18px]",
+        "data-icon": "caret-left"
+      })), Array.from({
         length: totalPages
       }, (_, i) => i + 1).map(n => /*#__PURE__*/React.createElement("button", {
         key: n,
@@ -866,8 +927,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         className: "w-11 h-11 rounded-lg border border-border flex items-center justify-center text-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[18px]"
-      }, "chevron_right")))));
+        className: "app-icon text-[18px]",
+        "data-icon": "caret-right"
+      })))));
     };
     const listContent = renderListContent();
     return /*#__PURE__*/React.createElement("div", {
@@ -909,16 +971,18 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         title: "Exportar ou Importar Backup de Planos (.json)"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[16px]"
-      }, "backup_table"), /*#__PURE__*/React.createElement("span", {
+        className: "app-icon text-[16px]",
+        "data-icon": "table"
+      }), /*#__PURE__*/React.createElement("span", {
         className: "hidden sm:inline"
       }, "Backup & Restaurar")), /*#__PURE__*/React.createElement("button", {
         onClick: () => setCurrentView('novo_plano'),
         className: "rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer min-h-[48px]"
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-[16px] text-primary-foreground"
-      }, "add"), /*#__PURE__*/React.createElement("span", {
+        className: "app-icon text-[16px] text-primary-foreground",
+        "data-icon": "plus"
+      }), /*#__PURE__*/React.createElement("span", {
         className: "hidden sm:inline"
       }, "Criar Novo Plano")))
     })), savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
@@ -930,8 +994,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px] text-primary"
-    }, "checklist"), /*#__PURE__*/React.createElement("span", null, "Habilidades: ", /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[16px] text-primary",
+      "data-icon": "list-checks"
+    }), /*#__PURE__*/React.createElement("span", null, "Habilidades: ", /*#__PURE__*/React.createElement("span", {
       className: "text-foreground font-bold"
     }, stats.skills))), /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
@@ -940,8 +1005,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px] text-primary"
-    }, "schedule"), /*#__PURE__*/React.createElement("span", null, "Carga: ", /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[16px] text-primary",
+      "data-icon": "clock"
+    }), /*#__PURE__*/React.createElement("span", null, "Carga: ", /*#__PURE__*/React.createElement("span", {
       className: "text-foreground font-bold"
     }, stats.hours, "h"))), /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
@@ -950,8 +1016,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px] text-primary"
-    }, "menu_book"), /*#__PURE__*/React.createElement("span", null, "Disciplinas: ", /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[16px] text-primary",
+      "data-icon": "book-open"
+    }), /*#__PURE__*/React.createElement("span", null, "Disciplinas: ", /*#__PURE__*/React.createElement("span", {
       className: "text-foreground font-bold"
     }, stats.disciplines))), /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
@@ -960,8 +1027,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[16px] text-primary"
-    }, "description"), /*#__PURE__*/React.createElement("span", null, "Planos: ", /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[16px] text-primary",
+      "data-icon": "file-text"
+    }), /*#__PURE__*/React.createElement("span", null, "Planos: ", /*#__PURE__*/React.createElement("span", {
       className: "text-foreground font-bold"
     }, stats.total)))), NEW_FILTERS_ENABLED ?
     /*#__PURE__*/
@@ -974,7 +1042,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 lg:hidden"
     }, searchBar, activeFiltersBar), !isMobile && !isTablet && savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
       className: "bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0"
-    }, searchBar, activeFiltersBar), listContent)) :
+    }, searchBar), listContent)) :
     /*#__PURE__*/
     /* ── DOM LEGADO (flag OFF — bloco existente pré-modernização) ── */
     React.createElement(React.Fragment, null, savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
@@ -985,8 +1053,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "flex items-center gap-2"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[18px] text-primary"
-    }, "filter_list"), /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[18px] text-primary",
+      "data-icon": "funnel-simple"
+    }), /*#__PURE__*/React.createElement("span", {
       className: "font-label-md text-label-md text-foreground font-semibold"
     }, "Filtros"), isFiltering && /*#__PURE__*/React.createElement("span", {
       className: "inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold"
@@ -995,15 +1064,17 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition-colors cursor-pointer"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "filter_alt_off"), /*#__PURE__*/React.createElement("span", null, "Limpar Filtros"))), searchBar, activeFiltersBar, /*#__PURE__*/React.createElement("div", {
+      className: "app-icon text-[14px]",
+      "data-icon": "funnel-x"
+    }), /*#__PURE__*/React.createElement("span", null, "Limpar Filtros"))), searchBar, activeFiltersBar, /*#__PURE__*/React.createElement("div", {
       className: "space-y-2 w-full min-w-0"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px] text-muted-foreground"
-    }, "menu_book"), /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[14px] text-muted-foreground",
+      "data-icon": "book-open"
+    }), /*#__PURE__*/React.createElement("span", {
       className: "font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider"
     }, "Disciplina"), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-medium text-muted-foreground"
@@ -1015,8 +1086,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${disciplines.length === 0 ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "apps"), /*#__PURE__*/React.createElement("span", null, "Todas"), /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[14px]",
+      "data-icon": "squares-four"
+    }), /*#__PURE__*/React.createElement("span", null, "Todas"), /*#__PURE__*/React.createElement("span", {
       className: `inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${disciplines.length === 0 ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`
     }, savedPlans.length)), uniqueDisciplinas.map(disc => {
       const count = savedPlans.filter(p => p.disciplina === disc).length;
@@ -1029,8 +1101,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : `${colors.bg} ${colors.text} border-border hover:shadow-sm hover:scale-[1.02]`}`
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: `material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : ''}`
-      }, colors.icon || 'school'), /*#__PURE__*/React.createElement("span", null, disc), /*#__PURE__*/React.createElement("span", {
+        className: `app-icon text-[14px] ${isSelected ? 'text-primary-foreground' : ''}`,
+        "data-icon": colors.icon || 'school'
+      }), /*#__PURE__*/React.createElement("span", null, disc), /*#__PURE__*/React.createElement("span", {
         className: `inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background/70 text-muted-foreground'}`
       }, count));
     }))), classesList.length > 0 && /*#__PURE__*/React.createElement("div", {
@@ -1039,8 +1112,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px] text-primary"
-    }, "groups"), /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[14px] text-primary",
+      "data-icon": "users"
+    }), /*#__PURE__*/React.createElement("span", {
       className: "font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider"
     }, "Turma"), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-medium text-muted-foreground"
@@ -1052,8 +1126,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${classes.length === 0 ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px]"
-    }, "school"), /*#__PURE__*/React.createElement("span", null, "Todas")), classesList.map(cls => {
+      className: "app-icon text-[14px]",
+      "data-icon": "graduation-cap"
+    }), /*#__PURE__*/React.createElement("span", null, "Todas")), classesList.map(cls => {
       const isSelected = classes.some(c => c === cls.id || c === cls.name);
       const plansInClass = savedPlans.filter(p => p.class_id === cls.id || p.class_name === cls.name).length;
       const shiftIcon = cls.shift === 'Matutino' ? 'wb_sunny' : cls.shift === 'Vespertino' ? 'wb_twilight' : cls.shift === 'Integral' ? 'schedule' : 'groups';
@@ -1064,49 +1139,28 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: `material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`
-      }, shiftIcon), /*#__PURE__*/React.createElement("span", null, cls.name), cls.students_count && /*#__PURE__*/React.createElement("span", {
+        className: `app-icon text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`,
+        "data-icon": shiftIcon
+      }), /*#__PURE__*/React.createElement("span", null, cls.name), cls.students_count && /*#__PURE__*/React.createElement("span", {
         className: `inline-flex items-center gap-0.5 text-xs font-medium ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: "material-symbols-outlined text-xs"
-      }, "person"), cls.students_count));
+        className: "app-icon text-xs",
+        "data-icon": "user"
+      }), cls.students_count));
     }))), /*#__PURE__*/React.createElement("div", {
       className: "space-y-2 w-full min-w-0 pt-3 border-t border-border"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px] text-muted-foreground"
-    }, "sort"), /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[14px] text-muted-foreground",
+      "data-icon": "sort-descending"
+    }), /*#__PURE__*/React.createElement("span", {
       className: "font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider"
     }, "Ordenar")), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap gap-1.5 w-full"
-    }, [{
-      key: 'recentes',
-      label: 'Recentes',
-      icon: 'arrow_downward'
-    }, {
-      key: 'antigos',
-      label: 'Antigos',
-      icon: 'arrow_upward'
-    }, {
-      key: 'az',
-      label: 'A-Z',
-      icon: 'sort_by_alpha'
-    }, {
-      key: 'za',
-      label: 'Z-A',
-      icon: 'sort_by_alpha'
-    }, {
-      key: 'disciplina',
-      label: 'Por disciplina',
-      icon: 'menu_book'
-    }, {
-      key: 'serie',
-      label: 'Por série',
-      icon: 'grade'
-    }].map(opt => {
+    }, SORT_OPTIONS.map(opt => {
       const isSelected = sort === opt.key;
       return /*#__PURE__*/React.createElement("button", {
         key: opt.key,
@@ -1115,16 +1169,18 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: `material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`
-      }, opt.icon), /*#__PURE__*/React.createElement("span", null, opt.label));
+        className: `app-icon text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`,
+        "data-icon": opt.icon
+      }), /*#__PURE__*/React.createElement("span", null, opt.chipLabel));
     }))), /*#__PURE__*/React.createElement("div", {
       className: "space-y-2 w-full min-w-0 pt-3 border-t border-border"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
-      className: "material-symbols-outlined text-[14px] text-muted-foreground"
-    }, "calendar_month"), /*#__PURE__*/React.createElement("span", {
+      className: "app-icon text-[14px] text-muted-foreground",
+      "data-icon": "calendar"
+    }), /*#__PURE__*/React.createElement("span", {
       className: "font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider"
     }, "Per\xEDodo")), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap gap-1.5 w-full"
@@ -1157,8 +1213,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-xs font-semibold transition-all duration-200 border cursor-pointer ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border border-border hover:bg-muted'}`
       }, /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
-        className: `material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`
-      }, opt.icon), /*#__PURE__*/React.createElement("span", null, opt.label));
+        className: `app-icon text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`,
+        "data-icon": opt.icon
+      }), /*#__PURE__*/React.createElement("span", null, opt.label));
     }))), isFiltering && /*#__PURE__*/React.createElement("div", {
       className: "flex items-center justify-between pt-2 border-t border-border",
       role: "status",

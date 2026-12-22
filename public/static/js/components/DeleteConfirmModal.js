@@ -22,8 +22,9 @@ window.DeleteConfirmModal = function DeleteConfirmModal({
     className: "w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center flex-shrink-0"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[24px]"
-  }, "delete_forever")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    className: "app-icon text-[24px]",
+    "data-icon": "trash"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
     id: "delete-plan-title",
     className: "font-extrabold text-lg text-foreground leading-tight"
   }, "Excluir Plano de Aula?"), /*#__PURE__*/React.createElement("p", {
@@ -42,6 +43,15 @@ window.DeleteConfirmModal = function DeleteConfirmModal({
     type: "button",
     onClick: async () => {
       const planId = deleteConfirmPlan.id;
+
+      // Tombstone persistente (localStorage): sem isto o boot re-mescla
+      // os planos semeados (INITIAL_RECENT_PLANS) por id e o plano
+      // excluído reaparece ao atualizar a página.
+      try {
+        if (window.DeletedIds && window.DeletedIds.addDeletedId) window.DeletedIds.addDeletedId(planId);
+      } catch (e) {
+        console.warn('[DeleteConfirmModal] Erro ao registrar tombstone:', e);
+      }
 
       // Ottimista: remove da lista imediatamente (also triggers useEffect[savedPlans] -> IDB + localStorage sync)
       setSavedPlans(prev => prev.filter(p => p.id !== planId));
@@ -90,6 +100,7 @@ window.DeleteConfirmModal = function DeleteConfirmModal({
     className: "px-5 py-2.5 rounded-full bg-destructive hover:brightness-95 text-white font-bold text-sm transition flex items-center gap-1.5 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "delete"), "Sim, Excluir Plano"))));
+    className: "app-icon text-[16px]",
+    "data-icon": "trash"
+  }), "Sim, Excluir Plano"))));
 };

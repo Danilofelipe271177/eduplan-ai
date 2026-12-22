@@ -68,6 +68,20 @@ window.GraphContextMenu = function GraphContextMenu({
       item.onSelect();
     }
   };
+  const onMenuKeyDown = e => {
+    if (e.key !== 'Tab' || !menuRef.current) return;
+    const buttons = [...menuRef.current.querySelectorAll('[role="menuitem"]:not([disabled])')];
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (!first) return;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
   const menu = /*#__PURE__*/React.createElement("div", {
     ref: menuRef,
     role: "menu",
@@ -81,7 +95,8 @@ window.GraphContextMenu = function GraphContextMenu({
     onContextMenu: e => {
       e.preventDefault();
       e.stopPropagation();
-    }
+    },
+    onKeyDown: onMenuKeyDown
   }, title && /*#__PURE__*/React.createElement("p", {
     className: "px-3 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider truncate"
   }, title), (items || []).map((it, idx) => it.separator ? /*#__PURE__*/React.createElement("div", {
@@ -100,8 +115,9 @@ window.GraphContextMenu = function GraphContextMenu({
     className: "w-full flex items-center gap-2.5 px-3 py-2 min-h-[40px] rounded-xl text-left text-xs font-semibold text-slate-200 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: `material-symbols-outlined text-[18px] ${it.danger ? 'text-red-400' : 'text-[#38bdf8]'}`
-  }, it.icon), /*#__PURE__*/React.createElement("span", null, it.label))));
+    className: `app-icon text-[18px] ${it.danger ? 'text-red-400' : 'text-[#38bdf8]'}`,
+    "data-icon": it.icon
+  }), /*#__PURE__*/React.createElement("span", null, it.label))));
   // Portal: fixed relativo ao viewport, fora do backdrop-filter do modal
   try {
     if (window.ReactDOM && window.ReactDOM.createPortal && typeof document !== 'undefined' && document.body) {

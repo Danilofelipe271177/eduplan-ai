@@ -45,8 +45,9 @@ window.LoginModal = function LoginModal({
     className: "w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "lock")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "app-icon text-[20px]",
+    "data-icon": "lock"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
     id: "login-title",
     className: "font-extrabold text-lg text-foreground leading-tight"
   }, "Entrar"), /*#__PURE__*/React.createElement("p", {
@@ -88,6 +89,7 @@ window.LoginModal = function LoginModal({
     className: "px-5 py-2.5 rounded-full bg-primary hover:brightness-95 disabled:opacity-50 text-primary-foreground font-bold text-sm transition flex items-center gap-1.5 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "login"), isLoading ? 'Entrando...' : 'Entrar'))));
+    className: "app-icon text-[16px]",
+    "data-icon": "sign-in"
+  }), isLoading ? 'Entrando...' : 'Entrar'))));
 };

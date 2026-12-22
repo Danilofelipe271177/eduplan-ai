@@ -23,9 +23,12 @@
   <!-- Google Fonts: Inter + Plus Jakarta Sans (tema M3) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="static/css/tailwind.css">
   
+  <!-- Phosphor Icons (referência Astrynx) -->
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+
   <!-- Material Symbols Outlined -->
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   
@@ -140,43 +143,58 @@
   <!-- Root React Container -->
   <div id="root" class="flex-1 flex flex-col w-full min-h-screen"></div>
 
-  <!-- Constants -->
+  <!-- Scripts clássicos (ordem do bridge.js da referência) -->
   <script src="./static/js/constants/presets.js?v=6.0"></script>
   <script src="./static/js/constants/seed-data.js?v=6.0"></script>
   <script src="./static/js/constants/concepts.js?v=6.2"></script>
-
-  <!-- Utils -->
+  <script src="./static/js/constants/support-categories.js?v=1.0"></script>
   <script src="./static/js/utils/deleted-ids.js?v=1.0"></script>
+  <script src="./static/js/utils/eixo-theme.js?v=1.0"></script>
   <script src="./static/js/utils/formatters.js?v=6.1"></script>
   <script src="./static/js/utils/semantic-search.js?v=6.0"></script>
   <script src="./static/js/utils/plan-normalizer.js?v=6.0"></script>
   <script src="./static/js/utils/plan-date.js?v=6.0"></script>
   <script src="./static/js/utils/json-parser.js?v=6.0"></script>
-
-  <!-- Services -->
+  <script src="./static/js/utils/suggestSkills.js?v=1.2"></script>
+  <script src="./static/js/utils/debounce.js?v=1.0"></script>
+  <script src="./static/js/utils/url-validator.js?v=1.0"></script>
+  <script src="./static/js/utils/graph-physics.js?v=1.0"></script>
+  <script src="./static/js/utils/graph-display.js?v=1.0"></script>
+  <script src="./static/js/hooks/useSynapseParticles.js?v=1.0"></script>
   <script src="./static/js/services/indexeddb.js?v=6.0"></script>
   <script src="./static/js/services/chrome-ai.js?v=7.2"></script>
-  <script type="module" src="./static/js/services/ai-bootstrap.js?v=7.0"></script>
   <script src="./static/js/services/api.js?v=6.0"></script>
+  <script src="./static/js/services/upload-api.js?v=1.0"></script>
   <script src="./static/js/services/exports.js?v=6.1"></script>
   <script src="./static/js/services/recursos-selector.js?v=1.1"></script>
-
-  <!-- Task 10 — bundle de filtros (feature flag + context/hooks/components/filters).
-       Precisa carregar ANTES dos componentes/views: SavedPlans.jsx lê
-       window.FilterProvider/window.FilterSidebar/etc. no eval do módulo. -->
   <script src="./static/js/filters.bundle.js?v=10.0"></script>
+  <script type="module" src="./static/js/services/ai-bootstrap.js?v=7.0"></script>
 
-  <!-- Components -->
+  <!-- Componentes e views (JSX pré-compilado no build) -->
+  <script src="./static/js/components/plan/PlanPageHeader.js?v=1.0"></script>
+  <script src="./static/js/components/plan/PlanCard.js?v=1.0"></script>
+  <script src="./static/js/components/plan/PlanField.js?v=1.0"></script>
+  <script src="./static/js/components/plan/PlanState.js?v=1.0"></script>
+  <script src="./static/js/components/plan/PlanActions.js?v=1.0"></script>
+  <script src="./static/js/components/ComputacaoConnectorModal.js?v=1.0"></script>
+  <script src="./static/js/components/GraphPhysicsModal.js?v=1.0"></script>
+  <script src="./static/js/components/GraphReportModal.js?v=1.0"></script>
+  <script src="./static/js/components/ModalPlanejarAula.js?v=1.0"></script>
+  <script src="./static/js/components/DocsExportModal.js?v=1.0"></script>
+  <script src="./static/js/components/GraphFilterPills.js?v=1.0"></script>
+  <script src="./static/js/components/GraphInspector.js?v=1.0"></script>
   <script src="./static/js/components/Icon.js?v=6.0"></script>
   <script src="./static/js/components/ModalBase.js?v=6.0"></script>
   <script src="./static/js/components/Dropdown.js?v=6.0"></script>
   <script src="./static/js/components/GraphContextMenu.js?v=1.0"></script>
   <script src="./static/js/components/PageHero.js?v=6.0"></script>
-<script src="./static/js/components/PlanOptionsModal.js?v=1.0"></script>
+  <script src="./static/js/components/PlanOptionsModal.js?v=1.0"></script>
   <script src="./static/js/components/ViewLoader.js?v=6.0"></script>
   <script src="./static/js/components/EduPlanLogo.js?v=6.0"></script>
   <script src="./static/js/components/ThemeToggle.js?v=6.0"></script>
   <script src="./static/js/components/SkillDetailModal.js?v=6.1"></script>
+  <script src="./static/js/components/SkillCatalogModal.js?v=1.0"></script>
+  <script src="./static/js/components/SupportMaterialModal.js?v=1.0"></script>
   <script src="./static/js/components/BackupModal.js?v=6.0"></script>
   <script src="./static/js/components/AiSettingsModal.js?v=6.2"></script>
   <script src="./static/js/components/EditFieldModal.js?v=6.0"></script>
@@ -186,16 +204,12 @@
   <script src="./static/js/components/LoginModal.js?v=6.0"></script>
   <script src="./static/js/components/Sidebar.js?v=6.1"></script>
   <script src="./static/js/components/MobileNav.js?v=6.0"></script>
-
-  <!-- Views - 3 abas + fluxo interno (novo_plano/lesson_plan/edit_plan) -->
   <script src="./static/js/views/Explorer.js?v=6.2"></script>
   <script src="./static/js/views/NovoPlano.js?v=6.1"></script>
   <script src="./static/js/views/EditPlan.js?v=6.2"></script>
   <script src="./static/js/views/LessonPlan.js?v=7.0"></script>
   <script src="./static/js/views/SecondBrain.js?v=7.2"></script>
   <script src="./static/js/views/SavedPlans.js?v=6.1"></script>
-
-  <!-- Main App (orchestrator) -->
   <script src="./static/js/utils/app-helpers.js?v=1.0"></script>
   <script src="./static/app.js?v=7.0"></script>
 

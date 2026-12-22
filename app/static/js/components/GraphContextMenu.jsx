@@ -38,6 +38,21 @@ window.GraphContextMenu = function GraphContextMenu({ x, y, title, items, onClos
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose(); item.onSelect(); }
   };
 
+  const onMenuKeyDown = (e) => {
+    if (e.key !== 'Tab' || !menuRef.current) return;
+    const buttons = [...menuRef.current.querySelectorAll('[role="menuitem"]:not([disabled])')];
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (!first) return;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   const menu = (
     <div
       ref={menuRef}
@@ -47,6 +62,7 @@ window.GraphContextMenu = function GraphContextMenu({ x, y, title, items, onClos
       className="no-print fixed z-[110] min-w-[220px] max-w-[280px] bg-slate-900 border border-white/10 rounded-2xl p-1.5 shadow-2xl"
       style={{ left: pos.left, top: pos.top }}
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
+      onKeyDown={onMenuKeyDown}
     >
       {title && (
         <p className="px-3 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider truncate">{title}</p>
@@ -62,7 +78,7 @@ window.GraphContextMenu = function GraphContextMenu({ x, y, title, items, onClos
           onKeyDown={(e) => onItemKey(e, it)}
           className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[40px] rounded-xl text-left text-xs font-semibold text-slate-200 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
         >
-          <span aria-hidden="true" className={`material-symbols-outlined text-[18px] ${it.danger ? 'text-red-400' : 'text-[#38bdf8]'}`}>{it.icon}</span>
+          <span aria-hidden="true" className={`app-icon text-[18px] ${it.danger ? 'text-red-400' : 'text-[#38bdf8]'}`} data-icon={it.icon} />
           <span>{it.label}</span>
         </button>
       ))}

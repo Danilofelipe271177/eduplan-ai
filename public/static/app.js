@@ -13,14 +13,104 @@ const {
   useCallback,
   useRef
 } = React;
-const {
-  norm,
-  normalizeAiProvider,
-  toObjectiveLines,
-  deriveComponente,
-  normalizeFactoryPlan,
-  deriveChromeAiPhase
-} = window.AppHelpers;
+const norm = s => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const AI_PROVIDERS = ['auto', 'chrome', 'local', 'cloud'];
+const normalizeAiProvider = value => {
+  const raw = (value || '').toString().trim().toLowerCase();
+  if (AI_PROVIDERS.indexOf(raw) !== -1) return raw;
+  if (raw === 'ollama') return 'local';
+  return 'chrome';
+};
+const toObjectiveLines = list => {
+  const source = Array.isArray(list) ? list : [];
+  return source.map(item => {
+    if (typeof item === 'string') return item.trim();
+    if (item && typeof item === 'object') {
+      const desc = item.descricao || item.description || item.text || item.objetivo || '';
+      if (!desc) return '';
+      return item.codigo ? `- [${item.codigo}] ${desc}` : `- ${desc}`;
+    }
+    return '';
+  }).filter(line => line.length > 0);
+};
+const deriveComponente = (basket, pool) => {
+  const skills = Array.isArray(pool) ? pool : [];
+  const entries = Array.isArray(basket) ? basket : [];
+  const buscar = codigo => skills.find(s => s && (s.codigo || s.code) === codigo);
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    if (!entry) continue;
+    if (typeof entry === 'object') {
+      const proprio = entry.componente || entry.area || entry.disciplina || entry.subject;
+      if (proprio) return proprio;
+      const achado = buscar(entry.codigo || entry.code);
+      const compProprio = achado && (achado.componente || achado.area);
+      if (compProprio) return compProprio;
+      continue;
+    }
+    const achado = buscar(entry);
+    const comp = achado && (achado.componente || achado.area);
+    if (comp) return comp;
+  }
+  return '';
+};
+window.deriveComponente = deriveComponente;
+const componenteEmSerieComponente = serieComponente => {
+  const texto = String(serieComponente || '').trim();
+  if (!texto || texto.indexOf(':') === -1) return '';
+  return texto.slice(texto.lastIndexOf(':') + 1).trim();
+};
+const normalizeFactoryPlan = (raw, fallback) => {
+  const plan = Object.assign({}, raw);
+  const fb = fallback || {};
+  if (!plan.tema && plan.title) plan.tema = plan.title;
+  if (!plan.visao_geral && plan.overview) plan.visao_geral = plan.overview;
+  if (!plan.serie && fb.serie) plan.serie = fb.serie;
+  const serie = plan.serie || '';
+  const scBackend = String(plan.serie_componente || '').trim();
+  const scComponente = componenteEmSerieComponente(scBackend);
+  const derivada = fb.disciplinaDerivada || '';
+  if (scBackend) {
+    plan.serie_componente = scBackend;
+    if (scComponente) plan.disciplina = scComponente;else if (!plan.disciplina && fb.disciplinaTouched) plan.disciplina = fb.disciplina;
+  } else {
+    if (!plan.disciplina) plan.disciplina = derivada || (fb.disciplinaTouched ? fb.disciplina : '');else if (derivada && !fb.disciplinaTouched && norm(plan.disciplina) !== norm(derivada)) plan.disciplina = derivada;
+    if (plan.disciplina) plan.serie_componente = serie ? `${serie}: ${plan.disciplina}` : plan.disciplina;else if (serie) plan.serie_componente = serie;
+  }
+  const rawActivities = Array.isArray(plan.atividades) ? plan.atividades : Array.isArray(plan.activities) ? plan.activities : [];
+  const activities = rawActivities.filter(a => a && typeof a === 'object').map(a => Object.assign({}, a, {
+    titulo: a.titulo || a.title || 'Atividade',
+    visao_geral: a.visao_geral || a.overview || '',
+    descricao: a.descricao || a.description || '',
+    diferenciacao: a.diferenciacao || a.differentiation || '',
+    equivoco_comum: a.equivoco_comum || a.equivoco || ''
+  }));
+  if (activities.length > 0) plan.atividades = activities;else delete plan.atividades;
+  if (!plan.avaliacao) plan.avaliacao = plan.assessment || null;
+  if (plan.avaliacao) {
+    plan.avaliacao = Object.assign({}, plan.avaliacao, {
+      tarefa: plan.avaliacao.tarefa || '',
+      resposta_exemplar: plan.avaliacao.resposta_exemplar || ''
+    });
+    if (!plan.avaliacao.tarefa && !plan.avaliacao.resposta_exemplar) plan.avaliacao = null;
+  }
+  const materials = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : Array.isArray(plan.materials) ? plan.materials : [];
+  if (materials.length > 0) plan.materiais_necessarios = materials;else delete plan.materiais_necessarios;
+  const prep = Array.isArray(plan.preparacao_necessaria) ? plan.preparacao_necessaria : [];
+  if (prep.length > 0) plan.preparacao_necessaria = prep;else delete plan.preparacao_necessaria;
+  const equivocos = Array.isArray(plan.equivocos_comuns) ? plan.equivocos_comuns : [];
+  if (equivocos.length > 0) plan.equivocos_comuns = equivocos;else delete plan.equivocos_comuns;
+  return plan;
+};
+const deriveChromeAiPhase = status => {
+  if (!status) return 'checking';
+  const available = status.available !== undefined && status.available !== null ? status.available : status.status;
+  if (available === 'checking' || status.status === 'checking' || available === undefined) return 'checking';
+  if (available === 'downloading') return 'checking';
+  const readyValues = ['readily', 'after-download', 'downloadable', 'yes', 'available', 'ready'];
+  if (status.supported === true || readyValues.indexOf(available) !== -1) return 'ready';
+  return 'unavailable';
+};
 
 // Fonte única: definido em js/utils/formatters.js (carregado antes deste arquivo).
 const AREA_CROSS_MAP = window.AREA_CROSS_MAP || {
@@ -86,6 +176,410 @@ class SavedPlansErrorBoundary extends React.Component {
   }
 }
 ;
+
+// ---------------------------------------------------------------------------
+// Modal do material de apoio (T6–T9): presets + helpers de export/cópia.
+// No escopo do módulo (fora do App) p/ serem testáveis em Jest
+// (tests/lessonplan-support-materials.test.jsx) — expostos via window.
+// ---------------------------------------------------------------------------
+
+// Os custom_prompt são a INSTRUÇÃO ESPECÍFICA que o provider do navegador injeta no
+// template do material (chrome-ai-provider.generateMaterial). Eles definem a entrega de
+// cada botão; o padrão profissional (contextualização no cotidiano, temas atuais sem
+// inventar dados, formato de item do ENEM em Anos Finais/EM, Bloom, DUA/AEE) vive no
+// SUPPORT_QUALITY_RULES do provider, para valer em todo material gerado.
+const SUPPORT_PRESETS = {
+  dever_casa: {
+    label: 'Dever de casa',
+    icon: 'home_work',
+    material_type: 'exercises',
+    num_questions: 5,
+    num_options: 4,
+    custom_prompt: 'Crie um dever de casa que consolide o que foi trabalhado nesta aula e que o estudante consiga fazer sozinho, em casa, sem internet e sem laboratório. Ancore cada questão no cotidiano dele (rotina da casa, bairro, transporte, mercado, água e energia, esporte, redes sociais) e peça pelo menos um registro simples da própria realidade (medida, lista, desenho ou foto descrita). Use 4 alternativas por questão, progredindo da compreensão à aplicação, e traga pelo menos uma questão ligada a um tema contemporâneo (meio ambiente, tecnologia, saúde ou cidadania). Nas orientações ao estudante, deixe claro o que fazer, o tempo estimado (10 a 20 minutos), o que entregar e o critério de conclusão. No comentário do gabarito, mostre o erro típico de quem escolhe a principal distratora e sugira uma retomada rápida.'
+  },
+  mais_opcoes: {
+    label: 'Mais opções',
+    icon: 'diversity_3',
+    material_type: 'lesson_plan',
+    custom_prompt: 'Para cada atividade do plano, crie pelo menos três versões equivalentes no objetivo e diferentes no acesso: nível de apoio (com passo a passo, exemplo resolvido ou andaime), formato de registro (oral, desenho, tabela, áudio ou produção digital) e agrupamento (duo, trio ou turma inteira), sempre prevendo adaptação para estudantes com deficiência (DUA/AEE). Registre cada versão como um momento do roteiro, usando o campo de tempo para nomear a versão e a duração (ex.: "Versão apoio — 15 min"), ligue cada versão a uma situação real e atual do cotidiano do estudante e feche dizendo o que o professor observa para saber se a turma aprendeu.'
+  },
+  avaliacoes_formativas: {
+    label: 'Avaliações formativas',
+    icon: 'quiz',
+    material_type: 'lesson_plan',
+    custom_prompt: 'Desenhe uma avaliação formativa rápida (2 a 5 minutos) para cada momento do plano, que caiba na própria aula: bilhete de saída, papel de um minuto, dedos de 1 a 5, votação rápida, mini-checagem com uma questão contextualizada ou uma produção curta. Para cada uma, escreva o comando exato para o estudante, o critério de êxito observável (o que a resposta precisa mostrar para indicar aprendizagem), o que o professor faz com o resultado (retomada imediata, agrupamento por necessidade ou desafio extra) e uma versão adaptada (oral, apoio visual ou tempo adicional) para DUA/AEE. Termine com o procedimento de fechamento da aula, quando o professor olha os dados do dia.'
+  },
+  ganchos: {
+    label: 'Mais ganchos',
+    icon: 'bolt',
+    material_type: 'lesson_plan',
+    custom_prompt: 'Crie aberturas engajadoras de 5 a 10 minutos para cada momento da aula, cada uma com uma pergunta disparadora ou um desafio ligado ao cotidiano e ao mundo atual do estudante (tecnologia e inteligência artificial, meio ambiente e clima, saúde, esporte, mídia e desinformação, cultura local), sempre verificável e sem inventar dados, notícias ou estatísticas. Cada gancho deve terminar com a ponte explícita para o objetivo da aula, prever a primeira fala do professor e a reação esperada da turma, e trazer uma variação mais simples para a Educação Infantil e os Anos Iniciais quando for o caso.'
+  },
+  teste_10x5: {
+    label: 'Teste 10x5',
+    icon: 'assignment',
+    material_type: 'exercises',
+    num_questions: 10,
+    num_options: 5,
+    custom_prompt: 'Crie um teste diagnóstico com 10 questões objetivas e 5 alternativas cada (A a E), sendo apenas uma correta. Em Anos Finais e Ensino Médio, siga o formato dos itens do ENEM: cada questão começa com um contexto/situação-problema atual e do cotidiano (2 a 4 linhas) e só depois apresenta o comando; as alternativas têm extensão e estrutura parecidas e os distratores vêm de erros conceituais típicos da etapa. Distribua a dificuldade pela Taxonomia de Bloom, com pelo menos dois itens de aplicação ou análise, e apoie dois itens em tabela, gráfico, esquema ou texto de divulgação, sempre com dados simplificados e plausíveis. Feche com o gabarito comentado: por que a correta está certa, qual erro o distrator principal revela e uma recomendação de retomada.'
+  }
+};
+
+// Fallback do material_type quando NÃO há preset_id: mapa do supportMaterial.type
+// gerado pela IA (o type da IA é instável — com preset, o preset sempre vence).
+const SUPPORT_DOCX_TYPE_FALLBACK = {
+  exercises: 'exercises',
+  lesson_plan: 'lesson_script',
+  summary: 'summary',
+  lesson_script: 'lesson_script',
+  presentation: 'presentation'
+};
+
+// Chaves técnicas não renderizadas como conteúdo (espelha _TECHNICAL_KEYS do
+// docx_generator.py) — fora delas, TODO campo vira texto na cópia (G3).
+const SUPPORT_COPY_TECHNICAL = ['type', 'material_type', 'preset_id', 'plan_context', 'status', 'ai_engine', 'provider', 'id', 'gerado_em'];
+const copyJson = value => {
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch (e) {
+    return String(value);
+  }
+};
+
+// String folha → texto; não-string (ex.: objeto malformado da IA) → JSON
+// indentado — nunca "[object Object]" (G3: nada de conteúdo se perde).
+const copyAsText = value => typeof value === 'string' ? value : copyJson(value);
+
+// Valor sem conteúdo (vazio) não gera linha nem extra na cópia; 0/false são conteúdo.
+const copyVazio = v => v == null || v === '' || Array.isArray(v) && v.length === 0 || typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0;
+
+// Campos de `obj` fora de `handled` (não renderizados acima) → JSON indentado
+// (nada se perde na cópia); chaves técnicas e vazios são ignorados.
+const copyExtras = (obj, handled) => {
+  const extras = {};
+  let temExtras = false;
+  Object.keys(obj || {}).forEach(k => {
+    if (handled.indexOf(k) === -1 && SUPPORT_COPY_TECHNICAL.indexOf(k) === -1 && !copyVazio(obj[k])) {
+      extras[k] = obj[k];
+      temExtras = true;
+    }
+  });
+  return temExtras ? copyJson(extras) : '';
+};
+
+// T8 — slug do tema p/ filename (mesmo critério do _slugify do backend).
+const slugifyDocxName = text => String(text || '').normalize('NFD').replace(/[^\x00-\x7F]/g, '') // não-ascii → removido
+.toLowerCase().replace(/[^a-z0-9]+/g, '-') // espaços/pontuação → hífen
+.replace(/^-+|-+$/g, '').slice(0, 40).replace(/^-+|-+$/g, '');
+
+// T6 — payload do export DOCX: preset_id vence o type da IA no backend e
+// material_type deriva do preset.id; supportMaterial.type só faz fallback.
+const buildSupportDocxPayload = (material, preset, plan) => {
+  const mat = material || {};
+  const p = plan || {};
+  const presetId = preset && preset.id ? String(preset.id) : '';
+  const presetCfg = presetId ? SUPPORT_PRESETS[presetId] : null;
+  const materialType = presetCfg && presetCfg.material_type || SUPPORT_DOCX_TYPE_FALLBACK[mat.type] || 'exercises';
+  const habilidades = Array.isArray(p.habilidades) ? p.habilidades : [];
+  const planContext = {};
+  const tema = p.tema || mat.tema || mat.theme || mat.title || '';
+  if (tema) planContext.tema = tema;
+  const bncc = habilidades[0] && habilidades[0].codigo || mat.bncc_code || mat.codigo_bncc || '';
+  if (bncc) planContext.bncc_code = bncc;
+  const level = p.serie || mat.education_level || '';
+  if (level) planContext.level = level;
+  const payload = {
+    material_type: materialType,
+    material_data: mat
+  };
+  if (presetId) payload.preset_id = presetId;
+  if (Object.keys(planContext).length > 0) payload.plan_context = planContext;
+  return payload;
+};
+
+// T8 — material-<preset_id>-<slug-do-tema>.docx (espelha o backend); sem tema,
+// omite o slug; sem preset_id, usa 'apoio'.
+const buildSupportDocxFilename = payload => {
+  const presetSafe = String(payload && payload.preset_id || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_').slice(0, 30).replace(/^[-_]+|[-_]+$/g, '') || 'apoio';
+  const ctx = payload && payload.plan_context || {};
+  const slug = slugifyDocxName(ctx.tema);
+  return slug ? `material-${presetSafe}-${slug}.docx` : `material-${presetSafe}.docx`;
+};
+
+// T7 — texto da cópia SEM truncamento: seções legíveis dos campos estruturados
+// (instructions, timeline tempo→professor→aluno, gabarito completo…) + JSON
+// indentado dos campos não cobertos — escolha documentada: nenhum campo extra é
+// perdido (G3). `handled` é montado campo a campo, apenas com o que foi de fato
+// renderizado: campo estruturado malformado (ex.: questions como objeto em vez
+// de array) NÃO é marcado e vira JSON em CAMPOS ADICIONAIS.
+const buildSupportCopyText = material => {
+  const m = material || {};
+  const partes = [];
+  const handled = [];
+  if (!copyVazio(m.title)) {
+    partes.push(copyAsText(m.title));
+    handled.push('title');
+  }
+  if (!copyVazio(m.overview)) {
+    partes.push(`Visão geral: ${copyAsText(m.overview)}`);
+    handled.push('overview');
+  }
+  if (!copyVazio(m.objective)) {
+    partes.push(`Objetivo: ${copyAsText(m.objective)}`);
+    handled.push('objective');
+  }
+  if (!copyVazio(m.instructions)) {
+    partes.push(typeof m.instructions === 'string' ? `Instruções: ${m.instructions}` : `Instruções:\n${copyJson(m.instructions)}`);
+    handled.push('instructions');
+  }
+  if (Array.isArray(m.questions) && m.questions.length > 0) {
+    partes.push('QUESTÕES:');
+    m.questions.forEach((q, i) => {
+      const quest = q || {};
+      const cobertos = [];
+      if (!copyVazio(quest.statement)) {
+        partes.push(`${i + 1}. ${copyAsText(quest.statement)}`);
+        cobertos.push('statement');
+      }
+      if (Array.isArray(quest.options)) {
+        quest.options.forEach((o, j) => partes.push(`   ${String.fromCharCode(65 + j)}) ${typeof o === 'string' ? o : copyJson(o)}`));
+        cobertos.push('options');
+      }
+      if (!copyVazio(quest.explanation)) {
+        partes.push(`   Comentário: ${copyAsText(quest.explanation)}`);
+        cobertos.push('explanation');
+      }
+      const extras = copyExtras(quest, cobertos);
+      if (extras) partes.push(extras);
+    });
+    handled.push('questions');
+  }
+  if (Array.isArray(m.timeline) && m.timeline.length > 0) {
+    partes.push('MOMENTOS:');
+    m.timeline.forEach((t, i) => {
+      const tl = t || {};
+      const cobertos = [];
+      if (!copyVazio(tl.time)) {
+        partes.push(`- ${copyAsText(tl.time)}`);
+        cobertos.push('time');
+      } else {
+        partes.push(`- Momento ${i + 1}`);
+      }
+      if (!copyVazio(tl.teacher_action)) {
+        partes.push(`  Professor: ${copyAsText(tl.teacher_action)}`);
+        cobertos.push('teacher_action');
+      }
+      if (!copyVazio(tl.student_activity)) {
+        partes.push(`  Estudante: ${copyAsText(tl.student_activity)}`);
+        cobertos.push('student_activity');
+      }
+      const extras = copyExtras(tl, cobertos);
+      if (extras) partes.push(extras);
+    });
+    handled.push('timeline');
+  }
+  if (!copyVazio(m.formative_eval)) {
+    partes.push(`Avaliação formativa: ${copyAsText(m.formative_eval)}`);
+    handled.push('formative_eval');
+  }
+  if (Array.isArray(m.answer_key) && m.answer_key.length > 0) {
+    partes.push('GABARITO:');
+    m.answer_key.forEach((g, i) => {
+      const gab = g || {};
+      const cobertos = [];
+      if (!copyVazio(gab.number)) cobertos.push('number');
+      const temResposta = !copyVazio(gab.answer);
+      if (temResposta) cobertos.push('answer');
+      const resposta = temResposta ? typeof gab.answer === 'string' ? gab.answer : copyJson(gab.answer) : '';
+      let linha = `${!copyVazio(gab.number) ? gab.number : i + 1}: ${resposta}`;
+      if (!copyVazio(gab.comment)) {
+        linha += ` — ${copyAsText(gab.comment)}`;
+        cobertos.push('comment');
+      }
+      partes.push(linha);
+      const extras = copyExtras(gab, cobertos);
+      if (extras) partes.push(`   ${extras}`);
+    });
+    handled.push('answer_key');
+  }
+  const extrasMaterial = copyExtras(m, handled);
+  if (extrasMaterial) {
+    partes.push('CAMPOS ADICIONAIS:');
+    partes.push(extrasMaterial);
+  }
+  return partes.join('\n');
+};
+const copySupportMaterial = (material, notify) => {
+  try {
+    const promessa = navigator.clipboard.writeText(buildSupportCopyText(material));
+    // writeText rejeita fora do try (ex.: permissão negada) → catch explícito:
+    // sem ele, unhandled rejection com o toast de sucesso já exibido.
+    if (promessa && typeof promessa.catch === 'function') promessa.catch(() => notify('Não foi possível copiar.'));
+    notify('Material copiado!');
+  } catch (e) {
+    notify('Não foi possível copiar.');
+  }
+};
+
+// T6 — handler do "Baixar DOCX" (antes inline no modal). doFetch = checkedFetch
+// do App; injetável p/ teste (mock de fetch + asserção do payload e do filename).
+// A falha é explicada por status: 401 abre o login (evento eduplan:unauthorized),
+// 403 = exportação indisponível neste ambiente, 5xx = erro do servidor,
+// sem status = queda de rede. O `detail` do servidor vai para o console.
+const runSupportDocxExport = async ({
+  material,
+  preset,
+  plan,
+  notify,
+  doFetch
+}) => {
+  notify('Gerando DOCX do material...');
+  try {
+    const payload = buildSupportDocxPayload(material, preset, plan);
+    const fetchFn = doFetch || ((u, o) => fetch(u, o));
+    const resp = await fetchFn('/api/export/material-docx', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) {
+      let detalhe = '';
+      try {
+        const texto = await resp.text();
+        try {
+          const j = JSON.parse(texto);
+          detalhe = j && j.detail || texto || '';
+        } catch (e) {
+          detalhe = texto || '';
+        }
+      } catch (e) {/* corpo ilegível: segue sem detalhe */}
+      const erro = new Error(`status ${resp.status}${detalhe ? ` — ${detalhe}` : ''}`);
+      erro.status = resp.status;
+      erro.detalhe = detalhe;
+      throw erro;
+    }
+    const blob = await resp.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = buildSupportDocxFilename(payload);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+    notify('Download concluído!');
+  } catch (e) {
+    const status = e && e.status;
+    if (status === 401) {
+      window.dispatchEvent(new CustomEvent('eduplan:unauthorized'));
+      notify('Entre para exportar o material.');
+    } else if (status === 403) {
+      console.warn('[support-docx] 403 na exportação:', e && e.detalhe || e);
+      notify('Exportação indisponível neste ambiente (o servidor exigiu autenticação).');
+    } else if (status >= 500) {
+      console.warn(`[support-docx] erro ${status} na exportação:`, e && e.detalhe || e);
+      notify('O servidor não conseguiu gerar o arquivo. Tente de novo.');
+    } else {
+      console.warn('[support-docx] falha na exportação:', e);
+      notify('Não foi possível gerar o DOCX (sem conexão com o servidor?).');
+    }
+  }
+};
+
+// Helpers do modal expostos p/ teste Jest (tests/lessonplan-support-materials.test.jsx).
+window.EduPlanSupportDocx = {
+  buildPayload: buildSupportDocxPayload,
+  buildFilename: buildSupportDocxFilename,
+  buildCopyText: buildSupportCopyText,
+  copyMaterial: copySupportMaterial,
+  runExport: runSupportDocxExport
+};
+
+// ── Material de apoio — fallback da nuvem ────────────────────────────────
+// Normaliza a resposta de /api/ai/generate-material para o MESMO shape que o
+// modal renderiza (title, overview, instructions, questions, answer_key,
+// objective, timeline, formative_eval, ai_engine). O backend devolve o dict do
+// material_engine (nomes em inglês, mas às vezes em português); campos vazios
+// são omitidos para o modal cair no bloco "formato bruto" quando não houver
+// nada estruturado para mostrar.
+// F2 — resposta vazia não pode terminar em modal em branco silencioso: só há
+// material utilizável quando algum bloco renderizável veio preenchido.
+const temConteudoMaterial = material => {
+  const m = material || {};
+  const texto = v => typeof v === 'string' && v.trim() !== '';
+  const temLista = v => Array.isArray(v) && v.length > 0;
+  return texto(m.overview) || texto(m.instructions) || texto(m.objective) || texto(m.formative_eval) || temLista(m.questions) || temLista(m.timeline) || temLista(m.answer_key) || temLista(m.slides) || temLista(m.core_concepts);
+};
+const normalizeSupportMaterialResponse = (raw, engineFallback) => {
+  const src = raw && typeof raw === 'object' && raw.material && typeof raw.material === 'object' ? raw.material : raw && typeof raw === 'object' ? raw : {};
+  const lista = v => Array.isArray(v) ? v : [];
+  const texto = v => {
+    if (v == null) return '';
+    if (typeof v === 'string') return v;
+    if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+    if (Array.isArray(v)) return v.map(texto).filter(Boolean).join('\n');
+    return Object.keys(v).map(k => `${k}: ${texto(v[k])}`).join('\n');
+  };
+  const primeiraChave = (obj, chaves) => {
+    for (let i = 0; i < chaves.length; i++) {
+      if (obj && obj[chaves[i]] != null && obj[chaves[i]] !== '') return obj[chaves[i]];
+    }
+    return '';
+  };
+  const questions = lista(primeiraChave(src, ['questions', 'questoes'])).map(q => {
+    if (!q || typeof q !== 'object') return {
+      statement: texto(q),
+      options: [],
+      explanation: ''
+    };
+    return {
+      statement: texto(primeiraChave(q, ['statement', 'question', 'enunciado', 'pergunta', 'text'])),
+      options: lista(primeiraChave(q, ['options', 'alternativas', 'choices'])).map(texto),
+      explanation: texto(primeiraChave(q, ['explanation', 'comment', 'comentario', 'justificativa']))
+    };
+  }).filter(q => q.statement);
+  const timeline = lista(primeiraChave(src, ['timeline', 'momentos', 'roteiro'])).map(t => {
+    if (!t || typeof t !== 'object') return null;
+    return {
+      time: texto(primeiraChave(t, ['time', 'tempo', 'duration'])),
+      teacher_action: texto(primeiraChave(t, ['teacher_action', 'teacher', 'professor'])),
+      student_activity: texto(primeiraChave(t, ['student_activity', 'student', 'estudante']))
+    };
+  }).filter(t => t && (t.teacher_action || t.student_activity));
+  const answerKey = lista(primeiraChave(src, ['answer_key', 'gabarito'])).map((g, gi) => {
+    if (!g || typeof g !== 'object') return {
+      number: gi + 1,
+      answer: texto(g),
+      comment: ''
+    };
+    return {
+      number: g.number || gi + 1,
+      answer: texto(primeiraChave(g, ['answer', 'resposta'])),
+      comment: texto(primeiraChave(g, ['comment', 'comentario', 'explanation']))
+    };
+  }).filter(g => g.answer);
+  const normalizado = Object.assign({}, src);
+  const definir = (chave, valor) => {
+    const vazio = valor == null || valor === '' || Array.isArray(valor) && valor.length === 0;
+    if (vazio) delete normalizado[chave];else normalizado[chave] = valor;
+  };
+  normalizado.title = texto(primeiraChave(src, ['title', 'titulo'])) || 'Material de apoio';
+  definir('overview', texto(primeiraChave(src, ['overview', 'visao_geral', 'contextualizacao'])));
+  definir('instructions', texto(primeiraChave(src, ['instructions', 'orientacoes', 'instrucoes'])));
+  definir('questions', questions);
+  definir('answer_key', answerKey);
+  definir('objective', texto(primeiraChave(src, ['objective', 'objetivo'])));
+  definir('timeline', timeline);
+  definir('formative_eval', texto(primeiraChave(src, ['formative_eval', 'avaliacao_formativa'])));
+  normalizado.ai_engine = texto(src.ai_engine) || texto(engineFallback) || 'nuvem';
+  return normalizado;
+};
+window.EduPlanSupportMaterial = {
+  normalize: normalizeSupportMaterialResponse,
+  hasContent: temConteudoMaterial
+};
 function App() {
   // Views: 'explorer' | 'novo_plano' (fluxo interno) | 'lesson_plan' (fluxo interno) | 'saved_plans' | 'edit_plan' (fluxo interno) | 'second_brain'
   const [currentView, setCurrentView] = useState('explorer');
@@ -336,6 +830,9 @@ function App() {
   const [ragDocTables, setRagDocTables] = useState(0);
   const [isUploadingRag, setIsUploadingRag] = useState(false);
   const [isRagPreviewOpen, setIsRagPreviewOpen] = useState(false);
+  // Upload assíncrono (Fase 2): progresso do polling do job
+  const [ragUploadProgress, setRagUploadProgress] = useState(null);
+  const [ragCurrentJobId, setRagCurrentJobId] = useState(null);
 
   // Geracao com IA
   const [isGenerating, setIsGenerating] = useState(false);
@@ -791,7 +1288,7 @@ function App() {
         }));
       }
       const total = res.length;
-      const pageSize = 18;
+      const pageSize = 12;
       const totalP = Math.max(1, Math.ceil(total / pageSize));
       const page = Math.min(Math.max(1, currentPage), totalP);
       const start = (page - 1) * pageSize;
@@ -812,7 +1309,7 @@ function App() {
         apenas_computacao: filters.apenas_computacao,
         apenas_rn_comp: filters.apenas_rn_comp,
         page: currentPage,
-        page_size: 18
+        page_size: 12
       });
       const endpoint = filters.q ? `/api/semantic-search?${params.toString()}` : `/api/skills?${params.toString()}`;
       let res = await fetch(endpoint);
@@ -900,14 +1397,35 @@ function App() {
       window.removeEventListener('eduplan:unauthorized', onUnauthorized);
     };
   }, []);
+
+  // F4 — gate de disponibilidade TOLERANTE. `'readily'` é o valor do API
+  // antigo do Chrome e `'available'` do novo: os dois significam "pronto".
+  // Quando o modelo está baixando não bloqueamos em silêncio: devolvemos null,
+  // registramos o motivo em `nanoAvailabilityRef` e o chamador cai no fallback
+  // da nuvem avisando o professor.
+  const nanoAvailabilityRef = useRef(null);
   const getEduPlanFactory = async () => {
     try {
       const chrome = window.ChromeAI;
+      nanoAvailabilityRef.current = null;
       // 1) Só devolve factory se o Gemini Nano estiver realmente disponível.
       if (chrome && typeof chrome.detectCapabilities === 'function') {
         const caps = await chrome.detectCapabilities();
-        const ready = !!(caps && caps.supported && caps.prompt && caps.prompt.availability === 'available');
-        if (!ready) return null;
+        const disponibilidade = caps && caps.prompt && caps.prompt.availability || (caps && caps.supported ? 'readily' : null);
+        nanoAvailabilityRef.current = disponibilidade;
+        const pronto = disponibilidade === 'available' || disponibilidade === 'readily';
+        if (!pronto) {
+          console.info('[support-material] Gemini Nano não está pronto (disponibilidade:', disponibilidade, ') — seguindo para o fallback.');
+          return null;
+        }
+      } else if (typeof window.checkChromeAICapabilities === 'function') {
+        const legado = await window.checkChromeAICapabilities();
+        const disponibilidade = legado && (legado.available || legado.status) || null;
+        nanoAvailabilityRef.current = disponibilidade === 'available' ? 'readily' : disponibilidade;
+        if (disponibilidade !== 'available' && disponibilidade !== 'readily') {
+          console.info('[support-material] Gemini Nano não está pronto (disponibilidade:', disponibilidade, ') — seguindo para o fallback.');
+          return null;
+        }
       } else {
         return null;
       }
@@ -1046,46 +1564,110 @@ function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setIsUploadingRag(true);
-    showNotification(`Processando e extraindo ${file.name}...`);
+    setRagUploadProgress({
+      phase: 'enviando',
+      pct: 0
+    });
+    showNotification(`Enviando ${file.name}...`);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await checkedFetch('/api/ai/upload-context', {
-        method: 'POST',
-        body: formData
-      });
-      const data = await res.json();
-      if (data.doc_id || data.text || data.markdown) {
-        setRagDocId(data.doc_id || 'doc_' + Date.now());
-        setRagDocName(data.filename || file.name);
-        const extracted = data.markdown || data.text || '';
-        setRagDocText(extracted);
-        const pagesCount = Number(data.pages || data.page_count || data.num_pages || data.total_pages || 1);
-        let tablesCount = 0;
-        if (typeof data.tables_count === 'number') {
-          tablesCount = data.tables_count;
-        } else if (Array.isArray(data.tables)) {
-          tablesCount = data.tables.length;
-        } else {
-          const tableMatches = extracted.match(/\|[^\n]+\|\r?\n\|[-:\s|]+\|/g);
-          tablesCount = tableMatches ? tableMatches.length : 0;
+      const token = window.EduAuth?.getToken?.() || '';
+      // 1) Upload multipart -> 202 queued com job_id
+      const uploadResp = await window.UploadApi.upload(file, {
+        token,
+        nome: file.name,
+        onProgress: p => {
+          if (p && typeof p.pct === 'number') setRagUploadProgress({
+            phase: 'enviando',
+            pct: p.pct
+          });
         }
-        setRagDocPages(pagesCount);
-        setRagDocTables(tablesCount);
-        const tablesMsg = tablesCount > 0 ? ` - ${tablesCount} tabela${tablesCount > 1 ? 's' : ''}` : '';
-        showNotification(`${data.filename || file.name} (${pagesCount} pag${pagesCount > 1 ? 's' : ''}${tablesMsg}) integrado ao RAG!`);
-      } else {
-        showNotification('Nao foi possivel extrair o texto do arquivo.');
+      });
+      if (!uploadResp.job_id) {
+        // Resposta síncrona (dedup 200) - fallback para compatibilidade
+        if (uploadResp.material_id) {
+          await finalizarUploadComMaterial(uploadResp.material_id, token, file.name);
+        } else {
+          showNotification('Resposta inesperada do servidor.');
+        }
+        return;
+      }
+      // 2) Polling do job (1 s) até status final
+      setRagCurrentJobId(uploadResp.job_id);
+      const job = await window.UploadApi.poll(uploadResp.job_id, {
+        token,
+        onTick: j => {
+          if (j.progress && j.status === 'processing') {
+            setRagUploadProgress({
+              phase: j.progress.phase || 'extraindo',
+              pages_done: j.progress.pages_done,
+              pages_total: j.progress.pages_total,
+              pct: j.progress.pct
+            });
+          }
+        },
+        intervaloMs: 1000
+      });
+      if (job.status === 'done' && job.result?.material_id) {
+        await finalizarUploadComMaterial(job.result.material_id, token, file.name);
+      } else if (job.status === 'error') {
+        const msg = job.error?.message || 'Erro ao processar o arquivo.';
+        const code = job.error?.code;
+        if (code === 'pdf_sem_texto') {
+          showNotification(`PDF escaneado: ${msg}`);
+        } else {
+          showNotification(msg);
+        }
+      } else if (job.status === 'interrupted') {
+        showNotification('A extração foi interrompida por um deploy; envie o arquivo de novo.');
       }
     } catch (err) {
       console.error(err);
-      showNotification('Erro ao processar arquivo.');
+      const msg = err?.message || 'Erro ao processar arquivo.';
+      if (err?.code === 'pdf_sem_texto') showNotification(`PDF escaneado: ${msg}`);else showNotification(msg);
     } finally {
       setIsUploadingRag(false);
+      setRagUploadProgress(null);
+      setRagCurrentJobId(null);
       if (e.target) e.target.value = '';
     }
   };
-  const handleRemoveRagDoc = () => {
+  const finalizarUploadComMaterial = async (materialId, token, fileName) => {
+    try {
+      // Buscar o material para obter texto citado e metadados
+      const materias = await window.UploadApi.searchMaterials(token, '', 1);
+      const mat = materias.find(m => m.material_id === materialId) || materias[0];
+      if (mat) {
+        setRagDocId(mat.material_id);
+        setRagDocName(mat.filename || fileName);
+        setRagDocPages(mat.pages || 1);
+        setRagDocTables(0); // chunks_count seria melhor; o índice não expõe tabelas hoje
+        // Texto para o RAG: montar a partir dos chunks citados (searchMaterials não retorna chunks)
+        // Por ora, usamos um placeholder; a integração real virá quando o material for consultado no RAG
+        setRagDocText(`[Material RAG: ${mat.material_id} - ${mat.filename || 'documento'} - ${mat.pages || 1} páginas]`);
+        showNotification(`${mat.filename || fileName} (${mat.pages || 1} pág${(mat.pages || 1) > 1 ? 'inas' : 'ina'}) pronto para uso no RAG!`);
+      } else {
+        setRagDocId(materialId);
+        setRagDocName(fileName);
+        setRagDocText(`[Material RAG: ${materialId}]`);
+        showNotification(`${fileName} integrado ao RAG!`);
+      }
+    } catch (err) {
+      console.error(err);
+      setRagDocId(materialId);
+      setRagDocName(fileName);
+      setRagDocText(`[Material RAG: ${materialId}]`);
+      showNotification(`${fileName} integrado (metadados parciais).`);
+    }
+  };
+  const handleRemoveRagDoc = async () => {
+    const token = window.EduAuth?.getToken?.() || '';
+    if (ragDocId && token) {
+      try {
+        await window.UploadApi.removeMaterial(token, ragDocId);
+      } catch (err) {
+        console.warn('Falha ao excluir material no servidor:', err);
+      }
+    }
     setRagDocId(null);
     setRagDocName('');
     setRagDocText(null);
@@ -1107,7 +1689,7 @@ function App() {
         theme: novoPlanoForm.tema,
         target_grade: novoPlanoForm.serie,
         subject: novoPlanoForm.disciplina || deriveComponente(basket, allLocalSkills && allLocalSkills.length > 0 ? allLocalSkills : window._bncc_skills_cache || []),
-        document_id: ragDocId || null,
+        material_id: ragDocId || null,
         document_text: ragDocText || null,
         filename: ragDocName || null,
         provider: aiSettings.provider || 'auto',
@@ -1196,6 +1778,7 @@ function App() {
         curated_objectives: sugestedObjectives,
         document_id: ragDocId || null,
         document_text: ragDocText || null,
+        material_id: ragDocId || null,
         filename: ragDocName || null,
         provider: aiSettings.provider || 'auto',
         ai_provider: aiSettings.provider || 'auto',
@@ -1312,7 +1895,8 @@ function App() {
           const found = allLocalSkills.find(s => s.codigo === code) || skills.find(s => s.codigo === code);
           return {
             codigo: code,
-            descricao: found?.habilidade || found?.descricao || `Desenvolver competencias curriculares essenciais associadas ao codigo ${code}.`
+            descricao: found?.habilidade || found?.descricao || `Desenvolver competencias curriculares essenciais associadas ao codigo ${code}.`,
+            eixo: found?.eixo || ''
           };
         }),
         recursos_digitais: recursosDigitais
@@ -1463,7 +2047,7 @@ function App() {
       const auditoria = escapeHtml(window.linhaAuditoriaHabilidades(plan, pool));
       const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
       const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
-      const aiEngine = escapeHtml(plan.ai_engine || 'DocenteIA');
+      const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
       const visaoGeral = formatText(plan.visao_geral);
       const habilidades = Array.isArray(plan.habilidades) ? plan.habilidades : [];
       const materiais = Array.isArray(plan.materiais_necessarios) ? plan.materiais_necessarios : [];
@@ -1645,7 +2229,15 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         badge_cor: p.badge_cor || 'border-l-primary',
         habilidades: Array.isArray(p.habilidades) ? p.habilidades : [],
         objetivos: Array.isArray(p.objetivos) ? p.objetivos : []
-      })).filter(p => !isDeleted(p.id));
+      }));
+      // Restauração explícita tem precedência sobre tombstones antigos: sem esta
+      // limpeza, um backup (feito antes da exclusão) traria o plano de volta à
+      // força do tombstone e o "Restaurar acervo" perderia planos silenciosamente.
+      validPlans.forEach(p => {
+        try {
+          if (window.DeletedIds && window.DeletedIds.removeDeletedId) window.DeletedIds.removeDeletedId(p.id);
+        } catch (e) {}
+      });
       let finalPlans = [];
       let addedCount = 0;
       let updatedCount = 0;
@@ -1821,48 +2413,23 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       }
     };
   }, []);
-  const SUPPORT_PRESETS = {
-    dever_casa: {
-      label: 'Dever de casa',
-      icon: 'home_work',
-      material_type: 'exercises',
-      num_questions: 5,
-      num_options: 4,
-      custom_prompt: 'Crie uma atividade de dever de casa que ajude a absorver o conteúdo desta aula, com orientações claras para o estudante fazer em casa e critérios de conclusão.'
-    },
-    mais_opcoes: {
-      label: 'Mais opções',
-      icon: 'diversity_3',
-      material_type: 'lesson_plan',
-      custom_prompt: 'Inclua mais opções para os estudantes (diferenciação, DUA e AEE): varie níveis de dificuldade, formatos de registro e agrupamentos para a mesma aula.'
-    },
-    avaliacoes_formativas: {
-      label: 'Avaliações formativas',
-      icon: 'quiz',
-      material_type: 'lesson_plan',
-      custom_prompt: 'Desenvolva avaliações formativas (por exemplo, atividades de conclusão, enquetes rápidas) para cada atividade deste plano, com tempo estimado e critério de êxito.'
-    },
-    ganchos: {
-      label: 'Mais ganchos',
-      icon: 'bolt',
-      material_type: 'lesson_plan',
-      custom_prompt: 'Criar mais ganchos: aberturas engajadoras de 5 a 10 minutos (pergunta disparadora, curiosidade, desafio ou conexão com o cotidiano) para cada momento desta aula.'
-    },
-    teste_10x5: {
-      label: 'Teste 10x5',
-      icon: 'assignment',
-      material_type: 'exercises',
-      num_questions: 10,
-      num_options: 5,
-      custom_prompt: 'Crie um teste com 10 perguntas, cada pergunta com 5 alternativas (A a E), apenas uma correta, com gabarito comentado ao final.'
-    }
-  };
   const buildSupportPayload = (presetId, plan) => {
     const preset = SUPPORT_PRESETS[presetId];
     const p = plan || activePlanView || {};
     const habilidades = Array.isArray(p.habilidades) ? p.habilidades : [];
     const bncc_code = habilidades[0] && habilidades[0].codigo || '';
     const contextParts = [`Tema: ${p.tema || ''}`, `Série: ${p.serie || ''}`, `Componente: ${p.disciplina || ''}`, `Duração: ${p.duracao || ''}`, `Metodologia: ${p.metodologia || ''}`, `Habilidades: ${habilidades.map(h => `${h.codigo}: ${h.descricao || ''}`).join(' | ').slice(0, 1200)}`, `Visão geral: ${String(p.visao_geral || '').slice(0, 800)}`, `Atividades: ${Array.isArray(p.atividades) ? p.atividades.map((a, i) => `${i + 1}. ${a.titulo || ''} — ${String(a.descricao || a.visao_geral || '').slice(0, 300)}`).join(' | ').slice(0, 1500) : ''}`];
+    // F5 — "Gerar novamente" precisa produzir uma versão NOVA: a instrução
+    // abaixo pede explicitamente conteúdo diferente (sem mudar tema, série nem
+    // habilidade) e o nonce muda o payload a cada clique.
+    //
+    // Verdade técnica do nonce: ele NÃO chega ao modelo. O provider do Nano lê
+    // apenas o `custom_prompt` (chrome-ai-provider.js:348) e o backend descarta
+    // campo extra (Pydantic `GenerateRequest`). A variação efetiva vem da
+    // instrução em `custom_prompt` + da amostragem do modelo; o nonce serve só
+    // para tornar o payload distinto/rastreável a cada clique.
+    const variationNonce = Date.now();
+    const instrucaoVariacao = 'Produza uma versão NOVA e DIFERENTE da anterior: novos exemplos, nova contextualização e novos enunciados, sem repetir frases nem questões já usadas, preservando o tema, a série e a habilidade da BNCC.';
     return {
       material_type: preset.material_type || 'exercises',
       theme: p.tema || '',
@@ -1873,22 +2440,45 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       num_questions: preset.num_questions || 5,
       num_slides: 6,
       num_options: preset.num_options || 4,
-      custom_prompt: preset.custom_prompt || '',
+      custom_prompt: [preset.custom_prompt || '', instrucaoVariacao].filter(Boolean).join('\n\n'),
+      variation_nonce: variationNonce,
       duration: typeof p.duracao === 'string' ? p.duracao : '1 Aula (50 min)',
       methodology: typeof p.metodologia === 'string' ? p.metodologia.split('(')[0].trim() : 'Investigativa',
       rag_context: contextParts.join('\n').slice(0, 4000),
-      // Materiais de apoio: SEMPRE Gemini Nano (navegador). Nunca cloud/local.
+      // Materiais de apoio: SEMPRE Gemini Nano (navegador) na primeira tentativa.
+      // O fallback da nuvem monta o próprio payload (provider 'auto').
       provider: 'chrome'
     };
   };
+
+  // Gera (ou REGERA, no botão "Gerar novamente" do modal) o material de apoio
+  // do preset indicado. Nunca sai em silêncio: todo caminho devolve
+  // `{ ok, engine, error }` e todo erro mostra um toast acionável.
+  // Ordem dos motores: (1) Gemini Nano, 100% local; (2) nuvem via
+  // /api/ai/generate-material (helper window.api.generateMaterial).
   const handleGenerateSupportMaterial = async (presetId, planOverride) => {
     const preset = SUPPORT_PRESETS[presetId];
-    if (!preset) return;
+    if (!preset) {
+      showNotification('Não foi possível gerar o material: tipo de material desconhecido. Recarregue a página e tente de novo.');
+      return {
+        ok: false,
+        engine: null,
+        error: 'preset-desconhecido'
+      };
+    }
     const plan = planOverride || activePlanView;
     if (!plan) {
       showNotification('Gere um plano antes de criar materiais de apoio.');
-      return;
+      return {
+        ok: false,
+        engine: null,
+        error: 'sem-plano'
+      };
     }
+    // Já existia material deste `tipo` no plano? Decide o verbo do toast
+    // (primeira geração dos 5 botões = "gerado"; clique em "Gerar novamente"
+    // = "gerado novamente"), lido ANTES de a geração mexer no plano.
+    const haviaMaterial = Array.isArray(plan.materiais_de_apoio_professor) && plan.materiais_de_apoio_professor.some(m => m && m.tipo === presetId);
     setSupportLoadingId(presetId);
     setSupportPreset({
       id: presetId,
@@ -1897,24 +2487,195 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     try {
       const payload = buildSupportPayload(presetId, plan);
       const factory = await getEduPlanFactory();
-      // Materiais de apoio: SEMPRE Gemini Nano — sem fallback para backend/cloud/local.
-      if (!factory || typeof factory.generateSupportMaterial !== 'function') {
-        console.warn('[support-material] Gemini Nano indisponível.');
-        return;
+      const disponibilidadeNano = nanoAvailabilityRef.current;
+      const nanoPendente = ['downloadable', 'downloading', 'after-download', 'download'].indexOf(disponibilidadeNano) !== -1;
+      let data = null;
+      let engine = '';
+
+      // (1) Gemini Nano — primeira opção (não grava preferência: persist:false).
+      if (factory && typeof factory.generateSupportMaterial === 'function') {
+        try {
+          const local = await factory.generateSupportMaterial(payload);
+          if (local && local.status === 'success' && temConteudoMaterial(local)) {
+            data = local;
+            engine = local.ai_engine || 'Gemini Nano';
+          } else {
+            console.warn('[support-material] Gemini Nano não retornou conteúdo utilizável:', local);
+          }
+        } catch (nanoErr) {
+          console.warn('[support-material] Gemini Nano falhou — seguindo para o motor na nuvem:', nanoErr);
+        }
       }
-      const data = await factory.generateSupportMaterial(payload);
-      if (data && data.status === 'success') {
-        setSupportMaterial(data);
-        setIsSupportOpen(true);
-        showNotification(`Material "${preset.label}" gerado via ${data.ai_engine || 'Gemini Nano'}!`);
+
+      // (2) Nuvem — garante que o botão SEMPRE gere alguma versão.
+      if (!data) {
+        const api = window.api;
+        if (!api || typeof api.generateMaterial !== 'function') {
+          showNotification(nanoPendente ? 'Gemini Nano ainda está baixando o modelo — aguarde a conclusão ou entre na sua conta para usar o motor na nuvem.' : 'Não foi possível gerar o material: ative o Gemini Nano no Chrome ou entre na sua conta para usar o motor na nuvem.');
+          return {
+            ok: false,
+            engine: null,
+            error: 'sem-motor'
+          };
+        }
+        const resposta = await api.generateMaterial(Object.assign({}, payload, {
+          provider: 'auto'
+        }));
+        data = normalizeSupportMaterialResponse(resposta, nanoPendente ? 'nuvem' : 'Nuvem');
+        engine = data.ai_engine || 'nuvem';
       }
+
+      // Resposta vazia (Nano sem conteúdo ou nuvem sem material) também avisa.
+      if (!data || !temConteudoMaterial(data)) {
+        showNotification('A geração não retornou conteúdo. Tente novamente.');
+        return {
+          ok: false,
+          engine: null,
+          error: 'sem-conteudo'
+        };
+      }
+
+      // Upsert por `tipo`: preserva o id do registro existente, troca `dados`
+      // (conteúdo NOVO, não mesclado) e atualiza `gerado_em`.
+      const materiaisAnteriores = Array.isArray(plan.materiais_de_apoio_professor) ? plan.materiais_de_apoio_professor : [];
+      const existingIdx = materiaisAnteriores.findIndex(m => m && m.tipo === presetId);
+      const idExistente = existingIdx >= 0 && materiaisAnteriores[existingIdx] ? materiaisAnteriores[existingIdx].id : null;
+      const materialEntry = {
+        id: idExistente || `${presetId}_${Date.now()}`,
+        tipo: presetId,
+        titulo: data.title || preset.label || 'Material de apoio',
+        dados: data,
+        gerado_em: new Date().toISOString()
+      };
+      const materiais = existingIdx >= 0 ? materiaisAnteriores.map((m, i) => i === existingIdx ? materialEntry : m) : materiaisAnteriores.concat([materialEntry]);
+      const planAtualizado = {
+        ...plan,
+        materiais_de_apoio_professor: materiais
+      };
+
+      // Atualiza o estado do plano ativo
+      setActivePlanView(planAtualizado);
+
+      // Também atualiza savedPlans para persistir ao recarregar
+      try {
+        setSavedPlans(prev => {
+          const idx = prev.findIndex(p => p.id === plan.id);
+          if (idx >= 0) {
+            const copia = JSON.parse(JSON.stringify(prev));
+            copia[idx] = {
+              ...copia[idx],
+              materiais_de_apoio_professor: materiais
+            };
+            return copia;
+          }
+          // Se o plano atual não estiver em savedPlans (plano novo), adiciona
+          const jaExiste = prev.some(p => p.id === plan.id);
+          if (!jaExiste) {
+            return [...prev, planAtualizado];
+          }
+          return prev;
+        });
+      } catch (e) {
+        console.warn('[support-material] Erro ao atualizar savedPlans:', e);
+      }
+
+      // Substitui (não mescla) o conteúdo exibido no modal.
+      setSupportMaterial(data);
+      setIsSupportOpen(true);
+      const notaNano = nanoPendente ? ' (Gemini Nano ainda baixando — usando o motor na nuvem.)' : '';
+      const verboGeracao = haviaMaterial ? 'gerado novamente' : 'gerado';
+      showNotification(`Material "${preset.label}" ${verboGeracao} e salvo no plano via ${engine}!${notaNano}`);
+      return {
+        ok: true,
+        engine,
+        error: null
+      };
     } catch (err) {
-      // Falha silenciosa: Gemini Nano é o único provedor; sem fallback para backend.
-      // Sem toast de erro — LessonPlan já exibe dica inline via supportAiMessage.
-      console.warn('[support-material] Gemini Nano indisponível ou falhou:', err);
+      const detalhe = String(err && err.message || '');
+      const status = err && err.status || Number((detalhe.match(/\b(4\d\d|5\d\d)\b/) || [])[1]) || 0;
+      let mensagem;
+      if (status === 401 || status === 403) {
+        mensagem = 'Não foi possível gerar o material: entre na sua conta para usar o motor na nuvem.';
+      } else if (status === 429) {
+        mensagem = 'Muitas gerações em pouco tempo. Aguarde um instante e tente novamente.';
+      } else if (status >= 500) {
+        mensagem = 'O servidor não conseguiu gerar o material agora. Tente novamente em instantes.';
+      } else if (/failed to fetch|networkerror|load failed|offline/i.test(detalhe)) {
+        mensagem = 'Falha de conexão ao gerar o material. Verifique sua internet e tente novamente.';
+      } else {
+        mensagem = 'Falha ao gerar o material. Tente novamente.';
+      }
+      console.warn('[support-material] Falha ao gerar material de apoio:', err);
+      showNotification(mensagem);
+      return {
+        ok: false,
+        engine: null,
+        error: mensagem
+      };
     } finally {
       setSupportLoadingId(null);
     }
+  };
+  const handleOpenOrGenerateSupport = async (presetId, planOverride) => {
+    const preset = SUPPORT_PRESETS[presetId];
+    if (!preset) return;
+    const plan = planOverride || activePlanView;
+    if (!plan) {
+      showNotification('Gere um plano antes de criar materiais de apoio.');
+      return;
+    }
+    // Check if material already exists for this preset type
+    const materiais = plan.materiais_de_apoio_professor || [];
+    const existing = materiais.find(m => m.tipo === presetId);
+    if (existing) {
+      // Material already exists - open it immediately (no AI call)
+      const data = existing.dados;
+      setSupportMaterial(data);
+      setIsSupportOpen(true);
+      setSupportLoadingId(null);
+      setSupportPreset({
+        id: presetId,
+        ...preset
+      }); // ← FIX: set preset so modal title/icon are correct
+      showNotification(`Material "${preset.label}" já existe e será aberto.`);
+      return;
+    }
+    // Material doesn't exist - generate new material via AI
+    await handleGenerateSupportMaterial(presetId, planOverride);
+  };
+
+  // Ações rápidas dos cards da biblioteca de materiais (Copiloto IA):
+  // copiar o texto e baixar o .DOCX SEM abrir o modal. Reusam os mesmos
+  // helpers do modal (copySupportMaterial / runSupportDocxExport) — logo o
+  // texto copiado não é truncado e o DOCX sai com o mesmo cabeçalho
+  // institucional, BNCC e rodapé.
+  const handleQuickCopySupportMaterial = material => {
+    if (!material) return;
+    copySupportMaterial(material, showNotification);
+  };
+  const handleQuickDownloadSupportDocx = (material, presetId) => {
+    if (!material) return;
+    const presetCfg = presetId ? SUPPORT_PRESETS[presetId] : null;
+    const preset = presetId ? {
+      id: presetId,
+      label: presetCfg && presetCfg.label || 'Material de apoio'
+    } : null;
+    runSupportDocxExport({
+      material,
+      preset,
+      plan: activePlanView,
+      notify: showNotification,
+      doFetch: checkedFetch
+    });
+  };
+  const handleQuickOpenSupportDocs = (material, presetId) => {
+    if (!material) return;
+    const presetCfg = presetId ? SUPPORT_PRESETS[presetId] : null;
+    const preset = presetId ? {
+      id: presetId,
+      label: presetCfg && presetCfg.label || 'Material de apoio'
+    } : null;
+    window.openSupportMaterialInGoogleDocs(material, preset, activePlanView);
   };
   const handleOpenEditPlan = planToEdit => {
     const plan = planToEdit || activePlanView;
@@ -2116,12 +2877,12 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "flex items-center gap-2 cursor-pointer",
     onClick: () => setCurrentView('explorer')
   }, /*#__PURE__*/React.createElement("img", {
-    src: "icons/icon-192.png",
-    alt: "DocenteIA",
+    src: "/icons/icon-192.png",
+    alt: "EduPlan AI",
     className: "w-8 h-8 rounded-lg shadow-xs object-cover"
   }), /*#__PURE__*/React.createElement("span", {
     className: "font-extrabold text-sm text-foreground"
-  }, "DocenteIA ", /*#__PURE__*/React.createElement("span", {
+  }, "EduPlan ", /*#__PURE__*/React.createElement("span", {
     className: "bg-accent text-primary font-mono text-xs px-1 py-0.2 rounded"
   }, "PWA"))), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
@@ -2134,19 +2895,22 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "px-2.5 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95 transition"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[13px]"
-  }, "install_mobile"), /*#__PURE__*/React.createElement("span", null, "Instalar")), /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[13px]",
+    "data-icon": "device-mobile"
+  }), /*#__PURE__*/React.createElement("span", null, "Instalar")), /*#__PURE__*/React.createElement("button", {
     onClick: () => authUser ? handleLogout() : setIsLoginModalOpen(true),
     title: authUser ? 'Sair de ' + authUser : 'Entrar',
     "aria-label": authUser ? 'Sair de ' + authUser : 'Entrar',
     className: `p-2 rounded-full transition-colors cursor-pointer ${authUser ? 'text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]",
+    className: "app-icon text-[20px]",
     style: {
       fontVariationSettings: authUser ? "'FILL' 1" : "'FILL' 0"
-    }
-  }, "account_circle")), /*#__PURE__*/React.createElement(window.ThemeToggle, {
+    },
+    "data-icon": "user-circle"
+  })), /*#__PURE__*/React.createElement(window.ThemeToggle, {
+    key: String(isDarkMode),
     isDarkMode: isDarkMode,
     onToggle: () => setIsDarkMode(prev => !prev),
     showLabel: false
@@ -2181,6 +2945,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     handleFileUpload: handleFileUpload,
     handleRemoveRagDoc: handleRemoveRagDoc,
     setIsRagPreviewOpen: setIsRagPreviewOpen,
+    ragUploadProgress: ragUploadProgress,
     objectivesApproved: objectivesApproved,
     handleGenerateObjectives: handleGenerateObjectives,
     isGeneratingObjectives: isGeneratingObjectives,
@@ -2210,7 +2975,11 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     exportPlanToDocx: exportPlanToDocx,
     handleOpenEditPlan: handleOpenEditPlan,
     onGenerateSupportMaterial: handleGenerateSupportMaterial,
+    onOpenOrGenerateSupport: handleOpenOrGenerateSupport,
     supportLoadingId: supportLoadingId,
+    onCopySupportMaterial: handleQuickCopySupportMaterial,
+    onDownloadSupportDocx: handleQuickDownloadSupportDocx,
+    onOpenSupportDocs: handleQuickOpenSupportDocs,
     supportAiReady: geminiNanoReady,
     supportAiMessage: geminiNanoMessage
   }), currentView === 'second_brain' && /*#__PURE__*/React.createElement(window.SecondBrain, {
@@ -2276,13 +3045,16 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     totalSkills: totalSkills,
     basket: basket,
     toggleBasket: toggleBasket,
+    setBasket: setBasket,
     openSkillDetail: openSkillDetail,
     formatGradeLabel: window.formatGradeLabel || formatGradeLabel,
     cleanAndFormatSkillText: window.cleanAndFormatSkillText || cleanAndFormatSkillText,
     filterOptions: filterOptions,
     activeQuickChip: activeQuickChip,
     setActiveQuickChip: setActiveQuickChip,
-    QUICK_PEDAGOGICAL_SUGGESTIONS: window.QUICK_PEDAGOGICAL_SUGGESTIONS || QUICK_PEDAGOGICAL_SUGGESTIONS
+    QUICK_PEDAGOGICAL_SUGGESTIONS: window.QUICK_PEDAGOGICAL_SUGGESTIONS || QUICK_PEDAGOGICAL_SUGGESTIONS,
+    novoPlanoForm: novoPlanoForm,
+    setNovoPlanoForm: setNovoPlanoForm
   }), currentView === 'saved_plans' && /*#__PURE__*/React.createElement(SavedPlansErrorBoundary, null, /*#__PURE__*/React.createElement(window.SavedPlans, {
     currentView: currentView,
     setCurrentView: setCurrentView,
@@ -2321,8 +3093,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "w-10 h-10 rounded-xl bg-accent text-primary flex items-center justify-center shrink-0"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[22px]"
-  }, "description")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    className: "app-icon text-[22px]",
+    "data-icon": "file-text"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
     className: "font-bold text-base text-foreground"
   }, "Previa do Conteudo Estruturado"), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2 flex-wrap text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5"
@@ -2331,8 +3104,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "p-2 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined"
-  }, "close"))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon",
+    "data-icon": "x"
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "p-5 sm:p-6 flex-1 overflow-y-auto font-mono text-xs leading-relaxed text-foreground bg-muted whitespace-pre-wrap selection:bg-primary selection:text-primary-foreground border-y border-border"
   }, ragDocText), /*#__PURE__*/React.createElement("div", {
     className: "p-4 sm:p-5 border-t border-border flex items-center justify-between gap-3 bg-card"
@@ -2340,8 +3114,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "check_circle"), /*#__PURE__*/React.createElement("span", null, "Contexto pronto para RAG e geracao pedagogica")), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[16px]",
+    "data-icon": "check-circle"
+  }), /*#__PURE__*/React.createElement("span", null, "Contexto pronto para RAG e geracao pedagogica")), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
@@ -2352,8 +3127,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "px-3.5 py-2 border border-border hover:bg-accent rounded-xl text-xs font-semibold text-foreground transition flex items-center gap-1.5 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "content_copy"), /*#__PURE__*/React.createElement("span", null, "Copiar Texto")), /*#__PURE__*/React.createElement("button", {
+    className: "app-icon text-[16px]",
+    "data-icon": "copy"
+  }), /*#__PURE__*/React.createElement("span", null, "Copiar Texto")), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setIsRagPreviewOpen(false),
     className: "px-4 py-2 bg-primary hover:brightness-110 text-primary-foreground rounded-xl text-xs font-bold shadow-xs hover:shadow transition cursor-pointer"
@@ -2423,150 +3199,49 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     isAiRefining: isAiRefining,
     handleAiRefineField: handleAiRefineField,
     handleSaveFieldModal: handleSaveFieldModal
-  }), isSupportOpen && supportMaterial && /*#__PURE__*/React.createElement(window.ModalBase, {
+  }), /*#__PURE__*/React.createElement(window.SupportMaterialModal, {
+    isOpen: isSupportOpen,
+    supportMaterial: supportMaterial,
+    supportPreset: supportPreset,
+    plan: activePlanView,
+    loading: supportLoadingId === (supportPreset && supportPreset.id),
     onClose: () => setIsSupportOpen(false),
-    size: "lg",
-    labelledBy: "support-material-title"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "p-5 sm:p-6 flex flex-col max-h-[85vh]"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start justify-between gap-3 mb-3"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-    id: "support-material-title",
-    className: "font-bold text-base text-foreground"
-  }, supportPreset ? supportPreset.label : 'Material de apoio', " \u2014 ", supportMaterial.title || activePlanView?.tema || ''), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground mt-0.5"
-  }, "Gerado a partir do plano ativo", supportMaterial.ai_engine ? ` • Motor: ${supportMaterial.ai_engine}` : '')), /*#__PURE__*/React.createElement("button", {
-    onClick: () => setIsSupportOpen(false),
-    "aria-label": "Fechar",
-    className: "min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "close"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 overflow-y-auto border border-border rounded-xl bg-muted p-4 text-sm text-foreground space-y-4"
-  }, Array.isArray(supportMaterial.questions) && supportMaterial.questions.length > 0 ? /*#__PURE__*/React.createElement("ol", {
-    className: "space-y-4 list-decimal list-inside"
-  }, supportMaterial.questions.map((q, qi) => /*#__PURE__*/React.createElement("li", {
-    key: qi,
-    className: "bg-card border border-border rounded-xl p-3"
-  }, /*#__PURE__*/React.createElement("p", {
-    className: "font-semibold mb-2"
-  }, qi + 1, ". ", q.statement), /*#__PURE__*/React.createElement("ul", {
-    className: "space-y-1 ml-4 list-[upper-alpha]"
-  }, (q.options || []).map((opt, oi) => /*#__PURE__*/React.createElement("li", {
-    key: oi,
-    className: "text-[13px]"
-  }, /*#__PURE__*/React.createElement("strong", null, String.fromCharCode(65 + oi), ")"), " ", String(opt).replace(/^[A-E]\)\s*|^Alternativa [A-E]\s*[—–-]\s*/i, '')))), q.explanation && /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground mt-2 italic"
-  }, "Coment\xE1rio: ", q.explanation)))) : null, Array.isArray(supportMaterial.answer_key) && supportMaterial.answer_key.length > 0 ? /*#__PURE__*/React.createElement("div", {
-    className: "bg-card border border-border rounded-xl p-3"
-  }, /*#__PURE__*/React.createElement("h4", {
-    className: "font-bold text-sm mb-2"
-  }, "Gabarito"), /*#__PURE__*/React.createElement("ul", {
-    className: "space-y-1 text-[13px]"
-  }, supportMaterial.answer_key.map((g, gi) => /*#__PURE__*/React.createElement("li", {
-    key: gi
-  }, /*#__PURE__*/React.createElement("strong", null, g.number || gi + 1, "."), " ", typeof g.answer === 'string' ? g.answer.slice(0, 160) : JSON.stringify(g.answer), g.comment ? /*#__PURE__*/React.createElement("span", {
-    className: "text-muted-foreground"
-  }, " \u2014 ", String(g.comment).slice(0, 200)) : null)))) : null, supportMaterial.objective && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h4", {
-    className: "font-bold text-sm mb-1"
-  }, "Objetivo"), /*#__PURE__*/React.createElement("p", {
-    className: "text-[13px]"
-  }, supportMaterial.objective)), Array.isArray(supportMaterial.timeline) && supportMaterial.timeline.length > 0 && /*#__PURE__*/React.createElement("div", {
-    className: "space-y-2"
-  }, supportMaterial.timeline.map((t, ti) => /*#__PURE__*/React.createElement("div", {
-    key: ti,
-    className: "bg-card border border-border rounded-xl p-3 text-[13px]"
-  }, /*#__PURE__*/React.createElement("p", {
-    className: "font-bold"
-  }, t.time || `Momento ${ti + 1}`), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, "Professor:"), " ", t.teacher_action), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, "Estudante:"), " ", t.student_activity)))), supportMaterial.formative_eval && /*#__PURE__*/React.createElement("div", {
-    className: "bg-card border border-border rounded-xl p-3 text-[13px]"
-  }, /*#__PURE__*/React.createElement("strong", null, "Avalia\xE7\xE3o formativa:"), " ", supportMaterial.formative_eval), supportMaterial.overview && /*#__PURE__*/React.createElement("p", {
-    className: "text-[13px] whitespace-pre-line"
-  }, supportMaterial.overview), !supportMaterial.questions && !supportMaterial.timeline && !supportMaterial.overview && /*#__PURE__*/React.createElement("pre", {
-    className: "text-xs whitespace-pre-wrap font-mono"
-  }, JSON.stringify(supportMaterial, null, 2).slice(0, 6000))), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap items-center justify-end gap-2 mt-4"
-  }, /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: () => {
-      try {
-        const parts = [];
-        if (supportMaterial.title) parts.push(supportMaterial.title);
-        (supportMaterial.questions || []).forEach((q, i) => {
-          parts.push(`${i + 1}. ${q.statement}`);
-          (q.options || []).forEach((o, j) => parts.push(`   ${String.fromCharCode(65 + j)}) ${o}`));
-        });
-        if (Array.isArray(supportMaterial.answer_key)) {
-          parts.push('GABARITO:');
-          supportMaterial.answer_key.forEach(g => parts.push(`${g.number}: ${typeof g.answer === 'string' ? g.answer.slice(0, 200) : ''}`));
-        }
-        if (supportMaterial.objective) parts.push(`Objetivo: ${supportMaterial.objective}`);
-        if (supportMaterial.formative_eval) parts.push(`Avaliação formativa: ${supportMaterial.formative_eval}`);
-        navigator.clipboard.writeText(parts.join('\n'));
-        showNotification('Material copiado!');
-      } catch (e) {
-        showNotification('Não foi possível copiar.');
-      }
+    onCopy: m => copySupportMaterial(m, showNotification),
+    onOpenDocs: () => {
+      const presetCfg = supportPreset ? SUPPORT_PRESETS[supportPreset.id] : null;
+      const preset = supportPreset ? {
+        id: supportPreset.id,
+        label: presetCfg && presetCfg.label || 'Material de apoio'
+      } : null;
+      window.openSupportMaterialInGoogleDocs(supportMaterial, preset, activePlanView);
     },
-    className: "px-3.5 py-2 border border-border hover:bg-accent rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer min-h-[44px]"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "content_copy"), /*#__PURE__*/React.createElement("span", null, "Copiar")), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: async () => {
-      try {
-        showNotification('Gerando DOCX do material...');
-        const typeMap = {
-          exercises: 'exercises',
-          lesson_plan: 'lesson_script',
-          summary: 'summary',
-          lesson_script: 'lesson_script',
-          presentation: 'presentation'
-        };
-        const materialType = typeMap[supportMaterial.type || 'exercises'] || 'exercises';
-        const resp = await checkedFetch('/api/export/material-docx', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            material_type: materialType,
-            material_data: supportMaterial
-          })
-        });
-        if (!resp.ok) throw new Error(`status ${resp.status}`);
-        const blob = await resp.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `material-${supportPreset ? supportPreset.id : 'apoio'}.docx`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
-        showNotification('Download concluído!');
-      } catch (e) {
-        showNotification('Falha ao exportar DOCX.');
+    onRegenerate: () => {
+      // P3 — nunca cair num preset "default": isso regeraria OUTRO tipo e
+      // sobrescreveria o material errado. Sem preset aberto, avisa.
+      if (!supportPreset || !supportPreset.id) {
+        showNotification('Abra um material de apoio para gerar novamente.');
+        return;
       }
+      handleGenerateSupportMaterial(supportPreset.id);
     },
-    className: "px-3.5 py-2 bg-primary text-primary-foreground hover:brightness-110 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer min-h-[44px]"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "download"), /*#__PURE__*/React.createElement("span", null, "Baixar DOCX")), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: () => setIsSupportOpen(false),
-    className: "px-4 py-2 border border-border rounded-xl text-xs font-semibold cursor-pointer min-h-[44px]"
-  }, "Fechar")))), /*#__PURE__*/React.createElement(window.MobileNav, {
+    onDownloadDocx: () => {
+      runSupportDocxExport({
+        material: supportMaterial,
+        preset: supportPreset,
+        plan: activePlanView,
+        notify: showNotification,
+        doFetch: checkedFetch
+      });
+    }
+  }), /*#__PURE__*/React.createElement(window.MobileNav, {
     currentView: currentView,
     setCurrentView: setCurrentView,
     savedPlans: savedPlans
   }));
 }
 
-// Renderizar React
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(/*#__PURE__*/React.createElement(App, null));
+// Renderizar React (guard: sem #root — ex.: jsdom/Jest — o App não é montado)
+const rootEl = document.getElementById('root');
+if (rootEl) {
+  ReactDOM.createRoot(rootEl).render(/*#__PURE__*/React.createElement(App, null));
+}

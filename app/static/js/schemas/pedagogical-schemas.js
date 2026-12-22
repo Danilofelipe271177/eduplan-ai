@@ -228,11 +228,86 @@ export const MATERIAL_SCHEMA = {
 };
 
  /**
+  * SUPPORT_LESSON_SCHEMA — Formato do COMPLEMENTO de roteiro (materiais de apoio).
+  * Used by: generateMaterial() via Chrome AI (material_type: lesson_plan)
+  *
+  * Os 3 presets de roteiro (Mais opções, Avaliações formativas, Mais ganchos) pedem
+  * objective/timeline/formative_eval. Antes eles recebiam LESSON_PLAN_SCHEMA (o plano
+  * de aula completo), cujo additionalProperties: false PROÍBE esses campos: a saída
+  * saía no formato do plano completo e era remendada na normalização do provider.
+  *
+  * Constraints:
+  - type: fixo em "lesson_plan"
+  - overview: visão geral do complemento (2 a 3 linhas)
+  - objective: objetivo de aprendizagem mensurável
+  - timeline: 1..8 momentos com time/teacher_action/student_activity
+  - formative_eval: como verificar a aprendizagem (critérios observáveis)
+  - additionalProperties: false
+  */
+ export const SUPPORT_LESSON_SCHEMA = {
+   type: 'object',
+   properties: {
+     type: {
+       type: 'string',
+       enum: ['lesson_plan'],
+       description: 'Tipo do material: complemento de roteiro de aula',
+     },
+     title: {
+       type: 'string',
+       minLength: 3,
+       maxLength: 150,
+       description: 'Título curto do complemento',
+     },
+     overview: {
+       type: 'string',
+       minLength: 10,
+       description: 'Visão geral do complemento em 2 a 3 linhas (o que entrega e para quem)',
+     },
+     objective: {
+       type: 'string',
+       description: 'Objetivo de aprendizagem mensurável (verbo observável + o que o estudante faz)',
+     },
+     timeline: {
+       type: 'array',
+       minItems: 1,
+       maxItems: 8,
+       items: {
+         type: 'object',
+         properties: {
+           time: {
+             type: 'string',
+             description: 'Faixa de tempo ou nome do momento (ex: 0-10 min)',
+           },
+           teacher_action: {
+             type: 'string',
+             description: 'O que o professor faz ou diz, incluindo os recursos necessários',
+           },
+           student_activity: {
+             type: 'string',
+             description: 'O que o estudante faz (registro, discussão, produção)',
+           },
+         },
+         required: ['time', 'teacher_action', 'student_activity'],
+         additionalProperties: false,
+       },
+     },
+     formative_eval: {
+       type: 'string',
+       description: 'Como verificar a aprendizagem, com critérios de êxito observáveis',
+     },
+   },
+   required: ['type', 'title', 'overview', 'objective', 'timeline', 'formative_eval'],
+   additionalProperties: false,
+   description: 'Schema do complemento de roteiro de aula (materiais de apoio ao professor)',
+ };
+
+ /**
   * EXERCISES_SCHEMA — Formato de exercícios gerados pelo Gemini Nano.
   * Used by: generateMaterial() via Chrome AI
   * 
   * Constraints:
   - type: deve ser "exercises"
+  - instructions: orientações ao estudante (o que fazer, tempo, entrega, critério)
   - questions: array de objetos com statement, options (5 itens: A-E), correct_answer, explanation
   - answer_key: array opcional com número e gabarito
   - maximum 10 questions per call
@@ -250,6 +325,10 @@ export const MATERIAL_SCHEMA = {
        minLength: 3,
        maxLength: 150,
        description: 'Título do material',
+     },
+     instructions: {
+       type: 'string',
+       description: 'Orientações ao estudante: o que fazer, tempo estimado, o que entregar e critério de conclusão',
      },
      questions: {
        type: 'array',
@@ -401,13 +480,25 @@ export const SESSION_RESULT_SCHEMA = {
  */
 export function validateAgainstSchema(result, schema) {
   try {
+    if (!schema || typeof schema !== 'object') return false;
     const parsed = typeof result === 'string' ? JSON.parse(result) : result;
-    // Validação simples: verificar se o tipo corresponde
-    if (schema.type && typeof parsed !== schema.type) {
+
+    // Validação de tipo. 'array' e 'object' exigem checagem própria porque
+    // typeof [] === 'object' e typeof null === 'object' — comparar com
+    // schema.type diretamente reprovava todo array válido e aprovava null.
+    if (schema.type === 'array') {
+      if (!Array.isArray(parsed)) return false;
+    } else if (schema.type === 'object') {
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return false;
+    } else if (schema.type && typeof parsed !== schema.type) {
       return false;
     }
-    // Verificar propriedades obrigatórias se o objeto tem as keys esperadas
-    if (schema.required && typeof parsed === 'object' && parsed !== null) {
+
+    // Verificar propriedades obrigatórias (só faz sentido para objeto real)
+    if (schema.required) {
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return false;
+      }
       const missing = schema.required.filter((key) => !(key in parsed));
       if (missing.length > 0) {
         return false;

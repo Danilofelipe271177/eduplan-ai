@@ -22,7 +22,7 @@ window.EditFieldModal = function EditFieldModal({
         <div className="px-5 py-4 border-b border-border flex justify-between items-center">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">edit_note</span>
+              <span aria-hidden="true" className="app-icon text-[20px]" data-icon="note-pencil" />
             </div>
             <div>
               <h2 id="edit-field-title" className="font-extrabold text-base text-foreground leading-tight">Editar Campo</h2>
@@ -33,7 +33,7 @@ window.EditFieldModal = function EditFieldModal({
             onClick={() => { setEditFieldModal(null); setAiRefineModal(false); setAiRefineInstruction(''); }}
             className="text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition cursor-pointer"
           >
-            <span aria-hidden="true" className="material-symbols-outlined">close</span>
+            <span aria-hidden="true" className="app-icon" data-icon="x" />
           </button>
         </div>
 
@@ -79,12 +79,12 @@ window.EditFieldModal = function EditFieldModal({
                 >
                   {isAiRefining ? (
                     <>
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                      <span aria-hidden="true" className="app-icon text-[16px] animate-spin" data-icon="circle-notch" />
                       <span>Refinando...</span>
                     </>
                   ) : (
                     <>
-                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">send</span>
+                      <span aria-hidden="true" className="app-icon text-[16px]" data-icon="paper-plane" />
                       <span>Aplicar</span>
                     </>
                   )}
@@ -99,14 +99,14 @@ window.EditFieldModal = function EditFieldModal({
                     disabled={isAiRefining}
                     className="px-3 py-1.5 rounded-full bg-background border border-border text-xs font-medium text-primary hover:bg-muted transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">auto_awesome</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="magic-wand" />
                     <span>{sug}</span>
                   </button>
                 ))}
               </div>
               {isAiRefining && (
                 <div className="flex items-center gap-2 text-xs text-primary">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px] animate-spin">auto_awesome</span>
+                  <span aria-hidden="true" className="app-icon text-[16px] animate-spin" data-icon="sparkle" />
                   <span>A IA está refinando o texto com base na sua instrução...</span>
                 </div>
               )}
@@ -123,7 +123,7 @@ window.EditFieldModal = function EditFieldModal({
                 : 'bg-background text-primary border-border hover:bg-muted'
             }`}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">auto_fix_high</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="magic-wand" />
             Assim mas...
           </button>
           <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ window.EditFieldModal = function EditFieldModal({
               onClick={handleSaveFieldModal}
               className="px-5 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground text-sm font-bold transition flex items-center gap-1.5 cursor-pointer"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">check</span>
+              <span aria-hidden="true" className="app-icon text-[16px]" data-icon="check" />
               Salvar
             </button>
           </div>

@@ -22,10 +22,13 @@ root.__EduPlanAI__ = bridge;
 async function loadModules() {
   const [providerModule, chromeModule, localModule, cloudModule, factoryModule] = await Promise.all([
     import('./ai-provider.js'),
-    import('./chrome-ai-provider.js'),
+    // Os módulos alterados levam ?v= para furar o cache de 1h dos .js (só .jsx/html
+    // são no-store no vercel.json). Nunca use ?v=fresh: módulo ES é indexado pela URL
+    // completa, então o mesmo arquivo com versões diferentes vira DUAS instâncias.
+    import('./chrome-ai-provider.js?v=7.8'),
     import('./local-ai.js'),
     import('./cloud-ai.js'),
-    import('./ai-factory.js'),
+    import('./ai-factory.js?v=7.8'),
   ]);
 
   if (!providerModule || typeof providerModule.AIProvider !== 'function') {
@@ -49,7 +52,7 @@ async function loadModules() {
 
 async function detectAndSetPreference(factory) {
   try {
-    const { ChromeAIProvider } = await import('./chrome-ai-provider.js');
+    const { ChromeAIProvider } = await import('./chrome-ai-provider.js?v=7.8');
     const chromeProvider = new ChromeAIProvider();
     const caps = await chromeProvider.checkAvailability();
     if (caps && caps.supported && caps.available !== 'no') {

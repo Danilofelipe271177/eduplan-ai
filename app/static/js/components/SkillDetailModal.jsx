@@ -51,12 +51,12 @@ window.SkillDetailModal = function SkillDetailModal({
       });
       if (resumo) {
         setSkillSummary(resumo);
-        if (typeof showNotification === 'function') showNotification('Resumo on-device gerado com sucesso.');
+        if (typeof showNotification === 'function') showNotification('Resumo gerado com sucesso.');
       } else if (typeof showNotification === 'function') {
-        showNotification('Resumo on-device indisponível neste navegador');
+        showNotification('Resumo indisponível neste navegador');
       }
     } catch (err) {
-      if (typeof showNotification === 'function') showNotification('Resumo on-device indisponível neste navegador');
+      if (typeof showNotification === 'function') showNotification('Resumo indisponível neste navegador');
     } finally {
       setIsSummarizing(false);
     }
@@ -71,7 +71,7 @@ window.SkillDetailModal = function SkillDetailModal({
           onClick={() => setIsModalOpen(false)}
           className="absolute top-5 right-5 p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition"
         >
-          <span aria-hidden="true" className="material-symbols-outlined">close</span>
+          <span aria-hidden="true" className="app-icon" data-icon="x" />
         </button>
 
         <div className="flex items-center space-x-3 pb-3 border-b border-border flex-wrap gap-2">
@@ -84,7 +84,7 @@ window.SkillDetailModal = function SkillDetailModal({
                 Diretrizes RN
               </span>
             ) : activeSkillModal.tag === 'BNCC Computação' || activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO') ? (
-              <span className="bg-[#1c9cf0]/10 text-[#1c9cf0] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#1c9cf0]/30">
+              <span className="bg-muted text-foreground/90 text-xs font-bold px-2.5 py-0.5 rounded-full border border-border">
                 BNCC Computação
               </span>
             ) : (
@@ -94,7 +94,7 @@ window.SkillDetailModal = function SkillDetailModal({
             )}
             {activeSkillModal.mapa_foco?.fonte === 'reuna' && (
               <span className="bg-[#f7b928]/15 text-[#b8860b] dark:text-[#f7b928] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#f7b928]/40 inline-flex items-center gap-1">
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">target</span>
+                <span aria-hidden="true" className="app-icon text-[14px]" data-icon="target" />
                 Mapa de Foco
               </span>
             )}
@@ -123,7 +123,7 @@ window.SkillDetailModal = function SkillDetailModal({
                 disabled={isSummarizing}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border bg-background text-[11px] font-bold text-primary hover:bg-accent transition cursor-pointer disabled:opacity-50"
               >
-                <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSummarizing ? 'animate-spin' : ''}`}>auto_awesome</span>
+                <span aria-hidden="true" className={`app-icon text-[14px] ${isSummarizing ? 'animate-spin' : ''}`} data-icon="magic-wand" />
                 <span>{isSummarizing ? 'Resumindo...' : (skillSummary ? 'Atualizar resumo' : 'Resumir com IA')}</span>
               </button>
             )}
@@ -136,16 +136,16 @@ window.SkillDetailModal = function SkillDetailModal({
             ))}
           </div>
           {skillSummary && (
-            <div className="bg-background/70 border border-border rounded-xl p-3 space-y-1.5">
+            <div className="bg-accent border border-border rounded-xl p-3 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Resumo on-device</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Resumo</span>
                 <button
                   type="button"
                   onClick={() => setSkillSummary('')}
                   title="Ocultar resumo"
                   className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">close</span>
+                  <span aria-hidden="true" className="app-icon text-[14px]" data-icon="x" />
                 </button>
               </div>
               <p className="text-xs text-foreground leading-relaxed whitespace-pre-line text-justify">
@@ -156,23 +156,26 @@ window.SkillDetailModal = function SkillDetailModal({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="p-3 bg-[#00b87a]/10 rounded-2xl border border-[#00b87a]/25">
-            <span className="text-[#00b87a] font-bold block mb-0.5">Unidade Temática:</span>
+          <div className="skill-unit-card p-3 rounded-2xl">
+            <span className="skill-unit-label font-bold block mb-0.5">Unidade Temática:</span>
             <span className="text-foreground font-medium">
               {activeSkillModal.unidade_tematica || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Mundo Digital & Cultura Digital' : 'Tema Transversal')}
             </span>
           </div>
 
-          <div className="p-3 bg-[#f7b928]/10 rounded-2xl border border-[#f7b928]/30">
-            <span className="text-[#b8860b] dark:text-[#f7b928] font-bold block mb-0.5">Objeto de Conhecimento:</span>
+          <div className="skill-object-card p-3 rounded-2xl">
+            <span className="skill-object-label font-bold block mb-0.5">Objeto de Conhecimento:</span>
             <span className="text-foreground font-medium">
               {activeSkillModal.objeto_conhecimento || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Diretrizes Curriculares do Ensino de Computação' : 'Conteúdo Curricular')}
             </span>
           </div>
 
           {activeSkillModal.eixo && (
-            <div className="p-3 bg-[#1c9cf0]/10 rounded-2xl border border-[#1c9cf0]/25 sm:col-span-2">
-              <span className="text-[#1c9cf0] font-bold block mb-0.5">Eixo de Computação:</span>
+            <div
+              data-eixo={window.EixoTheme.info(activeSkillModal) ? window.EixoTheme.info(activeSkillModal).slug : 'none'}
+              className={'eixo-bar p-3 bg-muted rounded-2xl border border-border sm:col-span-2 ' + window.EixoTheme.classe(activeSkillModal)}
+            >
+              <span className="eixo-label font-bold block mb-0.5">Eixo de Computação:</span>
               <span className="text-foreground font-medium">{activeSkillModal.eixo}</span>
             </div>
           )}
@@ -187,9 +190,9 @@ window.SkillDetailModal = function SkillDetailModal({
 
         <div className="bg-[#f7b928]/10 p-4 rounded-2xl border border-[#f7b928]/30 space-y-2">
           <span className="text-xs font-bold uppercase tracking-wider text-[#b8860b] dark:text-[#f7b928] flex items-center gap-1.5">
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">target</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="target" />
             <span>
-              Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : activeSkillModal.mapa_foco?.fonte === 'nao_informada' ? '(fonte do comentário não informada)' : '(BNCC / MEC)'}
+              Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)'}
             </span>
           </span>
           <div className="text-foreground text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
@@ -204,9 +207,9 @@ window.SkillDetailModal = function SkillDetailModal({
 
         <div className="bg-muted/50 p-4 rounded-2xl border border-border space-y-1.5">
           <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">lightbulb</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="lightbulb" />
             <span>
-              Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : activeSkillModal.mapa_foco?.fonte === 'nao_informada' ? '(fonte do comentário não informada)' : '(BNCC / MEC)'}
+              Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)'}
             </span>
           </span>
           <p className="text-muted-foreground text-xs text-justify leading-relaxed">
@@ -227,7 +230,7 @@ window.SkillDetailModal = function SkillDetailModal({
             }}
             className="px-4 py-2 border border-border rounded-full text-xs font-bold text-foreground hover:bg-muted flex items-center gap-1.5 transition"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">content_copy</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="copy" />
             <span>Copiar Código</span>
           </button>
 
@@ -242,9 +245,7 @@ window.SkillDetailModal = function SkillDetailModal({
                 : 'bg-primary text-primary-foreground hover:brightness-95'
             }`}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
-              {basket.includes(activeSkillModal.codigo) ? 'check' : 'add'}
-            </span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon={basket.includes(activeSkillModal.codigo) ? 'check' : 'add'} />
             <span>{basket.includes(activeSkillModal.codigo) ? 'Incluído no Plano' : 'Incluir no Plano de Aula'}</span>
           </button>
         </div>

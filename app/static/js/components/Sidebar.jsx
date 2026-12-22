@@ -131,7 +131,7 @@ window.Sidebar = function Sidebar({
             className="sidebar-cta-btn w-full px-4 py-3 text-white rounded-xl font-bold text-sm cursor-pointer flex items-center justify-center gap-2"
             aria-label="Criar novo plano de aula"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">auto_fix_high</span>
+            <span aria-hidden="true" className="app-icon text-[18px]" data-icon="magic-wand" />
             Criar Plano com IA
           </button>
 
@@ -146,12 +146,10 @@ window.Sidebar = function Sidebar({
                 className={navItemClass(currentView === 'explorer')}
               >
                 <span
-                  className="material-symbols-outlined text-[20px] shrink-0 transition-none"
+                  className="app-icon text-[20px] shrink-0 transition-none"
                   style={{ fontVariationSettings: currentView === 'explorer' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
                   aria-hidden="true"
-                >
-                  travel_explore
-                </span>
+                 data-icon="globe" />
                 <span className="text-left leading-tight">Explorador Curricular</span>
               </button>
 
@@ -161,12 +159,10 @@ window.Sidebar = function Sidebar({
                 className={navItemClass(currentView === 'second_brain')}
               >
                 <span
-                  className="material-symbols-outlined text-[20px] shrink-0 transition-none"
+                  className="app-icon text-[20px] shrink-0 transition-none"
                   style={{ fontVariationSettings: currentView === 'second_brain' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
                   aria-hidden="true"
-                >
-                  psychology_alt
-                </span>
+                 data-icon="head-circuit" />
                 <span className="text-left leading-tight">Caderno Pedagógico</span>
               </button>
 
@@ -176,12 +172,10 @@ window.Sidebar = function Sidebar({
                 className={navItemClass(currentView === 'saved_plans')}
               >
                 <span
-                  className="material-symbols-outlined text-[20px] shrink-0 transition-none"
+                  className="app-icon text-[20px] shrink-0 transition-none"
                   style={{ fontVariationSettings: currentView === 'saved_plans' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
                   aria-hidden="true"
-                >
-                  description
-                </span>
+                 data-icon="file-text" />
                 <span className="text-left leading-tight flex-1">Meus Planos</span>
                 {savedPlans && savedPlans.length > 0 && (
                   <span className={`sidebar-badge ${currentView === 'saved_plans' ? 'active' : 'inactive'}`}>
@@ -219,13 +213,14 @@ window.Sidebar = function Sidebar({
         {/* Rodapé: tema, conta, crédito */}
         <div className="flex flex-col gap-1 border-t border-border pt-2 pb-1">
           <window.ThemeToggle
+            key={String(isDarkMode)}
             isDarkMode={isDarkMode}
             onToggle={() => setIsDarkMode(prev => !prev)}
           />
 
           {authUser ? (
             <div className="sidebar-user-row">
-              <span aria-hidden="true" className="material-symbols-outlined text-[22px] text-muted-foreground shrink-0">account_circle</span>
+              <span aria-hidden="true" className="app-icon text-[22px] text-muted-foreground shrink-0" data-icon="user-circle" />
               <span className="flex-1 min-w-0 truncate text-sm font-semibold text-foreground">{authUser}</span>
               <button
                 onClick={onLogout}
@@ -240,7 +235,7 @@ window.Sidebar = function Sidebar({
               onClick={onLoginClick}
               className="sidebar-cta-btn w-full px-4 py-2.5 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">login</span>
+              <span aria-hidden="true" className="app-icon text-[18px]" data-icon="sign-in" />
               <span>Entrar</span>
             </button>
           )}

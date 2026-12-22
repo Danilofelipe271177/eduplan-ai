@@ -35,7 +35,7 @@ function PlanOptionsModal({
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-surface-container-high text-primary flex items-center justify-center shrink-0">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">more_horiz</span>
+              <span aria-hidden="true" className="app-icon text-[20px]" data-icon="dots-three" />
             </div>
             <div className="min-w-0">
               <h3 id="plan-options-title" className="font-bold text-sm text-foreground">Opções do plano</h3>
@@ -47,7 +47,7 @@ function PlanOptionsModal({
             aria-label="Fechar"
             className="min-w-[44px] min-h-[44px] -m-1.5 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
+            <span aria-hidden="true" className="app-icon text-[20px]" data-icon="x" />
           </button>
         </div>
 
@@ -58,7 +58,7 @@ function PlanOptionsModal({
               onClick={makeHandler(opt.action)}
               className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-foreground hover:bg-muted transition cursor-pointer text-left min-h-[48px]"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">{opt.icon}</span>
+              <span aria-hidden="true" className="app-icon text-[20px] text-primary" data-icon={opt.icon} />
               <span>{opt.label}</span>
             </button>
           ))}
@@ -69,7 +69,7 @@ function PlanOptionsModal({
             onClick={makeHandler(onDelete)}
             className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-destructive hover:bg-destructive/10 transition cursor-pointer text-left min-h-[48px]"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">delete</span>
+            <span aria-hidden="true" className="app-icon text-[20px]" data-icon="trash" />
             <span>Deletar Plano</span>
           </button>
         </div>

@@ -27,33 +27,27 @@ describe('SavedPlans — redesign estrutural (F1-F5)', () => {
   });
 
   // ── F2: Busca protagonista + atalhos para filtros ──────────────────
-  test('F2: busca tem elevação + linha de atalhos (4 botões deep-link)', () => {
+  test('F2: busca tem elevação + botão Filtros explícito (referência)', () => {
     const s = src();
-    // Busca com elevação
     expect(s).toContain('shadow-md');
     expect(s).toContain('focus-within:ring-2');
-    // Linha de atalhos: 4 botões com data-section
-    expect(s).toContain('data-section="disciplinas"');
-    expect(s).toContain('data-section="turmas"');
-    expect(s).toContain('data-section="ordenacao"');
-    expect(s).toContain('data-section="periodo"');
-    expect(s).toContain('Disciplina');
-    expect(s).toContain('Turma');
-    expect(s).toContain('Ordenar');
-    expect(s).toContain('Período');
+    // Referência: atalhos deep-link removidos; gatilho único é o botão Filtros
+    expect(s).toContain('data-filter-trigger');
+    expect(s).toContain('aria-controls="saved-plans-filter-popover"');
+    expect(s).toContain('handleToggleFilters');
+    expect(s.includes('data-section=')).toBe(false);
   });
 
   // ── F3: Hierarquia da grade + select ordenação ─────────────────────
-  test('F3: header "Planos Encontrados" com select nativo de ordenação', () => {
+  test('F3: header "Planos Encontrados" com menu de ordenação (Dropdown)', () => {
     const s = src();
     // Header como seção (título + contador + label + select)
     expect(s).toContain('Planos Encontrados');
     expect(s).toContain('htmlFor="sort-select"');
     expect(s).toContain('Ordenado por');
-    expect(s).toContain('<select');
     expect(s).toContain('id="sort-select"');
-    expect(s).toContain('value={sort}');
-    expect(s).toContain('onChange={(e) => setSort(e.target.value)}');
+    expect(s).toContain('aria-haspopup="listbox"');
+    expect(s).toContain('setSort(opt.key)');
     // Opções do select
     expect(s).toContain('recentes');
     expect(s).toContain('antigos');

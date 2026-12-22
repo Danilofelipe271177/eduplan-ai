@@ -1,151 +1,174 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap');
+@import url('./css/pdf-design.css?v=2.0');
 
 /* ============================================================
    EDUPLAN M3 THEME — mock "DOCTYPE html.txt"
    Light + Dark · tokens shadcn + aliases legados + rgb p/ alpha
    ============================================================ */
+
+/* ── Ícones Lucide (migração 2026-11) ─────────────────────────
+   O span.lucide-icon é o placeholder React (data-lucide); o
+   lucide-bridge injeta o <svg class="lucide"> DENTRO dele. O
+   sizing herdado de font-size (text-[Npx], regras abaixo) funciona
+   porque o svg usa 1em. O fill (variante sólida do Material) é
+   aproximado com fill: currentColor no svg. */
+span.app-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  user-select: none;
+}
+span.app-icon > i {
+  font-style: normal;
+  line-height: 1;
+}
+
 :root {
   color-scheme: light;
 
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', Menlo, Monaco, 'Cascadia Code', Consolas, monospace;
 
-  /* ── shadcn semantic tokens (light · teal M3 / MASTER.md) ── */
-  --background: #f0fdfa;
-  --foreground: #134e4a;
+  /* ── shadcn semantic tokens (light · tema Meta / MASTER.md) ── */
+  --background: #f0f1f1;
+  --foreground: #050505;
   --card: #ffffff;
-  --card-foreground: #134e4a;
+  --card-foreground: #050505;
   --popover: #ffffff;
-  --popover-foreground: #134e4a;
-  --primary: #0f766e;
+  --popover-foreground: #050505;
+  --primary: #0866ff;
   --primary-foreground: #ffffff;
-  --secondary: #14b8a6;
-  --secondary-foreground: #042f2e;
-  --muted: #e8f1f4;
-  --muted-foreground: #475569;
-  --accent: #ccfbf1;
-  --accent-foreground: #0b5c4e;
+  --primary-container: #ccfbf1;
+  --on-primary-container: #0b3b33;
+  --surface-container-low: #ebf6f4;
+  --secondary: #e4e6eb;
+  --secondary-foreground: #050505;
+  --muted: #e4e6eb;
+  --muted-foreground: #65676b;
+  --accent: #e4e6eb;
+  --accent-foreground: #050505;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #c5d2d0;
+  --border: #ced0d4;
   --input: #ffffff;
-  --ring: #0f766e;
-  --radius: 0.75rem;
-  --chart-1: #0f766e;
-  --chart-2: #006242;
-  --chart-3: #14b8a6;
+  --ring: #1877f2;
+  --radius: 0.5rem;
+  --chart-1: #1877f2;
+  --chart-2: #45bd62;
+  --chart-3: #0866ff;
   --chart-4: #ea580c;
   --chart-5: #dc2626;
   --sidebar: #ffffff;
-  --sidebar-foreground: #134e4a;
-  --sidebar-primary: #0f766e;
+  --sidebar-foreground: #050505;
+  --sidebar-primary: #0866ff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(15, 118, 110, 0.08);
-  --sidebar-accent-foreground: #0b5c4e;
-  --sidebar-border: #c5d2d0;
-  --sidebar-ring: #0f766e;
-  --sidebar-glow: rgba(15, 118, 110, 0.18);
-  --sidebar-item-active-bar: #0f766e;
+  --sidebar-accent: #e4e6eb;
+  --sidebar-accent-foreground: #050505;
+  --sidebar-border: #ced0d4;
+  --sidebar-ring: #1877f2;
+  --sidebar-glow: rgba(24, 119, 242, 0.18);
+  --sidebar-item-active-bar: #1877f2;
 
   /* ── rgb triplets (Tailwind <alpha-value>) ── */
-  --rgb-background: 240 253 250;
-  --rgb-foreground: 19 78 74;
+  --rgb-background: 240 241 241;
+  --rgb-foreground: 5 5 5;
   --rgb-card: 255 255 255;
-  --rgb-card-foreground: 19 78 74;
+  --rgb-card-foreground: 5 5 5;
   --rgb-popover: 255 255 255;
-  --rgb-popover-foreground: 19 78 74;
-  --rgb-primary: 15 118 110;
+  --rgb-popover-foreground: 5 5 5;
+  --rgb-primary: 8 102 255;
   --rgb-primary-foreground: 255 255 255;
-  --rgb-primary-container: 204 251 241;
-  --rgb-on-primary-container: 11 59 51;
+  --rgb-primary-container: 198 214 236;
+  --rgb-on-primary-container: 0 79 175;
   --rgb-on-primary: 255 255 255;
-  --rgb-primary-fixed: 204 251 241;
-  --rgb-primary-fixed-dim: 153 246 228;
-  --rgb-on-primary-fixed: 4 47 46;
-  --rgb-on-primary-fixed-variant: 11 92 78;
-  --rgb-secondary: 20 184 166;
-  --rgb-secondary-foreground: 4 47 46;
-  --rgb-secondary-container: 153 246 228;
-  --rgb-on-secondary: 255 255 255;
-  --rgb-on-secondary-container: 4 47 46;
-  --rgb-secondary-fixed: 153 246 228;
-  --rgb-secondary-fixed-dim: 45 212 191;
-  --rgb-on-secondary-fixed: 4 47 46;
-  --rgb-on-secondary-fixed-variant: 11 92 78;
-  --rgb-tertiary: 0 98 66;
-  --rgb-tertiary-container: 0 125 85;
+  --rgb-primary-fixed: 198 214 236;
+  --rgb-primary-fixed-dim: 146 187 247;
+  --rgb-on-primary-fixed: 10 42 102;
+  --rgb-on-primary-fixed-variant: 0 79 175;
+  --rgb-secondary: 228 230 235;
+  --rgb-secondary-foreground: 5 5 5;
+  --rgb-secondary-container: 228 230 235;
+  --rgb-on-secondary: 5 5 5;
+  --rgb-on-secondary-container: 5 5 5;
+  --rgb-secondary-fixed: 228 230 235;
+  --rgb-secondary-fixed-dim: 206 208 212;
+  --rgb-on-secondary-fixed: 5 5 5;
+  --rgb-on-secondary-fixed-variant: 68 71 74;
+  --rgb-tertiary: 69 189 98;
+  --rgb-tertiary-container: 220 240 222;
   --rgb-on-tertiary: 255 255 255;
-  --rgb-on-tertiary-container: 189 255 219;
-  --rgb-tertiary-fixed: 111 251 190;
-  --rgb-tertiary-fixed-dim: 78 222 163;
-  --rgb-on-tertiary-fixed: 0 33 19;
-  --rgb-on-tertiary-fixed-variant: 0 82 54;
-  --rgb-muted: 232 241 244;
-  --rgb-muted-foreground: 71 85 105;
-  --rgb-accent: 204 251 241;
-  --rgb-accent-foreground: 11 92 78;
+  --rgb-on-tertiary-container: 0 73 11;
+  --rgb-tertiary-fixed: 170 212 169;
+  --rgb-tertiary-fixed-dim: 106 178 107;
+  --rgb-on-tertiary-fixed: 0 73 11;
+  --rgb-on-tertiary-fixed-variant: 0 73 11;
+  --rgb-muted: 228 230 235;
+  --rgb-muted-foreground: 101 103 107;
+  --rgb-accent: 228 230 235;
+  --rgb-accent-foreground: 5 5 5;
   --rgb-destructive: 220 38 38;
   --rgb-destructive-foreground: 255 255 255;
-  --rgb-border: 197 210 208;
+  --rgb-border: 206 208 212;
   --rgb-input: 255 255 255;
-  --rgb-ring: 15 118 110;
-  --rgb-surface: 240 253 250;
-  --rgb-surface-variant: 207 236 233;
-  --rgb-surface-dim: 197 219 216;
-  --rgb-surface-bright: 240 253 250;
-  --rgb-surface-tint: 15 118 110;
+  --rgb-ring: 24 119 242;
+  --rgb-surface: 240 241 241;
+  --rgb-surface-variant: 228 230 235;
+  --rgb-surface-dim: 206 208 212;
+  --rgb-surface-bright: 255 255 255;
+  --rgb-surface-tint: 24 119 242;
   --rgb-surface-container-lowest: 255 255 255;
-  --rgb-surface-container-low: 235 246 244;
-  --rgb-surface-container: 225 241 239;
-  --rgb-surface-container-high: 214 236 233;
-  --rgb-surface-container-highest: 204 231 228;
-  --rgb-on-surface: 19 78 74;
-  --rgb-on-surface-variant: 71 85 105;
-  --rgb-on-background: 19 78 74;
-  --rgb-outline: 82 100 99;
-  --rgb-outline-variant: 197 210 208;
-  --rgb-inverse-surface: 27 50 47;
-  --rgb-inverse-on-surface: 235 246 244;
-  --rgb-inverse-primary: 153 246 228;
+  --rgb-surface-container-low: 240 241 241;
+  --rgb-surface-container: 228 230 235;
+  --rgb-surface-container-high: 228 230 235;
+  --rgb-surface-container-highest: 206 208 212;
+  --rgb-on-surface: 5 5 5;
+  --rgb-on-surface-variant: 101 103 107;
+  --rgb-on-background: 5 5 5;
+  --rgb-outline: 68 71 74;
+  --rgb-outline-variant: 206 208 212;
+  --rgb-inverse-surface: 26 28 29;
+  --rgb-inverse-on-surface: 240 241 241;
+  --rgb-inverse-primary: 146 187 247;
   --rgb-error: 220 38 38;
   --rgb-error-container: 255 218 214;
   --rgb-on-error: 255 255 255;
   --rgb-on-error-container: 69 0 4;
-  --rgb-sidebar: 255 255 255;
+  --rgb-sidebar: 240 241 241;
 
   /* ── aliases hex (Task 2): tokens usados como var(--…) nas views.
      Valores = --rgb-* correspondentes; contraste texto/fundo ≥ 4.5:1 (AA). ── */
-  --primary-container: #ccfbf1;
-  --on-primary-container: #0b3b33;
-  --surface-container-low: #ebf6f4;
+  --primary-container: #c6d6ec;
+  --on-primary-container: #004faf;
+  --surface-container-low: #f0f1f1;
 
   /* ── aliases legados (Material / Stitch) ── */
-  --canvas-warm: #f0fdfa;
+  --canvas-warm: #f0f1f1;
   --paper-white: #ffffff;
-  --charcoal-ink: #134e4a;
-  --graphite-secondary: #475569;
-  --muted-stone: #526463;
-  --whisper-border: #c5d2d0;
-  --diffused-shadow: rgba(19, 78, 74, 0.05);
+  --charcoal-ink: #050505;
+  --graphite-secondary: #44474a;
+  --muted-stone: #65676b;
+  --whisper-border: #ced0d4;
+  --diffused-shadow: rgba(5, 5, 5, 0.05);
 
   --bg-canvas: var(--background);
   --bg-surface: #ffffff;
   --bg-surface-raised: #ffffff;
-  --bg-surface-subtle: #e8f1f4;
+  --bg-surface-subtle: #e4e6eb;
   --bg-input: var(--input);
   --border-subtle: var(--border);
-  --border-strong: #526463;
+  --border-strong: #65676b;
 
-  --text-primary: #134e4a;
-  --text-secondary: #475569;
-  --text-tertiary: #526463;
+  --text-primary: #050505;
+  --text-secondary: #44474a;
+  --text-tertiary: #65676b;
 
-  --brand-primary: #0f766e;
-  --brand-primary-hover: #0b5c4e;
-  --brand-primary-subtle: #ccfbf1;
-  --brand-primary-border: #99f6e4;
+  --brand-primary: #0866ff;
+  --brand-primary-hover: #166fe5;
+  --brand-primary-subtle: #c6d6ec;
+  --brand-primary-border: #92bbf7;
 
   --accent-success: #00b87a;
   --accent-success-subtle: #e6f9f3;
@@ -154,147 +177,213 @@
   --accent-warning: #f7b928;
   --accent-warning-subtle: #fff8e1;
   --accent-warning-border: #f5d76e;
+  --accent-warning-ink: #b45309;
 
-  --accent-focus: #0f766e;
-  --accent-focus-subtle: #ccfbf1;
-  --accent-focus-border: #99f6e4;
+  --accent-focus: #1877f2;
+  --accent-focus-subtle: #c6d6ec;
+  --accent-focus-border: #92bbf7;
   --accent-tech: #00b87a;
   --accent-tech-subtle: #e6f9f3;
   --accent-tech-border: #99e8d0;
 
-  --brand-solid: #0f766e;
+  --brand-solid: #0866ff;
+
+  /* Sombra azul sutil (tema Meta) — nunca cinza, nunca neon */
+  --shadow-teal-whisper: 0 4px 14px 0 rgba(24, 119, 242, 0.18);
+
+  /* ============================================================
+     REDE NEURAL DE APRENDIZAGEM — tokens semânticos (v2)
+     Prefixo --nbg- para evitar colisão; light/dark idênticos
+     onde o token não varia entre temas (canvas, recess, attention).
+     ============================================================ */
+
+  /* ── Superfícies ── */
+  --nbg-canvas: #0b1614;   /* painel do grafo: mesmo tom recessivo do cockpit */
+  --nbg-shell: #08110f;   /* casca do cockpit (fundo do modal) */
+  --nbg-surface: #12211e;
+  --nbg-recess: #0b1614;
+  --nbg-brand-wash: #12433c;
+
+  /* ── Bordas ── */
+  --nbg-hairline: #c5d2d0;
+  --nbg-hairline-strong: #526463;
+  --nbg-border-control: rgba(255, 255, 255, 0.15);
+
+  /* ── Tintas ── */
+  --nbg-ink: #d9eeea;
+  --nbg-ink-body: #cbd5e1;
+  --nbg-ink-muted: #9db8b3;
+  --nbg-ink-dim: #6e8b85;
+
+  /* ── Ações / Estados ── */
+  --nbg-action: #5eead4;
+  --nbg-action-hover: #99f6e4;
+  --nbg-action-ink: #042f2e; /* tinta sobre fundo teal (contraste AA) */
+  --nbg-attention: #f7b928;
+  --nbg-focus: #5eead4;
+  --nbg-state-hover: rgba(255, 255, 255, 0.08);
+  --nbg-state-press: rgba(255, 255, 255, 0.15);
+  --nbg-correct-wash: #06261b;
+  --nbg-comment-wash: #0b1614;
+  --nbg-comment-line: #14b8a6;
+  --nbg-comment-icon: #5eead4;
+
+  /* ── Espaçamento (escala 4px) ── */
+  --nbg-space-1: 4px;
+  --nbg-space-2: 8px;
+  --nbg-space-3: 12px;
+  --nbg-space-4: 16px;
+  --nbg-space-5: 20px;
+  --nbg-space-6: 24px;
+  --nbg-space-8: 32px;
+
+  /* ── Raios ── */
+  --nbg-radius-sm: 8px;
+  --nbg-radius-md: 12px;
+  --nbg-radius-lg: 16px;
+  --nbg-radius-full: 9999px;
+
+  /* ── Elevação (sombra teal-tinted) ── */
+  --nbg-elev-1: 0 1px 2px rgba(15, 118, 110, 0.08);
+  --nbg-elev-2: 0 8px 32px -8px rgba(15, 118, 110, 0.18), 0 2px 8px -2px rgba(15, 118, 110, 0.10);
+  --nbg-elev-3: 0 20px 64px -16px rgba(15, 118, 110, 0.22), 0 8px 24px -8px rgba(15, 118, 110, 0.12);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* ── shadcn semantic tokens (dark · teal M3) ── */
-  --background: #0b1614;
-  --foreground: #d9eeea;
-  --card: #12211e;
-  --card-foreground: #d9eeea;
-  --popover: #12211e;
-  --popover-foreground: #d9eeea;
-  --primary: #5eead4;
-  --primary-foreground: #042f2e;
-  --secondary: #2dd4bf;
-  --secondary-foreground: #042f2e;
-  --muted: #162623;
-  --muted-foreground: #9db8b3;
-  --accent: #12433c;
-  --accent-foreground: #5eead4;
+  /* ── shadcn semantic tokens (dark · tema Meta) ── */
+  --background: #1a1c1d;
+  --foreground: #ffffff;
+  --card: #242628;
+  --card-foreground: #ffffff;
+  --popover: #242628;
+  --popover-foreground: #ffffff;
+  --primary: #0866ff;
+  --primary-foreground: #ffffff;
+  --primary-container: #134e4a;
+  --on-primary-container: #d9eeea;
+  --surface-container-low: #0e1e18;
+  --secondary: #3a3b3c;
+  --secondary-foreground: #e4e6eb;
+  --muted: #3a3b3c;
+  --muted-foreground: #989a9e;
+  --accent: #3a3b3c;
+  --accent-foreground: #e4e6eb;
   --destructive: #ffb4ab;
   --destructive-foreground: #690005;
-  --border: #2a3f3b;
-  --input: #162623;
-  --ring: #5eead4;
-  --sidebar: #08110f;
-  --sidebar-foreground: #d9eeea;
-  --sidebar-primary: #5eead4;
-  --sidebar-primary-foreground: #042f2e;
-  --sidebar-accent: rgba(94, 234, 212, 0.12);
-  --sidebar-accent-foreground: #5eead4;
-  --sidebar-border: #2a3f3b;
-  --sidebar-ring: #5eead4;
-  --sidebar-glow: rgba(94, 234, 212, 0.20);
-  --sidebar-item-active-bar: #5eead4;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: #3a3b3c;
+  --ring: #92bbf7;
+  --sidebar: #242628;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #0866ff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #3a3b3c;
+  --sidebar-accent-foreground: #e4e6eb;
+  --sidebar-border: #3a3b3c;
+  --sidebar-ring: #92bbf7;
+  --sidebar-glow: rgba(146, 187, 247, 0.20);
+  --sidebar-item-active-bar: #92bbf7;
 
   /* ── rgb triplets (dark) ── */
-  --rgb-background: 11 22 20;
-  --rgb-foreground: 217 238 234;
-  --rgb-card: 18 33 30;
-  --rgb-card-foreground: 217 238 234;
-  --rgb-popover: 18 33 30;
-  --rgb-popover-foreground: 217 238 234;
-  --rgb-primary: 94 234 212;
-  --rgb-primary-foreground: 4 47 46;
-  --rgb-primary-container: 19 78 74;
-  --rgb-on-primary-container: 217 238 234;
-  --rgb-on-primary: 4 47 46;
-  --rgb-primary-fixed: 94 234 212;
-  --rgb-primary-fixed-dim: 45 212 191;
-  --rgb-on-primary-fixed: 4 47 46;
-  --rgb-on-primary-fixed-variant: 11 92 78;
-  --rgb-secondary: 45 212 191;
-  --rgb-secondary-foreground: 4 47 46;
-  --rgb-secondary-container: 15 63 57;
-  --rgb-on-secondary: 4 47 46;
-  --rgb-on-secondary-container: 217 238 234;
-  --rgb-secondary-fixed: 45 212 191;
-  --rgb-secondary-fixed-dim: 20 184 166;
-  --rgb-on-secondary-fixed: 4 47 46;
-  --rgb-on-secondary-fixed-variant: 11 92 78;
-  --rgb-tertiary: 78 222 163;
-  --rgb-tertiary-container: 0 125 85;
-  --rgb-on-tertiary: 0 33 19;
-  --rgb-on-tertiary-container: 189 255 219;
-  --rgb-tertiary-fixed: 111 251 190;
-  --rgb-tertiary-fixed-dim: 78 222 163;
-  --rgb-on-tertiary-fixed: 0 33 19;
-  --rgb-on-tertiary-fixed-variant: 0 82 54;
-  --rgb-muted: 22 38 35;
-  --rgb-muted-foreground: 157 184 179;
-  --rgb-accent: 18 67 60;
-  --rgb-accent-foreground: 94 234 212;
+  --rgb-background: 26 28 29;
+  --rgb-foreground: 255 255 255;
+  --rgb-card: 36 38 40;
+  --rgb-card-foreground: 255 255 255;
+  --rgb-popover: 36 38 40;
+  --rgb-popover-foreground: 255 255 255;
+  --rgb-primary: 8 102 255;
+  --rgb-primary-foreground: 255 255 255;
+  --rgb-primary-container: 0 66 150;
+  --rgb-on-primary-container: 146 187 247;
+  --rgb-on-primary: 255 255 255;
+  --rgb-primary-fixed: 0 66 150;
+  --rgb-primary-fixed-dim: 24 119 242;
+  --rgb-on-primary-fixed: 228 238 252;
+  --rgb-on-primary-fixed-variant: 146 187 247;
+  --rgb-secondary: 58 59 60;
+  --rgb-secondary-foreground: 228 230 235;
+  --rgb-secondary-container: 58 59 60;
+  --rgb-on-secondary: 228 230 235;
+  --rgb-on-secondary-container: 228 230 235;
+  --rgb-secondary-fixed: 58 59 60;
+  --rgb-secondary-fixed-dim: 80 83 86;
+  --rgb-on-secondary-fixed: 228 230 235;
+  --rgb-on-secondary-fixed-variant: 152 154 158;
+  --rgb-tertiary: 144 202 144;
+  --rgb-tertiary-container: 27 53 30;
+  --rgb-on-tertiary: 0 73 11;
+  --rgb-on-tertiary-container: 144 202 144;
+  --rgb-tertiary-fixed: 27 53 30;
+  --rgb-tertiary-fixed-dim: 69 189 98;
+  --rgb-on-tertiary-fixed: 144 202 144;
+  --rgb-on-tertiary-fixed-variant: 144 202 144;
+  --rgb-muted: 58 59 60;
+  --rgb-muted-foreground: 152 154 158;
+  --rgb-accent: 58 59 60;
+  --rgb-accent-foreground: 228 230 235;
   --rgb-destructive: 255 180 171;
   --rgb-destructive-foreground: 105 0 5;
-  --rgb-border: 42 63 59;
-  --rgb-input: 22 38 35;
-  --rgb-ring: 94 234 212;
-  --rgb-surface: 11 22 20;
-  --rgb-surface-variant: 26 46 43;
-  --rgb-surface-dim: 8 15 14;
-  --rgb-surface-bright: 34 53 50;
-  --rgb-surface-tint: 94 234 212;
-  --rgb-surface-container-lowest: 5 11 10;
-  --rgb-surface-container-low: 14 26 24;
-  --rgb-surface-container: 18 33 30;
-  --rgb-surface-container-high: 23 40 37;
-  --rgb-surface-container-highest: 29 48 44;
-  --rgb-on-surface: 217 238 234;
-  --rgb-on-surface-variant: 167 185 181;
-  --rgb-on-background: 217 238 234;
-  --rgb-outline: 130 152 148;
-  --rgb-outline-variant: 42 63 59;
-  --rgb-inverse-surface: 26 46 43;
-  --rgb-inverse-on-surface: 217 238 234;
-  --rgb-inverse-primary: 15 118 110;
+  --rgb-border: 255 255 255;
+  --rgb-input: 58 59 60;
+  --rgb-ring: 146 187 247;
+  --rgb-surface: 26 28 29;
+  --rgb-surface-variant: 58 59 60;
+  --rgb-surface-dim: 18 19 20;
+  --rgb-surface-bright: 58 59 60;
+  --rgb-surface-tint: 24 119 242;
+  --rgb-surface-container-lowest: 18 19 20;
+  --rgb-surface-container-low: 36 38 40;
+  --rgb-surface-container: 36 38 40;
+  --rgb-surface-container-high: 58 59 60;
+  --rgb-surface-container-highest: 80 83 86;
+  --rgb-on-surface: 255 255 255;
+  --rgb-on-surface-variant: 152 154 158;
+  --rgb-on-background: 255 255 255;
+  --rgb-outline: 152 154 158;
+  --rgb-outline-variant: 80 83 86;
+  --rgb-inverse-surface: 240 241 241;
+  --rgb-inverse-on-surface: 26 28 29;
+  --rgb-inverse-primary: 8 102 255;
   --rgb-error: 255 180 171;
   --rgb-error-container: 147 0 10;
   --rgb-on-error: 105 0 5;
   --rgb-on-error-container: 255 218 214;
-  --rgb-sidebar: 8 17 15;
+  --rgb-sidebar: 36 38 40;
 
   /* ── aliases hex (Task 2 · dark): mesmos --rgb-* em hex, AA ≥ 4.5:1 ── */
-  --primary-container: #134e4a;
-  --on-primary-container: #d9eeea;
-  --surface-container-low: #0e1e18;
+  --primary-container: #004296;
+  --on-primary-container: #92bbf7;
+  --surface-container-low: #242628;
 
   /* ── aliases legados (dark) ── */
-  --canvas-warm: #0b1614;
-  --paper-white: #12211e;
+  --canvas-warm: #1a1c1d;
+  --paper-white: #242628;
   --charcoal-ink: #000000;
-  --graphite-secondary: #9db8b3;
-  --muted-stone: #829894;
-  --whisper-border: #2a3f3b;
+  --graphite-secondary: #989a9e;
+  --muted-stone: #989a9e;
+  --whisper-border: #3a3b3c;
   --diffused-shadow: rgba(0, 0, 0, 0.4);
 
   --bg-canvas: var(--background);
-  --bg-surface: #12211e;
-  --bg-surface-raised: #12211e;
-  --bg-surface-subtle: #162623;
+  --bg-surface: #242628;
+  --bg-surface-raised: #242628;
+  --bg-surface-subtle: #3a3b3c;
   --bg-input: var(--input);
   --border-subtle: var(--border);
-  --border-strong: #405652;
+  --border-strong: #505356;
 
-  --text-primary: #d9eeea;
-  --text-secondary: #9db8b3;
-  --text-tertiary: #829894;
+  --text-primary: #ffffff;
+  --text-secondary: #989a9e;
+  --text-tertiary: #8a8d91;
 
-  --brand-primary: #5eead4;
-  --brand-primary-hover: #99f6e4;
-  --brand-primary-subtle: #12433c;
-  --brand-primary-border: #1f5c53;
+  --brand-primary: #92bbf7;
+  --brand-primary-hover: #a9c9fa;
+  --brand-primary-subtle: #004296;
+  --brand-primary-border: #0a2a66;
+
+  --shadow-teal-whisper: 0 4px 14px 0 rgba(0, 0, 0, 0.6);
 
   --accent-success: #00b87a;
   --accent-success-subtle: #06261b;
@@ -303,15 +392,41 @@
   --accent-warning: #f7b928;
   --accent-warning-subtle: #2a220a;
   --accent-warning-border: #6b5310;
+  --accent-warning-ink: #fbbf24;
 
-  --accent-focus: #5eead4;
-  --accent-focus-subtle: #12433c;
-  --accent-focus-border: #1f5c53;
+  --accent-focus: #92bbf7;
+  --accent-focus-subtle: #004296;
+  --accent-focus-border: #0a2a66;
   --accent-tech: #00b87a;
   --accent-tech-subtle: #06261b;
   --accent-tech-border: #0d5c44;
 
-  --brand-solid: #0f766e;
+  --brand-solid: #0866ff;
+
+  /* ============================================================
+     REDE NEURAL — tokens dark mode (v2)
+     Tokens que mudam no dark mode; os demais (canvas, recess, attention)
+     são idênticos em light/dark.
+     ============================================================ */
+  --nbg-hairline: #2a3f3b;
+  --nbg-hairline-strong: #405652;
+  --nbg-border-control: rgba(255, 255, 255, 0.15);
+  --nbg-ink: #d9eeea;
+  --nbg-ink-body: #cbd5e1;
+  --nbg-ink-muted: #9db8b3;
+  --nbg-action: #5eead4;
+  --nbg-action-hover: #99f6e4;
+  --nbg-attention: #f7b928;
+  --nbg-focus: #5eead4;
+  --nbg-state-hover: rgba(255, 255, 255, 0.08);
+  --nbg-state-press: rgba(255, 255, 255, 0.15);
+  --nbg-correct-wash: #06261b;
+  --nbg-comment-wash: #0b1614;
+  --nbg-comment-line: #14b8a6;
+  --nbg-comment-icon: #5eead4;
+  --nbg-elev-1: 0 1px 2px rgba(15, 118, 110, 0.12);
+  --nbg-elev-2: 0 8px 32px -8px rgba(15, 118, 110, 0.25), 0 2px 8px -2px rgba(15, 118, 110, 0.15);
+  --nbg-elev-3: 0 20px 64px -16px rgba(15, 118, 110, 0.30), 0 8px 24px -8px rgba(15, 118, 110, 0.18);
 }
 
 * {
@@ -399,8 +514,8 @@ h1, h2, h3, h4, h5, h6 {
 
 .dark .ui-theme-switch-thumb {
   transform: translateX(24px);
-  background-color: #0f766e;
-  border-color: #14b8a6;
+  background-color: #0866ff;
+  border-color: #1877f2;
   color: #ffffff;
 }
 
@@ -422,9 +537,9 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 700;
   padding: 0.25rem 0.625rem;
   border-radius: 0.5rem;
-  background-color: var(--accent, #ccfbf1);
-  color: var(--accent-foreground, #0b5c4e);
-  border: 1px solid var(--brand-primary-border, #99f6e4);
+  background-color: var(--accent, #e4e6eb);
+  color: var(--accent-foreground, #050505);
+  border: 1px solid var(--brand-primary-border, #92bbf7);
 }
 
 .badge-focus {
@@ -575,67 +690,6 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--text-tertiary);
 }
 
-/* Print & PDF Export Styles — padrão A4 portrait; paisagem só via named page da Rubrica */
-@media print {
-  @page {
-    size: A4 portrait;
-    margin: 10mm 12mm;
-  }
-
-  *, *::before, *::after {
-    box-shadow: none !important;
-    text-shadow: none !important;
-  }
-
-  html, body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    font-size: 80% !important;
-  }
-
-  aside, header, nav, footer, .no-print, button, input,
-  .topbar, [role="navigation"], .action-bar, .fab-menu,
-  .ui-navbar, .ui-theme-switch {
-    display: none !important;
-  }
-
-  #root, #root > div, main {
-    display: block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-  }
-
-  .a4-page {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
-    border-radius: 0 !important;
-    outline: none !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
-    page-break-inside: auto;
-  }
-
-  .a4-page section, .a4-page article, .a4-page div {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .page-break-inside-avoid {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
-}
-
 /* ── Rubrica Card Layout ───────────────────────────── */
 .expand-content {
   max-height: 0;
@@ -684,28 +738,6 @@ h1, h2, h3, h4, h5, h6 {
 }
 .dark .level-block:hover {
   border-color: var(--border-strong);
-}
-
-/* ── Rubrica Print View ── */
-@media print {
-  #rubrica-print-view {
-    display: block !important;
-  }
-  #rubrica-print-view .expand-content {
-    max-height: none !important;
-    opacity: 1 !important;
-    overflow: visible !important;
-  }
-  #rubrica-print-view .bg-white {
-    background: #ffffff !important;
-    box-shadow: none !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 0 !important;
-    page-break-inside: avoid;
-  }
-  #rubrica-print-view .level-block {
-    page-break-inside: avoid;
-  }
 }
 
 /* ── PDF EXPORT PRINT STYLES ── */
@@ -761,70 +793,6 @@ h1, h2, h3, h4, h5, h6 {
   color: #475569 !important;
 }
 
-@media print {
-  #rubrica-pdf-content {
-    break-inside: avoid;
-    width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
-  #rubrica-pdf-content table {
-    table-layout: fixed !important;
-    width: 100% !important;
-    border-collapse: collapse !important;
-    font-size: 0.65rem !important;
-  }
-
-  #rubrica-pdf-content th,
-  #rubrica-pdf-content td {
-    border: 1px solid #cbd5e1 !important;
-    padding: 3px 5px !important;
-    vertical-align: top !important;
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
-    font-size: 0.6rem !important;
-  }
-
-  #rubrica-pdf-content th {
-    background-color: #e2e8f0 !important;
-    font-weight: 600 !important;
-    font-size: 0.58rem !important;
-  }
-
-  .print-rubrica-table {
-    table-layout: fixed !important;
-    width: 100% !important;
-    border-collapse: collapse !important;
-    font-size: 0.65rem !important;
-    page-break-inside: avoid !important;
-  }
-
-  .print-header-compact {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: baseline !important;
-    gap: 0.5rem 1.5rem !important;
-    margin-bottom: 0.5rem !important;
-    font-size: 0.7rem !important;
-    page-break-after: avoid !important;
-  }
-
-  .print-header-compact h1 {
-    font-size: 0.9rem !important;
-    margin: 0 !important;
-  }
-
-  .print-header-compact .meta {
-    font-size: 0.6rem !important;
-  }
-
-  .level-block {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
-}
-
 /* ── Rubrica light-only (padrão View Plan): níveis só border-top + tint 5% ── */
 .rubrica-light .level-block {
   background-color: #FFFFFF;
@@ -857,18 +825,18 @@ h1, h2, h3, h4, h5, h6 {
 
 .bg-grid-mesh {
   background-size: 32px 32px;
-  background-image: radial-gradient(circle, rgba(15, 118, 110, 0.1) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(24, 119, 242, 0.1) 1px, transparent 1px);
 }
 .dark .bg-grid-mesh {
-  background-image: radial-gradient(circle, rgba(94, 234, 212, 0.12) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(146, 187, 247, 0.12) 1px, transparent 1px);
 }
 
 @keyframes pulseGlow {
   0%, 100% {
-    box-shadow: 0 0 12px rgba(15, 118, 110, 0.4);
+    box-shadow: 0 0 12px rgba(24, 119, 242, 0.4);
   }
   50% {
-    box-shadow: 0 0 20px rgba(20, 184, 166, 0.65);
+    box-shadow: 0 0 20px rgba(8, 102, 255, 0.65);
   }
 }
 .animate-pulse-glow {
@@ -942,7 +910,7 @@ h1, h2, h3, h4, h5, h6 {
   --s-sm: 0 1px 2px rgba(15, 20, 25, 0.04);
   --s-md: 0 2px 8px rgba(15, 20, 25, 0.08);
   --s-lg: 0 4px 16px rgba(15, 20, 25, 0.1);
-  --brand-solid: #0f766e;
+  --brand-solid: #0866ff;
   --text-muted-strong: #475569;
   --sidebar-width: 280px;
   --sidebar-header-height: auto;
@@ -952,7 +920,7 @@ h1, h2, h3, h4, h5, h6 {
   --motion-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-stagger: 80ms;
 }
-.dark { --brand-solid: #0f766e; }
+.dark { --brand-solid: #0866ff; }
 :focus-visible {
   outline: 2px solid var(--brand-solid);
   outline-offset: 2px;
@@ -984,10 +952,309 @@ button:not(:disabled):active,
 .bg-primary:not(:disabled):active {
   filter: brightness(0.92);
 }
+
+/* ── Action row do Card 2 "Habilidades da BNCC & RN" (Stitch) ──
+   Primário: teal sólido, pill 44px. Secundário: outline discreto.
+   Só tokens do app — nenhum hex cru no componente. */
+.btn-catalogo-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border-radius: 9999px;
+  background-color: var(--brand-solid);
+  color: #fff;
+  border: 1px solid transparent;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-teal-whisper);
+  transition: filter 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+}
+.btn-catalogo-primary .app-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+button.btn-catalogo-primary:hover {
+  filter: brightness(0.94);
+}
+button.btn-catalogo-primary:active {
+  transform: translateY(1px);
+  filter: brightness(0.9);
+}
+/* catálogo já aberto: o botão escurece e troca rótulo/ícone no JSX */
+button.btn-catalogo-primary[aria-expanded="true"] {
+  filter: brightness(0.86);
+}
+.btn-catalogo-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border-radius: 9999px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.btn-catalogo-secondary .app-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+button.btn-catalogo-secondary:hover {
+  border-color: var(--brand-solid);
+  color: var(--brand-solid);
+  background-color: var(--bg-canvas);
+}
+button.btn-catalogo-secondary:active {
+  transform: translateY(1px);
+}
+
+/* Conector Transversal Computação — pílula azul pastel do card 2 */
+.btn-conector-computacao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border-radius: 9999px;
+  background-color: #e8f1fe;
+  border: 1px solid #bfd7fe;
+  color: #1e40af;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-conector-computacao .app-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+button.btn-conector-computacao:hover {
+  background-color: #dbe8fd;
+  border-color: #93b8f8;
+}
+button.btn-conector-computacao:active {
+  transform: translateY(1px);
+}
+button.btn-conector-computacao[aria-expanded="true"] {
+  background-color: #dbe8fd;
+  border-color: #93b8f8;
+}
+.dark .btn-conector-computacao {
+  background-color: #172554;
+  border-color: #1e3a8a;
+  color: #bfdbfe;
+}
+.dark button.btn-conector-computacao:hover,
+.dark button.btn-conector-computacao[aria-expanded="true"] {
+  background-color: #1e3a8a;
+  border-color: #3b82f6;
+  color: #dbeafe;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-conector-computacao {
+    transition: none;
+  }
+}
+
+/* Modal do Conector Transversal Computação */
+.connector-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.connector-modal-title {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.connector-modal-sub {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--text-secondary);
+}
+.connector-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.connector-modal-close:hover {
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+}
+.connector-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.connector-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg-canvas);
+}
+.connector-card-body {
+  min-width: 0;
+  flex: 1;
+}
+.connector-code-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+.connector-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1e40af;
+}
+.dark .connector-code {
+  color: #bfdbfe;
+}
+.connector-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 0.125rem 0.375rem;
+  border-radius: 9999px;
+  background: #e8f1fe;
+  color: #1e40af;
+}
+.dark .connector-badge {
+  background: #172554;
+  color: #bfdbfe;
+}
+.connector-skill-name {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--text-primary);
+}
+.connector-links {
+  margin-top: 0.375rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  color: var(--text-secondary);
+}
+.connector-link-chip {
+  border: 1px dashed #93b8f8;
+  border-radius: 9999px;
+  padding: 0 0.375rem;
+  color: #1e40af;
+}
+.dark .connector-link-chip {
+  border-color: #1e3a8a;
+  color: #bfdbfe;
+}
+.connector-add {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--brand-solid);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.connector-add:hover {
+  filter: brightness(1.1);
+}
+.connector-add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.connector-add-all {
+  min-height: 44px;
+  padding: 0 1.125rem;
+}
+.connector-modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.connector-state {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  padding: 0.5rem 0;
+}
+@media (max-width: 420px) {
+  .connector-modal-foot {
+    justify-content: center;
+  }
+  .connector-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Cabeçalho do card: empilha no mobile para os dois pills caberem sem overflow */
+.catalogo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.catalogo-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 639px) {
+  .catalogo-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 .skeleton {
   position: relative;
   overflow: hidden;
-  background-color: var(--muted, #e8f1f4);
+  background-color: var(--muted, #e4e6eb);
   border-radius: var(--r-md);
 }
 .skeleton::after {
@@ -1067,18 +1334,18 @@ button:not(:disabled):active,
 
 /* CTA gradient button */
 .sidebar-cta-btn {
-  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
-  box-shadow: 0 4px 16px rgba(15, 118, 110, 0.4);
+  background: linear-gradient(135deg, #1877f2 0%, #0866ff 100%);
+  box-shadow: 0 4px 16px rgba(24, 119, 242, 0.4);
   transition: box-shadow 0.2s ease, transform 0.15s ease, filter 0.15s ease;
 }
 .sidebar-cta-btn:hover {
-  box-shadow: 0 6px 24px rgba(15, 118, 110, 0.5);
+  box-shadow: 0 6px 24px rgba(24, 119, 242, 0.5);
   transform: translateY(-1px);
   filter: brightness(1.06);
 }
 .sidebar-cta-btn:active {
   transform: translateY(0px) !important;
-  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.3) !important;
+  box-shadow: 0 2px 8px rgba(24, 119, 242, 0.3) !important;
   filter: brightness(0.96) !important;
 }
 
@@ -1168,7 +1435,7 @@ button:not(:disabled):active,
 .sidebar-logo-zone {
   padding: 10px 8px 12px;
   border-radius: 14px;
-  background: rgba(15, 118, 110, 0.06);
+  background: rgba(24, 119, 242, 0.06);
   margin-bottom: 2px;
 }
 .dark .sidebar-logo-zone {
@@ -1466,6 +1733,19 @@ button:not(:disabled):active,
    Specs: _design/DESIGN_CADERNO.md + _design/CARD_SPEC.md + _design/LAYOUT.md
    ========================================================================== */
 
+/* acessibilidade: texto visível apenas para leitores de tela (substitui o style inline do JSX) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 :root {
   --primary-strong: #1565c0;
 
@@ -1604,10 +1884,12 @@ button:not(:disabled):active,
   display: flex;
   flex-direction: column;
   min-width: 0;
+  height: 100%;
+  overflow: hidden;
   padding: var(--nb-card-pad);
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 4px 16px 16px 4px;
+  border-radius: var(--nb-radius);
   box-shadow: var(--s-sm, var(--nb-sh));
   transition:
     transform 160ms var(--motion-spring),
@@ -1653,6 +1935,8 @@ button:not(:disabled):active,
 }
 .nb-card__body {
   display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
   flex-direction: column;
   gap: 16px;
   padding: var(--nb-card-pad);
@@ -1768,7 +2052,7 @@ button:not(:disabled):active,
   letter-spacing: -.01em;
   color: var(--nb-ink);
 }
-.nb-title .material-symbols-outlined { flex: none; }
+.nb-title .app-icon { flex: none; }
 .nb-title-t { min-width: 0; overflow-wrap: anywhere; }
 .nb-arrow {
   flex: none;
@@ -1895,6 +2179,9 @@ button:not(:disabled):active,
 .nb-empty-t { margin: 0; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--nb-ink); }
 .nb-empty-p { margin: 0; font-size: 12px; line-height: 18px; color: var(--nb-ink-2); max-width: 32ch; }
 .nb-empty .nb-btn { margin-top: 6px; }
+
+/* ── Turmas — cards em altura uniforme (grade 1fr + stretch) ── */
+.nb-panel--turmas > .grid { grid-auto-rows: 1fr; align-items: stretch; }
 
 /* ── Abas de caderno (etiquetas de índice) ── */
 .nb-book { display: flex; flex-direction: column; min-width: 0; }
@@ -2225,7 +2512,7 @@ button:not(:disabled):active,
   font-weight: 800;
   color: var(--foreground);
 }
-.nb-page__title .material-symbols-outlined { color: var(--primary-strong); }
+.nb-page__title .app-icon { color: var(--primary-strong); }
 
 .nb-meter {
   display: flex;
@@ -2304,7 +2591,7 @@ button:not(:disabled):active,
 .dark .nb-chip--bncc, .dark .nb-chip--comp, .dark .nb-chip--rn { color: #ffffff; }
 
 /* ── Modais do caderno ── */
-.nb-modal { padding-left: var(--nb-spiral); }
+.nb-modal { padding-left: var(--nb-spiral); max-width: 43.2rem !important; }
 .nb-modal__cover {
   position: relative;
   display: flex;
@@ -2387,6 +2674,13 @@ button:not(:disabled):active,
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-fade-in { animation: fadeInUpX 320ms ease both; }
+/* O fill-mode `both` fixa o último keyframe (transform: translateY(0), que computa
+   como matrix identidade) para sempre. Um transform cria containing block para
+   position: fixed, então o overlay do grafo (fixed inset-0) ficava preso à área de
+   conteúdo — que perde 256px para a barra lateral — em vez da janela: o botão "Cheia"
+   não expandia e o modal ficava estreito. Sem o fill-mode a entrada continua igual
+   (opacity 0 a 1 a partir de translateY(12px)) e o transform volta a ser none). */
+.second-brain-view.animate-fade-in { animation-fill-mode: none; }
 
 @keyframes slideUpX {
   from { opacity: 0; transform: translateY(12px); }
@@ -2400,25 +2694,57 @@ button:not(:disabled):active,
 }
 
 /* ════════════════════════════════════════════════════════════
-   GRAFO OBSIDIAN — Rede Neural Escura + Sinapses Animadas
+   GRAFO MINIMALISTA — heranças da V1 (Stitch Prancheta).
+   A casca de caderno (papel pautado + moldura clara) foi
+   substituída pelo cockpit escuro de 3 zonas do Stitch v3 —
+   ver o bloco "Modal v3" mais abaixo. As regras antigas são
+   mantidas aqui apenas como no-op para não affectarem o
+   modal escuro.
    ════════════════════════════════════════════════════════════ */
-.nb-graph-modal.nb-graph-modal,
-.obsidian-graph-shell {
-  background-color: #091113;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #f8fafc;
-}
 .nb-graph-cover {
   background-image: var(--nb-cover-bg);
 }
-.nb-graph-canvas.nb-graph-canvas,
-.obsidian-graph-canvas {
+/* O canvas é a ilha escura do cockpit: o SVG já pinta o próprio
+   fundo, então o div fica transparente (nada de papel pautado). */
+.nb-graph-canvas.nb-graph-canvas {
   margin: 0;
-  border: none;
+  border: 0;
   border-radius: 0;
-  background-color: #070c0e;
+  background-color: transparent;
   background-image: none;
   overflow: hidden;
+}
+
+/* Obsidian graph tokens */
+.nb-graph-bg {
+  background-color: #0b0f14;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.nb-node {
+  filter: drop-shadow(0 0 2px currentColor);
+  --nb-node-radius: 6px;
+}
+
+.nb-edge {
+  stroke: #4b5563;
+  stroke-width: 1px;
+  stroke-opacity: 0.6;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.nb-synapse {
+  opacity: 0.8;
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-synapse {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 /* filtros do grafo: alvo de toque 44px + etiqueta de índice */
 .nb-graph-filter.nb-graph-filter {
@@ -2429,9 +2755,96 @@ button:not(:disabled):active,
 .nb-graph-filter[aria-selected="true"] {
   box-shadow: inset 0 2px 0 currentColor;
 }
-/* legenda do grafo sobre fundo escuro: texto AA */
-.nb-graph-legend .nb-graph-dim {
+/* rótulos secundários do painel escuro do grafo: especificidade dupla vence o Tailwind text-slate-500 (AA sobre slate-900) */
+.nb-graph-dim.nb-graph-dim {
   color: #aab4c0;
+}
+
+/* ── Toolbar do grafo: busca, glifos e menu de exportação ──
+   A pílula vive DENTRO do canvas (overflow: hidden), no topo-esquerdo, como no
+   mockup Stitch v3. As utilitárias de geometria usadas antes (w-28/sm:w-36/
+   focus:w-44/focus:w-48/pl-7/pr-6/text-[14px]) não existem no tailwind.css
+   pré-compilado: no dev viram no-op silencioso (o input caía no default do
+   browser, ~177px, e a barra quebrava em duas linhas). Aqui a geometria fica
+   explícita e igual em dev e prod. */
+.nb-graph-search {
+  width: 8.5rem;
+  padding-left: 1.75rem;
+  padding-right: 1rem;
+}
+
+/* Menu Exportar: o gatilho é o ÚLTIMO item da pílula (topo-direita do cluster),
+   então o menu abre pela ESQUERDA (right: 0) para nunca vazar pela borda
+   direita do canvas (que recorta com overflow: hidden). A âncora é o wrapper
+   interno do Dropdown (position: relative) — a regra antiga que anulava esse
+   relative e desancorava o menu da pílula inteira foi removida. */
+.nb-graph-export-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: auto;
+  margin-top: var(--nbg-space-2);
+  width: 16rem;
+  max-width: calc(100vw - 2rem);
+  max-height: 380px;
+  overflow-y: auto;
+  z-index: 50;
+  padding: var(--nbg-space-1);
+  background: var(--nbg-surface);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-md);
+  box-shadow: var(--nbg-elev-3);
+}
+.nb-graph-export-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--nbg-space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--nbg-space-2);
+  border-radius: var(--nbg-radius-sm);
+  color: var(--nbg-ink-body);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.nb-graph-export-menu__item:hover {
+  background: var(--nbg-state-hover);
+  color: var(--nbg-ink);
+}
+.nb-graph-export-menu__item:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: -2px;
+  background: var(--nbg-state-hover);
+  color: var(--nbg-ink);
+}
+.nb-graph-export-menu .app-icon { font-size: 16px; }
+
+/* Tela cheia do grafo: o modal precisa cobrir a JANELA. As utilitárias usadas no
+   JSX para isso (w-screen/h-screen/max-w-none/max-h-none) não existem no
+   tailwind.css pré-compilado, então o modo vive aqui: inset 0 com width/height auto
+   estica até a viewport (sem 100vw, que somaria a barra de rolagem).
+   Antes do modal, o próprio overlay precisa deixar de ser containing block: ele tem
+   animate-fade-in (fill both, deixa transform residual) e backdrop-blur (ambos criam
+   containing block para position: fixed), além de herdar 32px de margin-top do
+   space-y-8 do container. */
+.nb-graph-overlay.nb-graph-overlay--fullscreen {
+  margin-top: 0;
+  animation-fill-mode: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.nb-graph-modal.nb-graph-modal--fullscreen {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  z-index: 50;
 }
 
 /* ── Sinapse Neon Vibrante (Grafo SecondBrain) ──
@@ -2441,32 +2854,24 @@ button:not(:disabled):active,
   0%, 100% { opacity: 0.95; }
   50% { opacity: 1; }
 }
-@keyframes syn-axon-dash {
-  to { stroke-dashoffset: -48; }
-}
 @keyframes syn-breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
 @keyframes syn-halo {
-  0% { transform: scale(0.85); opacity: 0.75; }
-  100% { transform: scale(1.45); opacity: 0; }
+  0% { transform: scale(0.85); opacity: 0.7; }
+  100% { transform: scale(1.35); opacity: 0; }
 }
 @keyframes syn-soma-ring {
-  0% { transform: scale(0.82); opacity: 0.65; }
-  100% { transform: scale(1.55); opacity: 0; }
+  0% { transform: scale(0.7); opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0; }
 }
 @keyframes syn-enter {
   from { opacity: 0; transform: scale(0.6); }
   to { opacity: 1; transform: scale(1); }
 }
 .syn-dot {
-  filter: drop-shadow(0 0 5px currentColor);
-}
-.syn-axon-flow {
-  stroke-dasharray: 4 20;
-  animation: syn-axon-dash 1.8s linear infinite;
-  pointer-events: none;
+  filter: drop-shadow(0 0 4px currentColor);
 }
 .syn-float {
   animation: syn-breathe 3.2s ease-in-out infinite;
@@ -2476,10 +2881,18 @@ button:not(:disabled):active,
 .syn-halo, .syn-soma-ring {
   transform-box: fill-box;
   transform-origin: center;
-  animation: syn-halo 2.4s ease-out infinite;
   pointer-events: none;
 }
-.syn-soma-ring { animation-name: syn-soma-ring; }
+/* Task 4 — halo calmo: sem loop infinito agressivo; o estado (seleção/foco/hover)
+   entra/sai via transição suave de opacidade. @keyframes syn-halo preservado
+   (referência legada das regras de impressão/motion — não remover). */
+.syn-halo {
+  animation: none;
+  transition: opacity 0.15s ease;
+}
+.syn-soma-ring {
+  animation: syn-soma-ring 2.4s ease-out infinite;
+}
 .syn-enter {
   animation: syn-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--i, 0) * 60ms);
@@ -2497,6 +2910,9 @@ button:not(:disabled):active,
   box-shadow: 0 0 12px rgba(15, 118, 110, 0.55);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .plan-progress::after { animation: none; }
+}
 /* legado migrado — .notebook-spiral agora é o sistema background-image acima (§4.2); sem border-left */
 .notebook-spiral { border-left: none; }
 
@@ -2505,105 +2921,4250 @@ button:not(:disabled):active,
   .nb-card:hover, .nb-card.is-hovered { transform: none; }
   .nb-stagger > * { animation-delay: 0ms !important; }
   .nb-panel, .animate-fade-in, .animate-slide-up { animation: none !important; }
-  .syn-dot, .syn-float, .syn-halo, .syn-soma-ring, .syn-enter, .syn-axon-flow { animation: none !important; }
+  .syn-dot, .syn-float, .syn-halo, .syn-soma-ring, .syn-enter { animation: none !important; }
   .nb-card--graph-hover:hover { transform: none; box-shadow: none; }
+  .filter-pill, .filter-chip-compact { transition: none !important; }
+  .sup-modal-btn--carregando .app-icon { animation-duration: 2.4s; }
+  /* Cockpit do grafo (v3): o overlay entra com fade de 180ms e o painel muda
+     position/inset/width/height ao entrar em tela cheia — transição de LAYOUT,
+     que é a que mais provoca desconforto. Sem movimento, ambos param. */
+  .nb-graph-overlay.nb-graph-overlay { animation: none !important; }
+  .nb-graph-modal.nb-graph-modal { transition: none !important; }
+  .nb-physics-modal__knob, .nb-physics-modal__switch,
+  .nb-physics-modal__reset, .nb-physics-modal__close,
+  .nb-report-modal__close, .nb-report-modal__generate { transition: none !important; }
 }
 
 /* ── Grafo: impressão WYSIWYG (só o canvas, versão clara, A4 paisagem via #graph-page-style) ── */
 .graph-print-title { display: none; }
 
+/* NOTE: Graph print styles moved to pdf-design.css */
+
+/* ═════════════════════════════════════════════════════════════════
+   REDE NEURAL DE APRENDIZAGEM — Modal v2 (tokens --nbg-*)
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Overlay + Container ── */
+/* O overlay do cockpit é SEMPRE escuro e SEM backdrop-filter: um backdrop-filter
+   (ou o transform residual do animate-fade-in com fill-mode "both") cria
+   containing block e prende o position:fixed do modal em tela cheia dentro da
+   área de conteúdo. A animação aqui é só de opacity — nenhum transform. */
+@keyframes nbg-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.nb-graph-overlay.nb-graph-overlay {
+  z-index: 80;
+  background: var(--nbg-shell);
+  animation: nbg-overlay-in 180ms ease-out;
+  animation-fill-mode: none;
+}
+/* .second-brain-view usa space-y-8, que empurra o overlay 32px para baixo.
+   O utilitário do Tailwind (`space-y-8 > :not([hidden]) ~ :not([hidden])`)
+   tem especificidade (0,3,0) e, no dev, é injetado DEPOIS do styles.css.
+   Por isso o override usa (0,4,0) — classe duplicada — para vencer nos
+   dois ambientes (dev: Tailwind por ordem; prod: Tailwind por ordem). */
+.second-brain-view > .nb-graph-overlay.nb-graph-overlay.nb-graph-overlay {
+  margin-top: 0;
+}
+.nb-graph-overlay.nb-graph-overlay--fullscreen {
+  margin-top: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Cockpit de 3 zonas (Stitch v3): header / canvas+sidebar.
+   O GRID substitui o flex-column: no flex, o <aside> da turma (irmão do
+   .nb-graph-body) consumia a altura toda e o canvas colapsava para 0px. */
+.nb-graph-modal.nb-graph-modal {
+  /* Tokens do cockpit: sempre escuro, independente do tema da página. */
+  --nbg-hairline: #2a3f3b;
+  --nbg-hairline-strong: #405652;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem; /* canvas + sidebar 320px */
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "header header"
+    "canvas sidebar";
+  width: 100%;
+  max-width: 1180px;
+  height: 92vh;
+  max-height: 880px;
+  position: relative;
+  background: var(--nbg-shell);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-lg);
+  box-shadow: var(--nbg-elev-3);
+  overflow: hidden;
+}
+/* (0,2,0) para vencer o utilitário `relative` do JSX no dev, onde o
+   Tailwind é injetado depois do styles.css. */
+.nb-graph-modal.nb-graph-modal--fullscreen {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  z-index: 50;
+}
+
+/* ── Header Fixo ── */
+.nb-graph-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-4);
+  min-height: 72px;
+  /* Padding vertical de 8px: o container das pílulas tem 54px (botão 44px +
+     respiro + borda), e com 12px o header crescia para 78px. Com 8px o
+     cabeçalho fecha na faixa de 72px do mockup sem reduzir o alvo de 44px. */
+  padding: var(--nbg-space-2) var(--nbg-space-5);
+  background: var(--nbg-surface);
+  border-bottom: 1px solid var(--nbg-hairline);
+}
+.nb-graph-header__left {
+  display: flex;
+  align-items: center;
+  gap: var(--nbg-space-3);
+  min-width: 0;
+}
+.nb-graph-header__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.nb-graph-header__icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--nbg-brand-wash);
+  border: 1px solid rgba(45, 212, 191, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nbg-action);
+}
+.nb-graph-header__eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--nbg-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-graph-header__title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--nbg-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-graph-header__subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--nbg-ink-muted);
+}
+.nb-graph-header__center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.nb-graph-header__right {
+  display: flex;
+  align-items: center;
+  gap: var(--nbg-space-2);
+  flex: 0 0 auto;
+}
+.nb-graph-header__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--nbg-hairline);
+  background: var(--nbg-recess);
+  color: var(--nbg-ink-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.nb-graph-header__close:hover {
+  background: #162623;
+  color: var(--nbg-ink);
+}
+.nb-graph-header__close:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+.nb-graph-header__select {
+  min-width: 8.5rem;
+  /* Limite de largura: sem isso o <select> estica ~320px e espreme as
+     pílulas de filtro, que quebram em duas linhas e infl o header. */
+  max-width: 11rem;
+  height: 44px;
+  padding: 0 2.5rem 0 1rem;
+  border-radius: var(--nbg-radius-sm);
+  background: var(--nbg-surface);
+  border: 1px solid var(--nbg-border-control);
+  color: var(--nbg-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239db8b3' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+}
+.nb-graph-header__select:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+
+/* ── Segmented Control (Filtros) ── */
+/* Os seletores usam classe duplicada (0,2,0): o componente carrega
+   utilitários do Tailwind (`flex items-center gap-2 flex-wrap`), e no
+   DEV o Tailwind é injetado em <style> DEPOIS do styles.css — classes
+   simples (0,1,0) perderiam. Com (0,2,0) o cockpit vence no dev e na
+   prod, onde a ordem já favorece o styles.css. */
+.nb-graph-filter-pills.nb-graph-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--nbg-space-1);
+  max-width: 100%;
+  /* Degradação segura: se os filtros não couberem numa linha, a faixa
+     rola horizontalmente em vez de empurrar a altura do header. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  background: var(--nbg-recess);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-full);
+  padding: 4px;
+}
+.nb-graph-filter-pills.nb-graph-filter-pills::-webkit-scrollbar {
+  display: none;
+}
+/* Texto só para leitores de tela (contagem dos filtros). O utilitário
+   `sr-only` do Tailwind NÃO existe no artefato de produção
+   (static/css/tailwind.css) — por isso a classe própria. */
+.nb-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.nb-graph-filter-pill.nb-graph-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nbg-space-1);
+  min-height: 44px;
+  padding: 0 var(--nbg-space-3);
+  border-radius: var(--nbg-radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--nbg-ink-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.nb-graph-filter-pill.nb-graph-filter-pill:hover {
+  background: var(--nbg-state-hover);
+  color: var(--nbg-ink);
+}
+.nb-graph-filter-pill.nb-graph-filter-pill:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+/* Estado ativo: teal com tinta escura (contraste AA). */
+.nb-graph-filter-pill.is-active {
+  background: var(--nbg-action);
+  color: var(--nbg-action-ink);
+  border-color: var(--nbg-action);
+}
+.nb-graph-filter-pill.is-active .nb-graph-filter-count {
+  color: var(--nbg-action-ink);
+  opacity: 0.75;
+}
+.nb-graph-filter-pill .app-icon {
+  font-size: 14px;
+}
+.nb-graph-filter-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.nb-graph-filter-pill[aria-selected="true"] {
+  background: var(--nbg-action);
+  color: var(--nbg-action-ink);
+  box-shadow: none;
+}
+.nb-graph-filter-pill[aria-selected="true"] .nb-graph-filter-count {
+  color: var(--nbg-action-ink);
+}
+.nb-graph-filter-pill:hover:not([aria-selected="true"]) {
+  background: var(--nbg-state-hover);
+  color: var(--nbg-ink);
+}
+.nb-graph-filter-pill:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+.nb-graph-filter-pill .nb-graph-filter-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── Canvas Principal ── */
+/* ZONA 2 do cockpit: o body é a área do canvas (grid-area "canvas").
+   A margin faz o respiro de 16px do mockup; o grid garante altura real. */
+.nb-graph-body {
+  grid-area: canvas;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: var(--nbg-space-4);
+}
+.nb-graph-canvas-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  /* Mesmo tom do <rect class="graph-bg-base"> do SVG: o painel fica contínuo
+     mesmo com o viewBox 900x560 encaixado (letterbox) no meio. */
+  background-color: var(--nbg-canvas);
+  background-image: none;
+  border-radius: var(--nbg-radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--nbg-hairline);
+}
+.nb-graph-canvas.nb-graph-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  /* O gesto de arrastar no grafo é PAN (mouse/touch), não rolagem: sem isso o
+     navegador sequestra o arrasto para rolar a página no toque e o pan do
+     grafo morre no meio (pointercancel). O grafo não rola a coluna; a coluna
+     rola pelo cabeçalho e pelo painel lateral. */
+  touch-action: none;
+}
+.nb-graph-canvas svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.nb-graph-hint-label {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.nb-graph-hint {
+  position: absolute;
+  bottom: var(--nbg-space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--nbg-ink-dim);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.nb-graph-toolbar {
+  position: absolute;
+  top: var(--nbg-space-3);
+  left: var(--nbg-space-3);
+  z-index: 10;
+  display: inline-flex;
+  align-items: stretch;
+  gap: var(--nbg-space-1);
+  background: var(--nbg-surface);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-md);
+  padding: var(--nbg-space-1) var(--nbg-space-2);
+  box-shadow: var(--nbg-elev-1);
+}
+.nb-graph-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--nbg-radius-sm);
+  background: transparent;
+  border: none;
+  color: var(--nbg-ink-body);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.nb-graph-toolbar-btn .app-icon {
+  font-size: 18px;
+}
+.nb-graph-toolbar-btn:hover {
+  background: var(--nbg-state-hover);
+  color: var(--nbg-ink);
+}
+.nb-graph-toolbar-btn:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+.nb-graph-toolbar-btn.is-active {
+  background: var(--nbg-brand-wash);
+  color: var(--nbg-action);
+}
+.nb-graph-more {
+  display: none;
+}
+/* ── Commandbar e empty state da busca (cockpit v4) ── */
+.nb-graph-tabpanel {
+  position: absolute;
+  inset: 0;
+}
+.nb-graph-commandbar {
+  position: absolute;
+  top: var(--nbg-space-3);
+  left: var(--nbg-space-3);
+  right: var(--nbg-space-3);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nbg-space-2);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--nbg-space-1) var(--nbg-space-2);
+  background: var(--nbg-surface);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-md);
+}
+.nb-graph-commandbar__search {
+  flex: 1 1 10rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.nb-graph-commandbar__search .nb-graph-search {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.nb-graph-commandbar__filters {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.nb-graph-commandbar__filters::-webkit-scrollbar { display: none; }
+.nb-graph-commandbar__tools {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--nbg-space-1);
+  margin-left: auto;
+}
+.nb-graph-commandbar .nb-graph-filter-pills { flex-wrap: nowrap; }
+.nb-graph-commandbar .nb-graph-toolbar {
+  position: static;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--nbg-space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.nb-graph-commandbar .nb-graph-toolbar-btn--fit {
+  width: auto;
+  padding-inline: var(--nbg-space-3);
+  white-space: nowrap;
+}
+.nb-graph-commandbar .nb-graph-export { flex: 0 0 auto; }
+.nb-graph-commandbar .nb-graph-export-menu {
+  right: 0;
+  left: auto;
+}
+.nb-graph-search-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nbg-space-3);
+  min-width: 0;
+  padding: var(--nbg-space-6);
+  background: var(--nbg-canvas);
+  color: var(--nbg-ink-body);
+  text-align: center;
+  pointer-events: none;
+}
+.nb-graph-search-empty [role="status"],
+.nb-graph-search-empty p {
+  max-width: 24rem;
+  margin: 0;
+  color: var(--nbg-ink-body);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.nb-graph-search-empty button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--nbg-space-4);
+  border: 1px solid var(--nbg-hairline-strong);
+  border-radius: var(--nbg-radius-md);
+  background: var(--nbg-surface);
+  color: var(--nbg-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.nb-graph-search-empty button:hover { background: var(--nbg-state-hover); }
+.nb-graph-search-empty button:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+
+.nb-graph-zoom-dock {
+  position: absolute;
+  bottom: var(--nbg-space-3);
+  left: var(--nbg-space-3);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nbg-space-1);
+  background: var(--nbg-surface);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-md);
+  padding: var(--nbg-space-1) var(--nbg-space-2);
+  box-shadow: var(--nbg-elev-1);
+}
+.nb-graph-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--nbg-radius-sm);
+  background: var(--nbg-surface);
+  border: 1px solid var(--nbg-hairline);
+  color: var(--nbg-ink-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.nb-graph-zoom-btn:hover {
+  background: var(--nbg-state-hover);
+  color: var(--nbg-ink);
+}
+.nb-graph-zoom-btn:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+
+/* ── Sidebar Direita (ZONA 3 do cockpit) ── */
+.nb-graph-sidebar {
+  grid-area: sidebar;
+  width: 20rem;
+  min-width: 0;
+  min-height: 0;
+  /* A track também mede 20rem: sem margem horizontal, a borda e o
+     conteúdo não são recortados pelo overflow:hidden do modal. */
+  margin: var(--nbg-space-4) 0;
+  background: var(--nbg-shell);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.nb-graph-sidebar__header {
+  padding: var(--nbg-space-4) var(--nbg-space-4) var(--nbg-space-3);
+  border-bottom: 1px solid var(--nbg-hairline);
+}
+.nb-graph-sidebar__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nbg-space-2);
+  padding: var(--nbg-space-1) var(--nbg-space-3);
+  border-radius: var(--nbg-radius-full);
+  background: var(--nbg-brand-wash);
+  color: var(--nbg-action);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.nb-graph-sidebar__title {
+  margin: var(--nbg-space-2) 0 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--nbg-ink);
+}
+.nb-graph-sidebar__subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--nbg-ink-muted);
+}
+.nb-graph-sidebar__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--nbg-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nbg-space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nb-graph-inspector {
+  background: var(--nbg-surface);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-md);
+  padding: var(--nbg-space-4);
+}
+.nb-add-note-modal {
+  background: var(--nbg-surface);
+  border-color: var(--nbg-hairline-strong);
+  color: var(--nbg-ink);
+}
+.nb-graph-inspector__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nbg-space-1);
+  padding: 2px 8px;
+  border-radius: var(--nbg-radius-full);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.nb-graph-inspector__title {
+  margin: var(--nbg-space-2) 0 var(--nbg-space-1);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--nbg-ink);
+}
+.nb-graph-inspector__desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--nbg-ink-body);
+}
+.nb-graph-inspector__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nbg-space-2);
+  margin-top: var(--nbg-space-4);
+}
+.nb-graph-inspector__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nbg-space-2);
+  min-height: 44px;
+  padding: 0 var(--nbg-space-4);
+  border-radius: var(--nbg-radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.nb-graph-inspector__btn--primary {
+  background: var(--nbg-action);
+  color: var(--nbg-action-ink);
+  box-shadow: none;
+}
+.nb-graph-inspector__btn--primary:hover {
+  background: var(--nbg-action-hover);
+}
+.nb-graph-inspector__btn--ghost {
+  background: transparent;
+  color: var(--nbg-ink-muted);
+}
+.nb-graph-inspector__btn--ghost:hover {
+  background: var(--nbg-state-hover);
+  color: var(--nbg-ink);
+}
+.nb-graph-inspector__empty {
+  display: grid;
+  gap: var(--nbg-space-2);
+  color: var(--nbg-ink-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.nb-graph-inspector__empty > .app-icon {
+  color: var(--nbg-action);
+  font-size: 22px;
+}
+.nb-graph-inspector__empty h3,
+.nb-graph-inspector__empty p {
+  margin: 0;
+}
+.nb-graph-inspector__empty h3 {
+  color: var(--nbg-ink);
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.nb-graph-sidebar__secondary-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--nbg-space-2);
+}
+.nb-graph-sidebar__secondary-actions .nb-graph-inspector__btn {
+  min-width: 0;
+  padding-inline: var(--nbg-space-2);
+}
+.nb-graph-mobile-details-toggle,
+.nb-graph-sidebar__mobile-close {
+  display: none;
+}
+.nb-graph-legend {
+  display: block;
+  min-width: 0;
+  border-top: 1px solid var(--nbg-hairline);
+}
+.nb-graph-legend > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-2);
+  min-height: 44px;
+  padding: 0 var(--nbg-space-2);
+  color: var(--nbg-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  list-style: none;
+}
+.nb-graph-legend > summary::-webkit-details-marker { display: none; }
+.nb-graph-legend > summary:hover { color: var(--nbg-ink); }
+.nb-graph-legend > summary:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: -2px;
+  border-radius: var(--nbg-radius-sm);
+}
+.nb-graph-legend__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nbg-space-2);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.nb-graph-legend__summary-count {
+  flex: 0 0 auto;
+  color: var(--nbg-ink-dim);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.nb-graph-legend__chevron {
+  flex: 0 0 auto;
+  transition: transform 150ms ease;
+}
+.nb-graph-legend[open] > summary .nb-graph-legend__chevron { transform: rotate(180deg); }
+.nb-graph-legend__items {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  max-height: min(32vh, 16rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0 var(--nbg-space-2);
+}
+.nb-graph-legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--nbg-space-2);
+  min-height: 36px;
+  padding: 0 var(--nbg-space-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--nbg-radius-sm);
+}
+.nb-graph-legend__item:hover { background: var(--nbg-state-hover); }
+.nb-graph-legend__dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 0;
+  border: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nb-graph-legend__info {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nb-graph-legend__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-2);
+  width: 100%;
+}
+.nb-graph-legend__name {
+  min-width: 0;
+  color: var(--nbg-ink-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+.nb-graph-legend__count {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nbg-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.nb-graph-legend__desc,
+.nb-graph-legend__axon { display: none; }
+/* Rodapé fixo do painel: as duas ações de saída (Planejar / Diário). */
+.nb-graph-sidebar__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nbg-space-2);
+  padding: var(--nbg-space-4);
+  border-top: 1px solid var(--nbg-hairline);
+  background: var(--nbg-shell);
+}
+
+/* ── Physics Modal ── */
+/* O painel tem SUPERFÍFICIE PRÓPRIA: o `bg-card` do ModalBase resolve para
+   branco no tema claro (--rgb-card: 255 255 255) e o texto escuro do modal
+   viraria invisível (branco sobre branco). O cockpit é sempre escuro, então
+   o painel usa os tokens --nbg-* (tinta #d9eeea sobre #12211e = 12,6:1). */
+.nb-physics-modal-panel {
+  padding: 0;
+  overflow: hidden;
+  background: var(--nbg-surface);
+  border-color: var(--nbg-hairline-strong);
+  color: var(--nbg-ink);
+}
+.nb-physics-modal {
+  --sup-accent: #f7b928;
+  color: var(--nbg-ink);
+}
+.nb-physics-modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-3);
+  padding: var(--nbg-space-4) var(--nbg-space-5);
+  border-bottom: 1px solid var(--nbg-hairline);
+}
+.nb-physics-modal__heading,
+.nb-report-modal__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--nbg-space-3);
+  min-width: 0;
+}
+.nb-physics-modal__close,
+.nb-report-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: var(--nbg-recess);
+  color: var(--nbg-ink-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.nb-physics-modal__close:hover,
+.nb-report-modal__close:hover {
+  background: var(--nbg-state-hover);
+  color: var(--nbg-ink);
+}
+.nb-physics-modal__close:focus-visible,
+.nb-report-modal__close:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+.nb-physics-modal__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--nbg-radius-md);
+  background: var(--nbg-attention);
+  background: rgba(247, 185, 40, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nbg-attention);
+}
+.nb-physics-modal__title {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--nbg-ink);
+}
+.nb-physics-modal__subtitle {
+  font-size: 12px;
+  color: var(--nbg-ink-muted);
+}
+.nb-physics-modal__hint {
+  font-size: 12px;
+  color: var(--nbg-ink-dim);
+  margin-top: 2px;
+}
+.nb-physics-modal__body {
+  padding: var(--nbg-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nbg-space-5);
+}
+.nb-physics-modal__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-3);
+}
+.nb-physics-modal__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nbg-space-2);
+}
+.nb-physics-modal__group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-3);
+}
+.nb-physics-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-3);
+  padding-top: var(--nbg-space-4);
+  border-top: 1px solid var(--nbg-hairline);
+}
+.nb-physics-modal__engine {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--nbg-ink-dim);
+}
+/* Switch "Ativa/Pausada": alvo de toque de 44px (WCAG 2.2 AA). */
+.nb-physics-modal__switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-2);
+  flex: none;
+  min-width: 104px;
+  min-height: 44px;
+  padding: 0 var(--nbg-space-3);
+  border-radius: 9999px;
+  border: 1px solid var(--nbg-hairline-strong);
+  background: var(--nbg-recess);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.nb-physics-modal__switch.is-active {
+  background: var(--nbg-brand-wash);
+  border-color: var(--nbg-action);
+}
+.nb-physics-modal__switch:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+.nb-physics-modal__switch-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nbg-ink-muted);
+}
+.nb-physics-modal__switch.is-active .nb-physics-modal__switch-label {
+  color: var(--nbg-action);
+}
+.nb-physics-modal__knob-track {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 24px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--nbg-shell);
+  border: 1px solid var(--nbg-hairline-strong);
+}
+.nb-physics-modal__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--nbg-ink-body);
+  transition: transform 200ms ease, background-color 150ms ease;
+}
+.nb-physics-modal__knob.is-active {
+  transform: translateX(20px);
+  background: var(--nbg-action);
+}
+.nb-physics-modal__label {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--nbg-ink-body);
+}
+.nb-physics-modal__value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--nbg-ink-body);
+}
+.nb-physics-modal__slider {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  background: var(--nbg-hairline);
+  border-radius: 9999px;
+  cursor: pointer;
+  accent-color: var(--nbg-attention);
+}
+.nb-physics-modal__slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--nbg-attention);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.nb-physics-modal__slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+.nb-physics-modal__slider:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 4px;
+}
+.nb-physics-modal__reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nbg-space-2);
+  min-height: 44px;
+  padding: var(--nbg-space-2) var(--nbg-space-4);
+  border-radius: var(--nbg-radius-md);
+  border: 1px solid var(--nbg-attention);
+  background: transparent;
+  color: var(--nbg-attention);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.nb-physics-modal__reset:hover {
+  background: var(--nbg-attention);
+  color: var(--nbg-action-ink);
+}
+.nb-physics-modal__reset:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+
+/* ── Report Modal ── */
+.nb-report-modal-panel {
+  padding: 0;
+  overflow: hidden;
+  background: var(--nbg-surface);
+  border-color: var(--nbg-hairline-strong);
+  color: var(--nbg-ink);
+}
+.nb-report-modal {
+  --sup-accent: #5eead4;
+  color: var(--nbg-ink);
+}
+.nb-report-modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nbg-space-3);
+  padding: var(--nbg-space-4) var(--nbg-space-5);
+  border-bottom: 1px solid var(--nbg-hairline);
+}
+.nb-report-modal__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--nbg-radius-md);
+  background: rgba(94, 234, 212, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nbg-action);
+}
+.nb-report-modal__title {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--nbg-ink);
+}
+.nb-report-modal__subtitle {
+  font-size: 12px;
+  color: var(--nbg-ink-muted);
+}
+.nb-report-modal__body {
+  padding: var(--nbg-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nbg-space-4);
+}
+.nb-report-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nbg-space-1);
+}
+.nb-report-modal__field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nbg-ink-muted);
+}
+.nb-report-modal__field input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--nbg-radius-md);
+  background: var(--nbg-recess);
+  border: 1px solid var(--nbg-hairline-strong);
+  color: var(--nbg-ink);
+  font-size: 13px;
+  font-family: var(--font-body);
+}
+.nb-report-modal__field input:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+.nb-report-modal__preview {
+  padding: var(--nbg-space-3);
+  background: var(--nbg-recess);
+  border: 1px solid var(--nbg-hairline);
+  border-radius: var(--nbg-radius-md);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--nbg-ink-muted);
+}
+.nb-report-modal__preview strong {
+  color: var(--nbg-ink);
+}
+.nb-report-modal__generate {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--nbg-space-5);
+  border-radius: var(--nbg-radius-md);
+  background: var(--nbg-action);
+  color: var(--nbg-action-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nbg-space-2);
+  transition: background-color 150ms ease;
+}
+.nb-report-modal__generate:hover:not(:disabled) {
+  background: var(--nbg-action-hover);
+}
+.nb-report-modal__generate:focus-visible {
+  outline: 2px solid var(--nbg-focus);
+  outline-offset: 2px;
+}
+.nb-report-modal__generate:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Responsive: Graph Modal ── */
+/* Abaixo de 1024px o grid vira uma coluna: header / canvas / sidebar.
+   Os seletores mantêm a especificidade (0,2,0) do bloco base para
+   vencerem o `display:grid` desktop. */
+@media (max-width: 1023px) {
+  .nb-graph-modal.nb-graph-modal {
+    /* COLUNA FLEX (nao grid) no mobile.
+       Motivo (bug de 28/11/2026): como item de grid, o header é ESTICADO
+       para a altura da sua linha, e a linha `auto` de um container que
+       TRANSBORDA fica no tamanho base (a contribuição min-content = 24.8px,
+       só a altura do título) — não cresce até o max-content. O header
+       mobile tem 3 linhas (título+fechar / pílulas = 130px), então ele
+       transbordava da própria linha e as pílulas ficavam POR BAIXO da
+       toolbar flutuante do canvas (z-index 15): o toque no filtro "BNCC"
+       era interceptado por "Centralizar visão".
+       Em flex column, cada filho tem a altura do seu CONTEÚDO
+       (`flex: 0 0 auto`), sem depender do dimensionamento de tracks. */
+    display: flex;
+    flex-direction: column;
+    /* Os filhos não encolhem: cada um mantém a altura definida (canvas
+       56dvh / piso 320px, sidebar 45dvh, header pelo conteúdo). */
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    /* A coluna rola dentro do modal, sem encadear para a página de trás. */
+    overscroll-behavior: contain;
+  }
+  .nb-graph-header,
+  .nb-graph-sidebar {
+    flex: 0 0 auto;
+  }
+  .nb-graph-body {
+    margin: var(--nbg-space-3);
+    /* O body CRESCE para preencher a coluna (header + canvas = 100dvh).
+       Antes ele tinha `block-size: 56dvh` fixo: em 390x844 sobravam ~285px
+       vazios embaixo do canvas (medido em 30/11/2026). O piso de 320px
+       garante a toolbar empilhada (116px) + o menu Exportar (~186px) mesmo
+       em telas curtas — aí a coluna transborda e o modal rola, em vez de
+       espremer o canvas. */
+    flex: 1 1 auto;
+    min-block-size: 320px;
+  }
+  .nb-graph-sidebar {
+    width: auto;
+    /* Altura DEFINIDA (nao so max-height): numa linha `auto`, o passo de
+       "maximize tracks" do grid repartia o espaco livre e a sidebar
+       RECEBIA o resto (83px em 375x667) em vez de manter a propria altura —
+       o painel lateral ficava espremido e a coluna nunca transbordava. */
+    block-size: 45dvh;
+    margin: 0 var(--nbg-space-3) var(--nbg-space-3);
+  }
+  /* Header mobile: GRID de 2 colunas, não flex-wrap.
+     Motivo (bug de 28/11/2026): o header era `display:flex` com
+     `flex-wrap: wrap` e `min-height: 72px`. Numa linha `auto` do grid, a
+     altura max-content de um flex QUEBRA LINHA é calculada como se não
+     houvesse quebra (72px), então o conteúdo mobile (título + fechar +
+     pílulas ≈ 180px) transbordava do header para dentro do canvas — e a
+     toolbar flutuante (z-index 15, no topo do canvas) cobria exatamente as
+     pílulas: o toque no filtro "BNCC" era interceptado por "Centralizar
+     visão". Com grid, a altura do header é intrínseca ao conteúdo. */
+  .nb-graph-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "left right"
+      "center center";
+    align-items: center;
+    gap: var(--nbg-space-2) var(--nbg-space-3);
+    height: auto;
+    min-height: 0;
+    padding: var(--nbg-space-3) var(--nbg-space-4);
+  }
+  .nb-graph-header__left {
+    grid-area: left;
+    order: initial;
+  }
+  .nb-graph-header__center {
+    grid-area: center;
+    order: initial;
+    justify-content: flex-start;
+    margin-top: 0;
+  }
+  .nb-graph-header__right {
+    grid-area: right;
+    order: initial;
+  }
+  .nb-graph-filter-pills {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .nb-graph-filter-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .nb-graph-canvas-wrapper {
+    border-radius: var(--nbg-radius-md);
+  }
+  /* A pílula e o dock vivem DENTRO do canvas (que não rola): `sticky` os
+     empurraria para fora do quadro (o canvas recorta com overflow: hidden).
+     Seguem absolutos, como no desktop. */
+  .nb-graph-toolbar {
+    top: var(--nbg-space-2);
+    left: var(--nbg-space-2);
+    z-index: 15;
+  }
+  .nb-graph-zoom-dock {
+    bottom: var(--nbg-space-2);
+    left: var(--nbg-space-2);
+    transform: none;
+    z-index: 15;
+  }
+}
+
+@media (max-width: 640px) {
+  .nb-graph-modal.nb-graph-modal {
+    height: 100dvh;
+  }
+  .nb-graph-header {
+    padding: var(--nbg-space-3);
+  }
+  .nb-graph-header__title { font-size: 18px; }
+  .nb-graph-header__select { min-width: 7rem; font-size: 12px; }
+  .nb-graph-body { margin: var(--nbg-space-2); }
+  .nb-graph-sidebar {
+    block-size: 50dvh;
+    margin: 0 var(--nbg-space-2) var(--nbg-space-2);
+  }
+  /* Canvas estreito: a busca desce para a PRIMEIRA linha e os 5 botões
+     ficam na segunda (à direita), para a pílula não estourar o canvas. */
+  .nb-graph-toolbar {
+    top: var(--nbg-space-2);
+    left: var(--nbg-space-2);
+    right: var(--nbg-space-2);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: var(--nbg-space-2);
+    column-gap: var(--nbg-space-1);
+    max-width: none;
+  }
+  .nb-graph-toolbar__search {
+    flex: 1 1 100%;
+  }
+  .nb-graph-search { width: 100%; }
+  .nb-graph-toolbar-btn { width: 44px; height: 44px; }
+  .nb-graph-zoom-dock {
+    left: 50%;
+    transform: translateX(-50%);
+    margin: var(--nbg-space-2) calc(var(--nbg-space-1) * -1) calc(var(--nbg-space-1) * -1);
+    padding: var(--nbg-space-2);
+  }
+  .nb-graph-zoom-btn { width: 44px; height: 44px; font-size: 12px; }
+}
+
+/* ── V4 responsivo: commandbar, bottom sheet, zoom e empty state ── */
+@media (max-width: 1023px) {
+  .nb-graph-commandbar {
+    top: var(--nbg-space-2);
+    left: var(--nbg-space-2);
+    right: var(--nbg-space-2);
+  }
+  .nb-graph-commandbar__filters {
+    flex: 1 1 100%;
+    order: 3;
+    /* Em 390px as 5 pilulas (~368px) nao cabem nos 338px uteis: a fileira rola.
+       A mascara suaviza a borda direita para a ultima pilula nao aparecer
+       cortada no meio da palavra. Como a caixa ocupa a linha inteira, o degrade
+       fica no vazio quando as pilulas cabem. */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  }
+  .nb-graph-toolbar-btn--optional { display: none; }
+  .nb-graph-more {
+    display: block;
+  }
+  .nb-graph-toolbar-btn.nb-graph-more {
+    width: 44px;
+    padding-inline: 0;
+  }
+  .nb-graph-toolbar-btn.nb-graph-more > span:not(.app-icon) { display: none; }
+  .nb-graph-toolbar-btn--fit span:not(.app-icon) { display: none; }
+  .nb-graph-toolbar-btn--fit {
+    width: 44px;
+    padding-inline: 0;
+  }
+  .nb-graph-commandbar__filters .nb-graph-filter-pill {
+    flex: 0 0 auto;
+    padding-inline: var(--nbg-space-2);
+  }
+  .nb-graph-header__left {
+    flex: 1 1 auto;
+  }
+  .nb-graph-header__icon { display: none; }
+  .nb-graph-header__text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .nb-graph-header__eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .nb-graph-header__title {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    font-size: 16px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .nb-graph-header__select {
+    min-width: 0;
+    width: 6rem;
+    max-width: 6rem;
+    padding-left: 0.5rem;
+    font-size: 11px;
+  }
+  .nb-graph-header__right { gap: var(--nbg-space-1); }
+  /* Rótulo do grafo no mobile: MESMO tamanho do desktop (12px do atributo).
+     O override de 22px (que existia para "ler melhor") deixava o texto 2x
+     maior que o espaçamento entre os nós: medido em 390x844, 8 rótulos
+     produziam 5 sobreposições. Com o auto-fit em >=1.5 o rótulo já sai a
+     ~18px na tela. */
+  .nb-graph-label text { font-size: 12px; }
+  .nb-graph-mobile-details-toggle {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: var(--nbg-space-3);
+    min-height: 48px;
+    padding: 0 var(--nbg-space-4);
+    border: 1px solid var(--nbg-hairline);
+    border-radius: var(--nbg-radius-md) var(--nbg-radius-md) 0 0;
+    background: var(--nbg-surface);
+    color: var(--nbg-ink-muted);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .nb-graph-mobile-details-toggle__label {
+    flex: 0 0 auto;
+    color: var(--nbg-ink);
+    font-weight: 700;
+  }
+  .nb-graph-mobile-details-toggle__summary {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nb-graph-sidebar {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    display: none;
+    width: 100%;
+    max-width: 100%;
+    block-size: auto;
+    max-block-size: min(30rem, 72dvh);
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+    background: var(--nbg-shell);
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.28);
+  }
+  .nb-graph-sidebar.is-open { display: flex; }
+  .nb-graph-sidebar__mobile-close {
+    position: absolute;
+    top: var(--nbg-space-2);
+    right: var(--nbg-space-2);
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--nbg-hairline-strong);
+    border-radius: var(--nbg-radius-md);
+    background: var(--nbg-surface);
+    color: var(--nbg-ink-body);
+    cursor: pointer;
+  }
+  .nb-graph-sidebar__mobile-close:focus-visible,
+  .nb-graph-mobile-details-toggle:focus-visible {
+    outline: 2px solid var(--nbg-focus);
+    outline-offset: -2px;
+  }
+  .nb-graph-sidebar__content {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .nb-graph-sidebar__actions {
+    padding-bottom: calc(var(--nbg-space-4) + env(safe-area-inset-bottom, 0px));
+  }
+  /* Reserva os 48px do toggle: zoom nunca fica sob a área de toque. */
+  .nb-graph-zoom-dock {
+    bottom: calc(48px + var(--nbg-space-2));
+  }
+}
+
+@media (max-width: 767px) {
+  /* A dica sai abaixo de 768px; em 640px ela não divide mais o rodapé
+     central com o dock de zoom. A duplicação vence o sm:inline do Tailwind. */
+  .nb-graph-hint-label.nb-graph-hint-label { display: none; }
+}
+
+@media (max-width: 640px) {
+  .nb-graph-commandbar__search { flex: 1 1 8rem; min-width: 0; }
+  .nb-graph-commandbar__tools { margin-left: auto; }
+  .nb-graph-search-empty { padding: var(--nbg-space-4); }
+}
+
+@media (pointer: coarse) {
+  .nb-graph-zoom-btn,
+  .nb-graph-toolbar-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .nb-graph-commandbar__search .nb-graph-search { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-graph-commandbar,
+  .nb-graph-commandbar *,
+  .nb-graph-search-empty button,
+  .nb-graph-legend__chevron { transition: none !important; }
+}
+
 @media print {
-  body.graph-printing,
-  html:has(body.graph-printing) {
-    overflow: visible !important;
-    height: auto !important;
-  }
+  .nb-graph-commandbar,
+  .nb-graph-mobile-details-toggle,
+  .nb-graph-sidebar__mobile-close,
+  .nb-graph-search-empty { display: none !important; }
+}
 
-  body.graph-printing .second-brain-view {
-    display: block !important;
-    max-width: none !important;
-    width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
+/* ── Painel de filtros in-flow (Meus Planos) ───────────────────────────────── */Painel de filtros in-flow (Meus Planos) ─────────────────────────────────
+   O painel do desktop deixou de ser um popover flutuante (absolute z-50) e
+   virou um drawer no fluxo do card. Agora ele tem a largura inteira
+   disponível, então as 4 seções (Disciplinas/Turmas/Ordenação/Período) se
+   distribuem na horizontal em vez de empilhar e deixar o painel altíssimo.
+   `auto-fit` dá 4 colunas em telas largas e vai reduzindo sozinho quando a
+   largura cai (a bottom sheet do mobile usa o mesmo variant="panel" e sobra
+   1 coluna, igual a antes). A classe NÃO existe no tailwind.css pré-compilado
+   (a Vercel serve public/ sem build), por isso mora aqui. */
+.filter-panel-grid {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
 
-  /* Corpo do modal vira bloco paginável (sem clip flex/overflow) */
-  body.graph-printing .nb-graph-body {
-    display: block !important;
-    overflow: visible !important;
-  }
+/* ── Filtros compactos (Meus Planos) ─────────────────────────────────────────
+   Spec docs/superpowers/specs/2026-10-31-filters-compact-design.md §7.
+   O `!important` é obrigatório: em produção o Tailwind vem do CDN
+   (cdn.tailwindcss.com), que injeta <style> DEPOIS do styles.css — sem ele
+   `h-11`/`min-h-[44px]` vencem por ordem de cascata. Mesma tática de
+   `.nb-modal` e `.nb-page__ruler`.
+   Importante: nunca use hex do Stitch aqui — o runtime é o tema teal.
+   `color-mix` degrada para navegadores antigos apenas na cor de estado
+   ativo (a borda/texto base continuam legíveis). */
+.filter-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-start;
+  width: 100%;
+  justify-content: flex-start;
+}
+/* display:contents tira o <section> do fluxo: as pills e o painel aberto
+   viram flex items diretos de .filter-pill-row.
+   Com order: 1 nas pills e order: 2 no painel aberto, todas as abas de categoria
+   (Disciplinas, Turmas, Ordenação, Período) permanecem agrupadas no topo,
+   sem fragmentação, e o painel expande abaixo com 100% da largura. */
+.filter-pill-section { display: contents; }
+.filter-pill-section > [data-testid^="filter-section-panel"] {
+  order: 2;
+  width: 100%;
+  flex-basis: 100%;
+  margin-top: 0.5rem;
+  padding: 0.75rem 0.625rem;
+  background: var(--surface-container-low, #f8fafc);
+  border-radius: 0.75rem;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
+.filter-pill-section > div.col-span-full {
+  order: 2;
+  width: 100%;
+  flex-basis: 100%;
+}
+.filter-pill {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex: 0 1 auto;
+  width: auto !important;
+  min-width: fit-content;
+  white-space: nowrap !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 0.875rem !important;
+  border-radius: 9999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface-container-low, #F1F5F9) !important;
+  color: var(--foreground) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+}
+.filter-pill:hover {
+  background: var(--muted, #E2E8F0) !important;
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border)) !important;
+}
+.filter-pill[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--primary) 12%, transparent) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.filter-pill span.app-icon { font-size: 18px !important; }
+.filter-chip-compact {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 0.625rem !important;
+  font-size: 11px !important;
+}
+@media (max-width: 1023px) {
+  /* Alvos de toque (a11y): 44px no mobile/tablet */
+  .filter-pill { height: 44px !important; min-height: 44px !important; }
+  .filter-chip-compact { height: 44px !important; min-height: 44px !important; }
+}
 
-  /* Overlay vira página estática: sem backdrop, sem flex centralizado */
-  body.graph-printing .nb-graph-overlay {
-    position: static !important;
-    inset: auto !important;
-    display: block !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: #ffffff !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    overflow: visible !important;
-    z-index: auto !important;
-  }
+/* ── Card "Objeto de Conhecimento" (modal de habilidade): tom lilás ──────────
+   O card era âmbar (#f7b928) — exatamente o mesmo tom do card "Objetivos de
+   Aprendizagem" logo abaixo, o que deixava dois blocos amarelos vizinhos no
+   mesmo modal. Passou para o lilás do cluster de IA (.quick-chip-ia: violeta
+   500/700), que já é a cor de "conceito/IA" no produto.
 
-  body.graph-printing .nb-graph-modal {
-    max-width: none !important;
-    width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    border: none !important;
-    border-radius: 0 !important;
-  }
+   Contraste do rótulo: #6d28d9 sobre o tint claro dá ~6,3:1 (AA) e #c4b5fd no
+   escuro ~8,1:1 — em vez do #f7b928 puro, que reprova com branco (ver a seção
+   "Chips sólidos + branco: #f7b928 com branco FAIL 1.76 removido").
 
-  /* Título compacto só do papel */
-  body.graph-printing .graph-print-title {
-    display: block !important;
-    margin: 0 0 4mm 0 !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  body.graph-printing .graph-print-title h2 {
-    font-size: 16pt !important;
-    font-weight: 800 !important;
-    color: #0f172a !important;
-    margin: 0 !important;
-  }
-  body.graph-printing .graph-print-title p {
-    font-size: 9pt !important;
-    color: #475569 !important;
-    margin: 1mm 0 0 0 !important;
-  }
+   A classe mora aqui, e não no JSX, porque o `tailwind.css` pré-compilado (o
+   entry do Fly) não gera utilitárias arbitrárias novas como `bg-[#8b5cf6]/10`:
+   o CDN da Vercel geraria na hora, mas o Fly não — dev e Fly divergiriam em
+   silêncio. Mesmo motivo do `.filter-panel-grid` acima. */
+.skill-object-card {
+  background-color: rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+.skill-object-label {
+  color: #6d28d9;
+}
+.dark .skill-object-card {
+  background-color: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.38);
+}
+.dark .skill-object-label {
+  color: #c4b5fd;
+}
 
-  /* Canvas ocupa a página em versão clara */
-  body.graph-printing .nb-graph-canvas {
-    background: #ffffff !important;
-    overflow: visible !important;
-    padding: 0 !important;
-    height: 168mm !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  body.graph-printing .nb-graph-canvas svg {
-    width: 100% !important;
-    height: 100% !important;
-    max-height: none !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
+/* ── Card "Unidade Temática" (modal de habilidade): tom azul ────────────────
+   Era verde (#00b87a). Passou para azul.
 
-  /* Papel claro: base branca, sem grade, sem margem vermelha */
-  body.graph-printing .graph-bg-base { fill: #ffffff !important; }
-  body.graph-printing .graph-bg-grid { fill: none !important; }
-  body.graph-printing .graph-bg-margin { display: none !important; }
+   Azul PRÓPRIO (#2563eb), não o #1c9cf0 do card "Eixo de Computação": medido no
+   modal da EF01CO01, com o mesmo azul os dois cards ficavam byte a byte iguais
+   em fundo e borda — e como toda habilidade de Computação tem `eixo`, o efeito
+   aparecia sempre, com o mesmo texto nos dois blocos, parecendo campo
+   duplicado. #2563eb (indigo) separa por matiz sem sair da família azul.
 
-  /* Congela microanimações no papel */
-  body.graph-printing .nb-graph-modal .syn-float,
-  body.graph-printing .nb-graph-modal .syn-halo,
-  body.graph-printing .nb-graph-modal .syn-dot,
-  body.graph-printing .nb-graph-modal .syn-soma-ring,
-  body.graph-printing .nb-graph-modal .syn-axon-flow {
-    animation: none !important;
+   Rótulo #1d4ed8 no claro (~5,8:1 sobre o tint) e #93c5fd no escuro (~8,3:1),
+   mesmo critério do card lilás: o tom puro do produto (#1c9cf0) não passa em AA
+   com texto pequeno sobre o próprio tint (2,97:1). */
+.skill-unit-card {
+  background-color: rgba(37, 99, 235, 0.1);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+.skill-unit-label {
+  color: #1d4ed8;
+}
+.dark .skill-unit-card {
+  background-color: rgba(37, 99, 235, 0.12);
+  border-color: rgba(37, 99, 235, 0.38);
+}
+.dark .skill-unit-label {
+  color: #93c5fd;
+}
+
+/* ── Eixos de Computação: verde / azul / roxo ────────────────────────────────
+   Cor = canal redundante: todo lugar com cor também escreve o nome do eixo.
+   A paleta fica em variáveis porque o CSS pré-compilado do Fly não tem
+   utilitárias de verde/roxo e a faixa via ::before não disputa especificidade
+   com as utilitárias do CDN (que no dev entram depois deste arquivo). */
+.eixo--pc { --eixo:#16a34a; --eixo-tint:rgba(22,163,74,.10); --eixo-borda:rgba(22,163,74,.25); --eixo-label:#166534; }
+.eixo--md { --eixo:#1c9cf0; --eixo-tint:rgba(28,156,240,.10); --eixo-borda:rgba(28,156,240,.25); --eixo-label:#0369a1; }
+.eixo--cd { --eixo:#7c3aed; --eixo-tint:rgba(124,58,237,.10); --eixo-borda:rgba(124,58,237,.25); --eixo-label:#5b21b6; }
+.dark .eixo--pc { --eixo-tint:rgba(22,163,74,.12); --eixo-borda:rgba(22,163,74,.38); --eixo-label:#86efac; }
+.dark .eixo--md { --eixo-tint:rgba(28,156,240,.12); --eixo-borda:rgba(28,156,240,.38); --eixo-label:#7dd3fc; }
+.dark .eixo--cd { --eixo-tint:rgba(124,58,237,.12); --eixo-borda:rgba(124,58,237,.38); --eixo-label:#d8b4fe; }
+
+.eixo-bar { position: relative; }
+.eixo-bar { overflow: hidden; }
+.eixo-bar::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0.5rem; bottom: 0.5rem;
+  width: 4px;
+  border-radius: 0.5rem;
+  background: var(--eixo);
+  pointer-events: none;
+}
+.eixo-bar--sm::before {
+  top: 0.375rem;
+  bottom: 0.375rem;
+  border-radius: 0.375rem;
+}
+
+.eixo-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--eixo-tint);
+  border: 1px solid var(--eixo-borda);
+  color: var(--eixo-label);
+}
+
+.eixo-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 999px;
+  background: var(--eixo);
+  flex: 0 0 auto;
+}
+
+.eixo-label { color: var(--eixo-label); }
+
+.eixo-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.eixo-legenda-item { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MATERIAIS DE APOIO AO PROFESSOR — "Copiloto IA" (Stitch 13246465998235305382)
+   Bloco autocontido (prefixo `sup-`): o LessonPlan.jsx usa só estas classes,
+   então o visual é idêntico no CDN do dev e no tailwind.css compilado da
+   produção (que NÃO tem utilitários como `lg:grid-cols-5`).
+   Paleta semântica por categoria via custom properties inline:
+     --sup-accent (texto/ícone) · --sup-soft (fundo) · --sup-line (borda)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.sup-shell {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  font-family: var(--font-body);
+}
+
+/* ── Banner do copiloto ── */
+.sup-banner {
+  position: relative;
+  overflow: hidden;
+  padding: 0.875rem 1.25rem 0.95rem;
+  background: linear-gradient(135deg, #0b3b33 0%, #0f766e 52%, #115e59 100%);
+  color: #ffffff;
+}
+.sup-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+  pointer-events: none;
+}
+.sup-banner > * { position: relative; z-index: 1; }
+
+.sup-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(38px);
+  pointer-events: none;
+}
+.sup-glow--a { width: 170px; height: 170px; right: -50px; top: -75px; background: rgba(56, 189, 248, 0.28); }
+.sup-glow--b { width: 130px; height: 130px; left: -45px; bottom: -65px; background: rgba(168, 85, 247, 0.22); }
+
+.sup-banner-header,
+.sup-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.sup-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+
+.sup-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.sup-pill--ai { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.22); color: #ccfbf1; }
+.sup-pill--nano { background: rgba(16, 185, 129, 0.2); border-color: rgba(110, 231, 183, 0.35); color: #a7f3d0; }
+.sup-pill--nano-warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(252, 211, 77, 0.35); color: #fde68a; }
+.sup-pill--nano-off { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); color: #e2e8f0; }
+.sup-pill .app-icon { font-size: 0.9rem; }
+
+.sup-dot { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; flex: 0 0 auto; }
+.sup-dot--live { animation: supPulse 2.2s ease-out infinite; }
+@keyframes supPulse {
+  0% { box-shadow: 0 0 0 0 rgba(110, 231, 183, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(110, 231, 183, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(110, 231, 183, 0); }
+}
+
+/* barra de progresso indeterminada (modelo do Gemini Nano baixando) */
+.sup-progress {
+  position: relative;
+  width: 74px;
+  height: 4px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: rgba(253, 230, 138, 0.28);
+}
+.sup-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 9999px;
+  background: #fde68a;
+  animation: supSlide 1.6s ease-in-out infinite;
+}
+@keyframes supSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
+.sup-banner-body {
+  margin-top: 0.45rem;
+}
+.sup-banner-body h2,
+.sup-banner h2 {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1.25;
+  color: #ffffff;
+}
+.sup-banner-body p,
+.sup-banner p {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(224, 247, 240, 0.92);
+  max-width: 68ch;
+}
+.sup-counter {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.sup-counter span {
+  display: inline-block;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(204, 251, 241, 0.85);
+  line-height: 1.2;
+}
+.sup-counter strong {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.2;
+  padding-left: 0.45rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .sup-banner {
+    padding: 0.75rem 1rem 0.85rem;
   }
+  .sup-banner-header,
+  .sup-banner-row {
+    gap: 0.5rem;
+  }
+  .sup-counter {
+    margin-left: auto;
+  }
+  .sup-banner-body {
+    margin-top: 0.4rem;
+  }
+}
+
+/* ── Zonas (geradores / biblioteca) ── */
+.sup-zone { padding: 1.25rem; }
+.sup-zone + .sup-zone { border-top: 1px dashed #e2e8f0; }
+.sup-zone-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+.sup-zone-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.sup-zone-title .app-icon { color: var(--brand-solid); font-size: 1.2rem; }
+.sup-zone-sub { margin: 0.2rem 0 0; font-size: 0.75rem; color: #475569; }
+.sup-note {
+  margin: 0.9rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+/* ── Grade dos 5 geradores ──
+   Os 5 cards ficam SEMPRE na mesma linha em desktop: 5 colunas fixas com
+   minmax(0, 1fr) (o auto-fit com min-content da pill quebrava em 4+1).
+   Mobile: 2 colunas. O sheet A4 tem largura fixa (210mm), entao a area util
+   do grid e sempre ~680px no desktop — a pill .sup-state foi compactada
+   (0.5rem) para caber nas ~126px por trilha. */
+.sup-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 640px) {
+  .sup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.sup-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.75rem;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+}
+.sup-card:hover:not(:disabled) {
+  border-color: var(--sup-accent);
+  box-shadow: 0 10px 24px -16px var(--sup-accent);
+  transform: translateY(-2px);
+}
+.sup-card:focus-visible { outline: 2px solid var(--brand-solid); outline-offset: 2px; }
+.sup-card:disabled { opacity: 0.55; cursor: not-allowed; }
+.sup-card--done { background: linear-gradient(180deg, var(--sup-soft) 0%, #ffffff 65%); }
+
+.sup-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.sup-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sup-soft);
+  color: var(--sup-accent);
+  border: 1px solid var(--sup-line);
+  flex: 0 0 auto;
+}
+.sup-ico .app-icon { font-size: 1.2rem; }
+
+.sup-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 0.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.sup-state .app-icon { font-size: 0.75rem; }
+.sup-state--pronto { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.sup-state--gerando { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.sup-state--gerar { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
+
+.sup-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #0f172a;
+}
+.sup-card-desc { margin: 0.15rem 0 0; font-size: 0.6875rem; line-height: 1.35; color: #475569; }
+.sup-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #f1f5f9;
+  font-size: 0.6875rem;
+  color: #64748b;
+}
+.sup-card-foot .sup-accent {
+  color: var(--sup-accent);
+  font-weight: 700;
+  font-size: 0.625rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sup-card-foot .app-icon { font-size: 1rem; }
+
+/* ── Filtros da biblioteca ── */
+.sup-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sup-chip {
+  padding: 0.3rem 0.7rem;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sup-chip:hover { background: #f1f5f9; }
+.sup-chip--active { background: var(--brand-solid); border-color: var(--brand-solid); color: #ffffff; }
+
+/* ── Cards da biblioteca de materiais ──
+   flex-wrap: as acoes descem para a propria linha quando a largura util nao
+   comporta (sidebar aberta no tablet) — sem media query de viewport. */
+.sup-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.sup-mat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.4rem;
+  padding: 0.95rem 1.15rem;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sup-mat:hover {
+  border-color: var(--sup-accent);
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.18);
+}
+.sup-mat-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+.sup-mat-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sup-soft);
+  color: var(--sup-accent);
+  border: 1px solid var(--sup-line);
+  flex: 0 0 auto;
+  transition: transform 0.15s ease;
+}
+.sup-mat:hover .sup-mat-ico {
+  transform: scale(1.04);
+}
+.sup-mat-ico .app-icon { font-size: 1.4rem; }
+.sup-mat-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.55rem;
+  line-height: 1.2;
+}
+.sup-mat-cat {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--sup-line);
+  background: var(--sup-soft);
+  color: var(--sup-accent);
+  font-size: 0.6875rem;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sup-mat-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.71875rem;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.sup-mat-info .sup-dot {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.sup-mat-title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: 0.96875rem;
+  line-height: 1.4;
+  font-weight: 750;
+  letter-spacing: -0.012em;
+  color: #0f172a;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+  transition: color 0.15s ease;
+}
+.sup-mat-title:hover { color: var(--sup-accent); }
+.sup-mat-title:focus-visible { outline: 2px solid var(--brand-solid); outline-offset: 2px; }
+.sup-mat-desc {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.48;
+  color: #475569;
+  letter-spacing: 0.005em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sup-mat-desc-lead {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.sup-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  width: 100%;
+  justify-content: flex-start;
+  padding-top: 0.65rem;
+  border-top: 1px solid #f1f5f9;
+}
+.sup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 38px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 11px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.sup-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+.sup-btn:focus-visible { outline: 2px solid var(--brand-solid); outline-offset: 2px; }
+.sup-btn .app-icon { font-size: 1.1rem; }
+.sup-btn--primary { background: var(--sup-soft); border-color: var(--sup-line); color: var(--sup-accent); }
+.sup-btn--primary:hover { background: var(--sup-soft); filter: brightness(0.96); color: var(--sup-accent); }
+.sup-btn--icon { padding: 0.45rem; }
+.sup-btn--docx .app-icon { color: var(--brand-solid); }
+
+/* ── Estado vazio + dica ── */
+.sup-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+  padding: 1.75rem 1rem;
+  border-radius: 16px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+}
+.sup-empty .app-icon { font-size: 1.5rem; color: var(--brand-solid); }
+.sup-empty h4 { margin: 0; font-family: var(--font-display); font-size: 0.8125rem; font-weight: 700; color: #0f172a; }
+.sup-empty p { margin: 0; font-size: 0.75rem; color: #475569; max-width: 46ch; }
+
+.sup-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+.sup-tip-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-solid);
+  color: #ffffff;
+  flex: 0 0 auto;
+}
+.sup-tip-ico .app-icon { font-size: 1.15rem; }
+.sup-tip p { margin: 0; font-size: 0.75rem; line-height: 1.5; color: #134e4a; }
+.sup-tip strong { font-weight: 800; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODAL DE MATERIAL DE APOIO — janela de 538px (33.6rem).
+   Design: _design/stitch/materiais-modal/DESIGN-MATERIAL-MODAL.md
+   (mockups gerados no Stitch MCP, design system "EduPlan AI").
+   Layout de 1 coluna: rail de metadados, conteúdo rolável e barra de
+   ações no rodapé.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Largura da janela do material: 48rem = 768px. Vive aqui (e não como
+   utilitário do Tailwind) porque static/css/tailwind.css é um artefato: ele
+   só tem as classes que o app usava quando foi gerado — e max-w ausente
+   deixa o painel em w-full, ou seja, a janela virando tela cheia. */
+.modal-w-material { max-width: 48rem; }
+
+/* Largura do modal Planejar Aula (mesma largura do material: 48rem = 768px).
+   Segue o mesmo princípio: valor exato em px no CSS, não utilitário Tailwind. */
+.modal-w-planejar-aula { max-width: 48rem; }
+
+.sup-modal-panel { padding: 0; overflow: hidden; }
+
+/* ── Tokens semânticos do modal (v2) ──
+   Escopo local: só o modal enxerga. Todos nascem no claro e no escuro
+   (v2/02-visual-system.md §2 e §8). O trio --sup-accent/--sup-soft/
+   --sup-line continua vindo inline do JSX (contrato de teste). */
+.sup-modal {
+  --sup-canvas: var(--card);
+  --sup-surface: var(--card);
+  --sup-recess: #f0fdfa;
+  --sup-hairline: #d6e0de;
+  --sup-hairline-strong: #c5d2d0;
+  --sup-border-control: #7b918e;
+  --sup-ink: #134e4a;
+  --sup-ink-body: #334155;
+  --sup-ink-muted: #475569;
+  --sup-action: #0f766e;
+  --sup-action-hover: #0b5c4e;
+  --sup-action-active: #0a4b41;
+  --sup-action-ink: #ffffff;
+  --sup-attention-icon: #b45309;
+  --sup-attention-wash: #fffbeb;
+  --sup-focus: #0f766e;
+  --sup-state-hover: #f0fdfa;
+  --sup-correct-wash: #ccfbf1;
+  --sup-comment-wash: #f0fdfa;
+  --sup-comment-line: #99f6e4;
+  --sup-shadow-card: 0 1px 2px rgba(19, 78, 74, 0.06);
+
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+  min-height: 0;
+  background: var(--sup-canvas);
+  color: var(--sup-ink-body);
+}
+.dark .sup-modal {
+  --sup-recess: #0d2a25;
+  --sup-hairline: #2a3f3b;
+  --sup-hairline-strong: #334b46;
+  --sup-border-control: #5c7a75;
+  --sup-ink: #d9eeea;
+  --sup-ink-body: #b6cfca;
+  --sup-ink-muted: #8fada8;
+  --sup-action: #5eead4;
+  --sup-action-hover: #99f6e4;
+  --sup-action-active: #45cdb8;
+  --sup-action-ink: #042f2e;
+  --sup-attention-icon: #fbbf24;
+  --sup-attention-wash: #2a220a;
+  --sup-focus: #5eead4;
+  --sup-state-hover: #1b322e;
+  --sup-correct-wash: #12433c;
+  --sup-comment-wash: #0d2a25;
+  --sup-comment-line: #1f5c53;
+  --sup-shadow-card: 0 1px 2px rgba(0, 10, 8, 0.45);
+}
+
+/* ── Cabeçalho: identidade da categoria (ícone + eyebrow + título +
+   linha de meta) e fechar com superfície visível ── */
+.sup-modal-head {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: start;
+  padding: 20px 20px 14px;
+}
+.sup-modal-head-ico {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--sup-soft, var(--sup-correct-wash));
+  color: var(--sup-accent, #0f766e);
+  font-size: 20px;
+}
+.sup-modal-head-main { min-width: 0; }
+.sup-modal-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sup-ink-muted);
+}
+.sup-modal-title {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--sup-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sup-modal-sub {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sup-ink-muted);
+}
+.sup-modal-sub .sup-modal-cat-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sup-accent, #0f766e);
+}
+.sup-modal-count { font-variant-numeric: tabular-nums; }
+.sup-modal-sep { opacity: 0.6; }
+.sup-modal-close {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--sup-hairline);
+  background: var(--sup-recess);
+  color: var(--sup-ink-muted);
+  cursor: pointer;
+  transition: background 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out;
+}
+.sup-modal-close:hover { background: var(--sup-state-hover); color: var(--sup-ink); }
+.sup-modal-close:focus-visible { outline: 2px solid var(--sup-focus); outline-offset: 2px; }
+
+/* Régua da categoria: o único lugar onde a cor chega "cheia" (v2/01 §2). */
+.sup-modal-rule {
+  flex: 0 0 auto;
+  height: 3px;
+  background: var(--sup-accent, #0f766e);
+}
+
+/* ── Corpo do modal (head + main: rail | corpo | ações | download) ── */
+.sup-modal-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Rail de metadados — coluna compacta, NUNCA um scrollport (v2/01 §3).
+   O `dt` fica sr-only: o valor fala por si, como no mockup. ── */
+.sup-modal-rail { flex: 0 0 auto; overflow: visible; padding: 16px 20px 0; }
+.sup-modal-card {
+  background: var(--sup-recess);
+  border: 1px solid var(--sup-hairline);
+  border-radius: 12px;
+  padding: 12px 16px 14px;
+}
+.sup-modal-cat-eyebrow {
+  margin: 0 0 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sup-ink-muted);
+}
+.sup-modal-card > .sup-modal-cat-label {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--sup-ink);
+}
+.sup-modal-meta { margin: 10px 0 0; }
+.sup-modal-meta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 0;
+}
+.sup-modal-meta-row + .sup-modal-meta-row { border-top: 1px solid var(--sup-hairline); }
+.sup-modal-meta-row dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.sup-modal-meta-row dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sup-ink);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.sup-modal-meta-row dd .sup-modal-chip { margin-top: 2px; }
+
+/* ── Chips (v2/02 §7): categoria usa o trio; BNCC/contagem é marca da
+   casa (teal sobre recess). Piso de 12px. ── */
+.sup-modal-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: var(--sup-recess);
+  border: 1px solid var(--sup-comment-line);
+  color: var(--sup-action);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.sup-modal-chip--mono { font-family: var(--font-mono); letter-spacing: 0.04em; }
+
+/* ── Conteúdo rolável — o ÚNICO scrollport do modal (v2/01 §3).
+   scrollbar-gutter estável evita o salto de 15px quando a barra aparece. ── */
+.sup-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.sup-modal-block { display: flex; flex-direction: column; gap: 8px; }
+.sup-modal-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sup-ink-muted);
+}
+.sup-modal-text { margin: 0; font-size: 14px; line-height: 1.65; color: var(--sup-ink-body); }
+.sup-modal-text--destaque {
+  background: var(--sup-recess);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+/* ── Questões: card com cabeça sticky (contexto ao rolar, v2/01 §5) ── */
+.sup-modal-questions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sup-modal-q {
+  border: 1px solid var(--sup-hairline);
+  border-radius: 12px;
+  background: var(--sup-surface);
+  box-shadow: var(--sup-shadow-card);
+  padding: 0 16px 14px;
+}
+.sup-modal-q-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 10px 16px 8px;
+  background: var(--sup-canvas);
+  border-bottom: 1px solid var(--sup-hairline);
+  border-radius: 12px 12px 0 0;
+}
+.sup-modal-q-statement {
+  margin: 10px 0 10px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+  color: var(--sup-ink);
+  overflow-wrap: anywhere;
+}
+.sup-modal-opts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* 2 colunas fixas; a 5ª (ou 3ª) alternativa ocupa a linha inteira —
+     nunca célula órfã (v2/01 P1-5). */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.sup-modal-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid var(--sup-hairline);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sup-ink-body);
+}
+.sup-modal-opt--span { grid-column: 1 / -1; }
+.sup-modal-opt-letter {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--sup-soft, var(--sup-correct-wash));
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--sup-accent, #0f766e);
+}
+.sup-modal-opt-text { min-width: 0; overflow-wrap: anywhere; }
+/* Resposta correta: 4 pistas (fundo, borda, letra invertida, tag) —
+   cor nunca é o único sinal (v2/02 §5.3). */
+.sup-modal-opt--correta {
+  background: var(--sup-correct-wash);
+  border-color: var(--sup-action);
+}
+.sup-modal-opt--correta .sup-modal-opt-letter {
+  background: var(--sup-action);
+  color: var(--sup-action-ink);
+}
+.sup-modal-opt--correta .sup-modal-opt-text { font-weight: 500; color: var(--sup-ink); }
+.sup-modal-opt-tag {
+  display: inline-flex;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: var(--sup-action);
+  color: var(--sup-action-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+/* ── Comentário que ensina (v2/02 §6): wash teal + régua da categoria,
+   13px NUNCA itálico — o valor pedagógico do material. ── */
+.sup-modal-comentario {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sup-comment-line);
+  border-left: 3px solid var(--sup-accent, #0f766e);
+  border-radius: 10px;
+  background: var(--sup-comment-wash);
+}
+.sup-modal-comentario-head {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sup-modal-comentario-head .app-icon { font-size: 16px; color: var(--sup-action); }
+.sup-modal-comentario-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sup-ink-muted);
+}
+.sup-modal-comentario-texto {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--sup-ink-body);
+}
+
+/* ── Roteiro ── */
+.sup-modal-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sup-modal-tl {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--sup-hairline);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.sup-modal-tl-time {
+  flex: 0 0 auto;
+  min-width: 3.5rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--sup-action);
+}
+.sup-modal-tl-body p { margin: 0 0 2px; font-size: 13px; line-height: 1.5; color: var(--sup-ink-body); }
+.sup-modal-tl-body p:last-child { margin-bottom: 0; }
+
+/* ── Gabarito: linhas compactas em recess, número em mono teal ── */
+.sup-modal-key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sup-modal-key li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sup-ink-body);
+  background: var(--sup-recess);
+  border: 1px solid var(--sup-hairline);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.sup-modal-key li strong { color: var(--sup-ink); }
+.sup-modal-key-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--sup-action);
+}
+.sup-modal-key-comment { color: var(--sup-ink-muted); }
+
+/* ── Fallback bruto: fechado por padrão (v2/01 §2.4) — JSON nunca é a
+   primeira coisa que o professor vê. ── */
+.sup-modal-fallback > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sup-ink-muted);
+  padding: 6px 0;
+}
+.sup-modal-fallback > summary:hover { color: var(--sup-ink); }
+.sup-modal-fallback > summary:focus-visible { outline: 2px solid var(--sup-focus); outline-offset: 2px; }
+.sup-modal-raw {
+  margin: 8px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sup-hairline);
+  background: var(--sup-recess);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--sup-ink-body);
+}
+
+/* ── Ações (v2/01 §4): Docs primária → Copiar → Gerar novamente (ícone
+   âmbar, texto neutro) → Fechar como link. O download .docx é a faixa
+   "alt" fora da pilha. min-height 44px AQUI, não só no utilitário
+   (v2/01 P2-6). ── */
+.sup-modal-actions {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "docs docs"
+    "copiar gerar"
+    "fechar fechar";
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--sup-hairline-strong);
+  /* Sem background próprio: o fundo é o do painel, então nada "vaza" do
+     raio arredondado quando o `overflow` do painel é do Tailwind CDN. */
+}
+.sup-modal-actions [data-sup-action="docs"] { grid-area: docs; }
+.sup-modal-actions [data-sup-action="copiar"] { grid-area: copiar; }
+.sup-modal-actions [data-sup-action="gerar-novamente"] { grid-area: gerar; }
+.sup-modal-actions [data-sup-action="fechar"] { grid-area: fechar; }
+.sup-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition: background 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
+}
+.sup-modal-btn .app-icon { font-size: 18px; }
+.sup-modal-btn:focus-visible { outline: 2px solid var(--sup-focus); outline-offset: 2px; }
+.sup-modal-btn--primaria { background: var(--sup-action); color: var(--sup-action-ink); }
+.sup-modal-btn--primaria:hover { background: var(--sup-action-hover); }
+.sup-modal-btn--primaria:active { background: var(--sup-action-active); }
+.sup-modal-btn--ghost { background: transparent; border-color: transparent; color: var(--sup-ink); }
+.sup-modal-btn--ghost:hover { background: var(--sup-state-hover); }
+.sup-modal-btn--ghost:active { background: var(--sup-state-hover); }
+/* Âmbar só no ícone: a ação arriscada não pode competir com a primária
+   (v2/01 P1-1) — cor nunca é a única pista, o rótulo continua lá. */
+.sup-modal-btn--atencao { background: transparent; border-color: transparent; color: var(--sup-ink); }
+.sup-modal-btn--atencao .app-icon { color: var(--sup-attention-icon); }
+.sup-modal-btn--atencao:hover { background: var(--sup-attention-wash); }
+.sup-modal-btn--link { background: transparent; border-color: transparent; color: var(--sup-ink-muted); }
+.sup-modal-btn--link:hover { background: var(--sup-state-hover); color: var(--sup-ink); }
+/* Estado de carregamento do "Gerar novamente" (só esse botão muda): classe
+   própria porque utilitário Tailwind novo pode faltar no build de PROD. */
+.sup-modal-btn--carregando { cursor: progress; opacity: 0.7; }
+.sup-modal-btn--carregando:hover { background: transparent; }
+.sup-modal-btn--carregando .app-icon { animation: sup-icon-spin 0.9s linear infinite; }
+@keyframes sup-icon-spin { to { transform: rotate(360deg); } }
+
+/* Download secundário: faixa própria ABAIXO da pilha (área "alt" da
+   grade — nunca linha implícita, v2/01 P0-2), com fio de separação.
+   Carrega data-sup-action="docx" (o e2e de exportação clica nele). */
+.sup-modal-alt {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 16px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--sup-border-control);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sup-ink);
+  background: transparent;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 12px;
+  text-decoration: none;
+  transition: background 0.15s ease-out, border-color 0.15s ease-out;
+}
+.sup-modal-alt::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -7px;
+  height: 1px;
+  background: var(--sup-hairline);
+}
+.sup-modal-alt .app-icon { font-size: 18px; }
+.sup-modal-alt:hover { background: var(--sup-state-hover); }
+.sup-modal-alt:focus-visible { outline: 2px solid var(--sup-focus); outline-offset: 2px; }
+
+/* Movimento é opcional: reduz-lo desliga spinner e transições do modal
+   (v2/03 §8). Nada de transform em ancestral — só background/borda. */
+@media (prefers-reduced-motion: reduce) {
+  .sup-modal-btn--carregando .app-icon { animation: none; }
+  .sup-modal,
+  .sup-modal * { transition: none !important; }
+}
+
+/* ── Mobile (<1024px): 1 coluna, faixa compacta de categoria e ações
+   no rodapé (Docs inteiro / Copiar+Gerar / Fechar) ── */
+@media (max-width: 1023px) {
+  .sup-modal { max-height: 92dvh; }
+  .sup-modal-head { padding: 16px 16px 12px; }
+  .sup-modal-title { font-size: 18px; }
+  .sup-modal-rail { padding: 12px 16px 0; }
+  .sup-modal-meta { display: none; }
+  .sup-modal-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    padding: 10px 12px;
+  }
+  .sup-modal-card > .sup-modal-cat-eyebrow { display: none; }
+  .sup-modal-card > .sup-modal-cat-label { font-size: 13px; }
+  .sup-modal-body { padding: 12px 16px 16px; }
+  .sup-modal-q { padding: 0 12px 12px; }
+  .sup-modal-q-head { margin: 0 -12px; padding: 8px 12px 6px; }
+  .sup-modal-alt { margin: 0 16px 16px; }
+}
+
+/* Telas estreitas: alternativas empilham (mockup mobile v2). */
+@media (max-width: 639px) {
+  .sup-modal-head { grid-template-columns: 32px minmax(0, 1fr) 44px; gap: 10px; padding: 14px 14px 10px; }
+  .sup-modal-opts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── Desktop (≥1024px): grade de áreas com 3 linhas na coluna do rail —
+   rail | ações | download. UMA área de rolagem: o rail é overflow:visible
+   e quem rola é só o corpo (v2/01 §3). ── */
+@media (min-width: 1024px) {
+  .sup-modal-main {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "rail body"
+      "acts body"
+      "alt body";
+  }
+  .sup-modal-rail {
+    grid-area: rail;
+    overflow: visible;
+    padding: 20px 8px 16px 20px;
+  }
+  .sup-modal-body {
+    grid-area: body;
+    padding: 20px 20px 24px 24px;
+  }
+  .sup-modal-actions {
+    grid-area: acts;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+    align-content: end;
+    padding: 8px 16px 12px 20px;
+    border-top: 0;
+  }
+  .sup-modal-actions [data-sup-action="docs"],
+  .sup-modal-actions [data-sup-action="copiar"],
+  .sup-modal-actions [data-sup-action="gerar-novamente"],
+  .sup-modal-actions [data-sup-action="fechar"] { grid-area: auto; }
+  .sup-modal-alt { margin: 12px 16px 20px 20px; }
+}
+
+/* ── Escada de colapso por ALTURA (só desktop; v2/01 §3.3): o rail
+   encolhe, nunca rola. Em 720px de viewport (notebook comum) a ficha
+   perde as linhas longas; abaixo disso o rail sai — categoria e BNCC
+   já estão no cabeçalho. ── */
+@media (min-width: 1024px) and (max-height: 819px) {
+  .sup-modal-meta-row--secundaria { display: none; }
+}
+@media (min-width: 1024px) and (max-height: 659px) {
+  .sup-modal-rail { display: none; }
+  .sup-modal-main { grid-template-rows: minmax(0, 1fr) auto auto; }
+  .sup-modal-actions { padding-top: 12px; }
+}
+
+
+/* NOTE: Support Material print styles moved to pdf-design.css */
+
+/* ============================================================
+   Kit de Planejamento — bloco .plan-* (após .sup-*, antes/fora do print)
+   Tokens, componentes e primitivas. Só tokens semânticos + trio por categoria.
+   ============================================================ */
+
+/* Tokens do kit (declarados no topo do bloco) */
+:root {
+  --plan-accent: var(--primary);
+  --plan-soft:   var(--accent);
+  --plan-line:   var(--border);
+  --plan-radius-shell: 20px;
+  --plan-radius-card:  14px;
+  --plan-radius-tile:  10px;
+  --plan-radius-btn:   12px;
+  --plan-radius-badge: 7px;
+  --plan-radius-pill:  9999px;
+  --plan-shadow-rest: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --plan-shadow-hover: 0 10px 24px -16px var(--plan-accent);
+  --plan-shadow-lift: 0 12px 26px -18px rgba(15, 23, 42, 0.4);
+  --plan-label-size: 11px;
+  --plan-label-track: 0.1em;
+  --plan-label-font: var(--font-mono);
+  /* Hierarquia da barra de ações do header (spec Stitch MCP — tela
+     "EduPlan AI — Sticky Header Action Bar", projeto 9389719977712094792).
+     Todos derivados de tokens semânticos: invertem sozinhos no dark. */
+  --plan-teal-soft-line: color-mix(in srgb, var(--secondary) 32%, var(--accent));
+  --plan-teal-soft-hover: color-mix(in srgb, var(--accent) 85%, var(--secondary));
+  --plan-surface-whisper: color-mix(in srgb, var(--primary) 6%, var(--card));
+  --plan-hairline: color-mix(in srgb, var(--primary) 22%, var(--border));
+  --plan-primary-hover: color-mix(in srgb, var(--primary) 86%, var(--foreground));
+  /* Sheen do botão primário. O literal mora SÓ na camada de token, e cada
+     um tem par no .dark (PLANNING-KIT §5.2 — token em :root E em .dark,
+     nunca só no light): no light o primário é teal ESCURO (luz no topo,
+     sombra embaixo); no dark o primário é teal CLARO (a lógica inverte). */
+  --plan-sheen-hi: rgba(255, 255, 255, 0.12);
+  --plan-sheen-lo: rgba(0, 0, 0, 0.06);
+  --plan-sheen-inset: rgba(255, 255, 255, 0.22);
+  --plan-sheen-press: rgba(0, 0, 0, 0.15);
+}
+
+/* Par dark dos tokens de cor do kit (PLANNING-KIT §5.2: a cor de um token novo
+   vai em :root E em .dark — nunca só no light, senão a cor continua clara no
+   tema escuro). Fica logo depois do :root do kit para vencer a mesma
+   especificidade por ordem de cascata. */
+.dark {
+  --plan-shadow-rest: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --plan-shadow-lift: 0 12px 26px -18px rgba(0, 0, 0, 0.7);
+  --plan-sheen-hi: rgba(0, 0, 0, 0.1);
+  --plan-sheen-lo: rgba(255, 255, 255, 0.1);
+  --plan-sheen-inset: rgba(255, 255, 255, 0.24);
+  --plan-sheen-press: rgba(0, 0, 0, 0.22);
+}
+
+/* ── Header ── */
+.plan-header {
+  position: sticky; top: 0; z-index: 30;
+  width: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.plan-header__inner {
+  max-width: 1440px; margin-inline: auto;
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.plan-header__main { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; }
+.plan-header__text { min-width: 0; }
+.plan-header__eyebrow {
+  margin: 0; font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground);
+}
+.plan-header__title {
+  margin: 2px 0 0; font-family: var(--font-display); font-size: 22px; font-weight: 800;
+  line-height: 1.2; letter-spacing: -0.02em; color: var(--foreground);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.plan-header__sub { margin: 2px 0 0; font-family: var(--font-body); font-size: 12px; color: var(--muted-foreground); }
+.plan-header__actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.plan-header__meta {
+  display: flex; align-items: center; gap: 8px;
+  max-width: 1440px; margin-inline: auto;
+  padding: 8px 16px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted-foreground);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Botão de voltar: 36px visuais + área de toque de 44px */
+.plan-header__back {
+  position: relative; flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px;
+  border: 1px solid var(--border); border-radius: var(--plan-radius-pill);
+  background: var(--background); color: var(--muted-foreground);
+  cursor: pointer;
+}
+.plan-header__back .app-icon { font-size: 18px; }
+.plan-header__back::after {
+  content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px;
+}
+
+/* Variante modal: sem sticky, sem blur, sem linha de metadados */
+.plan-header--modal { position: static; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.plan-header--modal .plan-header__inner { padding: 12px 16px; }
+
+/* Mobile (<=640px): cabeçalho em uma linha; as ações formam uma faixa rolável
+   horizontalmente para não recortar botões de outras telas (LessonPlan,
+   NovoPlano, PageHero, SkillCatalogModal). O Editor escopa seu próprio layout
+   em .plan-header--editor abaixo. */
+@media (max-width: 640px) {
+  .plan-header__title { font-size: 16px; }
+  .plan-header__sub { display: none; }
+  /* `min-width: 0` permite encolher; `overflow-x: auto` evita recorte quando as
+     ações não cabem nos ~358px úteis de um viewport de 390px. */
+  .plan-header__actions {
+    min-width: 0; flex: 1 1 auto; flex-wrap: nowrap; overflow-x: auto;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .plan-header__actions .plan-btn { white-space: nowrap; flex: 0 0 auto; }
+  .plan-header__actions::-webkit-scrollbar { display: none; }
+}
+
+/* Mobile (<=640px) — exclusivo do Editor do Plano de Aula.
+   Em 390px o header do Editor não cabia em uma linha: o pill "Nao salvo"
+   quebrava em duas linhas, o titulo viraria "Editor do..." e o botão "Salvar
+   Alteracoes" saia cortado na borda direita. O Editor agora ocupa duas linhas:
+   identidade na primeira; estado + acoes na segunda. */
+@media (max-width: 640px) {
+  .plan-header--editor .plan-header__inner { flex-wrap: wrap; row-gap: 4px; column-gap: 8px; }
+  /* Linha 1: voltar + icone + titulo ocupam a largura toda. */
+  .plan-header--editor .plan-header__main { flex: 1 1 100%; min-height: 44px; gap: 8px; }
+  .plan-header--editor .plan-header__text { flex: 1 1 auto; min-width: 0; }
+  .plan-header--editor .plan-header__title { font-size: 16px; }
+  .plan-header--editor .plan-header__sub { display: none; }
+  /* Linha 2: estado (pill) a esquerda, acoes a direita. */
+  .plan-header--editor .plan-pill { order: 2; flex: 0 0 auto; white-space: nowrap; }
+  .plan-header--editor .plan-pill .app-icon { flex: 0 0 auto; }
+  .plan-header--editor .plan-header__actions {
+    order: 3; flex: 1 1 auto; justify-content: flex-end;
+    margin-left: 0; flex-wrap: nowrap;
+  }
+  .plan-header--editor .plan-header__actions .plan-btn { flex: 0 0 auto; white-space: nowrap; }
+}
+
+/* Padding horizontal do header: 16px → 24px → 32px */
+@media (min-width: 640px) {
+  .plan-header__inner, .plan-header__meta { padding-left: 24px; padding-right: 24px; }
+}
+@media (min-width: 1024px) {
+  .plan-header__inner, .plan-header__meta { padding-left: 32px; padding-right: 32px; }
+}
+
+/* ── Pill de estado ── */
+.plan-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 28px; padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: var(--plan-radius-pill);
+  background: color-mix(in srgb, var(--muted) 60%, var(--card));
+  color: var(--foreground);
+  font-family: var(--font-body); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.03em;
+  box-shadow: var(--plan-shadow-rest);
+  vertical-align: middle;
+}
+.plan-pill--pronto { background: var(--accent-success-subtle); border-color: var(--accent-success-border); color: var(--foreground); }
+.plan-pill--pronto .plan-dot { background: var(--accent-success); }
+.plan-pill--basico { background: var(--accent-warning-subtle); border-color: var(--accent-warning-border); color: var(--foreground); }
+.plan-pill--basico .plan-dot { background: var(--accent-warning); }
+.plan-pill--indisponivel { background: var(--muted); border-color: var(--border); color: var(--muted-foreground); }
+.plan-pill--indisponivel .plan-dot { background: var(--muted-foreground); }
+.plan-pill .app-icon { font-size: 15px; }
+/* Chip normativo BNCC — NÃO é botão (spec Stitch MCP): soft wash teal +
+   borda tonal + selo + mono uppercase. Antes era um pill cinza que se
+   lia como um botão desabilitado dentro da faixa de ações. */
+.plan-pill--bncc {
+  background: var(--accent);
+  border-color: var(--plan-teal-soft-line);
+  color: var(--accent-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  gap: 5px; padding: 3px 10px;
+  box-shadow: none;
+}
+.plan-pill--bncc .app-icon {
+  font-size: 13px;
+  color: var(--primary);
+}
+.plan-dot {
+  width: 6px; height: 6px; border-radius: var(--plan-radius-pill);
+  background: var(--foreground);
+  flex: 0 0 auto;
+}
+
+/* ── Botões e hit area ── */
+.plan-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--border); border-radius: var(--plan-radius-btn);
+  background: var(--card); color: var(--foreground);
+  font-family: var(--font-body); font-size: 13px; font-weight: 600;
+  letter-spacing: -0.01em; line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--plan-shadow-rest);
+  transition:
+    background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+  white-space: nowrap;
+}
+.plan-btn .app-icon {
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+.plan-btn:hover {
+  background: var(--muted);
+  border-color: color-mix(in srgb, var(--border) 70%, var(--foreground));
+  color: var(--foreground);
+  box-shadow: var(--plan-shadow-hover);
+}
+.plan-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+.plan-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.plan-btn--primary {
+  background: var(--primary);
+  background-image: linear-gradient(180deg, var(--plan-sheen-hi) 0%, var(--plan-sheen-lo) 100%);
+  border: 1px solid color-mix(in srgb, var(--primary) 78%, var(--card));
+  color: var(--primary-foreground);
+  box-shadow: var(--plan-shadow-rest), 0 2px 6px -1px color-mix(in srgb, var(--primary) 40%, transparent), inset 0 1px 0 var(--plan-sheen-inset);
+}
+.plan-btn--primary:hover {
+  background: var(--primary);
+  /* Hover escurece o teal (spec Stitch) sem perder `background: var(--primary)`,
+     contrato travado pelo teste do kit (plan-kit.test.jsx). */
+  background-color: var(--plan-primary-hover);
+  background-image: linear-gradient(180deg, var(--plan-sheen-hi) 0%, var(--plan-sheen-lo) 100%);
+  border-color: color-mix(in srgb, var(--primary) 70%, var(--foreground));
+  color: var(--primary-foreground);
+  box-shadow: 0 3px 10px -1px color-mix(in srgb, var(--primary) 50%, transparent), var(--plan-shadow-rest), inset 0 1px 0 var(--plan-sheen-inset);
+  transform: translateY(-1px);
+}
+.plan-btn--primary:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--primary) 30%, transparent), inset 0 2px 4px var(--plan-sheen-press);
+}
+
+/* Botão tonal — segundo nível da hierarquia (spec Stitch MCP).
+   "Roteiro Prof." deixa de ser um segundo primário competidor: soft wash
+   teal + ink escuro. Continua sendo uma ação principal, só que subordinada
+   ao CTA teal. */
+.plan-btn--tonal {
+  background: var(--accent);
+  border: 1px solid var(--plan-teal-soft-line);
+  /* Ink do mockup = --text-primary do app. */
+  color: var(--text-primary);
+  box-shadow: none;
+}
+.plan-btn--tonal:hover {
+  background: var(--plan-teal-soft-hover);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--plan-teal-soft-line));
+  color: var(--text-primary);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 16%, transparent);
+  transform: translateY(-1px);
+}
+.plan-btn--tonal:hover .app-icon {
+  transform: scale(1.06);
+}
+.plan-btn--tonal:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+.plan-btn--ghost {
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--border) 95%, transparent);
+  color: var(--foreground);
+  box-shadow: var(--plan-shadow-rest);
+}
+.plan-btn--ghost:hover {
+  /* Hover da spec Stitch: whisper teal no fundo, borda tonal, texto teal. */
+  background: var(--plan-surface-whisper);
+  border-color: var(--plan-teal-soft-line);
+  color: var(--primary);
+  box-shadow: var(--plan-shadow-hover);
+  transform: translateY(-1px);
+}
+.plan-btn--ghost:hover .app-icon {
+  transform: scale(1.06);
+}
+.plan-btn--ghost:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: var(--plan-shadow-rest);
+}
+
+.plan-btn--icon {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  flex: 0 0 44px;
+}
+.plan-btn--icon .app-icon {
+  font-size: 18px;
+}
+/* Respiro entre o grupo "exportar" e o botão de editar (spec Stitch MCP):
+   editar é outra ação, não parte da exportação. */
+.plan-actions .plan-btn--icon {
+  margin-left: 8px;
+}
+
+/* ── Movimento do kit respeita prefers-reduced-motion ────────────────────
+   O app zera a DURAÇÃO das transições globalmente (`transition-duration:
+   0.01ms`), mas o `transform` do hover (`translateY(-1px)`) continuava
+   deslocando o botão de um pixel: movimento sem animação ainda é movimento.
+   Aqui o lift/scale saem; o feedback de cor e de sombra continua, para o
+   controle não ficar mudo para quem pediu menos movimento. */
+@media (prefers-reduced-motion: reduce) {
+  .plan-btn:hover,
+  .plan-btn--primary:hover,
+  .plan-btn--tonal:hover,
+  .plan-btn--ghost:hover,
+  .plan-btn:active,
+  .plan-btn--primary:active,
+  .plan-btn--tonal:active,
+  .plan-btn--ghost:active {
+    transform: none;
+  }
+  .plan-btn--tonal:hover .app-icon,
+  .plan-btn--ghost:hover .app-icon {
+    transform: none;
+  }
+}
+
+/* Área de toque de 44px para controles com visual menor (§2.5).
+   O recuo é -(44 - altura_visual)/2: -4px para um visual de 36px (botão de voltar),
+   -6px para um visual de 32px (pill). */
+.plan-hit { position: relative; }
+.plan-hit::after {
+  content: ''; position: absolute; left: 0; right: 0;
+  top: -4px; bottom: -4px;
+}
+.plan-pill.plan-hit::after { top: -6px; bottom: -6px; }
+
+/* ── Card ── */
+.plan-card {
+  display: flex; flex-direction: column; gap: 20px; padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--plan-radius-card);
+  background: var(--card);
+  box-shadow: var(--plan-shadow-rest);
+  /* NÃO use `overflow: hidden`: as listas suspensas (.dropdown / Dropdown.jsx)
+     são `position: absolute` dentro do card e ficariam recortadas na borda.
+     O divisor tracejado `.plan-zone` não precisa de recorte. */
+  overflow: visible;
+}
+.plan-card__head { display: flex; align-items: flex-start; gap: 12px; }
+.plan-card__text { display: flex; flex-direction: column; min-width: 0; }
+.plan-card__actions { margin-left: auto; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+.plan-card__tile {
+  flex: 0 0 auto; width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--plan-radius-tile);
+  background: var(--plan-soft); border: 1px solid var(--plan-line); color: var(--plan-accent);
+}
+.plan-card__tile .app-icon { font-size: 20px; }
+.plan-card__title {
+  margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 800;
+  line-height: 1.35; letter-spacing: -0.01em; color: var(--foreground);
+}
+.plan-card__desc {
+  margin: 2px 0 0; font-family: var(--font-body); font-size: 12px; font-weight: 400;
+  line-height: 1.45; color: var(--muted-foreground);
+}
+
+.plan-zone { padding: 20px; }
+.plan-zone + .plan-zone { border-top: 1px dashed var(--border); }
+.plan-zone__head { display: flex; align-items: center; gap: 10px; }
+.plan-zone__icon { flex: 0 0 auto; color: var(--primary); }
+.plan-zone__icon .app-icon { font-size: 20px; }
+.plan-zone__title { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 800; color: var(--foreground); }
+.plan-zone__sub { margin: 2px 0 0; padding-left: 30px; font-family: var(--font-body); font-size: 12px; color: var(--muted-foreground); }
+
+.plan-card--sm {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px;
+  border: 1px solid var(--border); border-radius: var(--plan-radius-card);
+  background: var(--card); box-shadow: var(--plan-shadow-rest);
+}
+.plan-card--sm .plan-card__title { font-size: 13px; font-weight: 700; }
+.plan-card--sm .plan-card__desc { font-size: 11px; }
+
+.plan-card--print { break-inside: avoid; page-break-inside: avoid; }
+
+/* ── Grade ── */
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.plan-grid--cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+
+/* ── Campo ──
+   Estrutura: .plan-field > .plan-field__head (rotulo + acao) + .plan-field__control.
+   `plan-field-input` SO vai em input/textarea/select (ver PlanField.jsx): em um
+   wrapper <div> ela virava caixa de 40px, jogava o botao "Editar" sobre o rotulo
+   do campo seguinte e deixava a textarea invadir o card de baixo. */
+.plan-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.plan-field__head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; min-height: 28px;
+}
+.plan-field__label {
+  margin: 0; min-width: 0; overflow-wrap: anywhere;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  line-height: 1.4; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.plan-field__required { color: var(--destructive); }
+
+.plan-field__action { flex: 0 0 auto; display: flex; align-items: center; margin-left: auto; }
+.plan-field__action-btn .app-icon { font-size: 14px; }
+.plan-field__action-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; min-height: 0; min-width: 0; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: var(--plan-radius-pill);
+  background: var(--card); color: var(--muted-foreground);
+  font-family: var(--font-body); font-size: 11px; font-weight: 600;
+  line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.plan-field__action-btn:hover {
+  background: var(--accent); border-color: var(--primary); color: var(--primary);
+}
+.plan-field__action-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.plan-field__action-btn.plan-hit::after { top: -8px; bottom: -8px; }
+
+.plan-field__control { min-width: 0; }
+
+.plan-field__hint { margin: 6px 0 0; font-family: var(--font-body); font-size: 11px; color: var(--muted-foreground); }
+.plan-field__error { margin: 6px 0 0; font-family: var(--font-body); font-size: 12px; color: var(--destructive); }
+
+.plan-field-input {
+  display: block;
+  width: 100%; height: 42px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--input); font-family: var(--font-body); font-size: 14px; color: var(--foreground);
+  transition: border-color 0.15s ease;
+}
+textarea.plan-field-input { height: auto; min-height: 96px; padding: 12px 14px; line-height: 1.55; resize: vertical; }
+select.plan-field-input { padding-right: 36px; cursor: pointer; }
+.plan-field-input:focus,
+.plan-field-input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.plan-field-input[aria-invalid="true"] { border-color: var(--destructive); }
+
+/* Mobile: o card e a zona encolhem, o campo continua com os mesmos tokens */
+@media (max-width: 640px) {
+  .plan-card { padding: 16px; gap: 16px; }
+  .plan-zone { padding: 16px; }
+  .plan-zone__icon .app-icon { font-size: 18px; }
+}
+
+/* ── Estados ── */
+.plan-state {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  text-align: center; padding: 28px 16px;
+  border-radius: var(--plan-radius-card);
+}
+.plan-state h4 { margin: 0; font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--foreground); }
+.plan-state p  { margin: 0; font-family: var(--font-body); font-size: 12px; line-height: 1.45; color: var(--muted-foreground); max-width: 46ch; }
+
+.plan-state--empty {
+  border: 1px dashed var(--border);
+  background: var(--muted);
+}
+.plan-state--empty .app-icon { font-size: 24px; color: var(--primary); }
+
+.plan-state--error {
+  align-items: flex-start; text-align: left;
+  border: 1px solid var(--accent-warning-border);
+  background: var(--accent-warning-subtle);
+}
+.plan-state--error .app-icon { font-size: 20px; color: var(--accent-warning); }
+
+.plan-state--loading {
+  align-items: flex-start; text-align: left;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.plan-state--loading .plan-pill { color: var(--primary); border-color: var(--primary); background: var(--accent); }
+.plan-state--loading .plan-dot { background: var(--primary); }
+
+.plan-progress {
+  position: relative; display: block; width: 74px; height: 4px;
+  border-radius: var(--plan-radius-pill); overflow: hidden;
+  background: color-mix(in srgb, var(--accent-warning) 28%, transparent);
+}
+.plan-progress::after {
+  content: ''; position: absolute; inset: 0; width: 40%;
+  border-radius: var(--plan-radius-pill);
+  background: var(--accent-warning);
+  animation: plan-slide 1.6s ease-in-out infinite;
+}
+@keyframes plan-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
+/* ── Actions ── */
+.plan-actions {
+  display: flex; gap: 8px; align-items: center; flex-wrap: nowrap;
+}
+.plan-actions--start { justify-content: flex-start; }
+.plan-actions--center { justify-content: center; }
+.plan-actions--end { justify-content: flex-end; }
+.plan-actions--sticky {
+  position: sticky; top: auto; bottom: 0;
+  /* Só funciona fora de ancestral com overflow: hidden (o .sup-shell tem). */
+}
+/* Divisor de hairline entre os grupos semânticos da barra de ações
+   (spec Stitch MCP): separa "materiais de apoio" de "exportar" para a
+   faixa parar de parecer uma fileira só. Estrutural: nunca encolhe. */
+.plan-actions__divider {
+  width: 1px; height: 24px; flex: 0 0 1px; align-self: center;
+  background: var(--plan-hairline);
+}
+
+/* NOTE: Plan Kit print styles moved to pdf-design.css */
+
+/* ── Variantes dark do kit (Onda D — Q1, §5.3) ── */
+/* Todo .plan-* que pinta fundo tem equivalente em .dark via inversão de token.
+   Os tokens --card/--foreground/--muted/--border/--primary já invertem no .dark;
+   este bloco deixa o contrato explícito e trata o trio da categoria. */
+.dark .plan-card {
+  background: var(--card);
+  color: var(--card-foreground);
+  border-color: var(--border);
+  box-shadow: var(--plan-shadow-rest);
+}
+.dark .plan-card--sm {
+  background: var(--card);
+  color: var(--card-foreground);
+  border-color: var(--border);
+  box-shadow: var(--plan-shadow-rest);
+}
+.dark .plan-card__title { color: var(--card-foreground); }
+.dark .plan-card__desc { color: var(--muted-foreground); }
+.dark .plan-card__tile {
+  background: var(--plan-soft);
+  border-color: var(--plan-line);
+  color: var(--plan-accent);
+}
+
+.dark .plan-header {
+  background: var(--background);
+  color: var(--foreground);
+  border-bottom-color: var(--border);
+}
+.dark .plan-header__title { color: var(--foreground); }
+.dark .plan-header__sub { color: var(--muted-foreground); }
+.dark .plan-header__eyebrow { color: var(--muted-foreground); }
+.dark .plan-header__back {
+  background: var(--background);
+  color: var(--muted-foreground);
+  border-color: var(--border);
+}
+
+.dark .plan-pill { background: var(--muted); color: var(--foreground); border-color: var(--border); }
+.dark .plan-pill .plan-dot { background: var(--foreground); }
+.dark .plan-pill--pronto { background: var(--accent-success-subtle); border-color: var(--accent-success-border); color: var(--foreground); }
+.dark .plan-pill--pronto .plan-dot { background: var(--accent-success); }
+.dark .plan-pill--basico { background: var(--accent-warning-subtle); border-color: var(--accent-warning-border); color: var(--foreground); }
+.dark .plan-pill--basico .plan-dot { background: var(--accent-warning); }
+.dark .plan-pill--indisponivel { background: var(--muted); border-color: var(--border); color: var(--muted-foreground); }
+.dark .plan-pill--indisponivel .plan-dot { background: var(--muted-foreground); }
+
+.dark .plan-btn { background: var(--card); color: var(--foreground); border-color: var(--border); }
+/* O hover do `.plan-btn` SEM variante ("Cancelar" no editor de plano) não
+   pode morrer no dark: `.dark .plan-btn` e `.plan-btn:hover` têm a mesma
+   especificidade (0,2,0) e o dark vem depois no arquivo, então a regra
+   genérica do dark vencia o hover e o botão ficava sem feedback de cor.
+   Aqui a regra de hover do dark é explícita (0,3,0) e as variantes
+   compostas (0,4,0) continuam vencendo. */
+.dark .plan-btn:hover {
+  background: var(--muted);
+  border-color: color-mix(in srgb, var(--border) 70%, var(--foreground));
+  color: var(--foreground);
+  box-shadow: var(--plan-shadow-hover);
+}
+.dark .plan-btn--primary {
+  background: var(--primary);
+  /* O `background:` acima é shorthand e ZERA o `background-image`: o sheen do
+     primário precisa ser declarado de novo, senão o token invertia mas
+     ninguém o pintava — o botão ficava chapado no escuro. */
+  background-image: linear-gradient(180deg, var(--plan-sheen-hi) 0%, var(--plan-sheen-lo) 100%);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.dark .plan-btn--ghost { background: transparent; color: var(--foreground); border-color: var(--border); }
+/* Hierarquia da barra de ações no dark (spec Stitch MCP). As regras base do
+   dark têm especificidade maior que as variantes tonais/chip, então a
+   inversão precisa ser explícita para a hierarquia não se achatar. Os
+   seletores compostos (0,3,0) vencem as regras genéricas do dark (0,2,0)
+   sem depender da ordem do arquivo. */
+.dark .plan-btn.plan-btn--tonal {
+  background: var(--accent);
+  border-color: var(--plan-teal-soft-line);
+  color: var(--text-primary);
+}
+.dark .plan-btn.plan-btn--tonal:hover {
+  background: var(--plan-teal-soft-hover);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--plan-teal-soft-line));
+  color: var(--text-primary);
+}
+.dark .plan-btn.plan-btn--ghost:hover {
+  background: var(--plan-surface-whisper);
+  border-color: var(--plan-teal-soft-line);
+  color: var(--primary);
+}
+.dark .plan-btn.plan-btn--primary:hover {
+  background: var(--primary);
+  background-color: var(--plan-primary-hover);
+  background-image: linear-gradient(180deg, var(--plan-sheen-hi) 0%, var(--plan-sheen-lo) 100%);
+  border-color: color-mix(in srgb, var(--primary) 70%, var(--foreground));
+}
+.dark .plan-pill.plan-pill--bncc {
+  background: var(--accent);
+  border-color: var(--plan-teal-soft-line);
+  color: var(--accent-foreground);
+}
+.dark .plan-pill.plan-pill--bncc .app-icon { color: var(--primary); }
+.dark .plan-actions__divider { background: var(--plan-hairline); }
+
+.dark .plan-state--empty { background: var(--muted); border-color: var(--border); }
+.dark .plan-state--empty .app-icon { color: var(--primary); }
+.dark .plan-state--error { background: var(--accent-warning-subtle); border-color: var(--accent-warning-border); }
+.dark .plan-state--error .app-icon { color: var(--accent-warning); }
+.dark .plan-state--loading { background: var(--card); border-color: var(--border); }
+.dark .plan-state--loading .plan-pill { color: var(--primary); border-color: var(--primary); background: var(--accent); }
+.dark .plan-state--loading .plan-dot { background: var(--primary); }
+
+.dark .plan-progress {
+  background: color-mix(in srgb, var(--accent-warning) 28%, transparent);
+}
+.dark .plan-progress::after { background: var(--accent-warning); }
+
+/* Scrollbar elegante para dropdowns (Fase 3) */
+.dropdown-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.dropdown-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.dropdown-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dropdown-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 9999px;
+}
+.dropdown-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
+}
+
+/* ── Card de Habilidade (Explorador Curricular) ───────────────────────────
+   O visual do card mora aqui, e nao em utilitarios Tailwind: o
+   public/static/css/tailwind.css e um artefato de build e nao contem
+   utilitarios novos. Em CSS proprio, claro e escuro saem identicos.
+
+   RAIO: 16px (--r-lg). O card usava `rounded-2xl` do Tailwind, mas
+   .eixo-bar { border-radius: inherit } (styles.css, carregado DEPOIS do
+   tailwind.css em producao) herdava 0 do pai e zerava o raio. Ver
+   tests/explorer-card-css.test.js.                                      */
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .skill-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+@media (min-width: 1024px) {
+  .skill-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+.skill-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1.125rem 1.25rem 1rem;
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+  min-width: 0;
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+.skill-card:hover {
+  border-color: var(--ring);
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.28);
+}
+.skill-card:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+
+.skill-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.skill-card__code {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  border: 1px solid var(--accent-focus-border);
+}
+.skill-card__badges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.skill-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  min-width: 0;
+}
+.skill-card__meta-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--accent-tech);
+}
+
+.skill-card__eyebrow {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.skill-card__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.skill-card__quote {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background-color: var(--surface-container-low);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.skill-card__foco {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+  padding: 0.125rem 0.375rem;
+  border-radius: 9999px;
+  border: 1px solid var(--accent-warning-border);
+  background-color: var(--accent-warning-subtle);
+  color: var(--accent-warning-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.skill-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border);
+}
+.skill-card__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.skill-card__btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.skill-card__btn--ghost {
+  background-color: var(--card);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+.skill-card__btn--ghost:hover {
+  background-color: var(--muted);
+  border-color: var(--border-strong);
+}
+.skill-card__btn--primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+.skill-card__btn--primary:hover {
+  filter: brightness(0.95);
+}
+.skill-card__btn--active {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent-focus-border);
+  box-shadow: none;
+}
+
+/* ============================================================
+   Estados vazios padronizados (Empty State)
+   ============================================================ */
+.es-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-teal-whisper);
+  padding: 1.5rem;
+}
+
+.es-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background-color: var(--accent);
+  color: var(--primary);
+  box-shadow: 0 0 0 1.5rem color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.es-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-top: 1rem;
+  line-height: 1.2;
+}
+
+.es-message {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #6b7280;
+  max-width: 36rem;
+  margin-top: 0.5rem;
+  line-height: 1.6;
+}
+
+.es-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: var(--radius);
+  background-color: var(--primary);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.es-btn-primary:hover {
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.es-btn-primary:active {
+  transform: translateY(0);
+}
+
+.es-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: var(--radius);
+  background-color: #ffffff;
+  border: 1px solid var(--hairline-border, var(--border));
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.es-btn-secondary:hover {
+  background-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+/* ============================================================
+   Card de atividade (Bloco 3)
+   ============================================================ */
+.act-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 20px -2px rgba(19, 78, 74, 0.06);
+  overflow: hidden;
+}
+
+.act-section {
+  padding: 1.5rem;
+}
+
+.act-section.md {
+  padding: 2rem;
+}
+
+.act-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--text-secondary);
+}
+
+.act-overview {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 50rem;
+  background-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.act-misconception {
+  background-color: color-mix(in srgb, #f59e0b 40%, transparent);
+  border: 1px solid color-mix(in srgb, #f59e0b 50%, transparent);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.act-differentiation {
+  background-color: color-mix(in srgb, var(--accent) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  border-radius: var(--radius);
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .act-differentiation {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ============================================================
+   Chips BNCC por eixo (Bloco 4)
+   ============================================================ */
+.bncc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: var(--radius);
+  padding: 0.375rem 0.75rem;
+  transition: all 0.15s ease-in-out;
+  user-select: none;
+  font-family: var(--font-display);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.bncc-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(19, 78, 74, 0.12);
+}
+
+.bncc-chip:active {
+  transform: translateY(0);
+}
+
+.bncc-chip--linguagens {
+  background-color: #0f766e;
+  color: #ffffff;
+  border-color: #0b5c4e;
+}
+
+.bncc-chip--matematica {
+  background-color: #0369a1;
+  color: #ffffff;
+  border-color: #075985;
+}
+
+.bncc-chip--ciencias {
+  background-color: #047857;
+  color: #ffffff;
+  border-color: #065f46;
+}
+
+.bncc-chip--outro {
+  background-color: #b45309;
+  color: #ffffff;
+  border-color: #92400e;
+}
+
+/* ============================================================
+   Foco visível e touch targets (acessibilidade)
+   ============================================================ */
+:focus-visible {
+  outline: 2px solid var(--ring-color, var(--primary));
+  outline-offset: 2px;
+}
+
+button, [role="button"], input, textarea, select {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+.btn-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================
+   Badge "Não salvo"
+   ============================================================ */
+.unsaved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius);
+  background-color: #ccfbf1;
+  color: #134e4a;
+  border: 1px solid color-mix(in srgb, #0f766e 20%, transparent);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(19, 78, 74, 0.05);
+  transition: all 0.15s ease-in-out;
+}
+
+.unsaved-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: #0f766e;
+}
+
+.unsaved-dot--pulse {
+  animation: subtle-pulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes subtle-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.9); }
+}
+
+/* ============================================================
+   Hierarquia tipográfica (Editor do Plano de Aula)
+   ============================================================ */
+.plan-section-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.plan-field-label {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-transform: uppercase;
+}
+
+.plan-input-value {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--text-primary);
+}
+
+.plan-body-text {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.plan-caption {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+/* ============================================================
+   Botão salvar — 3 estados (complementa EditPlan.jsx)
+   ============================================================ */
+.save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  height: 2.75rem;
+  padding: 0 1.5rem;
+  border-radius: var(--radius);
+  background-color: var(--primary);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: none;
+  box-shadow: var(--shadow-teal-whisper);
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.save-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.save-btn:disabled {
+  opacity: 0.95;
+  cursor: wait;
+}
+
+.save-btn--saving {
+  background-color: color-mix(in srgb, var(--primary) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.save-btn--saved {
+  background-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: #0b3b33;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  cursor: default;
+}
+
+.save-icon--spin {
+  animation: spin 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   Plan Section Group — cabeçalhos de bloco do Editor do Plano
+   ============================================================ */
+.plan-section-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.plan-section-group__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.plan-section-group__eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.plan-section-group__title {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.plan-section-group__subtitle {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin: 0.25rem 0 0 0;
+}
+
+.plan-section-group__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  color: var(--text-primary);
+}
+
+.plan-section-group__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (max-width: 640px) {
+  .sup-btn { min-height: 44px; }
+  .sup-btn--primary { flex: 1 1 100%; }
+  .sup-btn:not(.sup-btn--primary) { flex: 1 1 auto; }
 }

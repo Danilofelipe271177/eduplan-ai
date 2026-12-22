@@ -9,9 +9,21 @@ const { useState, useEffect, useMemo, useCallback, useRef } = React;
 // bundle (Bug 5 — public/ sem context/hooks).
 const W = typeof window !== 'undefined' ? window : {};
 
+// Ordenação dos planos — fonte única para o menu do header e os chips do sidebar.
+// `label` é o texto completo (header); `chipLabel` é a forma curta (sidebar).
+const SORT_OPTIONS = [
+  { key: 'recentes', label: 'Mais recentes', chipLabel: 'Recentes', icon: 'arrow_downward' },
+  { key: 'antigos', label: 'Mais antigos', chipLabel: 'Antigos', icon: 'arrow_upward' },
+  { key: 'az', label: 'A-Z', chipLabel: 'A-Z', icon: 'sort_by_alpha' },
+  { key: 'za', label: 'Z-A', chipLabel: 'Z-A', icon: 'sort_by_alpha' },
+  { key: 'disciplina', label: 'Por disciplina', chipLabel: 'Por disciplina', icon: 'menu_book' },
+  { key: 'serie', label: 'Por série', chipLabel: 'Por série', icon: 'grade' },
+];
+const sortOptionOf = (key) => SORT_OPTIONS.find((opt) => opt.key === key) || SORT_OPTIONS[0];
+
 const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback(props) {
   return React.createElement('div', { className: 'relative w-full min-w-0' },
-    React.createElement('span', { className: 'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none', 'aria-hidden': 'true' }, 'search'),
+    React.createElement('span', { className: 'app-icon absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[18px] pointer-events-none', 'aria-hidden': 'true', 'data-icon': 'search' }),
     React.createElement('input', {
       type: 'text',
       value: props.value,
@@ -26,7 +38,7 @@ const UnifiedSearchBar = W.UnifiedSearchBar || function UnifiedSearchBarFallback
       className: 'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-md hover:bg-muted transition cursor-pointer',
       title: 'Limpar busca',
       'aria-label': 'Limpar busca',
-    }, React.createElement('span', { className: 'material-symbols-outlined text-[16px]', 'aria-hidden': 'true' }, 'close'))
+    }, React.createElement('span', { className: 'app-icon text-[16px]', 'aria-hidden': 'true', 'data-icon': 'x' }))
   );
 };
 
@@ -247,11 +259,17 @@ function PlainPlanListFallback({
           <div key={plan.id} role="listitem" className="min-w-0">
             <article
               aria-labelledby={`plan-title-${plan.id}`}
-              className={`group plan-card-fixed flex flex-col h-[312px] rounded-xl border border-border border-l-[5px] ${colors.border} bg-card shadow-xs hover:shadow-md transition-shadow w-full min-w-0 overflow-hidden`}
+              className="group plan-card-fixed relative flex flex-col h-[312px] rounded-xl border-l border-r border-b border-border bg-card shadow-xs hover:shadow-md transition-shadow w-full min-w-0 overflow-hidden"
             >
+              {/* Regra da disciplina no topo (h-1 = 4px) no lugar da barra
+                  esquerda de 5px: não consome altura do card. A cor sai de
+                  colors.dot porque as classes border-t-*-500 não existem no
+                  tailwind.css pré-compilado (o dev não carrega o Play CDN). */}
+              <span aria-hidden="true" className={`absolute left-0 right-0 top-0 h-1 ${colors.dot || 'bg-primary'}`} />
+
               <div className="flex items-center gap-2.5 px-4 pt-3">
                 <div aria-hidden="true" className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${colors.bg} ${colors.text}`}>
-                  <span className="material-symbols-outlined text-[20px]">{colors.icon || 'school'}</span>
+                  <span className="app-icon text-[20px]" data-icon={colors.icon || 'school'} />
                 </div>
                 <div className="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap">
                   {bnccCode && (
@@ -265,7 +283,7 @@ function PlainPlanListFallback({
                 </div>
               </div>
 
-              <div className="px-4 pt-1.5 flex items-center gap-1.5 flex-wrap">
+              <div className="px-4 pt-1 flex items-center gap-1.5 flex-wrap">
                 {matchedClassName && (
                   <span className="inline-flex items-center px-1.5 rounded-full bg-surface-container text-foreground font-bold text-xs border border-border shrink-0">
                     {matchedClassName}
@@ -277,7 +295,7 @@ function PlainPlanListFallback({
                 </time>
               </div>
 
-              <h3 className="px-4 mt-1 min-w-0">
+              <h3 className="px-4 mt-0.5 min-w-0">
                 <button
                   type="button"
                   id={`plan-title-${plan.id}`}
@@ -289,13 +307,13 @@ function PlainPlanListFallback({
                 </button>
               </h3>
 
-              {plan.visao_geral ? (
+              {plan.visao_geral && (
                 <>
                   <p
                     id={resumoId}
                     className={isExpanded
-                      ? 'block px-4 text-xs text-muted-foreground leading-[22px] min-h-[66px] max-h-[66px] break-words overflow-y-auto mt-0.5'
-                      : 'block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5'}
+                      ? 'block px-4 text-xs text-muted-foreground leading-[22px] min-h-[66px] max-h-[66px] break-words overflow-y-auto'
+                      : 'block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden'}
                   >
                     {plan.visao_geral}
                   </p>
@@ -309,47 +327,51 @@ function PlainPlanListFallback({
                     {isExpanded ? 'ver menos' : 'ver mais'}
                   </button>
                 </>
-              ) : (
-                <p aria-hidden="true" className="block px-4 text-xs text-muted-foreground line-clamp-3 leading-[22px] min-h-[66px] break-words overflow-hidden mt-0.5" />
               )}
 
-              <div className="px-4 flex items-center gap-2 mt-1 text-xs text-muted-foreground min-w-0">
-                <span className="truncate">{plan.serie}</span>
-                <span aria-hidden="true" className="text-muted-foreground">•</span>
-                <span className="shrink-0">{plan.duracao}</span>
-                {plan.habilidades?.length > 0 && (
-                  <>
-                    <span aria-hidden="true" className="text-muted-foreground">•</span>
-                    <span className="shrink-0">{plan.habilidades.length} hab.</span>
-                  </>
-                )}
-              </div>
+              {/* Faixa de rodapé ancorada no fim do card (mt-auto): o fio e a
+                  meta alinham entre cards mesmo quando o resumo não existe,
+                  sem reservar bloco vazio no meio. */}
+              <div className="mt-auto">
+                <div className="border-t border-border" />
+                <div className="px-4 pt-1 flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+                  <span className="truncate">{plan.serie}</span>
+                  <span aria-hidden="true" className="text-muted-foreground">•</span>
+                  <span className="font-mono text-[11px] font-semibold text-foreground shrink-0">{plan.duracao}</span>
+                  {plan.habilidades?.length > 0 && (
+                    <>
+                      <span aria-hidden="true" className="text-muted-foreground">•</span>
+                      <span className="font-mono text-[11px] font-semibold text-foreground shrink-0">{plan.habilidades.length} hab.</span>
+                    </>
+                  )}
+                </div>
 
-              <div className="px-3 pb-2 pt-1 mt-auto flex items-center justify-end gap-1">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onExportPDF(plan);
-                  }}
-                  className="min-h-[44px] min-w-[44px] p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  title="Baixar PDF (.pdf)"
-                  aria-label={`Baixar PDF do plano ${plan.tema}`}
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
-                </button>
+                <div className="px-3 pb-1 flex items-center justify-end gap-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onExportPDF(plan);
+                    }}
+                    className="min-h-[44px] min-w-[44px] p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    title="Baixar PDF (.pdf)"
+                    aria-label={`Baixar PDF do plano ${plan.tema}`}
+                  >
+                    <span aria-hidden="true" className="app-icon text-[18px]" data-icon="file-text" />
+                  </button>
 
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenOptions(plan);
-                  }}
-                  className="min-h-[44px] min-w-[44px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  title="Mais opções"
-                  aria-label={`Mais opções para ${plan.tema}`}
-                  aria-haspopup="dialog"
-                >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">more_vert</span>
-                </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenOptions(plan);
+                    }}
+                    className="min-h-[44px] min-w-[44px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    title="Mais opções"
+                    aria-label={`Mais opções para ${plan.tema}`}
+                    aria-haspopup="dialog"
+                  >
+                    <span aria-hidden="true" className="app-icon text-[18px]" data-icon="dots-three-vertical" />
+                  </button>
+                </div>
               </div>
             </article>
           </div>
@@ -538,6 +560,7 @@ function SavedPlansInner(props) {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
   // Timestamp do último fechamento explícito (X / Escape / clique fora).
   const suppressReopenRef = useRef(0);
   const [isBundleLoaded, setIsBundleLoaded] = useState(() => typeof window !== 'undefined' && (typeof window.FilterPopover === 'function' || typeof window.FilterSidebar === 'function'));
@@ -650,106 +673,26 @@ function SavedPlansInner(props) {
   // popover ancorado no desktop, bottom sheet no mobile/tablet.
   // No caminho moderno o dropdown de sugestões é desligado (só filtros);
   // o legado mantém as sugestões e os chips como antes.
+  // Mobile/tablet: foco (ou clique) na busca abre a bottom sheet — continua
+  // como estava. Desktop: NÃO abre sozinho. O painel in-flow abria por cima
+  // do grid de cards quando o professor só queria digitar um termo; lá o
+  // gatilho é explícito (botão "Filtros" ou os atalhos de seção).
   const handleSearchFocus = useCallback(() => {
     if (!NEW_FILTERS_ENABLED) return;
     // Ignora o refoco programático que o fechamento provoca (devolução de
     // foco do popover/sheet). Foco real do usuário após a janela reabre.
     if (Date.now() - suppressReopenRef.current < FILTER_REOPEN_SUPPRESS_MS) return;
-    if (isDesktop) setIsPopoverOpen(true);
-    else setIsSheetOpen(true);
+    if (isDesktop) return;
+    setIsSheetOpen(true);
   }, [NEW_FILTERS_ENABLED, isDesktop]);
 
-  // F2: atalhos deep-link para abrir o painel na seção desejada
-  const handleShortcutClick = useCallback((section) => {
-    if (!NEW_FILTERS_ENABLED) return;
-    // Abre o painel e expande a seção correspondente
-    if (isDesktop) setIsPopoverOpen(true);
-    else setIsSheetOpen(true);
-    // A seção é controlada via collapsedSections no FilterContext
-    actions.toggleSection(section);
-  }, [NEW_FILTERS_ENABLED, isDesktop, actions]);
+  // Gatilho explícito do painel in-flow no desktop (botão "Filtros").
+  const handleToggleFilters = useCallback(() => {
+    setIsPopoverOpen((open) => !open);
+  }, []);
 
-  const searchBar = (
-    <div className="relative shadow-md focus-within:ring-2 focus-within:ring-primary/20" onFocus={NEW_FILTERS_ENABLED ? handleSearchFocus : undefined}>
-      <UnifiedSearchBar
-        value={search}
-        onChange={setSearch}
-        onSubmit={setSearch}
-        suggestions={NEW_FILTERS_ENABLED
-          ? { disciplines: [], classes: [], skills: [] }
-          : {
-            disciplines: uniqueDisciplinas,
-            classes: classesList,
-            skills: uniqueSkills,
-          }}
-        recentSearches={NEW_FILTERS_ENABLED ? [] : recentSearches}
-        onRemoveRecentSearch={() => actions.clearRecentSearches()}
-        onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
-        onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
-        onSkillSelect={(skill) => actions.addRecentSearch(skill)}
-      />
-      {/* F2: linha de atalhos para filtros (deep-link por seção) */}
-      {NEW_FILTERS_ENABLED && (
-        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Atalhos para filtros">
-          <button
-            type="button"
-            onClick={() => handleShortcutClick('disciplinas')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]"
-            data-section="disciplinas"
-            aria-label="Filtrar por Disciplina"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">menu_book</span>
-            <span>Disciplina</span>
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">expand_more</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleShortcutClick('turmas')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]"
-            data-section="turmas"
-            aria-label="Filtrar por Turma"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">groups</span>
-            <span>Turma</span>
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">expand_more</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleShortcutClick('ordenacao')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]"
-            data-section="ordenacao"
-            aria-label="Ordenar planos"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">sort</span>
-            <span>Ordenar</span>
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">expand_more</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleShortcutClick('periodo')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer min-h-[44px] min-w-[44px]"
-            data-section="periodo"
-            aria-label="Filtrar por Período"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">calendar_month</span>
-            <span>Período</span>
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">expand_more</span>
-          </button>
-        </div>
-      )}
-      {NEW_FILTERS_ENABLED && FilterPopover && isDesktop && (
-        <FilterPopover
-          id="saved-plans-filter-popover"
-          isOpen={isPopoverOpen}
-          onClose={handleCloseFilters}
-          activeFilterCount={activeFilterCount}
-          {...filterSidebarProps}
-        >
-          {presetNode}
-        </FilterPopover>
-      )}
-    </div>
-  );
+  // Linha de atalhos deep-link REMOVIDA (spec filtros compactos §5.1):
+  // o gatilho único do painel é o botão "Filtros" ao lado da busca.
 
   const activeFiltersBar = isFiltering ? (
     <ActiveFiltersBar
@@ -776,8 +719,81 @@ function SavedPlansInner(props) {
       onClearAll={clearAll}
       totalResults={filteredSavedPlans.length}
       totalPlans={savedPlans.length}
+      variant={isDesktop ? 'compact' : 'default'}
     />
   ) : null;
+
+  const searchBar = (
+    <div className="relative shadow-md focus-within:ring-2 focus-within:ring-primary/20" onFocus={NEW_FILTERS_ENABLED ? handleSearchFocus : undefined}>
+      <div className="flex items-stretch gap-2">
+        <div className="flex-1 min-w-0">
+          <UnifiedSearchBar
+            value={search}
+            onChange={setSearch}
+            onSubmit={setSearch}
+            suggestions={NEW_FILTERS_ENABLED
+              ? { disciplines: [], classes: [], skills: [] }
+              : {
+                disciplines: uniqueDisciplinas,
+                classes: classesList,
+                skills: uniqueSkills,
+              }}
+            recentSearches={NEW_FILTERS_ENABLED ? [] : recentSearches}
+            onRemoveRecentSearch={() => actions.clearRecentSearches()}
+            onDisciplineSelect={(disc) => { actions.addRecentSearch(disc); toggleDiscipline(disc); }}
+            onClassSelect={(classId) => { const cls = classesList.find(c => c.id === classId); if (cls) { actions.addRecentSearch(cls.name); toggleClass(classId); } }}
+            onSkillSelect={(skill) => actions.addRecentSearch(skill)}
+          />
+        </div>
+        {/* Gatilho explicito do painel in-flow (desktop). NO mobile/tablet o
+            painel e a bottom sheet, aberta no foco da busca. Atributos de
+            a11y CONTRATADOS (savedplans-searchonly.test.js / E2E): nao mudar
+            nem o data-filter-trigger nem o aria-label. */}
+        {NEW_FILTERS_ENABLED && isDesktop && (
+          <button
+            id="saved-plans-filter-trigger"
+            type="button"
+            data-filter-trigger=""
+            aria-expanded={isPopoverOpen}
+            aria-controls="saved-plans-filter-popover"
+            aria-label={isFiltering ? `Filtros, ${activeFilterCount} ativos` : 'Filtros'}
+            onClick={handleToggleFilters}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer min-h-[44px] min-w-[44px] border ${
+              isPopoverOpen
+                ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                : 'bg-transparent text-foreground border-border hover:bg-muted'
+            }`}
+          >
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="funnel-simple" />
+            <span className="hidden sm:inline">Filtros</span>
+            {isFiltering && (
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold bg-primary-foreground/20 text-primary-foreground">
+                {activeFilterCount}
+              </span>
+            )}
+            <span aria-hidden="true" className="app-icon text-[14px]" data-icon={isPopoverOpen ? 'expand_less' : 'expand_more'} />
+          </button>
+        )}
+      </div>
+      {NEW_FILTERS_ENABLED && FilterPopover && isDesktop && (
+        <FilterPopover
+          id="saved-plans-filter-popover"
+          isOpen={isPopoverOpen}
+          onClose={handleCloseFilters}
+          activeFilterCount={activeFilterCount}
+          inFlow
+          {...filterSidebarProps}
+        >
+          {/* Resumo dos filtros ativos DENTRO do popover (desktop): o drawer
+              e in-flow e nao fecha ao aplicar, entao o resumo fica visivel.
+              No tablet/mobile a sheet e modal e fecha — la a barra continua
+              fora do painel (contrato E2E filters.spec.ts:247-264). */}
+          {activeFiltersBar}
+          {presetNode}
+        </FilterPopover>
+      )}
+    </div>
+  );
 
   const listRenderer = NEW_FILTERS_ENABLED
     ? (VirtualizedPlanList
@@ -809,7 +825,7 @@ function SavedPlansInner(props) {
       return (
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center w-full min-w-0">
           <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 shadow-xs">
-            <span aria-hidden="true" className="material-symbols-outlined text-[36px] text-primary">description</span>
+            <span aria-hidden="true" className="app-icon text-[36px] text-primary" data-icon="file-text" />
           </div>
           <div role="status" aria-live="polite">
           <h3 className="font-bold text-lg text-foreground mb-1">Nenhum plano ainda</h3>
@@ -818,7 +834,7 @@ function SavedPlansInner(props) {
             onClick={() => setCurrentView('novo_plano')}
             className="rounded-full bg-primary text-primary-foreground font-bold text-xs px-5 py-2.5 transition hover:brightness-95 flex items-center gap-1.5 cursor-pointer active:scale-95 mx-auto min-h-[48px]"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">auto_fix_high</span>
+            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="magic-wand" />
             <span>Criar Primeiro Plano</span>
           </button>
           </div>
@@ -828,7 +844,7 @@ function SavedPlansInner(props) {
     if (filteredSavedPlans.length === 0) {
       return (
         <div className="bg-card rounded-xl border border-border p-8 text-center shadow-xs w-full min-w-0 space-y-3">
-          <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-muted-foreground">search_off</span>
+          <span aria-hidden="true" className="app-icon text-[32px] text-muted-foreground" data-icon="magnifying-glass" />
           <h3 className="font-bold text-sm text-foreground">Nenhum plano encontrado</h3>
           <p className="text-muted-foreground text-xs">Ajuste os filtros ou o termo de busca.</p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
@@ -836,23 +852,24 @@ function SavedPlansInner(props) {
               onClick={clearAll}
               className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-bold transition hover:brightness-95 cursor-pointer min-h-[48px]"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">restart_alt</span>
+              <span aria-hidden="true" className="app-icon text-[14px]" data-icon="arrows-counter-clockwise" />
               <span>Restaurar todos</span>
             </button>
             <button
               onClick={() => setCurrentView('novo_plano')}
               className="inline-flex items-center gap-1 px-4 py-2 rounded-full border border-border text-foreground text-xs font-bold transition hover:bg-muted cursor-pointer min-h-[48px]"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">add</span>
+              <span aria-hidden="true" className="app-icon text-[14px]" data-icon="plus" />
               <span>Criar novo plano</span>
             </button>
           </div>
         </div>
       );
     }
+    const sortAtual = sortOptionOf(sort);
     return (
       <div className="w-full min-w-0 space-y-4">
-          {/* ── Grid header (F3: header "Planos Encontrados" com select nativo) ── */}
+          {/* ── Grid header (F3: menu de ordenação em pill + listbox) ── */}
           <div className="flex flex-wrap items-center justify-between gap-3 w-full min-w-0" aria-live="polite" aria-atomic="true">
             <h2 className="font-bold text-base sm:text-lg text-foreground">
               Planos Encontrados
@@ -864,20 +881,67 @@ function SavedPlansInner(props) {
               <label htmlFor="sort-select" className="text-xs text-outline whitespace-nowrap">
                 Ordenado por
               </label>
-              <select
-                id="sort-select"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                className="min-h-[44px] min-w-[44px] px-3 py-2 text-sm border border-border rounded-lg bg-white text-foreground focus:ring-2 focus:ring-ring focus:outline-none cursor-pointer"
-                aria-label="Ordenar planos"
+              {/* O Dropdown chega por script clássico (window.Dropdown), como os
+                  irmãos FilterPopover/SavedFilterPresets. Sem o global (ex.: Jest)
+                  o componente seria `undefined` e derrubaria o render inteiro —
+                  então monta só quando existe. */}
+              {(typeof window !== 'undefined' && window.Dropdown) && (
+              <window.Dropdown
+                open={isSortMenuOpen}
+                onToggle={() => setIsSortMenuOpen(!isSortMenuOpen)}
+                onClose={() => setIsSortMenuOpen(false)}
+                menuLabel="Ordenar planos"
+                menuClassName="absolute z-50 right-0 top-full mt-2 w-64 bg-card border border-border rounded-2xl shadow-lg overflow-hidden p-2"
+                renderTrigger={({ ref: triggerRef, expanded, toggle }) => (
+                  <button
+                    ref={triggerRef}
+                    type="button"
+                    id="sort-select"
+                    aria-haspopup="listbox"
+                    aria-expanded={expanded}
+                    aria-label="Ordenar planos"
+                    onClick={toggle}
+                    className={`inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
+                      expanded
+                        ? 'bg-card border-ring ring-2 ring-ring text-foreground'
+                        : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <span aria-hidden="true" className="app-icon text-[16px]" data-icon={sortAtual.icon} />
+                    <span>{sortAtual.label}</span>
+                    <span aria-hidden="true" className={`app-icon text-[18px] transition-transform duration-200 ${expanded ? 'rotate-180 text-primary' : ''}`} data-icon="caret-down" />
+                  </button>
+                )}
               >
-                <option value="recentes">Mais recentes</option>
-                <option value="antigos">Mais antigos</option>
-                <option value="az">A-Z</option>
-                <option value="za">Z-A</option>
-                <option value="disciplina">Por disciplina</option>
-                <option value="serie">Por série</option>
-              </select>
+                {SORT_OPTIONS.map((opt) => {
+                  const isSelected = sort === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        setSort(opt.key);
+                        setIsSortMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-primary/10 text-primary font-bold'
+                          : 'text-foreground hover:bg-muted'
+                      }`}
+                    >
+                      <span aria-hidden="true" className="w-5 shrink-0 flex items-center">
+                        {isSelected && (
+                          <span className="app-icon text-[18px]" data-icon="check" />
+                        )}
+                      </span>
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </window.Dropdown>
+              )}
             </div>
           </div>
 
@@ -901,7 +965,7 @@ function SavedPlansInner(props) {
                   aria-label="Página anterior"
                   className="w-11 h-11 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">chevron_left</span>
+                  <span aria-hidden="true" className="app-icon text-[18px]" data-icon="caret-left" />
                 </button>
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
                   <button
@@ -924,7 +988,7 @@ function SavedPlansInner(props) {
                   aria-label="Próxima página"
                   className="w-11 h-11 rounded-lg border border-border flex items-center justify-center text-foreground hover:bg-muted transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">chevron_right</span>
+                  <span aria-hidden="true" className="app-icon text-[18px]" data-icon="caret-right" />
                 </button>
               </nav>
             )}
@@ -983,14 +1047,14 @@ const listContent = renderListContent();
               className="rounded-full border border-border bg-background text-foreground font-bold text-xs sm:text-sm px-3.5 py-2 transition hover:bg-muted flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95 min-h-[48px] min-w-[48px]"
               title="Exportar ou Importar Backup de Planos (.json)"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">backup_table</span>
+              <span aria-hidden="true" className="app-icon text-[16px]" data-icon="table" />
               <span className="hidden sm:inline">Backup & Restaurar</span>
             </button>
             <button
               onClick={() => setCurrentView('novo_plano')}
               className="rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer min-h-[48px]"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary-foreground">add</span>
+              <span aria-hidden="true" className="app-icon text-[16px] text-primary-foreground" data-icon="plus" />
               <span className="hidden sm:inline">Criar Novo Plano</span>
             </button>
           </>}
@@ -1006,22 +1070,22 @@ const listContent = renderListContent();
           className="flex flex-wrap items-center gap-3 text-sm font-semibold text-muted-foreground"
         >
           <span className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">checklist</span>
+            <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="list-checks" />
             <span>Habilidades: <span className="text-foreground font-bold">{stats.skills}</span></span>
           </span>
           <span aria-hidden="true" className="text-muted-foreground">•</span>
           <span className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">schedule</span>
+            <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="clock" />
             <span>Carga: <span className="text-foreground font-bold">{stats.hours}h</span></span>
           </span>
           <span aria-hidden="true" className="text-muted-foreground">•</span>
           <span className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">menu_book</span>
+            <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="book-open" />
             <span>Disciplinas: <span className="text-foreground font-bold">{stats.disciplines}</span></span>
           </span>
           <span aria-hidden="true" className="text-muted-foreground">•</span>
           <span className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">description</span>
+            <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="file-text" />
             <span>Planos: <span className="text-foreground font-bold">{stats.total}</span></span>
           </span>
         </div>
@@ -1045,7 +1109,6 @@ const listContent = renderListContent();
             {!isMobile && !isTablet && savedPlans.length > 0 && (
               <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
                 {searchBar}
-                {activeFiltersBar}
               </div>
             )}
 
@@ -1061,7 +1124,7 @@ const listContent = renderListContent();
               {/* Header dos Filtros */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">filter_list</span>
+                  <span aria-hidden="true" className="app-icon text-[18px] text-primary" data-icon="funnel-simple" />
                   <span className="font-label-md text-label-md text-foreground font-semibold">Filtros</span>
                   {isFiltering && (
                     <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
@@ -1074,7 +1137,7 @@ const listContent = renderListContent();
                     onClick={clearAll}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition-colors cursor-pointer"
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">filter_alt_off</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="funnel-x" />
                     <span>Limpar Filtros</span>
                   </button>
                 )}
@@ -1089,7 +1152,7 @@ const listContent = renderListContent();
               {/* Filtro por Disciplina — Grid Responsivo de Chips Coloridos */}
               <div className="space-y-2 w-full min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-muted-foreground">menu_book</span>
+                  <span aria-hidden="true" className="app-icon text-[14px] text-muted-foreground" data-icon="book-open" />
                   <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
                     Disciplina
                   </span>
@@ -1107,7 +1170,7 @@ const listContent = renderListContent();
                         : 'bg-transparent text-foreground border border-border hover:bg-muted'
                     }`}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">apps</span>
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="squares-four" />
                     <span>Todas</span>
                     <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${
                       disciplines.length === 0
@@ -1134,9 +1197,7 @@ const listContent = renderListContent();
                             : `${colors.bg} ${colors.text} border-border hover:shadow-sm hover:scale-[1.02]`
                         }`}
                       >
-                        <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : ''}`}>
-                          {colors.icon || 'school'}
-                        </span>
+                        <span aria-hidden="true" className={`app-icon text-[14px] ${isSelected ? 'text-primary-foreground' : ''}`} data-icon={colors.icon || 'school'} />
                         <span>{disc}</span>
                         <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${
                           isSelected
@@ -1155,7 +1216,7 @@ const listContent = renderListContent();
               {classesList.length > 0 && (
                 <div className="space-y-2 w-full min-w-0 pt-3 border-t border-border">
                   <div className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-primary">groups</span>
+                    <span aria-hidden="true" className="app-icon text-[14px] text-primary" data-icon="users" />
                     <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
                       Turma
                     </span>
@@ -1173,7 +1234,7 @@ const listContent = renderListContent();
                           : 'bg-transparent text-foreground border border-border hover:bg-muted'
                       }`}
                     >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">school</span>
+                      <span aria-hidden="true" className="app-icon text-[14px]" data-icon="graduation-cap" />
                       <span>Todas</span>
                     </button>
 
@@ -1193,15 +1254,13 @@ const listContent = renderListContent();
                               : 'bg-transparent text-foreground border border-border hover:bg-muted'
                           }`}
                         >
-                          <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
-                            {shiftIcon}
-                          </span>
+                          <span aria-hidden="true" className={`app-icon text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`} data-icon={shiftIcon} />
                           <span>{cls.name}</span>
                           {cls.students_count && (
                             <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${
                               isSelected ? 'text-primary-foreground' : 'text-muted-foreground'
                             }`}>
-                              <span aria-hidden="true" className="material-symbols-outlined text-xs">person</span>
+                              <span aria-hidden="true" className="app-icon text-xs" data-icon="user" />
                               {cls.students_count}
                             </span>
                           )}
@@ -1215,20 +1274,13 @@ const listContent = renderListContent();
               {/* Ordenar — Chips de Ordenação */}
               <div className="space-y-2 w-full min-w-0 pt-3 border-t border-border">
                 <div className="flex items-center gap-1.5">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-muted-foreground">sort</span>
+                  <span aria-hidden="true" className="app-icon text-[14px] text-muted-foreground" data-icon="sort-descending" />
                   <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
                     Ordenar
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 w-full">
-                  {[
-                    { key: 'recentes', label: 'Recentes', icon: 'arrow_downward' },
-                    { key: 'antigos', label: 'Antigos', icon: 'arrow_upward' },
-                    { key: 'az', label: 'A-Z', icon: 'sort_by_alpha' },
-                    { key: 'za', label: 'Z-A', icon: 'sort_by_alpha' },
-                    { key: 'disciplina', label: 'Por disciplina', icon: 'menu_book' },
-                    { key: 'serie', label: 'Por série', icon: 'grade' },
-                  ].map(opt => {
+                  {SORT_OPTIONS.map(opt => {
                     const isSelected = sort === opt.key;
                     return (
                       <button
@@ -1241,10 +1293,8 @@ const listContent = renderListContent();
                             : 'bg-transparent text-foreground border border-border hover:bg-muted'
                         }`}
                       >
-                        <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
-                          {opt.icon}
-                        </span>
-                        <span>{opt.label}</span>
+                        <span aria-hidden="true" className={`app-icon text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`} data-icon={opt.icon} />
+                        <span>{opt.chipLabel}</span>
                       </button>
                     );
                   })}
@@ -1254,7 +1304,7 @@ const listContent = renderListContent();
               {/* Período — Chips de Filtro por Data */}
               <div className="space-y-2 w-full min-w-0 pt-3 border-t border-border">
                 <div className="flex items-center gap-1.5">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px] text-muted-foreground">calendar_month</span>
+                  <span aria-hidden="true" className="app-icon text-[14px] text-muted-foreground" data-icon="calendar" />
                   <span className="font-label-sm text-label-sm text-muted-foreground uppercase tracking-wider">
                     Período
                   </span>
@@ -1279,9 +1329,7 @@ const listContent = renderListContent();
                             : 'bg-transparent text-foreground border border-border hover:bg-muted'
                         }`}
                       >
-                        <span aria-hidden="true" className={`material-symbols-outlined text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
-                          {opt.icon}
-                        </span>
+                        <span aria-hidden="true" className={`app-icon text-[14px] ${isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}`} data-icon={opt.icon} />
                         <span>{opt.label}</span>
                       </button>
                     );
@@ -1303,6 +1351,7 @@ const listContent = renderListContent();
           {listContent}
         </>
       )}
+
     </div>
   );
 }

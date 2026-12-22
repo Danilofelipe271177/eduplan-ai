@@ -204,7 +204,7 @@ window.AiSettingsModal = function AiSettingsModal({
           if (!cancelled) setFactoryStatus({
             supported: false,
             available: 'no',
-            message: err && err.message || 'Motor DocenteIA indisponível.'
+            message: err && err.message || 'Motor EduPlan indisponível.'
           });
         }
       }
@@ -371,8 +371,9 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[20px]"
-  }, "psychology")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "app-icon text-[20px]",
+    "data-icon": "brain"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
     id: "ai-settings-title",
     className: "font-extrabold text-lg text-foreground leading-tight"
   }, "Configura\xE7\xF5es do Motor de IA"), /*#__PURE__*/React.createElement("p", {
@@ -382,8 +383,9 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined"
-  }, "close"))), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon",
+    "data-icon": "x"
+  }))), /*#__PURE__*/React.createElement("div", {
     className: "p-6 space-y-4 overflow-y-auto flex-1 text-xs"
   }, /*#__PURE__*/React.createElement("div", {
     className: "p-3.5 bg-accent/60 border border-border rounded-2xl flex items-center justify-between gap-3"
@@ -391,14 +393,15 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "flex items-center gap-2.5 min-w-0"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-primary text-[20px]"
-  }, "account_circle"), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-primary text-[20px]",
+    "data-icon": "user-circle"
+  }), /*#__PURE__*/React.createElement("div", {
     className: "min-w-0"
   }, /*#__PURE__*/React.createElement("p", {
     className: "text-xs font-bold text-foreground"
   }, authUser ? 'Conectado como ' + authUser : 'Sessão de IA'), /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-muted-foreground"
-  }, authStatus && authStatus.login_required || loginRequired ? 'Login exigido para gerar com IA.' : 'Login não exigido neste servidor.'))), authUser ? /*#__PURE__*/React.createElement("button", {
+  }, authStatus && authStatus.login_required || loginRequired ? 'Login exigido para gerar com IA.' : 'Export de documentos liberado. A IA do servidor exige login configurado pelo administrador.'))), authUser ? /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: onLogout,
     className: "shrink-0 px-4 py-1.5 rounded-full border border-border text-foreground text-xs font-bold hover:bg-muted transition cursor-pointer"
@@ -429,7 +432,7 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "flex items-start justify-between gap-3 pt-1 border-t border-border"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-muted-foreground"
-  }, "Motor DocenteIA"), /*#__PURE__*/React.createElement("span", {
+  }, "Motor EduPlan AI"), /*#__PURE__*/React.createElement("span", {
     className: "font-mono font-bold text-foreground text-right"
   }, factoryStatus.provider ? `${factoryStatus.provider} — ` : '', availabilityLabel(factoryStatus.available)))), /*#__PURE__*/React.createElement("div", {
     className: "bg-accent/50 border border-border rounded-2xl p-3.5 space-y-1.5"
@@ -437,8 +440,9 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "flex items-center gap-2 pb-1.5 mb-0.5 border-b border-border"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-primary text-[16px]"
-  }, "speed"), /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-primary text-[16px]",
+    "data-icon": "gauge"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "text-xs font-bold text-foreground"
   }, "Desempenho")), performanceRow('Última geração', lastGenerationLabel), performanceRow('Latência p50 / p95', latencyLabel), performanceRow('Sessões', sessionsLabel), performanceRow('Operações', operationsLabel)), (needsDownload || downloadPercent !== null) && /*#__PURE__*/React.createElement("div", {
     className: "p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-2xl"
@@ -446,8 +450,9 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "flex items-start gap-2.5"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px] mt-0.5"
-  }, "download"), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-amber-600 dark:text-amber-400 text-[18px] mt-0.5",
+    "data-icon": "download"
+  }), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 min-w-0"
   }, /*#__PURE__*/React.createElement("p", {
     className: "text-xs font-bold text-foreground"
@@ -472,8 +477,9 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "auto_awesome")), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[18px]",
+    "data-icon": "sparkle"
+  })), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 min-w-0"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2 mb-1 flex-wrap"
@@ -490,13 +496,15 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "w-full px-4 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "bolt"), testing ? 'Testando Gemini Nano...' : 'Testar Gemini Nano'), testResult && /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[18px]",
+    "data-icon": "lightning"
+  }), testing ? 'Testando Gemini Nano...' : 'Testar Gemini Nano'), testResult && /*#__PURE__*/React.createElement("div", {
     className: `mt-2 p-2.5 rounded-xl border text-xs flex items-start gap-2 ${testResult.success ? 'bg-[#00b87a]/10 border-[#00b87a]/30 text-foreground' : 'bg-muted border-border text-muted-foreground'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: `material-symbols-outlined text-[16px] mt-0.5 ${testResult.success ? 'text-[#00b87a]' : 'text-muted-foreground'}`
-  }, testResult.success ? 'check_circle' : 'cancel'), /*#__PURE__*/React.createElement("span", {
+    className: `app-icon text-[16px] mt-0.5 ${testResult.success ? 'text-[#00b87a]' : 'text-muted-foreground'}`,
+    "data-icon": testResult.success ? 'check_circle' : 'cancel'
+  }), /*#__PURE__*/React.createElement("span", {
     className: "flex-1 min-w-0 break-words"
   }, testResult.message), typeof testResult.latency_ms === 'number' && testResult.latency_ms > 0 && /*#__PURE__*/React.createElement("span", {
     className: "font-mono font-bold shrink-0"
@@ -512,8 +520,9 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "px-5 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm transition flex items-center gap-1.5 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "save"), "Salvar Configura\xE7\xF5es")));
+    className: "app-icon text-[16px]",
+    "data-icon": "floppy-disk"
+  }), "Salvar Configura\xE7\xF5es")));
 };
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {

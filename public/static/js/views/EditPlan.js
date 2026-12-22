@@ -14,6 +14,9 @@ window.EditPlan = function EditPlan({
   const [summaryNotice, setSummaryNotice] = React.useState('');
   const [undoVisaoGeral, setUndoVisaoGeral] = React.useState(null);
   const [undoAtividadeVisao, setUndoAtividadeVisao] = React.useState(null);
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [saveStatus, setSaveStatus] = React.useState('idle');
+  const [dirty, setDirty] = React.useState(false);
   const noticeTimerRef = React.useRef(null);
   React.useEffect(() => () => {
     if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
@@ -65,15 +68,19 @@ window.EditPlan = function EditPlan({
         aplicar(resumo);
         notifySummary('Resumo aplicado. Use "Desfazer resumo" para restaurar o texto original.');
       } else {
-        notifySummary('Resumo on-device indisponível neste navegador');
+        notifySummary('Resumo indisponível neste navegador');
       }
     } catch (err) {
-      notifySummary('Resumo on-device indisponível neste navegador');
+      notifySummary('Resumo indisponível neste navegador');
     } finally {
       setIsSummarizing(false);
     }
   };
   const assinaturaCesta = JSON.stringify(editPlanData && (editPlanData.habilidades || editPlanData.skill_codes || editPlanData.basket) || []);
+  React.useEffect(() => {
+    if (!editPlanData) return;
+    setDirty(true);
+  }, [editPlanData]);
   React.useEffect(() => {
     if (!editPlanData || typeof window.deriveComponente !== 'function') return;
     const normalizar = valor => window.normComp ? window.normComp(valor) : valor || '';
@@ -168,73 +175,101 @@ window.EditPlan = function EditPlan({
     if (!item) return;
     handleEditPlanFieldChange('recursos_digitais', [...recursosAtuais, item]);
   };
-  if (!editPlanData) return null;
+  if (!editPlanData) {
+    return /*#__PURE__*/React.createElement(window.PlanState, {
+      kind: "error",
+      title: "Plano n\xE3o encontrado",
+      message: "O plano selecionado n\xE3o existe mais. Volte \xE0 lista e abra outro plano.",
+      icon: "warning"
+    });
+  }
   return /*#__PURE__*/React.createElement("div", {
     key: "edit-plan-view",
     className: "w-full flex flex-col min-h-screen bg-background"
-  }, /*#__PURE__*/React.createElement("header", {
-    className: "sticky top-0 z-30 px-4 sm:px-8 py-3 pt-safe bg-background/95 backdrop-blur-md border-b border-border flex justify-between items-center"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-3"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
+  }, /*#__PURE__*/React.createElement(window.PlanPageHeader, {
+    icon: "note-pencil",
+    title: "Editor do Plano de Aula",
+    subtitle: "Edite cada campo diretamente ou use IA para refinar",
+    badge: dirty ? 'Não salvo' : null,
+    variant: "editor",
+    onBack: () => {
       setEditPlanData(null);
       setCurrentView('lesson_plan');
     },
-    className: "p-2 rounded-full hover:bg-muted transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-muted-foreground"
-  }, "arrow_back")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", {
-    className: "font-bold text-lg text-foreground flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-primary"
-  }, "edit_note"), "Editor do Plano de Aula"), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground"
-  }, "Edite cada campo diretamente ou use IA para refinar"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
-      setEditPlanData(null);
-      setCurrentView('lesson_plan');
-    },
-    className: "px-4 py-2 rounded-full border border-border text-xs font-semibold text-foreground hover:bg-muted transition cursor-pointer"
-  }, "Cancelar"), /*#__PURE__*/React.createElement("button", {
-    onClick: handleSaveFullEdit,
-    className: "px-5 py-2 rounded-full bg-primary text-primary-foreground text-xs font-bold transition hover:brightness-110 flex items-center gap-1.5 cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "save"), "Salvar Altera\xE7\xF5es"))), /*#__PURE__*/React.createElement("div", {
+    actions: /*#__PURE__*/React.createElement(window.PlanActions, {
+      align: "start"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => {
+        setIsSaving(true);
+        setSaveStatus('saving');
+        Promise.resolve(handleSaveFullEdit()).then(() => {
+          setSaveStatus('saved');
+          setDirty(false);
+          if (typeof showNotification === 'function') showNotification('Alterações salvas com sucesso');
+          setTimeout(() => {
+            setSaveStatus('idle');
+            setIsSaving(false);
+          }, 2000);
+        }).catch(() => {
+          setSaveStatus('idle');
+          setIsSaving(false);
+        });
+      },
+      disabled: isSaving,
+      className: "plan-btn plan-btn--primary",
+      "aria-label": "Salvar Altera\xE7\xF5es"
+    }, saveStatus === 'saved' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "check"
+    }), "Salvo") : saveStatus === 'saving' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px] animate-spin",
+      "data-icon": "loader-circle"
+    }), "Salvando\u2026") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "floppy-disk"
+    }), "Salvar Altera\xE7\xF5es")))
+  }), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 px-4 sm:px-8 py-6 flex justify-center"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "max-w-[900px] w-full space-y-5"
+    className: "max-w-[900px] w-full space-y-8"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-card rounded-2xl border border-border p-6"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-primary mb-4 flex items-center gap-2"
+    className: "plan-section-group"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group__header"
   }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "info"), "Informa\xE7\xF5es Gerais"), /*#__PURE__*/React.createElement("div", {
-    className: "mb-4"
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1.5"
-  }, "Tema / T\xEDtulo da Aula"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2"
+    className: "plan-section-group__icon",
+    "data-icon": "info"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "plan-section-group__eyebrow"
+  }, "Bloco 1 \xB7 Identifica\xE7\xE3o"), /*#__PURE__*/React.createElement("h2", {
+    className: "plan-section-group__title"
+  }, "Identifica\xE7\xE3o do plano"))), /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group__body"
+  }, /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Informa\xE7\xF5es Gerais",
+    icon: "info"
+  }, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Tema / T\xEDtulo da Aula",
+    htmlFor: "edit-tema",
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": "Editar Tema / T\xEDtulo da Aula no editor completo",
+      onClick: () => handleOpenFieldModal('tema', 'Tema / Título da Aula', editPlanData.tema, 'input')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("input", {
+    id: "edit-tema",
     type: "text",
     value: editPlanData.tema || '',
-    onChange: e => handleEditPlanFieldChange('tema', e.target.value),
-    className: "flex-1 bg-input border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('tema', 'Tema / Título da Aula', editPlanData.tema, 'input'),
-    className: "px-3 py-2 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit"), "Editar"))), /*#__PURE__*/React.createElement("div", {
+    onChange: e => handleEditPlanFieldChange('tema', e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 sm:grid-cols-2 gap-4"
   }, [{
     key: 'disciplina',
@@ -248,45 +283,60 @@ window.EditPlan = function EditPlan({
   }, {
     key: 'metodologia',
     label: 'Metodologia'
-  }].map(f => /*#__PURE__*/React.createElement("div", {
-    key: f.key
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1.5"
-  }, f.label), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2"
+  }].map(f => /*#__PURE__*/React.createElement(window.PlanField, {
+    key: f.key,
+    label: f.label,
+    htmlFor: `edit-${f.key}`,
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": `Editar ${f.label} no editor completo`,
+      onClick: () => handleOpenFieldModal(f.key, f.label, editPlanData[f.key], 'input')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("input", {
+    id: `edit-${f.key}`,
     type: "text",
     value: editPlanData[f.key] || '',
-    onChange: e => handleEditPlanFieldChange(f.key, e.target.value),
-    className: "flex-1 bg-input border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal(f.key, f.label, editPlanData[f.key], 'input'),
-    className: "p-2 rounded-lg border border-border text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition cursor-pointer",
-    title: "Editar"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit"))))))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card rounded-2xl border border-border p-6"
+    onChange: e => handleEditPlanFieldChange(f.key, e.target.value)
+  }))))))), /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between mb-3"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-primary flex items-center gap-2"
+    className: "plan-section-group__header"
   }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "visibility"), "Vis\xE3o Geral da Aula"), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('visao_geral', 'Visão Geral da Aula', editPlanData.visao_geral, 'textarea'),
-    className: "px-3 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit"), "Editar")), /*#__PURE__*/React.createElement("textarea", {
+    className: "plan-section-group__icon",
+    "data-icon": "calendar"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "plan-section-group__eyebrow"
+  }, "Bloco 2 \xB7 Planejamento"), /*#__PURE__*/React.createElement("h2", {
+    className: "plan-section-group__title"
+  }, "O que ser\xE1 necess\xE1rio antes da aula"))), /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group__body"
+  }, /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Vis\xE3o Geral da Aula",
+    icon: "eye"
+  }, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Vis\xE3o Geral da Aula",
+    htmlFor: "edit-visao-geral",
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": "Editar Vis\xE3o Geral da Aula no editor completo",
+      onClick: () => handleOpenFieldModal('visao_geral', 'Visão Geral da Aula', editPlanData.visao_geral, 'textarea')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
+  }, /*#__PURE__*/React.createElement("textarea", {
+    id: "edit-visao-geral",
     rows: 4,
     value: editPlanData.visao_geral || '',
-    onChange: e => handleEditPlanFieldChange('visao_geral', e.target.value),
-    className: "w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-  }), summarizerSupported === true && /*#__PURE__*/React.createElement("div", {
+    onChange: e => handleEditPlanFieldChange('visao_geral', e.target.value)
+  })), summarizerSupported === true && /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2 mt-2 flex-wrap"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
@@ -295,8 +345,9 @@ window.EditPlan = function EditPlan({
     className: "px-3 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: `material-symbols-outlined text-[14px] ${isSummarizing ? 'animate-spin' : ''}`
-  }, "auto_awesome"), /*#__PURE__*/React.createElement("span", null, isSummarizing ? 'Resumindo...' : 'Resumir com IA')), undoVisaoGeral && editPlanData.visao_geral === undoVisaoGeral.applied && /*#__PURE__*/React.createElement("button", {
+    className: `app-icon text-[14px] ${isSummarizing ? 'animate-spin' : ''}`,
+    "data-icon": "magic-wand"
+  }), /*#__PURE__*/React.createElement("span", null, isSummarizing ? 'Resumindo...' : 'Resumir com IA')), undoVisaoGeral && editPlanData.visao_geral === undoVisaoGeral.applied && /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => {
       handleEditPlanFieldChange('visao_geral', undoVisaoGeral.original);
@@ -306,27 +357,32 @@ window.EditPlan = function EditPlan({
     className: "px-3 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-muted transition flex items-center gap-1 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "undo"), /*#__PURE__*/React.createElement("span", null, "Desfazer resumo"))), summaryNotice && /*#__PURE__*/React.createElement("p", {
+    className: "app-icon text-[14px]",
+    "data-icon": "arrow-counter-clockwise"
+  }), /*#__PURE__*/React.createElement("span", null, "Desfazer resumo"))), summaryNotice && /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-muted-foreground mt-2"
-  }, summaryNotice)), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card rounded-2xl border border-border p-6"
+  }, summaryNotice)), /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Materiais Necess\xE1rios",
+    icon: "package",
+    actions: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => handleEditPlanFieldChange('materiais_necessarios', [...(editPlanData.materiais_necessarios || []), '']),
+      className: "px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary hover:bg-muted transition flex items-center gap-1 cursor-pointer"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "plus"
+    }), "Adicionar")
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between mb-3"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-primary flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "inventory_2"), "Materiais Necess\xE1rios"), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleEditPlanFieldChange('materiais_necessarios', [...(editPlanData.materiais_necessarios || []), '']),
-    className: "px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary hover:bg-muted transition flex items-center gap-1 cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "add"), "Adicionar")), /*#__PURE__*/React.createElement("div", {
     className: "space-y-2"
-  }, (editPlanData.materiais_necessarios || []).map((item, idx) => /*#__PURE__*/React.createElement("div", {
+  }, (editPlanData.materiais_necessarios || []).length === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "es-card"
+  }, /*#__PURE__*/React.createElement(window.PlanState, {
+    kind: "empty",
+    title: "Nenhum material informado",
+    message: "Use \"Adicionar\" para registrar o primeiro item.",
+    icon: "package"
+  })), (editPlanData.materiais_necessarios || []).map((item, idx) => /*#__PURE__*/React.createElement("div", {
     key: idx,
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("span", {
@@ -348,93 +404,30 @@ window.EditPlan = function EditPlan({
     className: "p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "close")))))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card rounded-2xl border border-border p-6"
+    className: "app-icon text-[16px]",
+    "data-icon": "x"
+  })))))), /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Prepara\xE7\xE3o Necess\xE1ria",
+    icon: "list-checks",
+    actions: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => handleEditPlanFieldChange('preparacao_necessaria', [...(editPlanData.preparacao_necessaria || []), '']),
+      className: "px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary hover:bg-muted transition flex items-center gap-1 cursor-pointer"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "plus"
+    }), "Adicionar")
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between gap-3 mb-3 flex-wrap"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-primary flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "devices"), "Recursos Digitais & Sugest\xF5es"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2 flex-wrap"
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "search",
-    value: buscaRecurso,
-    onChange: e => setBuscaRecurso(e.target.value),
-    placeholder: "Buscar recurso\u2026",
-    "aria-label": "Buscar recurso no cat\xE1logo",
-    className: "bg-input border border-border rounded-full px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring w-[170px]"
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary flex items-center gap-1 select-none"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "add"), "Adicionar"), /*#__PURE__*/React.createElement("select", {
-    value: novoRecursoId,
-    onChange: adicionarRecurso,
-    "aria-label": "Adicionar recurso digital do cat\xE1logo",
-    className: "bg-input border border-border rounded-full px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer max-w-[280px]"
-  }, /*#__PURE__*/React.createElement("option", {
-    value: ""
-  }, opcoesVisiveis.length > 0 ? 'Selecione um recurso…' : opcoesRecursos.length > 0 ? 'Nenhum recurso encontrado' : 'Catálogo indisponível'), opcoesVisiveis.map(item => /*#__PURE__*/React.createElement("option", {
-    key: item.id,
-    value: item.id
-  }, `${rotuloRecurso(item.tipo)} · ${item.titulo}`))))), /*#__PURE__*/React.createElement("div", {
     className: "space-y-2"
-  }, recursosAtuais.length === 0 && /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground"
-  }, "Nenhum recurso digital neste plano. Use o seletor acima para anexar itens do cat\xE1logo."), recursosAtuais.map((recurso, idx) => /*#__PURE__*/React.createElement("div", {
-    key: recurso.id || idx,
-    className: "flex items-start gap-2"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px] text-primary shrink-0 mt-2"
-  }, iconeRecurso(recurso.tipo)), /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 min-w-0 bg-input border border-border rounded-lg px-3 py-2"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start justify-between gap-2"
-  }, recurso.url ? /*#__PURE__*/React.createElement("a", {
-    href: recurso.url,
-    target: "_blank",
-    rel: "noopener noreferrer",
-    className: "text-sm font-semibold text-foreground underline-offset-2 hover:underline hover:text-primary break-words"
-  }, recurso.titulo) : /*#__PURE__*/React.createElement("span", {
-    className: "text-sm font-semibold text-foreground break-words"
-  }, recurso.titulo), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleEditPlanFieldChange('recursos_digitais', recursosAtuais.filter((_, i) => i !== idx)),
-    className: "p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer shrink-0"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "close"))), recurso.descricao && /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground mt-1 leading-relaxed"
-  }, recurso.descricao), recurso.dica_professor && /*#__PURE__*/React.createElement("p", {
-    className: "text-[11px] italic text-muted-foreground mt-1"
-  }, "Dica para o professor: ", recurso.dica_professor), recurso.dica_aluno && /*#__PURE__*/React.createElement("p", {
-    className: "text-[11px] italic text-muted-foreground mt-1"
-  }, "Dica para o aluno: ", recurso.dica_aluno), recurso.fonte && /*#__PURE__*/React.createElement("p", {
-    className: "text-[10px] text-muted-foreground mt-1"
-  }, "Fonte: ", recurso.fonte)))))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card rounded-2xl border border-border p-6"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between mb-3"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-primary flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "checklist"), "Prepara\xE7\xE3o Necess\xE1ria"), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleEditPlanFieldChange('preparacao_necessaria', [...(editPlanData.preparacao_necessaria || []), '']),
-    className: "px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary hover:bg-muted transition flex items-center gap-1 cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "add"), "Adicionar")), /*#__PURE__*/React.createElement("div", {
-    className: "space-y-2"
-  }, (editPlanData.preparacao_necessaria || []).map((item, idx) => /*#__PURE__*/React.createElement("div", {
+  }, (editPlanData.preparacao_necessaria || []).length === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "es-card"
+  }, /*#__PURE__*/React.createElement(window.PlanState, {
+    kind: "empty",
+    title: "Nenhuma prepara\xE7\xE3o registrada",
+    message: "Use \"Adicionar\" para listar o que preparar antes da aula.",
+    icon: "list-checks"
+  })), (editPlanData.preparacao_necessaria || []).map((item, idx) => /*#__PURE__*/React.createElement("div", {
     key: idx,
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("span", {
@@ -456,66 +449,167 @@ window.EditPlan = function EditPlan({
     className: "p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[16px]"
-  }, "close")))))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card rounded-2xl border border-border p-6"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-[#f7b928] mb-4 flex items-center gap-2"
+    className: "app-icon text-[16px]",
+    "data-icon": "x"
+  })))))), /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Recursos Digitais & Sugest\xF5es",
+    icon: "devices"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-end gap-2 mb-3 flex-wrap"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "search",
+    value: buscaRecurso,
+    onChange: e => setBuscaRecurso(e.target.value),
+    placeholder: "Buscar recurso\u2026",
+    "aria-label": "Buscar recurso no cat\xE1logo",
+    className: "bg-input border border-border rounded-full px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring w-[170px]"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "px-3 py-1.5 rounded-full bg-accent text-xs font-semibold text-primary flex items-center gap-1 select-none"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "warning"), "Equ\xEDvocos Comuns"), /*#__PURE__*/React.createElement("div", {
+    className: "app-icon text-[14px]",
+    "data-icon": "plus"
+  }), "Adicionar"), /*#__PURE__*/React.createElement("select", {
+    value: novoRecursoId,
+    onChange: adicionarRecurso,
+    "aria-label": "Adicionar recurso digital do cat\xE1logo",
+    className: "bg-input border border-border rounded-full px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer max-w-[280px]"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, opcoesVisiveis.length > 0 ? 'Selecione um recurso…' : opcoesRecursos.length > 0 ? 'Nenhum recurso encontrado' : 'Catálogo indisponível'), opcoesVisiveis.map(item => /*#__PURE__*/React.createElement("option", {
+    key: item.id,
+    value: item.id
+  }, `${rotuloRecurso(item.tipo)} · ${item.titulo}`)))), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, recursosAtuais.length === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "es-card"
+  }, /*#__PURE__*/React.createElement(window.PlanState, {
+    kind: "empty",
+    title: "Nenhum recurso digital neste plano",
+    message: "Selecione um item do cat\xE1logo no campo acima para anexar.",
+    icon: "devices"
+  })), recursosAtuais.map((recurso, idx) => /*#__PURE__*/React.createElement("div", {
+    key: recurso.id || idx,
+    className: "flex items-start gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon text-[16px] text-primary shrink-0 mt-2",
+    "data-icon": iconeRecurso(recurso.tipo)
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "flex-1 min-w-0 bg-input border border-border rounded-lg px-3 py-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-start justify-between gap-2"
+  }, recurso.url ? /*#__PURE__*/React.createElement("a", {
+    href: recurso.url,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    className: "text-sm font-semibold text-foreground underline-offset-2 hover:underline hover:text-primary break-words"
+  }, recurso.titulo) : /*#__PURE__*/React.createElement("span", {
+    className: "text-sm font-semibold text-foreground break-words"
+  }, recurso.titulo), /*#__PURE__*/React.createElement("button", {
+    onClick: () => handleEditPlanFieldChange('recursos_digitais', recursosAtuais.filter((_, i) => i !== idx)),
+    className: "p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer shrink-0"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon text-[16px]",
+    "data-icon": "x"
+  }))), recurso.descricao && /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-muted-foreground mt-1 leading-relaxed"
+  }, recurso.descricao), recurso.dica_professor && /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] italic text-muted-foreground mt-1"
+  }, "Dica para o professor: ", recurso.dica_professor), recurso.dica_aluno && /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] italic text-muted-foreground mt-1"
+  }, "Dica para o aluno: ", recurso.dica_aluno), recurso.fonte && /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-muted-foreground mt-1"
+  }, "Fonte: ", recurso.fonte)))))))), /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group__header"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "plan-section-group__icon",
+    "data-icon": "play-circle"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "plan-section-group__eyebrow"
+  }, "Bloco 3 \xB7 Execu\xE7\xE3o"), /*#__PURE__*/React.createElement("h2", {
+    className: "plan-section-group__title"
+  }, "O que acontece em sala de aula"))), /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group__body"
+  }, /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Equ\xEDvocos Comuns",
+    icon: "warning"
+  }, (editPlanData.equivocos_comuns || []).length === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "es-card"
+  }, /*#__PURE__*/React.createElement(window.PlanState, {
+    kind: "empty",
+    title: "Nenhum equ\xEDvoco mapeado",
+    message: "Registre os equ\xEDvocos recorrentes da turma e onde abord\xE1-los.",
+    icon: "warning"
+  })), /*#__PURE__*/React.createElement("div", {
     className: "space-y-3"
   }, (editPlanData.equivocos_comuns || []).map((eq, idx) => /*#__PURE__*/React.createElement("div", {
     key: idx,
-    className: "bg-[#f7b928]/10 rounded-xl border border-[#f7b928]/30 p-4 space-y-3"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-[#f7b928] mb-1"
-  }, "Equ\xEDvoco"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start gap-2"
+    className: "rounded-xl border border-border p-4 space-y-3",
+    style: {
+      backgroundColor: 'color-mix(in srgb, var(--accent-warning) 10%, transparent)',
+      borderColor: 'color-mix(in srgb, var(--accent-warning) 30%, transparent)'
+    }
+  }, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: `Equívoco ${idx + 1}`,
+    htmlFor: `edit-equivoco-${idx}`,
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": `Editar Equívoco ${idx + 1} no editor completo`,
+      onClick: () => handleOpenFieldModal(`equivocos_comuns.${idx}.equivoco`, `Equívoco #${idx + 1}`, eq.equivoco, 'textarea')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("textarea", {
+    id: `edit-equivoco-${idx}`,
     rows: 2,
     value: eq.equivoco || '',
-    onChange: e => handleEditPlanFieldChange(`equivocos_comuns.${idx}.equivoco`, e.target.value),
-    className: "flex-1 bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal(`equivocos_comuns.${idx}.equivoco`, `Equívoco #${idx + 1}`, eq.equivoco, 'textarea'),
-    className: "p-2 rounded-lg border border-[#f7b928]/30 text-[#f7b928] hover:bg-[#f7b928]/20 transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit")))), /*#__PURE__*/React.createElement("div", {
+    onChange: e => handleEditPlanFieldChange(`equivocos_comuns.${idx}.equivoco`, e.target.value)
+  })), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 sm:grid-cols-2 gap-3"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-[#f7b928] mb-1"
-  }, "Onde Abordar"), /*#__PURE__*/React.createElement("input", {
+  }, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Onde Abordar",
+    htmlFor: `edit-equivoco-onde-${idx}`
+  }, /*#__PURE__*/React.createElement("input", {
+    id: `edit-equivoco-onde-${idx}`,
     type: "text",
     value: eq.onde_abordar || '',
-    onChange: e => handleEditPlanFieldChange(`equivocos_comuns.${idx}.onde_abordar`, e.target.value),
-    className: "w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-[#f7b928] mb-1"
-  }, "Estrat\xE9gias"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2"
+    onChange: e => handleEditPlanFieldChange(`equivocos_comuns.${idx}.onde_abordar`, e.target.value)
+  })), /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Estrat\xE9gias",
+    htmlFor: `edit-equivoco-estrategias-${idx}`,
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": `Editar Estratégias de equívoco ${idx + 1} no editor completo`,
+      onClick: () => handleOpenFieldModal(`equivocos_comuns.${idx}.estrategias`, `Estratégias #${idx + 1}`, eq.estrategias, 'textarea')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("input", {
+    id: `edit-equivoco-estrategias-${idx}`,
     type: "text",
     value: eq.estrategias || '',
-    onChange: e => handleEditPlanFieldChange(`equivocos_comuns.${idx}.estrategias`, e.target.value),
-    className: "flex-1 bg-card border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal(`equivocos_comuns.${idx}.estrategias`, `Estratégias #${idx + 1}`, eq.estrategias, 'textarea'),
-    className: "p-2 rounded-lg border border-[#f7b928]/30 text-[#f7b928] hover:bg-[#f7b928]/20 transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit"))))))))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card rounded-2xl border border-border p-6"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-primary mb-4 flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "school"), "Atividades (", (editPlanData.atividades || []).length, ")"), /*#__PURE__*/React.createElement("div", {
+    onChange: e => handleEditPlanFieldChange(`equivocos_comuns.${idx}.estrategias`, e.target.value)
+  }))))))), /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Atividades",
+    icon: "graduation-cap"
+  }, (editPlanData.atividades || []).length === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "es-card"
+  }, /*#__PURE__*/React.createElement(window.PlanState, {
+    kind: "empty",
+    title: "Nenhuma atividade registrada",
+    message: "Use \"Adicionar\" para criar a primeira atividade do plano.",
+    icon: "graduation-cap"
+  })), /*#__PURE__*/React.createElement("div", {
     className: "space-y-4"
   }, (editPlanData.atividades || []).map((atv, idx) => /*#__PURE__*/React.createElement("div", {
     key: idx,
@@ -524,38 +618,44 @@ window.EditPlan = function EditPlan({
     className: "flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-xs font-bold text-primary uppercase tracking-wider"
-  }, "Atividade ", idx + 1)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1"
-  }, "T\xEDtulo"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2"
+  }, "Atividade ", idx + 1)), /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "T\xEDtulo",
+    htmlFor: `edit-atv-${idx}-titulo`,
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": `Editar Título da Atividade ${idx + 1} no editor completo`,
+      onClick: () => handleOpenFieldModal('atividades', `Título - Atividade ${idx + 1}`, atv.titulo, 'input', idx, 'titulo')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("input", {
+    id: `edit-atv-${idx}-titulo`,
     type: "text",
     value: atv.titulo || '',
-    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'titulo'),
-    className: "flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('atividades', `Título - Atividade ${idx + 1}`, atv.titulo, 'input', idx, 'titulo'),
-    className: "p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1"
-  }, "Vis\xE3o Geral"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start gap-2"
+    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'titulo')
+  })), /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Vis\xE3o Geral",
+    htmlFor: `edit-atv-${idx}-visao`,
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": `Editar Visão Geral da Atividade ${idx + 1} no editor completo`,
+      onClick: () => handleOpenFieldModal('atividades', `Visão Geral - Atividade ${idx + 1}`, atv.visao_geral, 'textarea', idx, 'visao_geral')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("textarea", {
+    id: `edit-atv-${idx}-visao`,
     rows: 2,
     value: atv.visao_geral || '',
-    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'visao_geral'),
-    className: "flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('atividades', `Visão Geral - Atividade ${idx + 1}`, atv.visao_geral, 'textarea', idx, 'visao_geral'),
-    className: "p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit"))), summarizerSupported === true && /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2 mt-1.5 flex-wrap"
+    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'visao_geral')
+  })), summarizerSupported === true && /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 flex-wrap"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => resumirCampo(atv.visao_geral || '', 'Visão geral de atividade de plano de aula', valor => handleEditPlanFieldChange('atividades', valor, idx, 'visao_geral'), undo => setUndoAtividadeVisao({
@@ -566,8 +666,9 @@ window.EditPlan = function EditPlan({
     className: "px-3 py-1.5 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-accent hover:text-primary hover:border-primary transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: `material-symbols-outlined text-[14px] ${isSummarizing ? 'animate-spin' : ''}`
-  }, "auto_awesome"), /*#__PURE__*/React.createElement("span", null, isSummarizing ? 'Resumindo...' : 'Resumir com IA')), undoAtividadeVisao && undoAtividadeVisao.idx === idx && atv.visao_geral === undoAtividadeVisao.applied && /*#__PURE__*/React.createElement("button", {
+    className: `app-icon text-[14px] ${isSummarizing ? 'animate-spin' : ''}`,
+    "data-icon": "magic-wand"
+  }), /*#__PURE__*/React.createElement("span", null, isSummarizing ? 'Resumindo...' : 'Resumir com IA')), undoAtividadeVisao && undoAtividadeVisao.idx === idx && atv.visao_geral === undoAtividadeVisao.applied && /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => {
       handleEditPlanFieldChange('atividades', undoAtividadeVisao.original, idx, 'visao_geral');
@@ -577,123 +678,181 @@ window.EditPlan = function EditPlan({
     className: "px-3 py-1.5 rounded-full border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted transition flex items-center gap-1 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "undo"), /*#__PURE__*/React.createElement("span", null, "Desfazer resumo")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1"
-  }, "Descri\xE7\xE3o Detalhada"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start gap-2"
+    className: "app-icon text-[14px]",
+    "data-icon": "arrow-counter-clockwise"
+  }), /*#__PURE__*/React.createElement("span", null, "Desfazer resumo"))), /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Descri\xE7\xE3o Detalhada",
+    htmlFor: `edit-atv-${idx}-descricao`,
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": `Editar Descrição da Atividade ${idx + 1} no editor completo`,
+      onClick: () => handleOpenFieldModal('atividades', `Descrição - Atividade ${idx + 1}`, atv.descricao, 'textarea', idx, 'descricao')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("textarea", {
+    id: `edit-atv-${idx}-descricao`,
     rows: 4,
     value: atv.descricao || '',
-    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'descricao'),
-    className: "flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('atividades', `Descrição - Atividade ${idx + 1}`, atv.descricao, 'textarea', idx, 'descricao'),
-    className: "p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit")))), /*#__PURE__*/React.createElement("div", {
+    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'descricao')
+  })), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 sm:grid-cols-2 gap-3"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1"
-  }, "Equ\xEDvoco Comum"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start gap-2"
+  }, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Equ\xEDvoco Comum",
+    htmlFor: `edit-atv-${idx}-equivoco`,
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": `Editar Equívoco da Atividade ${idx + 1} no editor completo`,
+      onClick: () => handleOpenFieldModal('atividades', `Equívoco - Atividade ${idx + 1}`, atv.equivoco_comum, 'textarea', idx, 'equivoco_comum')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("textarea", {
+    id: `edit-atv-${idx}-equivoco`,
     rows: 2,
     value: atv.equivoco_comum || '',
-    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'equivoco_comum'),
-    className: "flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('atividades', `Equívoco - Atividade ${idx + 1}`, atv.equivoco_comum, 'textarea', idx, 'equivoco_comum'),
-    className: "p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1"
-  }, "Diferencia\xE7\xE3o (DUA)"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start gap-2"
+    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'equivoco_comum')
+  })), /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Diferencia\xE7\xE3o (DUA)",
+    htmlFor: `edit-atv-${idx}-diferenciacao`,
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": `Editar Diferenciação DUA da Atividade ${idx + 1} no editor completo`,
+      onClick: () => handleOpenFieldModal('atividades', `Diferenciação - Atividade ${idx + 1}`, atv.diferenciacao, 'textarea', idx, 'diferenciacao')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("textarea", {
+    id: `edit-atv-${idx}-diferenciacao`,
     rows: 2,
     value: atv.diferenciacao || '',
-    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'diferenciacao'),
-    className: "flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('atividades', `Diferenciação - Atividade ${idx + 1}`, atv.diferenciacao, 'textarea', idx, 'diferenciacao'),
-    className: "p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
+    onChange: e => handleEditPlanFieldChange('atividades', e.target.value, idx, 'diferenciacao')
+  }))))))))), /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group__header"
   }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit"))))))))), /*#__PURE__*/React.createElement("div", {
-    className: "bg-card rounded-2xl border border-border p-6"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-primary mb-4 flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "assignment"), "Avalia\xE7\xE3o / Ticket de Sa\xEDda"), /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group__icon",
+    "data-icon": "clipboard-text"
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "plan-section-group__eyebrow"
+  }, "Bloco 4 \xB7 Avalia\xE7\xE3o"), /*#__PURE__*/React.createElement("h2", {
+    className: "plan-section-group__title"
+  }, "Como voc\xEA vai avaliar a aprendizagem"))), /*#__PURE__*/React.createElement("div", {
+    className: "plan-section-group__body"
+  }, /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Avalia\xE7\xE3o / Ticket de Sa\xEDda",
+    icon: "clipboard-text"
+  }, /*#__PURE__*/React.createElement("div", {
     className: "space-y-4"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1.5"
-  }, "Tarefa"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start gap-2"
+  }, /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Tarefa",
+    htmlFor: "edit-avaliacao-tarefa",
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": "Editar Tarefa de Avalia\xE7\xE3o no editor completo",
+      onClick: () => handleOpenFieldModal('avaliacao.tarefa', 'Tarefa de Avaliação', editPlanData.avaliacao?.tarefa, 'textarea')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("textarea", {
+    id: "edit-avaliacao-tarefa",
     rows: 3,
     value: editPlanData.avaliacao?.tarefa || '',
-    onChange: e => handleEditPlanFieldChange('avaliacao.tarefa', e.target.value),
-    className: "flex-1 bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('avaliacao.tarefa', 'Tarefa de Avaliação', editPlanData.avaliacao?.tarefa, 'textarea'),
-    className: "p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-xs font-bold text-muted-foreground mb-1.5"
-  }, "Resposta Exemplar"), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-start gap-2"
+    onChange: e => handleEditPlanFieldChange('avaliacao.tarefa', e.target.value)
+  })), /*#__PURE__*/React.createElement(window.PlanField, {
+    label: "Resposta Exemplar",
+    htmlFor: "edit-avaliacao-resposta",
+    action: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "plan-field__action-btn plan-hit",
+      "aria-label": "Editar Resposta Exemplar no editor completo",
+      onClick: () => handleOpenFieldModal('avaliacao.resposta_exemplar', 'Resposta Exemplar', editPlanData.avaliacao?.resposta_exemplar, 'textarea')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon",
+      "data-icon": "pencil"
+    }), "Editar")
   }, /*#__PURE__*/React.createElement("textarea", {
+    id: "edit-avaliacao-resposta",
     rows: 3,
     value: editPlanData.avaliacao?.resposta_exemplar || '',
-    onChange: e => handleEditPlanFieldChange('avaliacao.resposta_exemplar', e.target.value),
-    className: "flex-1 bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => handleOpenFieldModal('avaliacao.resposta_exemplar', 'Resposta Exemplar', editPlanData.avaliacao?.resposta_exemplar, 'textarea'),
-    className: "p-2 rounded-lg border border-border text-primary hover:bg-accent transition cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[14px]"
-  }, "edit")))))), /*#__PURE__*/React.createElement("section", {
-    "aria-label": "Habilidades BNCC vinculadas",
-    className: "px-1 py-2"
-  }, /*#__PURE__*/React.createElement("h2", {
-    className: "font-bold text-sm text-primary mb-3 flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "menu_book"), "Habilidades BNCC"), (editPlanData.habilidades || []).length === 0 ? /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-muted-foreground"
-  }, "Nenhuma habilidade vinculada a este plano.") : /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap gap-2"
-  }, (editPlanData.habilidades || []).map((h, idx) => /*#__PURE__*/React.createElement("div", {
-    key: idx,
-    className: "inline-flex items-center gap-1.5 bg-accent border border-border rounded-full px-3 py-1.5"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "text-xs font-bold text-primary font-mono"
-  }, h.codigo || h))))), /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-end gap-3 pb-8"
+    onChange: e => handleEditPlanFieldChange('avaliacao.resposta_exemplar', e.target.value)
+  })))), /*#__PURE__*/React.createElement(window.PlanCard, {
+    title: "Habilidades BNCC",
+    icon: "book-open"
+  }, (editPlanData.habilidades || []).length === 0 ? /*#__PURE__*/React.createElement("div", {
+    className: "es-card"
+  }, /*#__PURE__*/React.createElement(window.PlanState, {
+    kind: "empty",
+    title: "Nenhuma habilidade vinculada",
+    message: "Vincule habilidades BNCC ao plano na tela de Novo Plano.",
+    icon: "book-open"
+  })) : /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-2 pt-3"
+  }, (editPlanData.habilidades || []).map((h, idx) => {
+    const codigoHab = h.codigo || h;
+    const slug = typeof window.EixoTheme !== 'undefined' && typeof window.EixoTheme.doCodigo === 'function' ? window.EixoTheme.doCodigo(codigoHab) : null;
+    const eixo = slug ? window.EixoTheme.lista().find(e => e.slug === slug) : null;
+    const chipClass = slug ? 'bncc-chip--' + slug : 'bncc-chip--outro';
+    return /*#__PURE__*/React.createElement("div", {
+      key: idx,
+      className: `bncc-chip ${chipClass}`,
+      title: eixo ? 'Eixo: ' + eixo.nome : undefined
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "text-xs font-bold text-primary font-mono"
+    }, codigoHab));
+  }))))), /*#__PURE__*/React.createElement(window.PlanActions, {
+    align: "end"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       setEditPlanData(null);
       setCurrentView('lesson_plan');
     },
-    className: "px-5 py-3 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition cursor-pointer"
+    className: "plan-btn"
   }, "Cancelar"), /*#__PURE__*/React.createElement("button", {
-    onClick: handleSaveFullEdit,
-    className: "px-6 py-3 rounded-full bg-primary text-primary-foreground text-sm font-bold transition hover:brightness-110 flex items-center gap-2 cursor-pointer"
-  }, /*#__PURE__*/React.createElement("span", {
+    onClick: () => {
+      setIsSaving(true);
+      setSaveStatus('saving');
+      Promise.resolve(handleSaveFullEdit()).then(() => {
+        setSaveStatus('saved');
+        setDirty(false);
+        if (typeof showNotification === 'function') showNotification('Alterações salvas com sucesso');
+        setTimeout(() => {
+          setSaveStatus('idle');
+          setIsSaving(false);
+        }, 2000);
+      }).catch(() => {
+        setSaveStatus('idle');
+        setIsSaving(false);
+      });
+    },
+    disabled: isSaving,
+    className: "plan-btn plan-btn--primary",
+    "aria-label": "Salvar Altera\xE7\xF5es"
+  }, saveStatus === 'saved' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px]"
-  }, "save"), "Salvar Altera\xE7\xF5es")))));
+    className: "app-icon text-[18px]",
+    "data-icon": "check"
+  }), "Salvo") : saveStatus === 'saving' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon text-[18px] animate-spin",
+    "data-icon": "loader-circle"
+  }), "Salvando\u2026") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon text-[18px]",
+    "data-icon": "floppy-disk"
+  }), "Salvar Altera\xE7\xF5es"))))));
 };

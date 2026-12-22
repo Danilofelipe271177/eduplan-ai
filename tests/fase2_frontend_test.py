@@ -15,7 +15,10 @@ def test_index_publico_sem_babel_no_navegador():
     html = open(os.path.join(ROOT, "public", "index.html"), encoding="utf-8").read()
     assert "text/babel" not in html
     assert "@babel/standalone" not in html
-    assert "unpkg.com" not in html
+    # Phosphor Icons (CSS da referência) é a única exceção no unpkg;
+    # script de CDN continua proibido.
+    assert 'src="https://unpkg.com' not in html
+    assert html.count("unpkg.com") == html.count("@phosphor-icons/web")
     assert "vendor/react.production.min.js" in html
 
 
