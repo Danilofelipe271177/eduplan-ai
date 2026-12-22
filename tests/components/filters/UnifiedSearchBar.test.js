@@ -88,7 +88,10 @@ describe('UnifiedSearchBar', () => {
       const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
       expect(input).toBeInTheDocument();
       expect(input).toHaveAttribute('aria-autocomplete', 'list');
-      expect(input).toHaveAttribute('aria-controls', 'search-suggestions');
+      // Fechado/sem sugestões não há listbox no DOM: aria-controls apontando
+      // para id inexistente é violação axe (aria-valid-attr-value).
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
     });
 
     test('renders search icon', () => {
@@ -368,6 +371,11 @@ describe('UnifiedSearchBar', () => {
       renderComponent();
       const input = screen.getByPlaceholderText('Buscar por tema, disciplina, série ou habilidade...');
       expect(input).toHaveAttribute('aria-autocomplete', 'list');
+      // aria-controls só existe com a listbox montada (dropdown aberto)
+      expect(input).not.toHaveAttribute('aria-controls');
+      fireEvent.focus(input);
+      act(() => jest.runAllTimers());
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
       expect(input).toHaveAttribute('aria-controls', 'search-suggestions');
     });
 

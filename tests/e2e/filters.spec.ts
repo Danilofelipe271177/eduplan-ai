@@ -5,24 +5,22 @@ import AxeBuilder from '@axe-core/playwright';
 // Task 9 — A11y audit (axe-core, WCAG 2.1 AA) + 7 critical E2E flows for the
 // modernized "Meus Planos de Aula" filters.
 //
-// Entry point: the Vite dev server. The repo root `index.html` is a Vite
-// shell; the real legacy app mounts through the legacy bridge at
-// `/?legacy=1`. openApp() probes `/?legacy=1` first and falls back to `/`,
-// so the suite keeps working once the feature flag + bridge wiring (Task 10)
-// makes the root entry render the app directly.
+// Entry point: o build de produção (public/, gerado por
+// `npm run build:frontend`) servido estaticamente — ver playwright.config.ts.
+// É o mesmo frontend publicado (referência aprovada pelo Danilo), sem Vite
+// dev server nem bridge legado com CDN.
 // ────────────────────────────────────────────────────────────────────────────
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
-const BOOT_TIMEOUT_MS = 20_000;
+const BOOT_TIMEOUT_MS = 15_000;
 
 const APP_CRASH_MSG =
-  'The "Meus Planos de Aula" view did not render. SavedPlans requires the modern filter stack at runtime: ' +
-  'window.NEW_FILTERS_ENABLED === true, window.FilterProvider/useFilters and the filter component scripts. ' +
-  'That wiring is Task 10 (feature flag + legacy bridge). See task-9-report.md.';
+  'A view "Meus Planos de Aula" não renderizou (heading/busca ausentes). ' +
+  'SavedPlans exige a stack moderna de filtros (NEW_FILTERS_ENABLED, FilterProvider).';
 
 const APP_BOOT_MSG =
-  'App shell never booted (tried /?legacy=1 and /). Expected a visible nav button "Planos". ' +
-  'The Vite legacy bridge must mount the full legacy app (React, Babel, view scripts). See task-9-report.md.';
+  'App shell não bootou em /. Esperado botão de navegação "Planos" visível ' +
+  'no build estático de produção (public/).';
 
 // ── Locators ────────────────────────────────────────────────────────────────
 
@@ -47,11 +45,12 @@ const savePresetButton = (page: Page) =>
 
 const presetDialog = (page: Page) => page.getByRole('dialog', { name: 'Salvar predefinição' });
 
-// Sem botão de filtros: o foco/clique na busca abre o painel.
-// Desktop (≥1024px): FilterPopover → role=dialog com
-// aria-label="Filtros de planos de aula", id="saved-plans-filter-popover".
-// Mobile/Tablet (<1024px): bottom sheet (MobileFilterSheet) → role=dialog com
-// aria-label="Filtros de planos de aula", id="saved-plans-filter-sheet".
+// Desktop (≥1024px): botão explícito "Filtros" abre o FilterPopover
+// in-flow (role=dialog, aria-label="Filtros de planos de aula",
+// id="saved-plans-filter-popover"); foco na busca NÃO abre o painel
+// (decisão de UX da UI atual: não cobrir o grid ao digitar).
+// Mobile/Tablet (<1024px): foco/clique na busca abre a bottom sheet
+// (MobileFilterSheet, id="saved-plans-filter-sheet").
 // Seleciona por aria-label + visibilidade.
 const filterPanel = (page: Page) => {
   return page.locator('[aria-label="Filtros de planos de aula"]').filter({ visible: true });
@@ -69,31 +68,9 @@ const isDesktopView = (page: Page) => (page.viewportSize()?.width ?? 1280) >= 10
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-/**
- * useURLSync serializes filter state and drops unrelated query params, which
- * removes the dev-only `legacy=1` bridge flag. Re-add it so reload / new-tab
- * navigations still mount the app under the Vite dev server.
- */
-function withLegacyFlag(url: string): string {
-  const u = new URL(url);
-  u.searchParams.set('legacy', '1');
-  return u.toString();
-}
-
 async function openApp(page: Page): Promise<void> {
-  const attempts = [
-    { entry: '/?legacy=1', timeout: BOOT_TIMEOUT_MS },
-    { entry: '/', timeout: 5_000 },
-  ];
-  for (const { entry, timeout } of attempts) {
-    await page.goto(entry);
-    const booted = await navToSavedPlans(page)
-      .waitFor({ state: 'visible', timeout })
-      .then(() => true)
-      .catch(() => false);
-    if (booted) return;
-  }
-  await expect(navToSavedPlans(page), APP_BOOT_MSG).toBeVisible({ timeout: 2_000 });
+  await page.goto('/');
+  await expect(navToSavedPlans(page), APP_BOOT_MSG).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
 }
 
 async function openSavedPlans(page: Page, opts: { freshLoad?: boolean } = {}): Promise<void> {
@@ -105,18 +82,30 @@ async function openSavedPlans(page: Page, opts: { freshLoad?: boolean } = {}): P
   await expect(searchInput(page), APP_CRASH_MSG).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
 }
 
+const filtersTrigger = (page: Page) =>
+  page.getByRole('button', { name: /^Filtros(, \d+ ativos)?$/ });
+
 /**
- * Abre o painel de filtros: foca a busca (sem botão — o foco/clique na
- * barra de pesquisa abre o painel em todos os breakpoints).
- * - Desktop (≥1024px): popover ancorado (#saved-plans-filter-popover).
- * - Mobile/Tablet (<1024px): bottom sheet (#saved-plans-filter-sheet).
+ * Abre o painel de filtros pelo gatilho real de cada breakpoint:
+ * - Desktop (≥1024px): botão "Filtros" ao lado da busca (popover in-flow).
+ * - Mobile/Tablet (<1024px): foco/clique na busca (bottom sheet).
  */
 async function openFilterPanel(page: Page) {
   const panel = filterPanel(page);
   // Se já há painel visível, retorna (idempotente)
   if ((await panel.count()) > 0) return panel;
-  // Caso contrário, foca a busca para abrir o painel
-  await searchInput(page).click();
+  if (isDesktopView(page)) {
+    await filtersTrigger(page).click();
+  } else {
+    // Se a busca já está focada, clique não dispara onFocus de novo; e logo
+    // após fechar a sheet há janela anti-reabertura de 500ms no app.
+    for (let attempt = 0; attempt < 3 && (await panel.count()) === 0; attempt++) {
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await searchInput(page).click();
+      await panel.waitFor({ state: 'visible', timeout: 1_000 }).catch(() => {});
+      if ((await panel.count()) === 0) await page.waitForTimeout(600);
+    }
+  }
   await expect(panel).toBeVisible({ timeout: 5_000 });
   return panel;
 }
@@ -132,6 +121,16 @@ async function auditPage(page: Page, componentName: string, includes: string[]):
     const found = await page.locator(selector).count();
     expect(found, `${componentName}: component root "${selector}" not found in DOM`).toBeGreaterThan(0);
   }
+  // Espera animações de abertura (popover/sheet) e fontes assentarem:
+  // axe no meio do fade mede contraste com opacidade parcial e falha à toa.
+  await page.evaluate(async () => {
+    await document.fonts.ready.catch(() => {});
+    const anims = document.getAnimations().map((a) => a.finished.catch(() => {}));
+    await Promise.race([
+      Promise.all(anims),
+      new Promise((r) => setTimeout(r, 3_000)),
+    ]);
+  });
   const builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
   for (const selector of includes) builder.include(selector);
   const results = await builder.analyze();
@@ -159,12 +158,9 @@ async function savePresetViaUI(page: Page, name: string, shortcut?: number): Pro
   await presetDialog(page).getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(presetDialog(page)).toBeHidden();
   if (!panelWasOpen) {
-    // o painel foi aberto por esta função — fecha nas duas viewports
+    // o painel foi aberto por esta função — Escape fecha popover e sheet
     await page.keyboard.press('Escape');
-    if (!isDesktopView(page)) {
-      // Desktop: painel inline NÃO fecha — só fecha sheet mobile/tablet
-      await expect(filterPanel(page)).toBeHidden();
-    }
+    await expect(filterPanel(page)).toBeHidden();
   }
 }
 
@@ -274,35 +270,52 @@ test.describe('E2E Critical Flows', () => {
     await openSavedPlans(page);
   });
 
-  test('1. Search & Suggestions: type in search -> suggestions appear -> select discipline -> results filter', async ({ page }) => {
+  test('1. Search & discipline filter: type in search -> list filters -> select discipline chip -> results filter', async ({ page }) => {
+    // No caminho moderno não há dropdown de sugestões (suggestions vazias em
+    // SavedPlans): digitar filtra a lista direto; disciplina é pelo chip do painel.
     const initialCount = await planCards(page).count();
     expect(initialCount, 'seeded plans expected in the virtualized list').toBeGreaterThan(1);
 
     await searchInput(page).click();
     await searchInput(page).fill('Geo');
-
-    await expect(suggestionsList(page), 'listbox must open while typing').toBeVisible();
-    await page.getByRole('option', { name: 'Geografia', exact: true }).click();
-
-    await expect(searchInput(page)).toHaveValue('Geografia');
-    await expect(suggestionsList(page)).toBeHidden();
-
-    if (isDesktopView(page)) {
-      await openFilterPanel(page);
-      await expect(disciplineChip(page, 'Geografia')).toHaveAttribute('aria-checked', 'true');
-      await expect(activeFiltersBar(page)).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Remover filtro Disciplina: Geografia' })
-      ).toBeVisible();
-      // Desktop: painel inline NÃO fecha — não chamamos expect(filterPanel(page)).toBeHidden()
-    }
-
+    await expect(suggestionsList(page), 'sem dropdown de sugestões no caminho moderno').toHaveCount(0);
     await expect
       .poll(async () => planCards(page).count(), {
-        message: 'selecting a discipline suggestion must filter the plan list',
+        message: 'typing in search must filter the plan list',
         timeout: 5_000,
       })
       .toBeLessThan(initialCount);
+
+    // Limpa a busca e filtra pela disciplina no painel
+    if (!isDesktopView(page)) {
+      // Mobile: o foco abriu a sheet; fecha para alcançar o "Limpar busca"
+      await filterPanel(page).getByRole('button', { name: 'Fechar filtros' }).click();
+      await expect(filterPanel(page)).toBeHidden();
+    }
+    await page.getByRole('button', { name: 'Limpar busca' }).click();
+    await expect(searchInput(page)).toHaveValue('');
+    await expect.poll(async () => planCards(page).count()).toBe(initialCount);
+
+    const panel = await openFilterPanel(page);
+    const geo = panel.getByRole('checkbox', { name: /^Disciplina Geografia/ });
+    await geo.click();
+    await expect(geo).toHaveAttribute('aria-checked', 'true');
+    await expect(activeFiltersBar(page)).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Remover filtro Disciplina: Geografia' })
+    ).toBeVisible();
+
+    if (!isDesktopView(page)) {
+      await panel.getByRole('button', { name: 'Fechar filtros' }).click();
+      await expect(panel).toBeHidden();
+    }
+    await expect
+      .poll(async () => planCards(page).count(), {
+        message: 'selecting a discipline chip must filter the plan list',
+        timeout: 5_000,
+      })
+      .toBeLessThan(initialCount);
+    await expect(planCards(page).first()).toContainText('Geografia');
   });
 
   test('2. Multi-select + URL persistence: select 2 disciplines -> URL updates -> reload keeps state', async ({ page }) => {
@@ -323,7 +336,7 @@ test.describe('E2E Critical Flows', () => {
       })
       .toBe('Geografia,Ciências');
 
-    await page.goto(withLegacyFlag(page.url()));
+    await page.goto(page.url());
     await openSavedPlans(page, { freshLoad: false });
     await openFilterPanel(page); // o reload desmonta o painel — reabre para afirmar o estado
 
@@ -387,27 +400,36 @@ test.describe('E2E Critical Flows', () => {
   });
 
   test('5. Keyboard navigation: "/" focuses search, Tab navigates, Alt+1 loads preset', async ({ page }) => {
-    // "/" focuses the search box
+    // "/" foca a busca; no mobile o foco abre a bottom sheet (busca perde o
+    // foco para a sheet) — o comportamento observável é a sheet aberta.
     await page.keyboard.press('/');
-    await expect(searchInput(page)).toBeFocused();
+    if (isDesktopView(page)) {
+      await expect(searchInput(page)).toBeFocused();
+      // Tab move o foco para fora da busca
+      await page.keyboard.press('Tab');
+      const focus = await page.evaluate(() => ({
+        tag: document.activeElement?.tagName ?? '',
+        isSearch: document.activeElement === document.querySelector('input[placeholder^="Buscar"]'),
+      }));
+      expect(focus.isSearch, 'Tab must move focus away from the search input').toBe(false);
+      expect(['INPUT', 'BUTTON', 'A', 'SELECT', 'TEXTAREA']).toContain(focus.tag);
+    } else {
+      await expect(filterPanel(page)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(filterPanel(page)).toBeHidden();
+    }
 
-    // Tab moves focus out of the search box
-    await page.keyboard.press('Tab');
-    const focus = await page.evaluate(() => ({
-      tag: document.activeElement?.tagName ?? '',
-      isSearch: document.activeElement === document.querySelector('input[placeholder^="Buscar"]'),
-    }));
-    expect(focus.isSearch, 'Tab must move focus away from the search input').toBe(false);
-    expect(['INPUT', 'BUTTON', 'A', 'SELECT', 'TEXTAREA']).toContain(focus.tag);
-
-    // Arrange: a preset bound to Alt+1, with a known search term
+    // Arrange: preset com atalho Alt+1 e termo de busca conhecido
     await searchInput(page).fill('História');
     await savePresetViaUI(page, 'Atalho E2E', 1);
 
-    // Observe: search is empty, then Alt+1 restores it from the preset
+    // Observe: busca vazia, Alt+1 restaura o termo do preset
     await searchInput(page).fill('');
     await expect(searchInput(page)).toHaveValue('');
-
+    if ((await filterPanel(page).count()) > 0) {
+      await page.keyboard.press('Escape');
+      await expect(filterPanel(page)).toBeHidden();
+    }
     await page.locator('#saved-plans-title').click(); // defocus any input
     await page.keyboard.press('Alt+1');
     await expect(
@@ -428,7 +450,7 @@ test.describe('E2E Critical Flows', () => {
       })
       .toBe('Matemática');
 
-    const sharedUrl = withLegacyFlag(page.url());
+    const sharedUrl = page.url();
     const newPage = await context.newPage();
     await newPage.goto(sharedUrl);
     await openSavedPlans(newPage, { freshLoad: false });
@@ -444,53 +466,47 @@ test.describe('E2E Critical Flows', () => {
     await newPage.close();
   });
 
-  test('7. Breakpoint routing: sem botão — foco na busca abre popover (desktop) / sheet (mobile); crossing breakpoint closes sheet and page scrolls', async ({ page }) => {
-    // ── Sem botão "Abrir filtros" em nenhum breakpoint ─────────────────
-    await expect(page.getByRole('button', { name: 'Abrir filtros' })).toHaveCount(0);
-
-    // ── Desktop (≥1024px) ──────────────────────────────────────────────
+  test('7. Breakpoint routing: botão Filtros abre popover (desktop) / foco na busca abre sheet (mobile); crossing breakpoint closes sheet and page scrolls', async ({ page }) => {
+    // ── Desktop (≥1024px): foco na busca NÃO abre; botão "Filtros" abre ──
     if (isDesktopView(page)) {
-      // Foco na busca abre o popover ancorado
       await searchInput(page).click();
+      await expect(filterPanel(page)).toBeHidden();
+      await filtersTrigger(page).click();
       await expect(page.locator('#saved-plans-filter-popover')).toBeVisible();
-      await expect(filterPanel(page)).toBeVisible();
-      // Fecha com Escape para seguir o fluxo
       await page.keyboard.press('Escape');
       await expect(filterPanel(page)).toBeHidden();
     }
 
-    // ── Mobile/Tablet (<1024px) ────────────────────────────────────────
+    // ── Mobile/Tablet (<1024px): foco na busca abre a sheet ─────────────
     if (!isDesktopView(page)) {
-      // Sheet abre ao focar a busca
+      await expect(filtersTrigger(page)).toHaveCount(0);
       await searchInput(page).click();
       const sheet = filterPanel(page);
       await expect(sheet).toBeVisible();
-
-      // Sheet fecha ao clicar no botão "Fechar filtros"
       await sheet.getByRole('button', { name: 'Fechar filtros' }).click();
       await expect(sheet).toBeHidden();
 
       // "Limpar busca" continua clicável (sem gatilho para sobrepor)
       await searchInput(page).fill('História');
-      const clearButton = page.getByRole('button', { name: 'Limpar busca' });
+      if ((await filterPanel(page).count()) > 0) {
+        await page.keyboard.press('Escape');
+        await expect(filterPanel(page)).toBeHidden();
+      }
+      const clearButton = page.getByRole('button', { name: 'Limpar busca' }).filter({ visible: true }).first();
       await expect(clearButton).toBeVisible();
+      await page.waitForTimeout(600); // janela anti-reabertura da sheet (500ms)
       await clearButton.click(); // clique real: falha se outro elemento intercepta
       await expect(searchInput(page)).toHaveValue('');
     }
 
     // ── Cross-breakpoint: resize fecha sheet e página volta a rolar ──────
-    // Começa em mobile com sheet aberta
     await page.setViewportSize({ width: 390, height: 844 });
     await openFilterPanel(page);
     const mobileSheet = page.locator('[role="dialog"][aria-label="Filtros de planos de aula"]').filter({ visible: true });
-    await expect(mobileSheet).toBeVisible(); // sheet aberta
+    await expect(mobileSheet).toBeVisible();
 
-    // Cruza para desktop
     await page.setViewportSize({ width: 1280, height: 720 });
-    // Sheet (dialog) deve fechar
     await expect(mobileSheet).toBeHidden({ timeout: 5_000 });
-
-    // Página volta a rolar (a sheet travava document.body.style.overflow = 'hidden')
     await expect
       .poll(() => page.evaluate(() => document.body.style.overflow), {
         message: 'a página deve voltar a rolar ao cruzar de volta para desktop',
@@ -498,14 +514,13 @@ test.describe('E2E Critical Flows', () => {
       })
       .not.toBe('hidden');
 
-    // No desktop o painel NÃO reabre sozinho — só no foco da busca
+    // No desktop o painel não reabre sozinho: só pelo botão "Filtros"
     await expect(filterPanel(page)).toBeHidden({ timeout: 5_000 });
-    await searchInput(page).click();
-    const desktopPanel = page.locator('#saved-plans-filter-popover');
-    await expect(desktopPanel).toBeVisible({ timeout: 15_000 });
+    await filtersTrigger(page).click();
+    await expect(page.locator('#saved-plans-filter-popover')).toBeVisible({ timeout: 5_000 });
 
-    // ── Voltar para mobile: sheet NÃO reabre automaticamente ─────────────
+    // Voltar para mobile fecha o popover; sheet só abre no foco da busca
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(filterPanel(page)).toBeHidden(); // continua fechado até o usuário focar a busca
+    await expect(filterPanel(page)).toBeHidden({ timeout: 5_000 });
   });
 });

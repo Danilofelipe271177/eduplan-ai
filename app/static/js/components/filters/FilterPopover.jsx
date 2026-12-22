@@ -75,7 +75,7 @@ function FilterPopover({
     >
       <div className="flex items-center justify-between px-1 pb-2 border-b border-border flex-shrink-0">
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">filter_list</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-blue-700">filter_list</span>
           <span className="font-label-lg text-label-lg text-foreground font-semibold">Filtros</span>
           {isFiltering && (
             <span className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold" aria-label={`${activeFilterCount} filtros ativos`}>

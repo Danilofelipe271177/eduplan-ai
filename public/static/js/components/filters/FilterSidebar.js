@@ -418,7 +418,7 @@ function FilterSidebar({
   })), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => handleSetPeriod('custom'),
-    className: "w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-primary bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer"
+    className: "w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-blue-700 bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "material-symbols-outlined text-[16px]"

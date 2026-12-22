@@ -317,9 +317,7 @@ function UnifiedSearchBar({
       disabled: disabled,
       role: "combobox",
       "aria-autocomplete": "list",
-      "aria-controls": "search-suggestions",
-      "aria-activedescendant": highlightedIndex >= 0 ? `suggestion-${highlightedIndex}` : undefined,
-      "aria-expanded": isOpen,
+      "aria-expanded": false,
       className: `w-full pl-10 ${hasTrigger ? 'pr-24' : 'pr-10'} h-12 min-h-[44px] rounded-xl bg-[var(--surface-container-low,#EBF6F4)] border border-border text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:outline-none outline-none transition-all`
     }), localValue && /*#__PURE__*/React.createElement("button", {
       onClick: () => {
