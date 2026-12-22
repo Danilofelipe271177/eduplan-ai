@@ -454,6 +454,43 @@ window.nbBuildGraphData = function nbBuildGraphData({
   };
 };
 
+// Pura e testável: contexto do grafo -> formulário do Novo Plano.
+// O gerador lê skill_codes da CESTA (basket) e classroom_description de
+// turmaDescricao — não de novoPlanoForm.skill_codes/classroom_description.
+// Este helper monta os três destinos de uma vez para não divergirem.
+window.nbPlanContextFromGraph = function nbPlanContextFromGraph({
+  cls,
+  node,
+  classNotes
+}) {
+  const target = node || {
+    type: 'root',
+    title: cls && cls.name
+  };
+  const taught = Array.isArray(cls && cls.taught_skills) ? cls.taught_skills.filter(Boolean) : [];
+  const skillCodes = target.type === 'bncc' && target.code ? [target.code] : taught.slice();
+  const metodologia = target.type === 'methodology' ? 'maker' : target.type === 'dua' ? 'inclusiva_personalizada' : undefined;
+  const notesText = (classNotes || []).slice(0, 5).map(n => [n.title, n.desc].filter(Boolean).join(': ')).filter(Boolean).join(' | ');
+  const focusText = target.type === 'root' ? '' : ` Foco do grafo: ${target.title}${target.desc ? ` — ${target.desc}` : ''}.`;
+  const classroomDescription = `Turma: ${cls.name} (${cls.students_count || 25} alunos, turno ${cls.shift || 'Matutino'}).` + (cls.aee_notes ? ` Requisitos DUA/AEE: ${cls.aee_notes}.` : '') + (cls.pedagogical_style ? ` Estilo didático: ${cls.pedagogical_style}.` : '') + focusText + (notesText ? ` Notas da turma no grafo: ${notesText}` : '');
+  return {
+    skillCodes,
+    metodologia,
+    tema: target.type === 'root' ? '' : target.title || '',
+    classroomDescription,
+    formPatch: {
+      class_id: cls.id || '',
+      class_name: cls.name || '',
+      serie: cls.grade || '',
+      disciplina: cls.subject || '',
+      tema: target.type === 'root' ? '' : target.title || '',
+      ...(metodologia ? {
+        metodologia
+      } : {})
+    }
+  };
+};
+
 // ViewBox do SVG do grafo (viewBox="0 0 900 560", sem preserveAspectRatio => xMidYMid meet).
 const NB_GRAPH_VB = {
   w: 900,
@@ -596,7 +633,10 @@ window.SecondBrain = function SecondBrain(props) {
     setSelectedClassForJournal,
     showNotification,
     statsData,
-    allLocalSkills
+    allLocalSkills,
+    setBasket,
+    setTurmaDescricao,
+    preserveNovoPlanoForm
   } = props;
   const [journalWriterOk, setJournalWriterOk] = React.useState(null);
   const [journalAiField, setJournalAiField] = React.useState(null);
@@ -614,6 +654,28 @@ window.SecondBrain = function SecondBrain(props) {
   // Ações secundárias no mobile: Reorganizar / Física / Tela cheia
   const [isMoreMenuOpen, setIsMoreMenuOpen] = React.useState(false);
   const [isGraphControlsOpen, setIsGraphControlsOpen] = React.useState(true);
+  // Sinapses: pulsos SMIL só com movimento permitido e aba visível.
+  const [graphMotionOk, setGraphMotionOk] = React.useState(() => {
+    try {
+      const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const hidden = typeof document !== 'undefined' && document.hidden;
+      return !reduced && !hidden;
+    } catch (_) {
+      return true;
+    }
+  });
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const update = () => setGraphMotionOk(!(mq && mq.matches) && !document.hidden);
+    update();
+    if (mq && mq.addEventListener) mq.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      if (mq && mq.removeEventListener) mq.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
   // Menu de contexto (botão direito) — {x, y, node|null, bgPos?}
   // node null = fundo vazio (a seleção volta ao Núcleo pelo caller com nodes[0])
   const [ctxMenu, setCtxMenu] = React.useState(null);
@@ -1331,13 +1393,17 @@ window.SecondBrain = function SecondBrain(props) {
     type: "button",
     onClick: e => {
       e.stopPropagation();
+      const ctx = window.nbPlanContextFromGraph({
+        cls,
+        node: null,
+        classNotes: (customGraphNotes || []).filter(n => n.classId === cls.id)
+      });
+      if (typeof setBasket === 'function' && ctx.skillCodes.length > 0) setBasket(ctx.skillCodes);
+      if (typeof setTurmaDescricao === 'function') setTurmaDescricao(ctx.classroomDescription);
+      if (typeof preserveNovoPlanoForm === 'function') preserveNovoPlanoForm();
       setNovoPlanoForm({
         ...novoPlanoForm,
-        class_id: cls.id,
-        class_name: cls.name,
-        serie: cls.grade,
-        disciplina: cls.subject,
-        classroom_description: `Turma: ${cls.name} (${cls.students_count || 25} alunos, turno ${cls.shift || 'Matutino'}). Requisitos DUA e Perfil: ${cls.aee_notes || ''} | Estilo Didático: ${cls.pedagogical_style || ''}`
+        ...ctx.formPatch
       });
       setCurrentView('novo_plano');
     },
@@ -1860,15 +1926,22 @@ window.SecondBrain = function SecondBrain(props) {
     // ---- Ações do menu de contexto (botão direito), parametrizadas pelo nó clicado ----
     const planWithNode = n => {
       const target = n || nodes[0];
-      const skillFocus = target.type === 'bncc' ? [target.code] : cls.taught_skills || [];
+      const ctx = window.nbPlanContextFromGraph({
+        cls,
+        node: target,
+        classNotes
+      });
       // Abre modal de planejamento rápido sobre o grafo (não navega para novo_plano)
       setModalPlanejarAulaData({
         skillCode: target.type === 'bncc' ? target.code : null,
         skillTitle: target.title,
+        skillDesc: target.desc || '',
+        turmaLabel: `${cls.name} (${cls.students_count || 25} alunos, turno ${cls.shift || 'Matutino'})`,
         serie: cls.grade,
         disciplina: cls.subject,
-        classroomDescription: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${target.title}`,
-        relatedSkills: skillFocus
+        metodologia: ctx.metodologia,
+        classroomDescription: ctx.classroomDescription,
+        relatedSkills: ctx.skillCodes
       });
       setCtxMenu(null);
       setIsModalPlanejarAulaOpen(true);
@@ -2564,33 +2637,73 @@ window.SecondBrain = function SecondBrain(props) {
       }));
     })), /*#__PURE__*/React.createElement("g", {
       id: "synapse-layer",
-      className: "nb-synapse-layer"
-    }, (() => {
-      try {
-        return null; // Obsidian: sem partículas sinápticas
-        if (!Array.isArray(synapseParticles) || !Array.isArray(filteredEdges) || filteredEdges.length === 0) return null;
-        const byId = {};
-        synapseParticles.forEach(p => {
-          if (p && p.id) byId[p.id] = p;
-        });
-        return filteredEdges.map(e => {
-          const pos = byId[e.id] || {
-            x: 0,
-            y: 0
-          };
-          return /*#__PURE__*/React.createElement("circle", {
-            key: `syn-${e.id}`,
-            className: "nb-synapse",
-            cx: pos.x,
-            cy: pos.y,
-            r: "2.5",
-            fill: e.color || '#fff',
-            opacity: "0.8"
-          });
-        });
-      } catch (_) {
-        return null;
-      }
+      className: "nb-synapse-layer",
+      "aria-hidden": "true"
+    }, graphMotionOk && (() => {
+      const MAX_PULSES = 24;
+      const scored = filteredEdges.map(edge => {
+        const sBase = nodes.find(n => n.id === edge.source);
+        const tBase = nodes.find(n => n.id === edge.target);
+        if (!sBase || !tBase) return null;
+        const focal = focalNodeId && (edge.source === focalNodeId || edge.target === focalNodeId);
+        return {
+          edge,
+          sBase,
+          tBase,
+          focal: !!focal
+        };
+      }).filter(Boolean).sort((a, b) => Number(b.focal) - Number(a.focal)).slice(0, MAX_PULSES);
+      return scored.map(({
+        edge,
+        sBase,
+        tBase,
+        focal
+      }) => {
+        const s = graphNodePositions[sBase.id] || {
+          x: sBase.x,
+          y: sBase.y
+        };
+        const t = graphNodePositions[tBase.id] || {
+          x: tBase.x,
+          y: tBase.y
+        };
+        const dx = t.x - s.x;
+        const dy = t.y - s.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const curve = edge.curvature || 0;
+        const cx = (s.x + t.x) / 2 + -dy / len * curve;
+        const cy = (s.y + t.y) / 2 + dx / len * curve;
+        const pathD = curve !== 0 ? `M ${s.x} ${s.y} Q ${cx} ${cy} ${t.x} ${t.y}` : `M ${s.x} ${s.y} L ${t.x} ${t.y}`;
+        const hash = String(edge.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+        const dur = (2.6 / Math.max(edge.pulseSpeed || 1.6, 0.6)).toFixed(2);
+        const begin = `-${(hash % 100 / 100 * Number(dur)).toFixed(2)}s`;
+        const color = edge.color || '#8b7cf6';
+        return /*#__PURE__*/React.createElement("g", {
+          key: `syn-${edge.id}`,
+          className: `nb-synapse-pulse${focal ? ' is-focal' : ''}`,
+          style: {
+            color
+          }
+        }, /*#__PURE__*/React.createElement("circle", {
+          className: "nb-synapse-glow",
+          r: focal ? 5.5 : 4,
+          fill: color
+        }, /*#__PURE__*/React.createElement("animateMotion", {
+          dur: `${dur}s`,
+          begin: begin,
+          repeatCount: "indefinite",
+          path: pathD
+        })), /*#__PURE__*/React.createElement("circle", {
+          className: "nb-synapse-core",
+          r: focal ? 2.2 : 1.6,
+          fill: "#ffffff"
+        }, /*#__PURE__*/React.createElement("animateMotion", {
+          dur: `${dur}s`,
+          begin: begin,
+          repeatCount: "indefinite",
+          path: pathD
+        })));
+      });
     })()), /*#__PURE__*/React.createElement("g", {
       className: "dendrite-nodes"
     }, filteredNodes.filter(n => n.type !== 'root').map(n => {
@@ -2676,6 +2789,15 @@ window.SecondBrain = function SecondBrain(props) {
         fill: "none",
         stroke: n.color,
         strokeWidth: "2.5"
+      }), graphMotionOk && /*#__PURE__*/React.createElement("circle", {
+        className: "nb-node-receive",
+        r: r + 3,
+        fill: "none",
+        stroke: n.color,
+        strokeWidth: "1.5",
+        style: {
+          animationDelay: `${String(n.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 24 / 10}s`
+        }
       }), /*#__PURE__*/React.createElement("circle", {
         className: "graph-node-disk",
         r: r,
@@ -2788,6 +2910,12 @@ window.SecondBrain = function SecondBrain(props) {
         fill: "none",
         stroke: "#1565c0",
         strokeWidth: "2.5"
+      }), graphMotionOk && /*#__PURE__*/React.createElement("circle", {
+        className: "nb-node-receive",
+        r: rootRadius + 3,
+        fill: "none",
+        stroke: "#4da3ff",
+        strokeWidth: "1.5"
       }), /*#__PURE__*/React.createElement("circle", {
         className: "graph-node-disk",
         r: rootRadius,
@@ -3349,13 +3477,19 @@ window.SecondBrain = function SecondBrain(props) {
       className: "nb-graph-sidebar__actions"
     }, /*#__PURE__*/React.createElement("button", {
       onClick: () => {
-        const skillFocus = actionNodeData.type === 'bncc' ? [actionNodeData.code] : cls.taught_skills || [];
+        const ctx = window.nbPlanContextFromGraph({
+          cls,
+          node: actionNodeData,
+          classNotes
+        });
+        // O gerador lê a cesta e turmaDescricao: sem isto o
+        // grafo não alimentava o plano de verdade.
+        if (typeof setBasket === 'function' && ctx.skillCodes.length > 0) setBasket(ctx.skillCodes);
+        if (typeof setTurmaDescricao === 'function') setTurmaDescricao(ctx.classroomDescription);
+        if (typeof preserveNovoPlanoForm === 'function') preserveNovoPlanoForm();
         setNovoPlanoForm({
           ...novoPlanoForm,
-          serie: cls.grade,
-          disciplina: cls.subject,
-          skill_codes: skillFocus,
-          classroom_description: `Turma: ${cls.name} (${cls.students_count} alunos, turno ${cls.shift}). Requisitos DUA: ${cls.aee_notes || ''} | Foco Sináptico: ${actionNodeData.title}`
+          ...ctx.formPatch
         });
         closeGraph();
         setCurrentView('novo_plano');
@@ -3993,18 +4127,17 @@ window.SecondBrain = function SecondBrain(props) {
       setTimeout(() => setModalPlanejarAulaData(null), 200);
     },
     onGenerate: planData => {
+      if (typeof setBasket === 'function' && Array.isArray(planData.relatedSkills) && planData.relatedSkills.length > 0) setBasket(planData.relatedSkills);
+      if (typeof setTurmaDescricao === 'function') setTurmaDescricao([planData.classroomDescription, planData.observacoes].filter(Boolean).join(' '));
       setNovoPlanoForm({
         ...novoPlanoForm,
-        titulo: planData.titulo,
+        tema: planData.titulo || planData.skillTitle || '',
         serie: planData.serie,
         disciplina: planData.disciplina,
-        skill_codes: planData.relatedSkills,
-        classroom_description: planData.classroomDescription,
         metodologia: planData.metodologia,
-        observacoes: planData.observacoes,
-        duracao: planData.duracao,
-        turma: planData.turma
+        duracao: planData.duracaoMinutos || novoPlanoForm.duracao
       });
+      if (typeof preserveNovoPlanoForm === 'function') preserveNovoPlanoForm();
       closeGraph();
       setCurrentView('novo_plano');
     }

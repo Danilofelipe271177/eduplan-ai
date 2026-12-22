@@ -17,10 +17,10 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
   onGenerate,
 }) {
   const [formData, setFormData] = React.useState({
-    titulo: 'Introdução a Frações na Reta Numérica',
-    turma: '5º Ano A — Matutino (28 alunos)',
-    duracao: '2 Aulas — 100 minutos',
-    metodologia: 'sala-invertida',
+    titulo: '',
+    turma: '',
+    duracao: '100',
+    metodologia: 'ativa',
     observacoes: '',
   });
   const obsRef = React.useRef(null);
@@ -30,9 +30,10 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
     if (data) {
       setFormData(prev => ({
         ...prev,
-        titulo: `Introdução a ${data.skillTitle || 'Frações na Reta Numérica'}`,
-        turma: `5º Ano A — Matutino (28 alunos)`, // TODO: buscar turmas reais
-        observacoes: `Foco: ${data.skillTitle || data.skillCode || ''}. ${data.classroomDescription || ''}`,
+        titulo: data.skillTitle || '',
+        turma: data.turmaLabel || '',
+        metodologia: ['ativa', 'problematizadora', 'maker', 'gamificada', 'inclusiva_personalizada'].includes(data.metodologia) ? data.metodologia : prev.metodologia,
+        observacoes: `Foco: ${data.skillTitle || data.skillCode || ''}.`, 
       }));
     }
   }, [data]);
@@ -58,6 +59,7 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
         disciplina: data?.disciplina,
         classroomDescription: data?.classroomDescription,
         relatedSkills: data?.relatedSkills,
+        duracaoMinutos: formData.duracao,
       });
     }
     onClose();
@@ -91,7 +93,7 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
                 PLANEJAMENTO RÁPIDO <span className="text-hairline mx-1">//</span>
               </span>
               <span className="font-micro-label text-micro-label uppercase text-teal-primary font-bold tracking-wider">
-                NÓ DO GRAFO {data?.skillCode || 'EF05MA03'}
+                NÓ DO GRAFO {data?.skillCode || ''}
               </span>
             </div>
             {/* Título Principal */}
@@ -100,7 +102,7 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
             </h1>
             {/* Subtítulo */}
             <p id="modal-planejar-aula-desc" className="font-body-md text-body-md text-slate-muted pt-1">
-              Vincule a habilidade <strong className="text-deep-teal-ink font-semibold">{data?.skillCode || 'EF05MA03'}</strong> ao seu caderno e configure os parâmetros essenciais para geração da sequência didática com a IA local.
+              Vincule {data?.skillCode ? <>a habilidade <strong className="text-deep-teal-ink font-semibold">{data.skillCode}</strong></> : 'este foco'} ao seu caderno e configure os parâmetros essenciais para geração da sequência didática.
             </p>
           </div>
           {/* Botão Fechar (X) */}
@@ -127,10 +129,10 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="px-2.5 py-1 bg-teal-soft-wash text-teal-primary font-micro-label text-micro-label font-bold rounded-md border border-teal-primary/20">
-                  {data?.skillCode || 'EF05MA03'}
+                  {data?.skillCode || 'Foco do grafo'}
                 </span>
                 <span className="font-body-md text-body-md font-semibold text-deep-teal-ink">
-                  Matemática • 5º Ano Fundamental
+                  {data?.disciplina || ''} • {data?.serie || ''}
                 </span>
               </div>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-pure-surface border border-hairline text-deep-teal-ink font-micro-label text-micro-label">
@@ -144,34 +146,21 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
             <div>
               <p className="font-micro-label text-micro-label text-slate-muted uppercase font-semibold mb-1">Objeto de Conhecimento</p>
               <p className="font-body-md text-body-md text-deep-teal-ink bg-pure-surface/80 p-2.5 rounded-lg border border-hairline/80 leading-relaxed">
-                Frações: significados (parte/todo e quociente), equivalência e reta numérica.
+                {data?.skillDesc || data?.skillTitle || ''}
               </p>
             </div>
             {/* Relações no Grafo */}
             <div>
-              <p className="font-micro-label text-micro-label text-slate-muted uppercase font-semibold mb-2">Relações no Grafo Curricular</p>
+              <p className="font-micro-label text-micro-label text-slate-muted uppercase font-semibold mb-2">Habilidades que entram no plano</p>
               <div className="flex flex-wrap gap-2">
-                {/* Pré-requisito */}
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-pure-surface rounded-lg border border-hairline text-body-sm text-body-sm text-slate-muted font-medium">
-                  <svg className="w-4 h-4 text-slate-muted" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path d="M10 19l-7-7m0 0l7-7m-7 7h18" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span>Pré-requisito: <strong className="font-micro-label text-deep-teal-ink font-semibold">EF04MA09</strong></span>
-                </div>
-                {/* Desdobramento */}
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-pure-surface rounded-lg border border-hairline text-body-sm text-body-sm text-slate-muted font-medium">
-                  <svg className="w-4 h-4 text-teal-primary" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path d="M14 5l7 7m0 0l-7 7m7-7H3" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span>Desdobramento: <strong className="font-micro-label text-deep-teal-ink font-semibold">EF06MA07</strong></span>
-                </div>
-                {/* Interdisciplinar */}
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-pure-surface rounded-lg border border-hairline text-body-sm text-body-sm text-slate-muted font-medium">
-                  <svg className="w-4 h-4 text-data-viz-orange" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span>Interdisciplinar: <strong className="font-micro-label text-deep-teal-ink font-semibold">EF07CI07 (Ciências)</strong></span>
-                </div>
+                {(data?.relatedSkills || []).map((code) => (
+                  <span key={code} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-pure-surface rounded-lg border border-hairline text-body-sm text-slate-muted font-medium">
+                    <strong className="font-micro-label text-deep-teal-ink font-semibold">{code}</strong>
+                  </span>
+                ))}
+                {(!data?.relatedSkills || data.relatedSkills.length === 0) && (
+                  <span className="text-body-sm text-slate-muted">Sem habilidades conectadas nesta turma.</span>
+                )}
               </div>
             </div>
           </div>
@@ -207,9 +196,7 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
                   value={formData.turma}
                   onChange={(e) => handleChange('turma', e.target.value)}
                 >
-                  <option value="5º Ano A — Matutino (28 alunos)">5º Ano A — Matutino (28 alunos)</option>
-                  <option value="5º Ano B — Matutino (26 alunos)">5º Ano B — Matutino (26 alunos)</option>
-                  <option value="5º Ano C — Vespertino (30 alunos)">5º Ano C — Vespertino (30 alunos)</option>
+                  <option value={formData.turma}>{formData.turma || 'Turma do grafo'}</option>
                 </select>
                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-muted">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -231,9 +218,9 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
                   value={formData.duracao}
                   onChange={(e) => handleChange('duracao', e.target.value)}
                 >
-                  <option value="2 Aulas — 100 minutos">2 Aulas — 100 minutos</option>
-                  <option value="1 Aula — 50 minutos">1 Aula — 50 minutos</option>
-                  <option value="3 Aulas — 150 minutos (Semana)">3 Aulas — 150 minutos (Semana)</option>
+                  <option value="100">2 Aulas — 100 minutos</option>
+                  <option value="50">1 Aula — 50 minutos</option>
+                  <option value="150">3 Aulas — 150 minutos (Semana)</option>
                 </select>
                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-muted">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -251,72 +238,72 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
             </label>
             <div className="grid grid-cols-3 gap-3">
               {/* Card 1: Sala Invertida */}
-              <label className={`relative flex flex-col p-3 rounded-xl cursor-pointer transition-all ${formData.metodologia === 'sala-invertida' ? 'border-2 border-teal-primary bg-teal-soft-wash/40' : 'border border-hairline bg-pure-surface hover:bg-canvas-teal'}`}>
+              <label className={`relative flex flex-col p-3 rounded-xl cursor-pointer transition-all ${formData.metodologia === 'ativa' ? 'border-2 border-teal-primary bg-teal-soft-wash/40' : 'border border-hairline bg-pure-surface hover:bg-canvas-teal'}`}>
                 <input
                   type="radio"
                   name="metodologia"
-                  value="sala-invertida"
-                  checked={formData.metodologia === 'sala-invertida'}
-                  onChange={() => handleChange('metodologia', 'sala-invertida')}
+                  value="ativa"
+                  checked={formData.metodologia === 'ativa'}
+                  onChange={() => handleChange('metodologia', 'ativa')}
                   className="sr-only"
                 />
                 <div className="flex items-center justify-between mb-1">
-                  <span className={`font-body-md text-body-md font-semibold ${formData.metodologia === 'sala-invertida' ? 'text-teal-primary' : 'text-deep-teal-ink'}`}>Sala Invertida</span>
-                  <div className={`w-4 h-4 rounded-full flex items-center justify-center ${formData.metodologia === 'sala-invertida' ? 'bg-teal-primary text-pure-surface' : 'border border-hairline'}`}>
-                    {formData.metodologia === 'sala-invertida' && (
+                  <span className={`font-body-md text-body-md font-semibold ${formData.metodologia === 'ativa' ? 'text-teal-primary' : 'text-deep-teal-ink'}`}>Sala Invertida</span>
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center ${formData.metodologia === 'ativa' ? 'bg-teal-primary text-pure-surface' : 'border border-hairline'}`}>
+                    {formData.metodologia === 'ativa' && (
                       <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                         <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     )}
                   </div>
                 </div>
-                <span className="font-body-sm text-body-sm text-slate-muted leading-tight">Exploração prévia com reta ilustrada.</span>
+                <span className="font-body-sm text-body-sm text-slate-muted leading-tight">Sala invertida, rotação e pares.</span>
               </label>
 
               {/* Card 2: PBL / Problemas */}
-              <label className={`relative flex flex-col p-3 rounded-xl cursor-pointer transition-all ${formData.metodologia === 'pbl' ? 'border-2 border-teal-primary bg-teal-soft-wash/40' : 'border border-hairline bg-pure-surface hover:bg-canvas-teal'}`}>
+              <label className={`relative flex flex-col p-3 rounded-xl cursor-pointer transition-all ${formData.metodologia === 'problematizadora' ? 'border-2 border-teal-primary bg-teal-soft-wash/40' : 'border border-hairline bg-pure-surface hover:bg-canvas-teal'}`}>
                 <input
                   type="radio"
                   name="metodologia"
-                  value="pbl"
-                  checked={formData.metodologia === 'pbl'}
-                  onChange={() => handleChange('metodologia', 'pbl')}
+                  value="problematizadora"
+                  checked={formData.metodologia === 'problematizadora'}
+                  onChange={() => handleChange('metodologia', 'problematizadora')}
                   className="sr-only"
                 />
                 <div className="flex items-center justify-between mb-1">
-                  <span className={`font-body-md text-body-md font-semibold ${formData.metodologia === 'pbl' ? 'text-teal-primary' : 'text-deep-teal-ink'}`}>PBL / Problemas</span>
-                  <div className={`w-4 h-4 rounded-full flex items-center justify-center ${formData.metodologia === 'pbl' ? 'bg-teal-primary text-pure-surface' : 'border border-hairline'}`}>
-                    {formData.metodologia === 'pbl' && (
+                  <span className={`font-body-md text-body-md font-semibold ${formData.metodologia === 'problematizadora' ? 'text-teal-primary' : 'text-deep-teal-ink'}`}>PBL / Problemas</span>
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center ${formData.metodologia === 'problematizadora' ? 'bg-teal-primary text-pure-surface' : 'border border-hairline'}`}>
+                    {formData.metodologia === 'problematizadora' && (
                       <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                         <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     )}
                   </div>
                 </div>
-                <span className="font-body-sm text-body-sm text-slate-muted leading-tight">Cenários reais de partilha e medida.</span>
+                <span className="font-body-sm text-body-sm text-slate-muted leading-tight">Cenários reais e estudos de caso.</span>
               </label>
 
-              {/* Card 3: Rotação por Estações */}
-              <label className={`relative flex flex-col p-3 rounded-xl cursor-pointer transition-all ${formData.metodologia === 'rotacao' ? 'border-2 border-teal-primary bg-teal-soft-wash/40' : 'border border-hairline bg-pure-surface hover:bg-canvas-teal'}`}>
+              {/* Card 3: Cultura Maker */}
+              <label className={`relative flex flex-col p-3 rounded-xl cursor-pointer transition-all ${formData.metodologia === 'maker' ? 'border-2 border-teal-primary bg-teal-soft-wash/40' : 'border border-hairline bg-pure-surface hover:bg-canvas-teal'}`}>
                 <input
                   type="radio"
                   name="metodologia"
-                  value="rotacao"
-                  checked={formData.metodologia === 'rotacao'}
-                  onChange={() => handleChange('metodologia', 'rotacao')}
+                  value="maker"
+                  checked={formData.metodologia === 'maker'}
+                  onChange={() => handleChange('metodologia', 'maker')}
                   className="sr-only"
                 />
                 <div className="flex items-center justify-between mb-1">
-                  <span className={`font-body-md text-body-md font-semibold ${formData.metodologia === 'rotacao' ? 'text-teal-primary' : 'text-deep-teal-ink'}`}>Rotação por Estações</span>
-                  <div className={`w-4 h-4 rounded-full flex items-center justify-center ${formData.metodologia === 'rotacao' ? 'bg-teal-primary text-pure-surface' : 'border border-hairline'}`}>
-                    {formData.metodologia === 'rotacao' && (
+                  <span className={`font-body-md text-body-md font-semibold ${formData.metodologia === 'maker' ? 'text-teal-primary' : 'text-deep-teal-ink'}`}>Cultura Maker</span>
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center ${formData.metodologia === 'maker' ? 'bg-teal-primary text-pure-surface' : 'border border-hairline'}`}>
+                    {formData.metodologia === 'maker' && (
                       <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                         <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     )}
                   </div>
                 </div>
-                <span className="font-body-sm text-body-sm text-slate-muted leading-tight">Atividades práticas diversificadas.</span>
+                <span className="font-body-sm text-body-sm text-slate-muted leading-tight">Construção tangível e prototipagem.</span>
               </label>
             </div>
           </div>
@@ -333,7 +320,7 @@ window.ModalPlanejarAula = function ModalPlanejarAula({
               ref={obsRef}
               className="w-full p-3 bg-pure-surface border border-hairline rounded-xl font-body-md text-body-md text-deep-teal-ink placeholder-slate-muted/60 focus:outline-none focus:ring-2 focus:ring-teal-primary focus:border-transparent transition-all shadow-sm"
               id="observacoes"
-              placeholder="Ex: Ênfase na conexão com a reta numérica e representação geométrica contínua para mitigar confusão com números inteiros..."
+              placeholder="Ex: ênfase, recursos disponíveis, adaptações para a turma..."
               rows="3"
               value={formData.observacoes}
               onChange={handleObservacoesChange}

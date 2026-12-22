@@ -7347,3 +7347,33 @@ button, [role="button"], input, textarea, select {
 .nb-graph-commandbar .nb-graph-toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .nb-graph-commandbar__search, .nb-graph-commandbar__filters { flex: 1 1 100%; }
 .nb-graph-commandbar .nb-graph-toolbar-btn { flex: 0 0 auto; }
+
+/* Sinapses luminosas do grafo (2026-12-22): pulsos SMIL nas arestas +
+   anel de recepção no nó. Repouso discreto, foco forte; sem movimento
+   com prefers-reduced-motion (o JSX também não renderiza os pulsos). */
+.nb-synapse-layer { pointer-events: none; }
+.nb-synapse-pulse .nb-synapse-glow { opacity: 0.28; filter: drop-shadow(0 0 5px currentColor); }
+.nb-synapse-pulse .nb-synapse-core { opacity: 0.75; }
+.nb-synapse-pulse.is-focal .nb-synapse-glow { opacity: 0.55; filter: drop-shadow(0 0 8px currentColor); }
+.nb-synapse-pulse.is-focal .nb-synapse-core { opacity: 1; }
+@keyframes nb-node-receive {
+  0%, 78% { opacity: 0; transform: scale(0.92); }
+  86% { opacity: 0.65; }
+  100% { opacity: 0; transform: scale(1.28); }
+}
+.nb-node-receive {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nb-node-receive 2.4s ease-out infinite;
+}
+.nb-node { transition: opacity 0.25s ease; }
+.nb-node:hover .graph-node-disk { filter: drop-shadow(0 0 6px rgba(139, 124, 246, 0.85)); }
+@media (prefers-reduced-motion: reduce) {
+  .nb-node-receive { animation: none !important; opacity: 0 !important; }
+  .nb-synapse-pulse { display: none !important; }
+  .nb-node { transition: none !important; }
+}
+@media print {
+  .nb-synapse-layer, .nb-node-receive { display: none !important; }
+}
