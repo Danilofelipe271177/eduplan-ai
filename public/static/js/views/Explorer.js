@@ -353,8 +353,8 @@ window.Explorer = function Explorer(props) {
     const codigo = skill.codigo || '';
     const inBasket = basket.includes(codigo);
     const gradeLabel = formatGradeLabel(skill);
-    const isRnDirect = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.startsWith('RN-COMP');
-    const isRnExclusive = codigo.endsWith('RN') || skill.origem_rn === 'Estadual (RN)';
+    const isRnDirect = window.SkillOrigin.isRn(skill);
+    const isRnExclusive = isRnDirect;
     const isComp = (codigo.includes('CO') || skill.componente === 'Computação' || skill.tag === 'BNCC Computação') && !isRnExclusive;
     const semanticMatch = skill.semanticMatch || 0;
     const hasActiveQuery = !!(filters.q && filters.q.trim());
@@ -401,7 +401,7 @@ window.Explorer = function Explorer(props) {
       "data-icon": "crosshair"
     }), "Foco"), isRnExclusive ? /*#__PURE__*/React.createElement("span", {
       className: "bg-muted text-foreground text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0"
-    }, "Diretriz RN") : isComp ? /*#__PURE__*/React.createElement("span", {
+    }, "RN") : isComp ? /*#__PURE__*/React.createElement("span", {
       className: "bg-muted text-foreground/90 text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0"
     }, "Computa\xE7\xE3o") : /*#__PURE__*/React.createElement("span", {
       className: "bg-[#00b87a]/10 text-[#00b87a] text-xs font-bold px-1.5 py-0.5 rounded-full border border-[#00b87a]/30 shrink-0"

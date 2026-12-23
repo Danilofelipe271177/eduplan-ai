@@ -467,7 +467,7 @@
                 {visiveis.map(skill => {
                   const codigo = skill.codigo || '';
                   const marcada = basket.indexOf(codigo) !== -1;
-                  const isRn = skill.diretriz_rn === true || skill.tag === 'Diretrizes do RN' || codigo.endsWith('RN') || codigo.indexOf('RN-COMP') === 0;
+                  const isRn = window.SkillOrigin.isRn(skill);
                   return (
                     <button
                       key={codigo}

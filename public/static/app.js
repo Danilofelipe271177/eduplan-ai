@@ -1239,12 +1239,8 @@ function App() {
         });
       }
       if (filters.apenas_bncc) {
-        res = res.filter(item => {
-          const cod = item.codigo || '';
-          const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.startsWith('RN-COMP') || cod.endsWith('RN');
-          const isComp = !isDiretrizRN && (norm(item.componente) === 'computacao' || cod.includes('CO'));
-          return !isDiretrizRN && !isComp;
-        });
+        // Origem pela tag explícita: BNCC geral (2.882), sem vazar RN/Computação.
+        res = res.filter(item => window.SkillOrigin.isBncc(item));
       }
       if (filters.apenas_foco) {
         res = res.filter(item => {
@@ -1262,10 +1258,9 @@ function App() {
         });
       }
       if (filters.apenas_rn_comp) {
-        res = res.filter(item => {
-          const cod = item.codigo || '';
-          return item.diretriz_rn === true || item.tag === 'Diretrizes do RN' || cod.endsWith('RN') || cod.startsWith('RN-COMP') || cod.startsWith('RNLG');
-        });
+        // Diretrizes RN = habilidades próprias do RN (tag RN*, 640).
+        // diretriz_rn é a camada sobreposta (1.942) e não entra aqui.
+        res = res.filter(item => window.SkillOrigin.isRn(item));
       }
       const queryTrim = (filters.q || '').trim();
       if (queryTrim) {
