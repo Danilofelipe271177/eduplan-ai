@@ -131,15 +131,16 @@ describe('VirtualizedPlanList — Task 3 (cards, datas e separadores)', () => {
     expect(props.onViewDetail).toHaveBeenCalledTimes(1);
   });
 
-  test('clique do mouse no resto do card NÃO abre o detalhe (só o botão-título abre; sem nested-interactive)', () => {
+  test('clique do mouse no corpo do card abre o detalhe (pedido do Danilo 2026-12-22; handler no article com guarda p/ botões internos, sem nested-interactive)', () => {
     const { props } = renderList();
     const listitem = screen.getAllByRole('listitem')[0];
     fireEvent.click(listitem.firstElementChild);
-    expect(props.onViewDetail).not.toHaveBeenCalled();
-    // o botão-título continua sendo o único ponto de abertura
-    fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' }));
     expect(props.onViewDetail).toHaveBeenCalledTimes(1);
     expect(props.onViewDetail).toHaveBeenCalledWith(PLANS[0]);
+    // título continua abrindo uma única vez (sem duplicar pelo article)
+    props.onViewDetail.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' }));
+    expect(props.onViewDetail).toHaveBeenCalledTimes(1);
   });
 
   test('botões internos (PDF/opções) não abrem o detalhe', () => {
@@ -208,17 +209,17 @@ describe('VirtualizedPlanList — Task 2 (virtualizer altura fixa grid 2col)', (
     { id: 'v2', tema: 'Plano sem resumo', disciplina: 'Ciências', serie: '1º Ano', duracao: '100 min', data: '2026-10-24', habilidades: [] },
   ];
 
-  test('estimateSize calibrado: card moderno (276) + gap-4 (16) = 292', () => {
+  test('estimateSize calibrado: card compacto (248) + gap-4 (16) = 264', () => {
     renderList({ plans: TWO_PLANS });
     expect(global.__lastVirtualizerOptions).toBeDefined();
-    expect(global.__lastVirtualizerOptions.estimateSize()).toBe(292);
+    expect(global.__lastVirtualizerOptions.estimateSize()).toBe(264);
   });
 
-  test('2 cards com conteúdo diferente têm a mesma altura fixa h-[276px]', () => {
+  test('2 cards com conteúdo diferente têm a mesma altura fixa h-[248px]', () => {
     const { container } = renderList({ plans: TWO_PLANS });
     const articles = Array.from(container.querySelectorAll('article'));
     expect(articles).toHaveLength(2);
-    articles.forEach((a) => expect(a.className).toContain('h-[276px]'));
+    articles.forEach((a) => expect(a.className).toContain('h-[248px]'));
   });
 
   test('sem sobreposição: listitems sem absolute nem translateY', () => {

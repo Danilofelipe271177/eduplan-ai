@@ -43,7 +43,7 @@ function VirtualizedPlanList({
 
   // Task 3 — expansão do resumo é local por card (Set de ids): o <p> troca
   // line-clamp-3 por max-h + overflow-y-auto internos e o article mantém
-  // h-[276px], sem reflow da página. Troca instantânea de classes (sem
+  // h-[248px], sem reflow da página. Troca instantânea de classes (sem
   // transição) → sem conflito com prefers-reduced-motion.
   const [expandedIds, setExpandedIds] = (0, _react.useState)(() => new Set());
   const toggleResumo = (0, _react.useCallback)(id => {
@@ -60,7 +60,7 @@ function VirtualizedPlanList({
   const virtualizer = (0, _reactVirtual.useVirtualizer)({
     count: plans.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 292,
+    estimateSize: () => 264,
     overscan: 5
   });
   const handleExportPDF = (0, _react.useCallback)((plan, e) => {
@@ -92,15 +92,18 @@ function VirtualizedPlanList({
       className: "min-w-0"
     }, /*#__PURE__*/React.createElement("article", {
       "aria-labelledby": `plan-title-${plan.id}`,
-      className: "group plan-card-fixed relative flex flex-col h-[276px] rounded-2xl border border-border bg-card shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 w-full min-w-0 overflow-hidden"
+      onClick: e => {
+        if (!e.target.closest('button, a')) onViewDetail(plan);
+      },
+      className: "group plan-card-fixed relative flex flex-col cursor-pointer h-[248px] rounded-2xl border border-border bg-card shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 w-full min-w-0 overflow-hidden"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
       className: `absolute left-0 right-0 top-0 h-1 bg-gradient-to-r ${colors.gradient || 'from-primary to-primary'}`
     }), /*#__PURE__*/React.createElement("div", {
-      className: "flex items-start gap-3 px-5 pt-4"
+      className: "flex items-start gap-3 px-5 pt-3"
     }, /*#__PURE__*/React.createElement("div", {
       "aria-hidden": "true",
-      className: `w-11 h-11 rounded-2xl flex-shrink-0 flex items-center justify-center text-white shadow-sm bg-gradient-to-br ${colors.gradient || 'from-primary to-primary'}`
+      className: `w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center text-white shadow-sm bg-gradient-to-br ${colors.gradient || 'from-primary to-primary'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
       className: "material-symbols-outlined text-[22px]"
@@ -124,16 +127,16 @@ function VirtualizedPlanList({
     }, formatPlanDate(plan)))), bnccCode && /*#__PURE__*/React.createElement("span", {
       className: `inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 ${colors.bg} ${colors.text}`
     }, typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode)), /*#__PURE__*/React.createElement("h3", {
-      className: "px-5 mt-2 min-w-0"
+      className: "px-5 mt-1 min-w-0"
     }, /*#__PURE__*/React.createElement("button", {
       type: "button",
       id: `plan-title-${plan.id}`,
       "aria-label": `Ver detalhes do plano ${plan.tema}`,
       onClick: () => onViewDetail(plan),
-      className: "w-full text-left font-bold text-[15px] leading-[22px] text-foreground cursor-pointer line-clamp-2 break-words min-h-[48px] rounded after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className: "w-full text-left font-bold text-[15px] leading-[22px] text-foreground cursor-pointer line-clamp-2 break-words min-h-[48px] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     }, plan.tema)), plan.visao_geral ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
       id: resumoId,
-      className: isExpanded ? 'block px-5 mt-1 text-[13px] text-muted-foreground leading-5 min-h-[40px] max-h-[52px] break-words overflow-y-auto' : 'px-5 mt-1 text-[13px] text-muted-foreground line-clamp-2 leading-5 min-h-[40px] break-words overflow-hidden'
+      className: isExpanded ? 'block px-5 mt-0.5 text-[13px] text-muted-foreground leading-5 min-h-[40px] max-h-[52px] break-words overflow-y-auto' : 'px-5 mt-0.5 text-[13px] text-muted-foreground line-clamp-2 leading-5 min-h-[40px] break-words overflow-hidden'
     }, plan.visao_geral), /*#__PURE__*/React.createElement("button", {
       type: "button",
       "aria-expanded": isExpanded,
@@ -141,15 +144,19 @@ function VirtualizedPlanList({
       onClick: () => toggleResumo(plan.id),
       className: `relative z-10 mx-5 self-start text-xs font-bold min-h-[44px] px-0 rounded cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${colors.text}`
     }, isExpanded ? 'ver menos' : 'ver mais')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-      className: "px-5 mt-1 flex flex-wrap items-center gap-1.5 min-h-[40px] content-start"
+      className: "px-5 mt-0.5 min-h-[84px]"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex flex-wrap items-center gap-1.5"
     }, (plan.habilidades || []).slice(0, 3).map((h, i) => /*#__PURE__*/React.createElement("span", {
       key: i,
-      className: `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${colors.bg} ${colors.text}`
-    }, typeof h === 'object' ? h.codigo : h))), /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "block min-h-[44px]"
-    })), /*#__PURE__*/React.createElement("div", {
-      className: "mt-auto border-t border-border/70 px-5 py-1.5 flex items-center gap-3 min-w-0"
+      className: `inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${colors.bg} ${colors.text}`
+    }, typeof h === 'object' ? h.codigo : h))), (() => {
+      const h0 = (plan.habilidades || []).find(h => h && typeof h === 'object' && h.descricao);
+      return h0 ? /*#__PURE__*/React.createElement("p", {
+        className: "mt-2 text-xs text-muted-foreground leading-5 line-clamp-2 break-words"
+      }, h0.descricao) : null;
+    })())), /*#__PURE__*/React.createElement("div", {
+      className: "mt-auto border-t border-border/70 px-5 py-1 flex items-center gap-3 min-w-0"
     }, /*#__PURE__*/React.createElement("span", {
       className: "flex items-center gap-1.5 text-xs text-muted-foreground min-w-0"
     }, /*#__PURE__*/React.createElement("span", {

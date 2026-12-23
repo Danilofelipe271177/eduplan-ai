@@ -159,15 +159,19 @@ describe('PlainPlanListFallback — cards acessíveis por teclado (Task 3)', () 
     expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
   });
 
-  test('clique no card abre o detalhe via stretched-link do título (pedido 2026-12-22; botões internos acima do overlay)', () => {
+  test('clique no corpo do card abre o detalhe (handler no article; stretched-link removido — pseudo do botão perde o hit-test ao focar e o click caía no article)', () => {
     const { props } = renderPlans();
     const title = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
-    // overlay do botão-título cobre o card inteiro
-    expect(title.className).toContain('after:absolute');
-    expect(title.className).toContain('after:inset-0');
-    fireEvent.click(title);
+    expect(title.className).not.toContain('after:absolute');
+    const article = title.closest('article');
+    // clique fora de qualquer botão (corpo/área vazia do card)
+    fireEvent.click(article);
     expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
     expect(props.viewPlanDetail).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+    // clique no título não duplica (guarda closest('button, a'))
+    props.viewPlanDetail.mockClear();
+    fireEvent.click(title);
+    expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
   });
 
   test('botões internos (PDF/opções) não abrem o detalhe', () => {
@@ -228,22 +232,22 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (moderno: titulo-2
     });
   }
 
-  test('cards têm altura fixa igual (h-[276px] flex flex-col overflow-hidden)', () => {
+  test('cards têm altura fixa igual (h-[248px] flex flex-col overflow-hidden)', () => {
     expect(LONG_TITLE.length).toBeGreaterThan(120);
     expect(LONG_RESUMO.length).toBeGreaterThan(200);
     const { container } = renderFixedCards();
     const articles = Array.from(container.querySelectorAll('article'));
     expect(articles).toHaveLength(2);
     articles.forEach((article) => {
-      expect(article.className).toContain('h-[276px]');
+      expect(article.className).toContain('h-[248px]');
       expect(article.className).toContain('plan-card-fixed');
       expect(article.className).toContain('flex');
       expect(article.className).toContain('flex-col');
       expect(article.className).toContain('overflow-hidden');
     });
     // mesma altura para conteúdos diferentes (sem CLS entre cards)
-    expect(articles[0].className).toContain('h-[276px]');
-    expect(articles[1].className).toContain('h-[276px]');
+    expect(articles[0].className).toContain('h-[248px]');
+    expect(articles[1].className).toContain('h-[248px]');
   });
 
   test('título com 120+ chars corta em 2 linhas (line-clamp-2, min-h 48px, a11y intacta)', () => {
@@ -279,7 +283,7 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (moderno: titulo-2
     expect(articles).toHaveLength(2);
     const shortCard = container.querySelector('#plan-title-c2').closest('article');
     expect(shortCard.textContent).not.toContain(LONG_RESUMO);
-    expect(shortCard.className).toContain('h-[276px]');
+    expect(shortCard.className).toContain('h-[248px]');
     expect(shortCard.className).toContain('plan-card-fixed');
   });
 
@@ -287,7 +291,7 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (moderno: titulo-2
     const { container } = renderFixedCards();
     const shortCard = container.querySelector('#plan-title-c2').closest('article');
     expect(shortCard.querySelectorAll('p')).toHaveLength(0);
-    expect(shortCard.className).toContain('h-[276px]');
+    expect(shortCard.className).toContain('h-[248px]');
     expect(shortCard.className).toContain('overflow-hidden');
   });
 
