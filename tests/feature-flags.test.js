@@ -263,21 +263,21 @@ describe('SavedPlans — flag OFF (NEW_FILTERS_ENABLED=false): DOM legado, zero 
 describe('SavedPlans — flag ON (NEW_FILTERS_ENABLED=true): pilha moderna', () => {
   const html = () => renderWithFlag(true);
 
-  test('sem botão de filtros; foco na busca abre o painel (test env: isDesktop=false)', () => {
+  test('botão de filtros explícito em todos os tamanhos (compacto 2026-12-22)', () => {
     const out = html();
     // No ambiente de teste (sem window.matchMedia), useMediaQuery retorna false:
     // isDesktop=false, isMobile=false, isTablet=false
     // → bloco desktop (!isMobile && !isTablet) renderiza
-    // → sem botão "Abrir filtros": o painel abre no foco da busca
+    // → botão Filtros explícito também fora do desktop (abre a sheet)
     // → popover guardado por isDesktop=false → NÃO renderiza no SSR
     expect(out).toContain('Buscar por tema, disciplina, série ou habilidade...');
     expect(out.includes('Abrir filtros')).toBe(false);
-    expect(out.includes('data-filter-trigger')).toBe(false);
+    expect(out.includes('data-filter-trigger')).toBe(true);
     expect(out.includes('filter-popover-stub')).toBe(false);
     expect(out.includes('filter-sidebar-stub')).toBe(false);
     expect(out.includes('saved-filter-presets-stub')).toBe(false);
-    // Caminho legado ausente no flag-ON:
-    expect(out.includes('aria-pressed')).toBe(false);
+    // Chips rápidos de disciplina inline usam aria-pressed (compacto)
+    expect(out.includes('aria-pressed')).toBe(true);
     expect(out.includes('Limpar Filtros')).toBe(false);
     // Listagem sem regressão:
     expect(out.indexOf('Abelha') > -1).toBe(true);

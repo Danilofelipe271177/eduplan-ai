@@ -143,9 +143,7 @@ describe('MobileFilterSheet', () => {
       )
     );
 
-    expect(screen.getByText('Disciplinas')).toBeInTheDocument();
     expect(screen.getByText('Turmas')).toBeInTheDocument();
-    expect(screen.getByText('Ordenação')).toBeInTheDocument();
     expect(screen.getByText('Período')).toBeInTheDocument();
   });
 
@@ -169,7 +167,7 @@ describe('MobileFilterSheet', () => {
 
     const sheet = document.querySelector('.fixed.bottom-0.left-0.right-0');
     expect(sheet).toHaveClass('rounded-t-2xl');
-    expect(sheet.getAttribute('style')).toContain('86dvh'); // folha mais alta; inline pq tailwind.css prebuilt nao tem a classe arbitraria
+    expect(sheet.getAttribute('style')).toContain('72dvh'); // folha mais alta; inline pq tailwind.css prebuilt nao tem a classe arbitraria
     expect(sheet).toHaveClass('bg-surface/95');
     expect(sheet).toHaveClass('backdrop-blur-md');
   });
@@ -187,7 +185,7 @@ describe('MobileFilterSheet', () => {
     expect(focusableElements.length).toBeGreaterThan(0);
   });
 
-  test('touch targets are at least 48x48px', () => {
+  test('close target compacto 40px', () => {
     render(
       React.createElement(FilterProvider, null,
         React.createElement(MobileFilterSheet, sheetProps)
@@ -195,7 +193,7 @@ describe('MobileFilterSheet', () => {
     );
 
     const closeButton = screen.getByLabelText('Fechar filtros');
-    expect(closeButton).toHaveClass('min-h-[48px]');
-    expect(closeButton).toHaveClass('min-w-[48px]');
+    expect(closeButton).toHaveClass('min-h-[40px]');
+    expect(closeButton).toHaveClass('min-w-[40px]');
   });
 });

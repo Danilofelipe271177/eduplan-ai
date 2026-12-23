@@ -1,7 +1,7 @@
 /**
- * Painel de filtros organizado (2026-12-22, pedido do Danilo): ancorado na
- * largura da barra de busca, seções em cartões e chips sem truncar o nome
- * da turma. Alvos de toque >= 44px preservados (a11y do repo).
+ * Filtros compactos (2026-12-22, feedback do Danilo: painel anterior ocupava
+ * a tela). Popover pequeno ancorado ao botão, chips de 36px, disciplina como
+ * chip rápido inline e ordenação só no menu "Ordenado por".
  */
 const React = require('react');
 const { render, screen } = require('@testing-library/react');
@@ -35,33 +35,37 @@ const sidebarProps = {
   onClearAll: jest.fn(),
 };
 
-describe('FilterPanel organizado sob a busca', () => {
+describe('FilterPanel compacto', () => {
   const FilterPopover = require('../../../app/static/js/components/filters/FilterPopover.jsx').default;
 
-  test('popover: ancorado na largura da busca (w-full, sem estreitar)', () => {
+  test('popover: pequeno e ancorado à direita (400px, sem largura total)', () => {
     const { container } = render(
       <FilterPopover id="saved-plans-filter-popover" isOpen onClose={() => {}} {...sidebarProps} />
     );
     const root = container.firstChild;
-    expect(root).toHaveClass('w-full');
-    expect(root.className).not.toContain('min(400px');
+    expect(root.className).toContain('w-[min(400px');
+    expect(root).toHaveClass('right-0');
+    expect(root).not.toHaveClass('w-full');
   });
 
-  test('popover: padding confortável (p-4)', () => {
+  test('popover: padding enxuto (p-3) e sem seções duplicadas', () => {
     const { container } = render(
       <FilterPopover id="saved-plans-filter-popover" isOpen onClose={() => {}} {...sidebarProps} />
     );
-    const root = container.firstChild;
-    expect(root).toHaveClass('p-4');
+    expect(container.firstChild).toHaveClass('p-3');
+    expect(screen.queryByText('Disciplinas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ordenação')).not.toBeInTheDocument();
+    expect(screen.getByText('Turmas')).toBeInTheDocument();
+    expect(screen.getByText('Período')).toBeInTheDocument();
   });
 
-  test('chips mantêm alvo de toque >= 44px', () => {
+  test('chips compactos de 36px', () => {
     render(
       <FilterPopover id="saved-plans-filter-popover" isOpen onClose={() => {}} {...sidebarProps} />
     );
     const chips = screen.getAllByRole('checkbox');
     expect(chips.length).toBeGreaterThan(0);
-    chips.forEach((chip) => expect(chip).toHaveClass('min-h-[44px]'));
+    chips.forEach((chip) => expect(chip).toHaveClass('min-h-[36px]'));
   });
 });
 

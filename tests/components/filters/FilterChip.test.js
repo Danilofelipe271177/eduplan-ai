@@ -42,14 +42,14 @@ describe('FilterChip', () => {
       expect(chip).toHaveAttribute('aria-checked', 'false');
     });
 
-    test('applies correct base classes: rounded-full, transition-all duration-200, h-11 min-h-[44px]', () => {
+    test('applies correct base classes: rounded-full, transition-all duration-200, h-9 min-h-[36px] compacto', () => {
       renderChip();
       const chip = screen.getByRole('checkbox');
       expect(chip).toHaveClass('rounded-full');
       expect(chip).toHaveClass('transition-all');
       expect(chip).toHaveClass('duration-200');
-      expect(chip).toHaveClass('h-11');
-      expect(chip).toHaveClass('min-h-[44px]');
+      expect(chip).toHaveClass('h-9');
+      expect(chip).toHaveClass('min-h-[36px]');
     });
 
     test('renders with default state (unselected) using subject colors', () => {
@@ -59,7 +59,6 @@ describe('FilterChip', () => {
       expect(chip).toHaveClass('text-blue-700');
       expect(chip).toHaveClass('border-blue-200');
       expect(chip).toHaveClass('hover:shadow-sm');
-      expect(chip).toHaveClass('hover:scale-[1.02]');
     });
 
     test('renders without subject colors when color prop not provided', () => {
@@ -92,15 +91,13 @@ describe('FilterChip', () => {
     test('renders count badge with correct styling when unselected', () => {
       renderChip({ selected: false, count: 3 });
       const countBadge = screen.getByText('3');
-      expect(countBadge).toHaveClass('bg-background/70');
-      expect(countBadge).toHaveClass('text-muted-foreground');
+      expect(countBadge).toHaveClass('text-muted-foreground/80');
     });
 
     test('renders count badge with correct styling when selected', () => {
       renderChip({ selected: true, count: 3 });
       const countBadge = screen.getByText('3');
-      expect(countBadge).toHaveClass('bg-primary-foreground/20');
-      expect(countBadge).toHaveClass('text-primary-foreground');
+      expect(countBadge).toHaveClass('text-primary-foreground/80');
     });
 
     test('does not render count badge when count is 0', () => {
@@ -230,7 +227,6 @@ describe('FilterChip', () => {
       renderChip({ selected: false });
       const chip = screen.getByRole('checkbox');
       expect(chip).toHaveClass('hover:shadow-sm');
-      expect(chip).toHaveClass('hover:scale-[1.02]');
     });
 
     test('has hover classes for unselected checkbox without subject colors', () => {
@@ -238,7 +234,6 @@ describe('FilterChip', () => {
       const chip = screen.getByRole('checkbox');
       expect(chip).toHaveClass('hover:bg-muted');
       expect(chip).toHaveClass('hover:shadow-sm');
-      expect(chip).toHaveClass('hover:scale-[1.02]');
     });
 
     test('selected state does not have hover scale', () => {

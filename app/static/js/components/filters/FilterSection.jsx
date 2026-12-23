@@ -65,7 +65,7 @@ function FilterSection({
 
   const headerClasses = `
     flex items-center justify-between gap-2
-    px-1.5 py-2
+    px-0.5 py-1
     rounded-lg
     cursor-pointer
     select-none
@@ -76,7 +76,7 @@ function FilterSection({
   `;
 
   return (
-    <section className="rounded-2xl border border-border bg-[var(--surface-container-low,#f0f4f9)]/60 p-2.5 min-w-0">
+    <section className="min-w-0 py-1">
       <button
         id={headerId}
         type="button"
@@ -88,19 +88,14 @@ function FilterSection({
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {icon && (
-            <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-blue-700 flex-shrink-0">
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-blue-700 flex-shrink-0">
               {icon}
             </span>
           )}
           <span className="font-label-sm text-label-sm text-foreground uppercase tracking-wider truncate flex-1">
             {title}
           </span>
-          {totalCount > 0 && (
-            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-medium bg-muted text-muted-foreground flex-shrink-0">
-              {totalCount}
-            </span>
-          )}
-        </div>
+                  </div>
         <span
           aria-hidden="true"
           className={`material-symbols-outlined text-[18px] text-muted-foreground flex-shrink-0 transition-transform duration-200 ease-out ${!isCollapsed ? 'rotate-90' : ''}`}
@@ -122,7 +117,7 @@ function FilterSection({
         hidden={isCollapsed}
         data-testid="filter-section-panel"
       >
-        <div ref={innerRef} className="px-1.5 pb-2 pt-0.5 space-y-1" style={{ willChange: 'max-height, opacity' }}>
+        <div ref={innerRef} className="px-0.5 pb-1.5 pt-0.5 space-y-1" style={{ willChange: 'max-height, opacity' }}>
           {children}
         </div>
       </div>

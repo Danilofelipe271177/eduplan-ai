@@ -127,8 +127,7 @@ function MobileFilterSheet({
   if (!isOpen) return null;
   const translateY = isDragging ? `translateY(${dragOffset}px)` : 'translateY(0)';
   const sheetStyle = {
-    height: '86dvh',
-    maxHeight: '86dvh',
+    maxHeight: '72dvh',
     transform: translateY,
     transition: isDragging ? 'none' : 'transform 200ms ease-out',
     willChange: 'transform'
@@ -154,7 +153,7 @@ function MobileFilterSheet({
     onTouchMove: handleTouchMove,
     onTouchEnd: handleTouchEnd
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0"
+    className: "flex items-center justify-between px-4 py-2 border-b border-border flex-shrink-0"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("span", {
@@ -167,7 +166,7 @@ function MobileFilterSheet({
     "aria-label": `${activeFilterCount} filtros ativos`
   }, activeFilterCount)), /*#__PURE__*/React.createElement("button", {
     onClick: onClose,
-    className: "min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center",
+    className: "min-h-[40px] min-w-[40px] p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center",
     "aria-label": "Fechar filtros"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
@@ -176,7 +175,7 @@ function MobileFilterSheet({
     className: "absolute top-4 left-1/2 -translate-x-1/2 w-10 h-1.5 bg-border rounded-full pointer-events-none",
     "aria-hidden": "true"
   }), /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 overflow-y-auto p-4 pb-20 -mt-2",
+    className: "flex-1 overflow-y-auto px-4 pt-1 pb-4 -mt-2",
     style: {
       minHeight: 0
     }

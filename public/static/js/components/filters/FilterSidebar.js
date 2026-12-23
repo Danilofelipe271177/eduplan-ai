@@ -11,31 +11,6 @@ const {
   useState,
   useRef
 } = React;
-const SORT_OPTIONS = [{
-  key: 'recentes',
-  label: 'Recentes',
-  icon: 'arrow_downward'
-}, {
-  key: 'antigos',
-  label: 'Antigos',
-  icon: 'arrow_upward'
-}, {
-  key: 'az',
-  label: 'A-Z',
-  icon: 'sort_by_alpha'
-}, {
-  key: 'za',
-  label: 'Z-A',
-  icon: 'sort_by_alpha'
-}, {
-  key: 'disciplina',
-  label: 'Por disciplina',
-  icon: 'menu_book'
-}, {
-  key: 'serie',
-  label: 'Por série',
-  icon: 'grade'
-}];
 const PERIOD_OPTIONS = [{
   key: 'todos',
   label: 'Todos',
@@ -46,11 +21,11 @@ const PERIOD_OPTIONS = [{
   icon: 'today'
 }, {
   key: '7d',
-  label: 'Últimos 7 dias',
+  label: '7 dias',
   icon: 'date_range'
 }, {
   key: '30d',
-  label: 'Últimos 30 dias',
+  label: '30 dias',
   icon: 'date_range'
 }, {
   key: 'mes',
@@ -82,23 +57,12 @@ function FilterSidebar({
     search = '',
     disciplines: selectedDisciplines = [],
     classes: selectedClasses = [],
-    sort = 'recentes',
     period = 'todos',
     periodStart,
     periodEnd
   } = activeFilters;
   const [customPeriodStart, setCustomPeriodStart] = useState(periodStart || '');
   const [customPeriodEnd, setCustomPeriodEnd] = useState(periodEnd || '');
-  const uniqueDisciplinas = useMemo(() => [...new Set(savedPlans.map(p => p.disciplina).filter(Boolean))], [savedPlans]);
-  const disciplineCounts = useMemo(() => {
-    const counts = {};
-    savedPlans.forEach(p => {
-      if (p.disciplina) {
-        counts[p.disciplina] = (counts[p.disciplina] || 0) + 1;
-      }
-    });
-    return counts;
-  }, [savedPlans]);
   const classCounts = useMemo(() => {
     const counts = {};
     classesList.forEach(cls => {
@@ -107,23 +71,6 @@ function FilterSidebar({
     });
     return counts;
   }, [savedPlans, classesList]);
-  const sortCounts = useMemo(() => {
-    const counts = {};
-    SORT_OPTIONS.forEach(opt => {
-      const filtered = savedPlans.filter(p => {
-        const q = search.toLowerCase().trim();
-        const matchesSearch = !q || (p.tema || '').toLowerCase().includes(q) || (p.disciplina || '').toLowerCase().includes(q) || (p.serie || '').toLowerCase().includes(q) || (p.class_name || '').toLowerCase().includes(q) || (p.turmaDescricao || '').toLowerCase().includes(q) || (p.habilidades || []).some(h => (typeof h === 'string' ? h : h.codigo || h.descricao || '').toLowerCase().includes(q));
-        const matchesDisc = selectedDisciplines.length === 0 || selectedDisciplines.some(d => (p.disciplina || '').toLowerCase() === d.toLowerCase());
-        const matchesClass = selectedClasses.length === 0 || selectedClasses.some(cls => {
-          const matchedClass = classesList.find(c => c.id === cls);
-          return p.class_id === cls || p.class_name === (matchedClass ? matchedClass.name : cls) || matchedClass && (p.turmaDescricao || '').includes(matchedClass.name);
-        });
-        return matchesSearch && matchesDisc && matchesClass;
-      });
-      counts[opt.key] = filtered.length;
-    });
-    return counts;
-  }, [savedPlans, search, selectedDisciplines, selectedClasses, classesList]);
   const periodCounts = useMemo(() => {
     const counts = {};
     PERIOD_OPTIONS.forEach(opt => {
@@ -141,26 +88,10 @@ function FilterSidebar({
     });
     return counts;
   }, [savedPlans, search, selectedDisciplines, selectedClasses, classesList]);
-  const totalDisciplines = uniqueDisciplinas.length;
   const totalClasses = classesList.length;
-  const totalSortOptions = SORT_OPTIONS.length;
   const totalPeriodOptions = PERIOD_OPTIONS.length;
-  const isDisciplinesCollapsed = collapsedSections.has('disciplinas');
   const isClassesCollapsed = collapsedSections.has('turmas');
-  const isSortCollapsed = collapsedSections.has('ordenacao');
   const isPeriodCollapsed = collapsedSections.has('periodo');
-  const handleToggleDiscipline = useCallback(disc => {
-    if (disc === '__all__') {
-      onFilterChange({
-        disciplines: []
-      });
-    } else {
-      const newDisciplines = selectedDisciplines.includes(disc) ? selectedDisciplines.filter(d => d !== disc) : [...selectedDisciplines, disc];
-      onFilterChange({
-        disciplines: newDisciplines
-      });
-    }
-  }, [selectedDisciplines, onFilterChange]);
   const handleToggleClass = useCallback(clsId => {
     if (clsId === '__all__') {
       onFilterChange({
@@ -173,11 +104,6 @@ function FilterSidebar({
       });
     }
   }, [selectedClasses, onFilterChange]);
-  const handleSetSort = useCallback(sortKey => {
-    onFilterChange({
-      sort: sortKey
-    });
-  }, [onFilterChange]);
   const handleSetPeriod = useCallback(periodKey => {
     if (periodKey === 'custom') {
       onFilterChange({
@@ -208,45 +134,13 @@ function FilterSidebar({
         return 'groups';
     }
   }, []);
-  const disciplineChips = useMemo(() => {
-    const chips = [];
-    const allCount = savedPlans.length;
-    const allSelected = selectedDisciplines.length === 0;
-    chips.push({
-      key: '__all__',
-      label: 'Todas',
-      selected: allSelected,
-      count: allCount,
-      icon: 'apps',
-      color: {},
-      onClick: () => handleToggleDiscipline('__all__')
-    });
-    uniqueDisciplinas.forEach(disc => {
-      const colors = getSubjectColors(disc);
-      chips.push({
-        key: disc,
-        label: disc,
-        selected: selectedDisciplines.some(d => d.toLowerCase() === disc.toLowerCase()),
-        count: disciplineCounts[disc] || 0,
-        icon: colors.icon || 'school',
-        color: {
-          border: colors.border_light || colors.border || '',
-          bg: colors.bg || '',
-          text: colors.text || '',
-          icon: colors.icon || 'school'
-        },
-        onClick: () => handleToggleDiscipline(disc)
-      });
-    });
-    return chips;
-  }, [uniqueDisciplinas, selectedDisciplines, disciplineCounts, savedPlans.length, getSubjectColors, handleToggleDiscipline]);
   const classChips = useMemo(() => {
     const chips = [];
     chips.push({
       key: '__all__',
       label: 'Todas',
       selected: selectedClasses.length === 0,
-      count: savedPlans.length,
+      count: 0,
       icon: 'school',
       color: {},
       onClick: () => handleToggleClass('__all__')
@@ -265,23 +159,12 @@ function FilterSidebar({
     });
     return chips;
   }, [classesList, selectedClasses, classCounts, savedPlans.length, shiftIcon, handleToggleClass]);
-  const sortChips = useMemo(() => {
-    return SORT_OPTIONS.map(opt => ({
-      key: opt.key,
-      label: opt.label,
-      selected: sort === opt.key,
-      count: sortCounts[opt.key] || 0,
-      icon: opt.icon,
-      color: {},
-      onClick: () => handleSetSort(opt.key)
-    }));
-  }, [sort, sortCounts, handleSetSort]);
   const periodChips = useMemo(() => {
     return PERIOD_OPTIONS.filter(opt => !opt.isCustom).map(opt => ({
       key: opt.key,
       label: opt.label,
       selected: period === opt.key,
-      count: periodCounts[opt.key] || 0,
+      count: 0,
       icon: opt.icon,
       color: {},
       onClick: () => handleSetPeriod(opt.key)
@@ -298,29 +181,8 @@ function FilterSidebar({
     'aria-label': 'Filtros de planos de aula'
   };
   return /*#__PURE__*/React.createElement(RootTag, rootProps, /*#__PURE__*/React.createElement("div", {
-    className: "pt-3 grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0 items-start"
-  }, /*#__PURE__*/React.createElement(FilterSection, {
-    title: "Disciplinas",
-    sectionKey: "disciplinas",
-    isCollapsed: isDisciplinesCollapsed,
-    onToggle: onToggleSection,
-    totalCount: totalDisciplines,
-    icon: "menu_book"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap gap-1.5",
-    role: "group",
-    "aria-label": "Filtrar por disciplina"
-  }, disciplineChips.map(chip => /*#__PURE__*/React.createElement(FilterChip, {
-    key: chip.key,
-    label: chip.label,
-    selected: chip.selected,
-    count: chip.count,
-    icon: chip.icon,
-    color: chip.color,
-    onClick: chip.onClick,
-    type: "checkbox",
-    "aria-label": `Disciplina ${chip.label}${chip.count > 0 ? `, ${chip.count} plano${chip.count > 1 ? 's' : ''}` : ''}`
-  })))), classesList.length > 0 && /*#__PURE__*/React.createElement(FilterSection, {
+    className: "pt-1.5 flex flex-col divide-y divide-border/60 min-w-0"
+  }, classesList.length > 0 && /*#__PURE__*/React.createElement(FilterSection, {
     title: "Turmas",
     sectionKey: "turmas",
     isCollapsed: isClassesCollapsed,
@@ -336,32 +198,11 @@ function FilterSidebar({
     label: chip.label,
     selected: chip.selected,
     count: chip.count,
-    icon: chip.icon,
+    icon: null,
     color: chip.color,
     onClick: chip.onClick,
     type: "checkbox",
     "aria-label": `Turma ${chip.label}${chip.count > 0 ? `, ${chip.count} plano${chip.count > 1 ? 's' : ''}` : ''}`
-  })))), /*#__PURE__*/React.createElement(FilterSection, {
-    title: "Ordena\xE7\xE3o",
-    sectionKey: "ordenacao",
-    isCollapsed: isSortCollapsed,
-    onToggle: onToggleSection,
-    totalCount: totalSortOptions,
-    icon: "sort"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap gap-1.5",
-    role: "radiogroup",
-    "aria-label": "Ordenar planos"
-  }, sortChips.map(chip => /*#__PURE__*/React.createElement(FilterChip, {
-    key: chip.key,
-    label: chip.label,
-    selected: chip.selected,
-    count: chip.count,
-    icon: chip.icon,
-    color: chip.color,
-    onClick: chip.onClick,
-    type: "radio",
-    "aria-label": `Ordenar por ${chip.label}${chip.count > 0 ? `, ${chip.count} plano${chip.count > 1 ? 's' : ''}` : ''}`
   })))), /*#__PURE__*/React.createElement(FilterSection, {
     title: "Per\xEDodo",
     sectionKey: "periodo",
@@ -378,7 +219,7 @@ function FilterSidebar({
     label: chip.label,
     selected: chip.selected,
     count: chip.count,
-    icon: chip.icon,
+    icon: null,
     color: chip.color,
     onClick: chip.onClick,
     type: "radio",
@@ -387,7 +228,7 @@ function FilterSidebar({
     key: "custom",
     label: "Personalizado",
     selected: isCustomPeriod,
-    count: periodCounts.custom || 0,
+    count: 0,
     icon: "date_range",
     color: {},
     onClick: () => handleSetPeriod('custom'),
@@ -423,12 +264,12 @@ function FilterSidebar({
     "aria-hidden": "true",
     className: "material-symbols-outlined text-[16px]"
   }, "check"), /*#__PURE__*/React.createElement("span", null, "Aplicar")))), /*#__PURE__*/React.createElement("div", {
-    className: "col-span-full space-y-4"
+    className: "pt-2"
   }, isFiltering && /*#__PURE__*/React.createElement("div", {
     className: "flex justify-end"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: handleClearAll,
-    className: "w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] rounded-full text-sm font-bold text-blue-700 bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer"
+    className: "w-full inline-flex items-center justify-center gap-1.5 px-3 min-h-[36px] rounded-full text-xs font-bold text-blue-700 bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "material-symbols-outlined text-[16px]"

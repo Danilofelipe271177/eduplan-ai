@@ -33,7 +33,8 @@ describe('SavedPlans — redesign estrutural (F1-F5)', () => {
     expect(s).toContain('focus-within:ring-2');
     // Referência: atalhos deep-link removidos; gatilho único é o botão Filtros
     expect(s).toContain('data-filter-trigger');
-    expect(s).toContain('aria-controls="saved-plans-filter-popover"');
+    // Compacto: botão em todos os tamanhos; aria-controls alterna popover/sheet
+    expect(s).toContain("'saved-plans-filter-popover'");
     expect(s).toContain('handleToggleFilters');
     expect(s.includes('data-section=')).toBe(false);
   });

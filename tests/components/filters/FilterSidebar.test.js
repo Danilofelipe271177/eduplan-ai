@@ -86,69 +86,20 @@ describe('FilterSidebar', () => {
       expect(sidebar).toHaveAttribute('aria-label', 'Filtros de planos de aula');
     });
 
-    test('renders all 4 main sections: Disciplinas, Turmas, Ordenação, Período', () => {
+    // Compacto 2026-12-22: Disciplina virou chip rápido inline em SavedPlans
+    // e Ordenação mora só no menu "Ordenado por" — popover tem Turmas/Período.
+    test('renders only Turmas and Período sections', () => {
       renderSidebar();
-      expect(screen.getByText('Disciplinas')).toBeInTheDocument();
+      expect(screen.queryByText('Disciplinas')).not.toBeInTheDocument();
       expect(screen.getByText('Turmas')).toBeInTheDocument();
-      expect(screen.getByText('Ordenação')).toBeInTheDocument();
+      expect(screen.queryByText('Ordenação')).not.toBeInTheDocument();
       expect(screen.getByText('Período')).toBeInTheDocument();
     });
 
     test('each section is a FilterSection component', () => {
       renderSidebar();
       const sections = screen.getAllByRole('region');
-      expect(sections.length).toBe(4);
-    });
-  });
-
-  describe('Disciplinas Section', () => {
-    test('renders "Todas" chip with total count', () => {
-      renderSidebar();
-      const todasChip = screen.getByRole('checkbox', { name: /disciplina todas/i });
-      expect(todasChip).toBeInTheDocument();
-      const countBadge = todasChip.querySelector('[aria-live="polite"]');
-      expect(countBadge).toHaveTextContent('4');
-    });
-
-    test('renders discipline chips with subject colors', () => {
-      renderSidebar();
-      const mathChip = screen.getByText('Matemática').closest('button');
-      expect(mathChip).toHaveClass('bg-blue-50');
-      expect(mathChip).toHaveClass('text-blue-700');
-    });
-
-    test('discipline chips show correct counts', () => {
-      renderSidebar();
-      expect(screen.getByText('Matemática').closest('button')).toContainHTML('2');
-      expect(screen.getByText('Ciências').closest('button')).toContainHTML('1');
-      expect(screen.getByText('História').closest('button')).toContainHTML('1');
-    });
-
-    test('discipline chips have checkbox role', () => {
-      renderSidebar();
-      expect(screen.getByRole('checkbox', { name: /matemática/i })).toBeInTheDocument();
-    });
-
-    test('clicking discipline chip calls onFilterChange with updated disciplines', () => {
-      renderSidebar();
-      fireEvent.click(screen.getByRole('checkbox', { name: /matemática/i }));
-      expect(defaultProps.onFilterChange).toHaveBeenCalledWith({ disciplines: ['Matemática'] });
-    });
-
-    test('clicking selected discipline chip removes it', () => {
-      renderSidebar({
-        activeFilters: { ...defaultProps.activeFilters, disciplines: ['Matemática'] },
-      });
-      fireEvent.click(screen.getByRole('checkbox', { name: /matemática/i }));
-      expect(defaultProps.onFilterChange).toHaveBeenCalledWith({ disciplines: [] });
-    });
-
-    test('clicking "Todas" in Disciplinas clears all disciplines', () => {
-      renderSidebar({
-        activeFilters: { ...defaultProps.activeFilters, disciplines: ['Matemática'] },
-      });
-      fireEvent.click(screen.getByRole('checkbox', { name: /disciplina todas/i }));
-      expect(defaultProps.onFilterChange).toHaveBeenCalledWith({ disciplines: [] });
+      expect(sections.length).toBe(2);
     });
   });
 
@@ -159,11 +110,10 @@ describe('FilterSidebar', () => {
       expect(todasChip).toBeInTheDocument();
     });
 
-    test('renders class chips with shift icons and plan counts', () => {
+    test('renders class chips compactos sem ícone, com contagem discreta', () => {
       renderSidebar();
       const turmaA = screen.getByRole('checkbox', { name: /turma a/i });
-      const icon = turmaA.querySelector('.material-symbols-outlined');
-      expect(icon.textContent).toBe('wb_sunny');
+      expect(turmaA.querySelector('.material-symbols-outlined')).toBeNull();
       // Plan count is in the count badge (3 plans in Turma A)
       const countBadge = turmaA.querySelector('[aria-live="polite"]');
       expect(countBadge).toHaveTextContent('3');
@@ -186,43 +136,13 @@ describe('FilterSidebar', () => {
     });
   });
 
-  describe('Ordenação Section', () => {
-    test('renders all 6 sort options', () => {
-      renderSidebar();
-      expect(screen.getByText('Recentes')).toBeInTheDocument();
-      expect(screen.getByText('Antigos')).toBeInTheDocument();
-      expect(screen.getByText('A-Z')).toBeInTheDocument();
-      expect(screen.getByText('Z-A')).toBeInTheDocument();
-      expect(screen.getByText('Por disciplina')).toBeInTheDocument();
-      expect(screen.getByText('Por série')).toBeInTheDocument();
-    });
-
-    test('sort chips have radio role', () => {
-      renderSidebar();
-      expect(screen.getByRole('radio', { name: /recentes/i })).toBeInTheDocument();
-    });
-
-    test('clicking sort chip calls onFilterChange with sort key', () => {
-      renderSidebar();
-      fireEvent.click(screen.getByRole('radio', { name: /a-z/i }));
-      expect(defaultProps.onFilterChange).toHaveBeenCalledWith({ sort: 'az' });
-    });
-
-    test('selected sort chip shows selected state', () => {
-      renderSidebar({ activeFilters: { ...defaultProps.activeFilters, sort: 'az' } });
-      const azChip = screen.getByRole('radio', { name: /a-z/i });
-      expect(azChip).toHaveAttribute('aria-checked', 'true');
-      expect(azChip).toHaveClass('bg-primary');
-    });
-  });
-
   describe('Período Section', () => {
     test('renders all 6 period options including Custom', () => {
       renderSidebar();
       expect(screen.getByText('Todos')).toBeInTheDocument();
       expect(screen.getByText('Hoje')).toBeInTheDocument();
-      expect(screen.getByText('Últimos 7 dias')).toBeInTheDocument();
-      expect(screen.getByText('Últimos 30 dias')).toBeInTheDocument();
+      expect(screen.getByText('7 dias')).toBeInTheDocument();
+      expect(screen.getByText('30 dias')).toBeInTheDocument();
       expect(screen.getByText('Este mês')).toBeInTheDocument();
       expect(screen.getByText('Personalizado')).toBeInTheDocument();
     });
@@ -235,7 +155,7 @@ describe('FilterSidebar', () => {
 
     test('clicking period chip calls onFilterChange with period key', () => {
       renderSidebar();
-      fireEvent.click(screen.getByRole('radio', { name: /últimos 7 dias/i }));
+      fireEvent.click(screen.getByRole('radio', { name: /período 7 dias/i }));
       expect(defaultProps.onFilterChange).toHaveBeenCalledWith({ period: '7d', periodStart: undefined, periodEnd: undefined });
     });
 
@@ -247,7 +167,7 @@ describe('FilterSidebar', () => {
 
     test('selected period chip shows selected state', () => {
       renderSidebar({ activeFilters: { ...defaultProps.activeFilters, period: '7d' } });
-      const periodChip = screen.getByRole('radio', { name: /últimos 7 dias/i });
+      const periodChip = screen.getByRole('radio', { name: /período 7 dias/i });
       expect(periodChip).toHaveAttribute('aria-checked', 'true');
     });
 
@@ -260,12 +180,6 @@ describe('FilterSidebar', () => {
   });
 
   describe('Dynamic Counters', () => {
-    test('discipline counts update based on savedPlans', () => {
-      renderSidebar();
-      expect(screen.getByText('Matemática').closest('button')).toContainHTML('2');
-      expect(screen.getByText('Ciências').closest('button')).toContainHTML('1');
-    });
-
     test('class counts update based on savedPlans', () => {
       renderSidebar();
       const turmaA = screen.getByRole('checkbox', { name: /turma a/i });
@@ -274,34 +188,27 @@ describe('FilterSidebar', () => {
       expect(turmaB.textContent).toContain('1'); // 1 plan in Turma B
     });
 
-    test('sort counts are calculated', () => {
-      renderSidebar();
-      // All sort options should show the same count (4 total plans)
-      const recentesChip = screen.getByRole('radio', { name: /recentes/i });
-      expect(recentesChip).toContainHTML('4');
-    });
-
-    test('period counts are calculated', () => {
+    test('period chips sem contagem repetida (compacto)', () => {
       renderSidebar();
       const todosChip = screen.getByRole('radio', { name: /todos/i });
-      expect(todosChip).toContainHTML('4');
+      expect(todosChip.textContent).not.toContain('4');
     });
   });
 
   describe('Accordion Behavior', () => {
     test('sections can be collapsed/expanded via onToggleSection', () => {
       renderSidebar();
-      const disciplinasHeader = screen.getByRole('button', { name: /disciplinas/i });
+      const disciplinasHeader = screen.getByRole('button', { name: /turmas/i });
       expect(disciplinasHeader).toHaveAttribute('aria-expanded', 'true');
 
       fireEvent.click(disciplinasHeader);
-      expect(defaultProps.onToggleSection).toHaveBeenCalledWith('disciplinas');
+      expect(defaultProps.onToggleSection).toHaveBeenCalledWith('turmas');
     });
 
     test('collapsed sections hide content', () => {
-      const collapsedSections = new Set(['disciplinas']);
+      const collapsedSections = new Set(['turmas']);
       renderSidebar({ collapsedSections });
-      const panel = document.getElementById('filter-section-panel-disciplinas');
+      const panel = document.getElementById('filter-section-panel-turmas');
       expect(panel).toHaveAttribute('hidden');
     });
   });
@@ -357,32 +264,28 @@ describe('FilterSidebar', () => {
   });
 
   describe('Accessibility', () => {
-    test('disciplinas section has correct aria attributes', () => {
+    test('turmas section has correct aria attributes', () => {
       renderSidebar();
-      const header = screen.getByRole('button', { name: /disciplinas/i });
+      const header = screen.getByRole('button', { name: /turmas/i });
       expect(header).toHaveAttribute('aria-expanded', 'true');
-      expect(header).toHaveAttribute('aria-controls', 'filter-section-panel-disciplinas');
+      expect(header).toHaveAttribute('aria-controls', 'filter-section-panel-turmas');
     });
 
     test('chips have proper aria-labels with counts', () => {
       renderSidebar();
-      const mathChip = screen.getByRole('checkbox', { name: /matemática, 2 planos/i });
-      expect(mathChip).toBeInTheDocument();
+      const turmaChip = screen.getByRole('checkbox', { name: /turma turma a, 3 planos/i });
+      expect(turmaChip).toBeInTheDocument();
     });
 
     test('radio groups have proper role', () => {
       renderSidebar();
-      const sortGroup = screen.getByRole('radiogroup', { name: /ordenar planos/i });
       const periodGroup = screen.getByRole('radiogroup', { name: /filtrar por período/i });
-      expect(sortGroup).toBeInTheDocument();
       expect(periodGroup).toBeInTheDocument();
     });
 
     test('checkbox groups have proper role', () => {
       renderSidebar();
-      const discGroup = screen.getByRole('group', { name: /filtrar por disciplina/i });
       const classGroup = screen.getByRole('group', { name: /filtrar por turma/i });
-      expect(discGroup).toBeInTheDocument();
       expect(classGroup).toBeInTheDocument();
     });
   });
@@ -399,7 +302,7 @@ describe('variant', () => {
     expect(root).not.toHaveAttribute('role');
     expect(root).not.toHaveAttribute('aria-label');
     expect(screen.queryByRole('complementary')).toBeNull();
-    expect(screen.getByRole('group', { name: 'Filtrar por disciplina' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Filtrar por turma' })).toBeInTheDocument();
   });
 
   test('default (sem variant) continua aside complementary com aria-label', () => {
