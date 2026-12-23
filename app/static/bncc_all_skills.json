@@ -611,7 +611,7 @@
     "habilidade": "Reconhecer e explorar artefatos computacionais voltados a atender necessidades pessoais ou coletivas.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Identificação e exploração de tecnologias físicas ou digitais (computador, tablets, brinquedos eletrônicos, martelo, alavanca).",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Identificar e explorar artefatos computacionais usados na comunidade para resolver necessidades coletivas (hospitais, trânsito, bancos, escolas).\n• Reconhecer a utilidade de tecnologias assistivas e inclusivas para pessoas com deficiência.\n• Valorizar o papel do trabalho humano no planejamento e criação dos softwares e máquinas.\n• Discutir como a tecnologia pode tornar a vida em sociedade mais justa, acessível e sustentável.",
@@ -8911,7 +8911,7 @@
     "habilidade": "Utilizar diferentes navegadores e ferramentas de busca para pesquisar e acessar informações.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Explorar navegadores e buscadores conhecendo aspectos gerais (filtros, abas, palavras-chave) e cuidados na busca.",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Utilizar a competência de diferentes navegadores e ferramentas de busca para pesquisar e acessar informações.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -8934,7 +8934,7 @@
     "habilidade": "Usar ferramentas computacionais em situações didáticas para se expressar em diferentes formatos digitais.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Explorar programas de desenho, animações, jogos e editores de vídeo para expressar ideias de forma digital.",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Usar a competência de ferramentas computacionais em situações didáticas para se expressar em diferentes formatos digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -18383,7 +18383,7 @@
     "habilidade": "Reconhecer objetos do mundo real e/ou digital que podem ser representados através de listas que estabelecem uma organização na qual há um número variável de itens dispostos em sequência, fazendo manipulações simples sobre estas representações.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Compreender listas como estruturas lineares de dados que podem ser manipuladas (busca, inserção, remoção).",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Criar e simular algoritmos com estruturas de repetição aninhadas (laços dentro de laços) e múltiplas variáveis.\n• Modelar procedimentos complexos como varreduras em matrizes ou criação de padrões geométricos fractais.\n• Utilizar linguagens de programação em blocos (como Scratch ou MakeCode) para programar animações e jogos interativos.\n• Depurar sistematicamente códigos identificando divergências entre o comportamento esperado e o obtido.",
@@ -18406,7 +18406,7 @@
     "habilidade": "Reconhecer objetos do mundo real e digital que podem ser representados através de grafos que estabelecem uma organização com uma quantidade variável de vértices conectados por arestas, fazendo manipulações simples sobre estas representações.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Reconhecer conexões em rede (vértices e arestas) e sua aplicação em rotas, mapas de relações ou internet.",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Reconhecer a competência de objetos do mundo real e digital que podem ser representados através de grafos que estabelecem uma organização com uma quantidade variável de vértices conectados por arestas, fazendo manipulações simples sobre estas representações.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -18467,7 +18467,7 @@
     "habilidade": "Identificar os componentes principais de um computador (dispositivos de entrada/saída, processadores e armazenamento).",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Reconhecer e diferenciar as partes físicas de um computador e como elas processam dados de entrada e saída.",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Identificar a competência de os componentes principais de um computador (dispositivos de entrada/saída, processadores e armazenamento).\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -36662,7 +36662,7 @@
     "habilidade": "Construir soluções de problemas usando a técnica de recursão e automatizar tais soluções usando uma linguagem de programação.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Criação de algoritmos recursivos, entendendo o caso base e a convergência das chamadas lógicas.",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Estruturar e manipular coleções de dados utilizando Listas, Vetores (Arrays unidimensionais) e Matrizes bidimensionais.\n• Implementar algoritmos clássicos de busca (busca linear e busca binária) em conjuntos de dados ordenados.\n• Compreender o conceito de indexação de elementos a partir de posições numéricas.\n• Aplicar estruturas de listas para gerenciar inventários, placares e bancos de perguntas em projetos interativos.",
@@ -36685,7 +36685,7 @@
     "habilidade": "Criar soluções de problemas para os quais seja adequado o uso de listas para descrever suas informações e automatizá-las usando uma linguagem de programação, empregando ou não a recursão como uma técnica de resolver o problema.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Manipulação de listas complexas e ordenação de dados em programação, aplicando algoritmos de busca e ordenação.",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Criar a competência de soluções de problemas para os quais seja adequado o uso de listas para descrever suas informações e automatizá-las usando uma linguagem de programação, empregando ou não a recursão como uma técnica de resolver o problema.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em 8º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -53684,7 +53684,7 @@
     "habilidade": "Conhecer os componentes básicos de dispositivos computacionais, entendendo os princípios de seu funcionamento.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Entender que uma máquina executa operações lógicas em sequência (algoritmo) a partir de comandos de entrada.",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Conhecer a competência de os componentes básicos de dispositivos computacionais, entendendo os princípios de seu funcionamento.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 1º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -53726,7 +53726,7 @@
     "habilidade": "Reconhecer e utilizar tecnologias computacionais para pesquisar e acessar informações, expressar-se crítica e criativamente e resolver problemas.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Utilização crítica, ética e significativa de TICs para produzir conhecimento e resolver problemas do cotidiano.",
-    "tag": "RN Ensino Fundamental",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Reconhecer a competência de e utilizar tecnologias computacionais para pesquisar e acessar informações, expressar-se crítica e criativamente e resolver problemas.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 1º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -62766,7 +62766,7 @@
     "habilidade": "Reconhecer padrão de repetição em sequência de sons, movimentos, desenhos.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Esta habilidade foca no reconhecimento e reprodução de padrões em sons, movimentos ou desenhos.",
-    "tag": "RN Educação Infantil",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Reconhecer e reproduzir regularidades e padrões em sequências sonoras (palmas, ritmos e canções).\n• Explorar padrões visuais com blocos coloridos, formas geométricas e elementos da natureza.\n• Identificar repetições de movimentos corporais em brincadeiras de roda e danças coletivas.\n• Experimentar ferramentas digitais interativas recomendadas pelas Diretrizes do RN (como Pattern Shapes e Chicken Dance).",
@@ -62789,7 +62789,7 @@
     "habilidade": "Expressar as etapas para a realização de uma tarefa de forma clara e ordenada.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Foca na expressão de sequências de passos lógicos para resolver tarefas do cotidiano.",
-    "tag": "RN Educação Infantil",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Decompor uma rotina diária (como escovar os dentes, organizar a mochila ou a hora do almoço) em passos sequenciais ordenados.\n• Expressar etapas de uma tarefa por meio de desenhos, mímica, gestos ou linguagem oral clara.\n• Ordenar cartões ilustrados que representam o início, meio e fim de uma atividade pedagógica.\n• Vivenciar a criação de receitas culinárias regionais (tapioca, bolo ou salada de frutas) compreendendo a importância da ordem das ações.",
@@ -62907,7 +62907,7 @@
     "habilidade": "Compreender o conceito de interfaces para comunicação com objetos (des)plugados.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Identificar as diferentes interfaces de aparelhos (micro-ondas, computadores, etc.) e diferenciar formas de comunicar ações.",
-    "tag": "RN Educação Infantil",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Identificar como nos comunicamos com diferentes aparelhos (por meio de toques na tela, botões, gestos e comandos de voz).\n• Compreender o conceito lúdico de interface como o \"canal de conversa\" entre a pessoa e o dispositivo.\n• Explorar interfaces desplugadas construídas com sucata e papelão (volantes, botões, teclados artesanais).\n• Experimentar aplicativos educativos com interface amigável baseada em ícones e sons expressivos.",
@@ -62968,7 +62968,7 @@
     "habilidade": "Adotar hábitos saudáveis de uso de artefatos computacionais, seguindo recomendações de órgãos de saúde competentes.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Compreender a importância do tempo de exposição à tela e cuidados com a saúde física e mental.",
-    "tag": "RN Educação Infantil",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Compreender a importância de alternar o tempo de tela com brincadeiras ao ar livre, esportes e sono adequado.\n• Praticar posturas corporais corretas e distância saudável dos olhos em relação aos monitores e celulares.\n• Identificar sinais de cansaço físico e visual causados pelo uso prolongado de telas.\n• Adotar hábitos saudáveis recomendados por órgãos pediátricos e de saúde pública no dia a dia familiar.",
@@ -64725,7 +64725,7 @@
     "habilidade": "Identificar o comportamento dos algoritmos no que diz respeito ao consumo de recursos como tempo de execução, espaço de memória e energia, entre outros.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Analisar a complexidade e a eficiência de soluções de software e hardware em termos de consumo de recursos.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Identificar a competência de o comportamento dos algoritmos no que diz respeito ao consumo de recursos como tempo de execução, espaço de memória e energia, entre outros.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -64786,7 +64786,7 @@
     "habilidade": "Avaliar software levando em consideração diferentes características e métricas associadas.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Prática de curadoria técnica avaliando métricas como usabilidade, eficiência, acessibilidade e ética.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Avaliar a competência de software levando em consideração diferentes características e métricas associadas.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -64809,7 +64809,7 @@
     "habilidade": "Compreender as diferentes tecnologias, bem como equipamentos, protocolos e serviços envolvidos no funcionamento de redes de computadores, identificando suas possibilidades de escala e confiabilidade.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Estudo básico da arquitetura de internet, equipamentos e protocolos para escalabilidade de rede.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Compreender a competência de as diferentes tecnologias, bem como equipamentos, protocolos e serviços envolvidos no funcionamento de redes de computadores, identificando suas possibilidades de escala e confiabilidade.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -64851,7 +64851,7 @@
     "habilidade": "Identificar tecnologias digitais, sua presença e formas de uso, nas diferentes atividades no mundo do trabalho.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Mapeamento de ferramentas profissionais digitais (planilhas, impressoras 3D, editores de vídeo) e análise de custo-benefício.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Identificar a competência de tecnologias digitais, sua presença e formas de uso, nas diferentes atividades no mundo do trabalho.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -64912,7 +64912,7 @@
     "habilidade": "Produzir, analisar, gerir e compartilhar informações a partir de dados, utilizando princípios de ciência de dados.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Manipulação e gestão ética de bases de dados para extração de conhecimento e compartilhamento.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Produzir, a competência de analisar, gerir e compartilhar informações a partir de dados, utilizando princípios de ciência de dados.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -64935,7 +64935,7 @@
     "habilidade": "Analisar e utilizar as diferentes formas de representação e consulta a dados em formato digital para pesquisas científicas.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Organização e consulta estruturada de dados digitais em projetos de pesquisa acadêmica e letramento científico.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Analisar a competência de e utilizar as diferentes formas de representação e consulta a dados em formato digital para pesquisas científicas.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -64958,7 +64958,7 @@
     "habilidade": "Avaliar a confiabilidade das informações encontradas em meio digital, investigando seus modos de construção e considerando a autoria, a estrutura e o propósito da mensagem.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Combate à desinformação, curadoria digital de notícias e verificação de autoria de mensagens e posts.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Avaliar a competência de a confiabilidade das informações encontradas em meio digital, investigando seus modos de construção e considerando a autoria, a estrutura e o propósito da mensagem.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -64981,7 +64981,7 @@
     "habilidade": "Analisar a interação entre usuários e artefatos computacionais, abordando aspectos da experiência do usuário e promovendo reflexão sobre a qualidade do uso dos artefatos nas esferas do trabalho, do lazer e do estudo.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "UX (User Experience) - análise ergonômica, intuitividade de telas e impacto psicológico das interfaces.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Analisar a competência de a interação entre usuários e artefatos computacionais, abordando aspectos da experiência do usuário e promovendo reflexão sobre a qualidade do uso dos artefatos nas esferas do trabalho, do lazer e do estudo.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65004,7 +65004,7 @@
     "habilidade": "Desenvolver projetos com robótica, utilizando artefatos físicos ou simuladores.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Construção física ou simulação de projetos com componentes de robótica e programação embarcada.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Desenvolver a competência de projetos com robótica, utilizando artefatos físicos ou simuladores.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65027,7 +65027,7 @@
     "habilidade": "Construir redes virtuais de interação e colaboração, favorecendo o desenvolvimento de projetos de forma segura, legal e ética.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Uso ético e pedagógico de ambientes virtuais para trabalho em equipe e compartilhamento de conhecimento.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Construir a competência de redes virtuais de interação e colaboração, favorecendo o desenvolvimento de projetos de forma segura, legal e ética.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65050,7 +65050,7 @@
     "habilidade": "Planejar e gerenciar projetos integrados às áreas de conhecimento de forma colaborativa, solucionando problemas, usando diversos artefatos computacionais.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Emprego de ferramentas digitais para gerir cronogramas, metodologias ágeis e resolução de desafios interdisciplinares.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Planejar a competência de e gerenciar projetos integrados às áreas de conhecimento de forma colaborativa, solucionando problemas, usando diversos artefatos computacionais.\n• Mobilizar conceitos estruturantes de pensamento computacional aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65073,7 +65073,7 @@
     "habilidade": "Expor, argumentar e negociar propostas, produtos e serviços, utilizando diferentes mídias e ferramentas digitais.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Pitching e apresentação de projetos por meio de mídias de vídeo, slides, podcasts ou landing pages.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Expor, a competência de argumentar e negociar propostas, produtos e serviços, utilizando diferentes mídias e ferramentas digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65096,7 +65096,7 @@
     "habilidade": "Criar conteúdos, disponibilizando-os em ambientes virtuais para publicação e compartilhamento, avaliando a confiabilidade e as consequências da disseminação dessas informações.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Autoria digital responsável, curadoria de mídias e reflexão sobre disseminação em massa de conteúdos.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Criar a competência de conteúdos, disponibilizando-os em ambientes virtuais para publicação e compartilhamento, avaliando a confiabilidade e as consequências da disseminação dessas informações.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65119,7 +65119,7 @@
     "habilidade": "Comunicar ideias complexas de forma clara por meio de objetos digitais como mapas conceituais, infográficos, hipertextos e outros.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Tradução visual de conhecimento técnico ou científico usando diagramas e infográficos digitais.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Comunicar a competência de ideias complexas de forma clara por meio de objetos digitais como mapas conceituais, infográficos, hipertextos e outros.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65142,7 +65142,7 @@
     "habilidade": "Produzir e publicar conteúdo como textos, imagens, áudios, vídeos e suas associações, bem como ferramentas para sua integração, organização e apresentação, utilizando diferentes mídias digitais.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Produção multimodal de conteúdo, integrando linguagens de programação, design visual e edição audiovisual.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Produzir a competência de e publicar conteúdo como textos, imagens, áudios, vídeos e suas associações, bem como ferramentas para sua integração, organização e apresentação, utilizando diferentes mídias digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65203,7 +65203,7 @@
     "habilidade": "Dialogar em ambientes virtuais com segurança e respeito às diferenças culturais e pessoais, reconhecendo e denunciando atitudes abusivas.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Conduta de não violência virtual, promoção de empatia em redes e mecanismos de denúncia em redes sociais.",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Dialogar a competência de em ambientes virtuais com segurança e respeito às diferenças culturais e pessoais, reconhecendo e denunciando atitudes abusivas.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
@@ -65226,7 +65226,7 @@
     "habilidade": "Aplicar os conceitos e pressupostos do direito digital em sua conduta e experiências com o cotidiano da cultura digital, bem como na produção e uso de artefatos computacionais.",
     "origem": "Nacional (BNCC)",
     "descricao_explicacao": "Consciência sobre propriedade intelectual, direitos autorais, licenças livres (Creative Commons) e proteção de dados (LGPD).",
-    "tag": "RN Ensino Médio",
+    "tag": "BNCC Computação",
     "em_foco": false,
     "mapa_foco": {
       "objetivos_aprendizagem": "• Aplicar a competência de os conceitos e pressupostos do direito digital em sua conduta e experiências com o cotidiano da cultura digital, bem como na produção e uso de artefatos computacionais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em Ensino Médio.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
