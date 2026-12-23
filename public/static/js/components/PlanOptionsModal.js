@@ -14,6 +14,7 @@ function PlanOptionsModal({
   onExportPDF,
   onShare,
   onDelete,
+  onCompartilharProfessores,
   refreshPlans
 }) {
   if (!plan) return null;
@@ -22,19 +23,30 @@ function PlanOptionsModal({
     if (typeof fn === 'function') fn(plan);
     onClose();
   };
+
+  // Nível de acesso (compartilhamento): sem metadado = dono.
+  // Visualizar/comentar não edita nem exclui; só o dono gerencia
+  // acesso e exclui. A ponte valida de novo no servidor.
+  const nivel = plan._compartilhamento && plan._compartilhamento.nivel || 'dono';
+  const ehDono = nivel === 'dono';
+  const podeEditar = ehDono || nivel === 'editar';
   const options = [{
     label: 'Visualizar Plano',
     icon: 'visibility',
     action: onViewDetail
-  }, {
+  }, ...(podeEditar ? [{
     label: 'Editar Plano',
     icon: 'edit',
     action: onEdit
-  }, {
+  }] : []), {
     label: 'Baixar PDF',
     icon: 'picture_as_pdf',
     action: onExportPDF
-  }, {
+  }, ...(ehDono && onCompartilharProfessores ? [{
+    label: 'Compartilhar com professores',
+    icon: 'users',
+    action: onCompartilharProfessores
+  }] : []), {
     label: 'Compartilhar',
     icon: 'share',
     action: onShare
@@ -80,9 +92,9 @@ function PlanOptionsModal({
     "aria-hidden": "true",
     className: "app-icon text-[20px] text-primary",
     "data-icon": opt.icon
-  }), /*#__PURE__*/React.createElement("span", null, opt.label))), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("span", null, opt.label))), ehDono && /*#__PURE__*/React.createElement("div", {
     className: "h-px bg-border my-1"
-  }), /*#__PURE__*/React.createElement("button", {
+  }), ehDono && /*#__PURE__*/React.createElement("button", {
     onClick: makeHandler(onDelete),
     className: "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-destructive hover:bg-destructive/10 transition cursor-pointer text-left min-h-[48px]"
   }, /*#__PURE__*/React.createElement("span", {

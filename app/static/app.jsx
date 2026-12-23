@@ -552,6 +552,14 @@ function App() {
   const [activeDropdownPlanId, setActiveDropdownPlanId] = useState(null);
   const [editingPlanModal, setEditingPlanModal] = useState(null);
   const [sharePlanModal, setSharePlanModal] = useState(null);
+  // Compartilhamento com professores (níveis estilo Google Docs).
+  const [compartilharPlan, setCompartilharPlan] = useState(null);
+  const nivelDoPlanoApp = (plan) => (window.DocenteBanco && window.DocenteBanco.nivelDoPlano)
+    ? window.DocenteBanco.nivelDoPlano(plan) : 'dono';
+  const podeEditarPlanoApp = (plan) => {
+    const nivel = nivelDoPlanoApp(plan);
+    return nivel === 'dono' || nivel === 'editar';
+  };
   const [deleteConfirmPlan, setDeleteConfirmPlan] = useState(null);
 
   // Estados do Modal de Backup & Restauracao (.json)
@@ -2056,6 +2064,10 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       showNotification('Gere um plano antes de criar materiais de apoio.');
       return { ok: false, engine: null, error: 'sem-plano' };
     }
+    if (!podeEditarPlanoApp(plan)) {
+      showNotification('Seu acesso a este plano não permite gerar materiais nele.');
+      return { ok: false, engine: null, error: 'sem-permissao' };
+    }
     // Já existia material deste `tipo` no plano? Decide o verbo do toast
     // (primeira geração dos 5 botões = "gerado"; clique em "Gerar novamente"
     // = "gerado novamente"), lido ANTES de a geração mexer no plano.
@@ -2232,6 +2244,13 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   const handleOpenEditPlan = (planToEdit) => {
     const plan = planToEdit || activePlanView;
     if (!plan) return;
+    if (!podeEditarPlanoApp(plan)) {
+      showNotification('Seu acesso a este plano é de ' +
+        (nivelDoPlanoApp(plan) === 'comentar' ? 'comentário' : 'visualização') +
+        ': você não pode editá-lo.');
+      viewPlanDetail(plan);
+      return;
+    }
     const norm = window.normalizePlanData(plan, allLocalSkills);
     setEditPlanData(JSON.parse(JSON.stringify(norm)));
     setActiveDropdownPlanId(null); setEditingPlanModal(null);
@@ -2449,6 +2468,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             onGenerateSupportMaterial={handleGenerateSupportMaterial} onOpenOrGenerateSupport={handleOpenOrGenerateSupport} supportLoadingId={supportLoadingId}
             onCopySupportMaterial={handleQuickCopySupportMaterial} onDownloadSupportDocx={handleQuickDownloadSupportDocx} onOpenSupportDocs={handleQuickOpenSupportDocs}
             supportAiReady={geminiNanoReady} supportAiMessage={geminiNanoMessage}
+            onCompartilharProfessores={setCompartilharPlan} authUsuario={authUsuario}
           />
         )}
 
@@ -2516,6 +2536,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
             viewPlanDetail={viewPlanDetail} setActivePlanView={setActivePlanView}
             handleOpenEditPlan={handleOpenEditPlan}
             setSharePlanModal={setSharePlanModal} setDeleteConfirmPlan={setDeleteConfirmPlan}
+            onCompartilharProfessores={setCompartilharPlan} authUsuario={authUsuario}
             setIsBackupModalOpen={setIsBackupModalOpen} exportPlanToA4PDF={exportPlanToA4PDF}
             getSubjectColors={window.getSubjectColors || getSubjectColors}
           />
@@ -2575,6 +2596,13 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         cleanAndFormatSkillText={window.cleanAndFormatSkillText || cleanAndFormatSkillText}
       />
       <window.SharePlanModal sharePlanModal={sharePlanModal} setSharePlanModal={setSharePlanModal} showNotification={showNotification} />
+      {compartilharPlan && window.CompartilharPlanoModal && (
+        <window.CompartilharPlanoModal
+          plan={compartilharPlan}
+          onClose={() => setCompartilharPlan(null)}
+          showNotification={showNotification}
+        />
+      )}
       <window.DeleteConfirmModal deleteConfirmPlan={deleteConfirmPlan} setDeleteConfirmPlan={setDeleteConfirmPlan} setSavedPlans={setSavedPlans} showNotification={showNotification} />
       <window.BackupModal
         isBackupModalOpen={isBackupModalOpen} setIsBackupModalOpen={setIsBackupModalOpen}

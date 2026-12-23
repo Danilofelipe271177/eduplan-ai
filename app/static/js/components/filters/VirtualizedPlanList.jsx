@@ -120,6 +120,14 @@ function VirtualizedPlanList({
                           <span aria-hidden="true" className="text-muted-foreground">•</span>
                         </>
                       )}
+                      {plan._compartilhamento && plan._compartilhamento.nivel !== 'dono' && (
+                        <>
+                          <span className="font-semibold text-foreground truncate min-w-0">
+                            {'De ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor')}
+                          </span>
+                          <span aria-hidden="true" className="text-muted-foreground">•</span>
+                        </>
+                      )}
                       <time dateTime={toISODate(plan)} className="font-medium shrink-0">
                         {formatPlanDate(plan)}
                       </time>
@@ -128,6 +136,18 @@ function VirtualizedPlanList({
                   {bnccCode && (
                     <span className={`inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 ${colors.bg} ${colors.text}`}>
                       {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
+                    </span>
+                  )}
+                  {plan._compartilhamento && plan._compartilhamento.nivel !== 'dono' && (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shrink-0 bg-primary/10 text-blue-700" title={'Compartilhado por ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor')}>
+                      <span aria-hidden="true" className="material-symbols-outlined text-[13px]">group</span>
+                      {{ visualizar: 'Pode visualizar', comentar: 'Pode comentar', editar: 'Pode editar' }[plan._compartilhamento.nivel] || plan._compartilhamento.nivel}
+                    </span>
+                  )}
+                  {plan._compartilhamento && plan._compartilhamento.nivel === 'dono' && plan._compartilhamento.compartilhadoCom > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shrink-0 bg-muted text-muted-foreground" title="Você compartilhou este plano">
+                      <span aria-hidden="true" className="material-symbols-outlined text-[13px]">group</span>
+                      {plan._compartilhamento.compartilhadoCom}
                     </span>
                   )}
                 </div>

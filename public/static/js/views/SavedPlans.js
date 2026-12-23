@@ -319,11 +319,34 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }, matchedClassName), /*#__PURE__*/React.createElement("span", {
         "aria-hidden": "true",
         className: "text-muted-foreground"
+      }, "\u2022")), plan._compartilhamento && plan._compartilhamento.nivel !== 'dono' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+        className: "font-semibold text-foreground truncate min-w-0"
+      }, 'De ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor')), /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "text-muted-foreground"
       }, "\u2022")), /*#__PURE__*/React.createElement("time", {
         className: "font-medium shrink-0"
       }, _formatPlanDate(plan)))), bnccCode && /*#__PURE__*/React.createElement("span", {
         className: `inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 ${colors.bg} ${colors.text}`
-      }, typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode)), /*#__PURE__*/React.createElement("h3", {
+      }, typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode), plan._compartilhamento && plan._compartilhamento.nivel !== 'dono' && /*#__PURE__*/React.createElement("span", {
+        className: "inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shrink-0 bg-primary/10 text-blue-700",
+        title: 'Compartilhado por ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor')
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon text-[13px]",
+        "data-icon": "users"
+      }), {
+        visualizar: 'Pode visualizar',
+        comentar: 'Pode comentar',
+        editar: 'Pode editar'
+      }[plan._compartilhamento.nivel] || plan._compartilhamento.nivel), plan._compartilhamento && plan._compartilhamento.nivel === 'dono' && plan._compartilhamento.compartilhadoCom > 0 && /*#__PURE__*/React.createElement("span", {
+        className: "inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shrink-0 bg-muted text-muted-foreground",
+        title: "Voc\xEA compartilhou este plano"
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon text-[13px]",
+        "data-icon": "users"
+      }), plan._compartilhamento.compartilhadoCom)), /*#__PURE__*/React.createElement("h3", {
         className: "px-5 mt-1 min-w-0"
       }, /*#__PURE__*/React.createElement("button", {
         type: "button",
@@ -423,6 +446,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       setActivePlanView,
       handleOpenEditPlan,
       setSharePlanModal,
+      onCompartilharProfessores,
+      authUsuario,
       setDeleteConfirmPlan,
       setIsBackupModalOpen,
       exportPlanToA4PDF,
@@ -520,8 +545,17 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
 
     // Modal "Mais opções" dos cards (plan aberto ou null fechado)
     const [optionsPlan, setOptionsPlan] = useState(null);
+
+    // Compartilhamento: escopo da lista (todos / meus / compartilhados
+    // comigo). Só aparece logado ou quando há plano compartilhado.
+    const [escopoPlanos, setEscopoPlanos] = useState('todos');
+    const totalCompartilhadosComigo = savedPlans.filter(p => p._compartilhamento && p._compartilhamento.nivel !== 'dono').length;
+    const mostrarEscopo = !!authUsuario || totalCompartilhadosComigo > 0;
     const filteredSavedPlans = useMemo(() => {
       const base = savedPlans.filter(plan => {
+        const compartilhadoComigo = !!(plan._compartilhamento && plan._compartilhamento.nivel !== 'dono');
+        if (escopoPlanos === 'compartilhados' && !compartilhadoComigo) return false;
+        if (escopoPlanos === 'meus' && compartilhadoComigo) return false;
         const q = search.toLowerCase().trim();
         const matchesSearch = !q || (plan.tema || '').toLowerCase().includes(q) || (plan.disciplina || '').toLowerCase().includes(q) || (plan.serie || '').toLowerCase().includes(q) || (plan.class_name || '').toLowerCase().includes(q) || (plan.turmaDescricao || '').toLowerCase().includes(q) || (plan.habilidades || []).some(h => (typeof h === 'string' ? h : h.codigo || h.descricao || '').toLowerCase().includes(q));
         const matchesDisc = disciplines.length === 0 || disciplines.some(d => (plan.disciplina || '').toLowerCase() === d.toLowerCase());
@@ -533,7 +567,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       });
       const byDate = base.filter(plan => _matchDatePreset(plan, period, customPeriod));
       return _sortPlans(byDate, sort);
-    }, [savedPlans, search, disciplines, classes, period, sort, classesList, customPeriod]);
+    }, [savedPlans, search, disciplines, classes, period, sort, classesList, customPeriod, escopoPlanos]);
     const totalPages = Math.max(1, Math.ceil(filteredSavedPlans.length / PLANS_PER_PAGE));
     const pageSafe = Math.min(page, totalPages);
     const pagedPlans = filteredSavedPlans.slice((pageSafe - 1) * PLANS_PER_PAGE, pageSafe * PLANS_PER_PAGE);
@@ -1021,6 +1055,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       onEdit: handleOpenEditPlan,
       onExportPDF: exportPlanToA4PDF,
       onShare: setSharePlanModal,
+      onCompartilharProfessores: authUsuario ? onCompartilharProfessores : undefined,
       onDelete: setDeleteConfirmPlan
     }), NEW_FILTERS_ENABLED && MobileFilterSheet && /*#__PURE__*/React.createElement(MobileFilterSheet, _extends({
       id: "saved-plans-filter-sheet",
@@ -1110,7 +1145,26 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       "data-icon": "file-text"
     }), /*#__PURE__*/React.createElement("span", null, "Planos: ", /*#__PURE__*/React.createElement("span", {
       className: "text-foreground font-bold"
-    }, stats.total)))), NEW_FILTERS_ENABLED ?
+    }, stats.total)))), mostrarEscopo && savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
+      role: "group",
+      "aria-label": "Escopo dos planos",
+      className: "inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-card p-1"
+    }, [{
+      valor: 'todos',
+      rotulo: 'Todos'
+    }, {
+      valor: 'meus',
+      rotulo: 'Meus planos'
+    }, {
+      valor: 'compartilhados',
+      rotulo: 'Compartilhados comigo' + (totalCompartilhadosComigo ? ' (' + totalCompartilhadosComigo + ')' : '')
+    }].map(opcao => /*#__PURE__*/React.createElement("button", {
+      key: opcao.valor,
+      type: "button",
+      "aria-pressed": escopoPlanos === opcao.valor,
+      onClick: () => setEscopoPlanos(opcao.valor),
+      className: `min-h-[44px] px-4 rounded-full text-[13px] font-bold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${escopoPlanos === opcao.valor ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`
+    }, opcao.rotulo))), NEW_FILTERS_ENABLED ?
     /*#__PURE__*/
     /* ── PILHA MODERNA (flag ON) ── */
     React.createElement("div", {

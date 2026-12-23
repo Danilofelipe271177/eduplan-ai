@@ -37,11 +37,23 @@ window.LessonPlan = function LessonPlan({
   onOpenSupportDocs,
   supportLoadingId,
   supportAiReady,
-  supportAiMessage
+  supportAiMessage,
+  onCompartilharProfessores,
+  authUsuario
 }) {
   // Filtro da biblioteca de materiais (antes do early return: hooks sempre).
   const [filtroSuporte, setFiltroSuporte] = React.useState('todos');
   if (!activePlanView) return null;
+  // Compartilhamento: nível de acesso neste plano (sem metadado = dono).
+  const nivelAcesso = activePlanView._compartilhamento && activePlanView._compartilhamento.nivel || 'dono';
+  const ehDonoPlano = nivelAcesso === 'dono';
+  const podeEditarPlano = ehDonoPlano || nivelAcesso === 'editar';
+  const podeComentarPlano = podeEditarPlano || nivelAcesso === 'comentar';
+  const rotuloNivelAcesso = {
+    visualizar: 'Pode visualizar',
+    comentar: 'Pode comentar',
+    editar: 'Pode editar'
+  }[nivelAcesso] || '';
   // Materiais de apoio já gerados e salvos neste plano (por tipo).
   const materiais = Array.isArray(activePlanView.materiais_de_apoio_professor) ? activePlanView.materiais_de_apoio_professor : [];
   // Derivados da nova "Copiloto IA": categoria de cada material, contagem do
@@ -172,7 +184,17 @@ window.LessonPlan = function LessonPlan({
       "aria-hidden": "true",
       className: "app-icon text-[16px]",
       "data-icon": "download"
-    }), /*#__PURE__*/React.createElement("span", null, "DOCX")), /*#__PURE__*/React.createElement("button", {
+    }), /*#__PURE__*/React.createElement("span", null, "DOCX")), ehDonoPlano && authUsuario && onCompartilharProfessores && /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => onCompartilharProfessores(activePlanView),
+      className: "plan-btn plan-btn--ghost",
+      "aria-label": "Compartilhar com professores",
+      title: "Compartilhar com professores (visualizar, comentar ou editar)"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "users"
+    }), /*#__PURE__*/React.createElement("span", null, "Compartilhar")), podeEditarPlano && /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => handleOpenEditPlan(activePlanView),
       className: "plan-btn plan-btn--ghost plan-btn--icon",
@@ -183,7 +205,14 @@ window.LessonPlan = function LessonPlan({
       className: "app-icon text-[16px]",
       "data-icon": "pencil"
     })))
-  }), /*#__PURE__*/React.createElement("div", {
+  }), !ehDonoPlano && /*#__PURE__*/React.createElement("div", {
+    role: "status",
+    className: "mx-2 sm:mx-6 lg:mx-8 mt-3 rounded-2xl border border-border bg-primary/5 px-4 py-2.5 text-sm text-foreground flex flex-wrap items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon text-[18px] text-primary",
+    "data-icon": "users"
+  }), /*#__PURE__*/React.createElement("span", null, "Plano compartilhado por", ' ', /*#__PURE__*/React.createElement("strong", null, activePlanView._compartilhamento.donoNome || activePlanView._compartilhamento.donoEmail || 'outro professor'), ' • Seu acesso: ', /*#__PURE__*/React.createElement("strong", null, rotuloNivelAcesso), nivelAcesso === 'visualizar' && ' (somente leitura)')), /*#__PURE__*/React.createElement("div", {
     className: "p-2 sm:p-6 lg:p-8 flex-1 flex justify-center bg-muted w-full min-w-0 max-w-full overflow-x-hidden"
   }, /*#__PURE__*/React.createElement("div", {
     className: "max-w-[820px] w-full rounded-xl sm:rounded-2xl overflow-hidden border border-border bg-white min-w-0"
@@ -830,5 +859,11 @@ window.LessonPlan = function LessonPlan({
     }, "1"), " de ", /*#__PURE__*/React.createElement("span", {
       id: "pdf-pagina-total"
     }, "1"))));
-  })())));
+  })())), authUsuario && window.ComentariosPlano && /*#__PURE__*/React.createElement("div", {
+    className: "px-2 sm:px-6 lg:px-8"
+  }, /*#__PURE__*/React.createElement(window.ComentariosPlano, {
+    plan: activePlanView,
+    podeComentar: podeComentarPlano,
+    usuarioId: authUsuario.id
+  })));
 };

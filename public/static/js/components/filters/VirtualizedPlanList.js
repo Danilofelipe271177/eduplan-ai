@@ -121,12 +121,33 @@ function VirtualizedPlanList({
     }, matchedClassName), /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
       className: "text-muted-foreground"
+    }, "\u2022")), plan._compartilhamento && plan._compartilhamento.nivel !== 'dono' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+      className: "font-semibold text-foreground truncate min-w-0"
+    }, 'De ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor')), /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "text-muted-foreground"
     }, "\u2022")), /*#__PURE__*/React.createElement("time", {
       dateTime: toISODate(plan),
       className: "font-medium shrink-0"
     }, formatPlanDate(plan)))), bnccCode && /*#__PURE__*/React.createElement("span", {
       className: `inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 ${colors.bg} ${colors.text}`
-    }, typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode)), /*#__PURE__*/React.createElement("h3", {
+    }, typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode), plan._compartilhamento && plan._compartilhamento.nivel !== 'dono' && /*#__PURE__*/React.createElement("span", {
+      className: "inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shrink-0 bg-primary/10 text-blue-700",
+      title: 'Compartilhado por ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor')
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-[13px]"
+    }, "group"), {
+      visualizar: 'Pode visualizar',
+      comentar: 'Pode comentar',
+      editar: 'Pode editar'
+    }[plan._compartilhamento.nivel] || plan._compartilhamento.nivel), plan._compartilhamento && plan._compartilhamento.nivel === 'dono' && plan._compartilhamento.compartilhadoCom > 0 && /*#__PURE__*/React.createElement("span", {
+      className: "inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shrink-0 bg-muted text-muted-foreground",
+      title: "Voc\xEA compartilhou este plano"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "material-symbols-outlined text-[13px]"
+    }, "group"), plan._compartilhamento.compartilhadoCom)), /*#__PURE__*/React.createElement("h3", {
       className: "px-5 mt-1 min-w-0"
     }, /*#__PURE__*/React.createElement("button", {
       type: "button",

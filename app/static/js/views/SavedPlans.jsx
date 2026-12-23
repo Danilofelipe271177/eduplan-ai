@@ -281,6 +281,14 @@ function PlainPlanListFallback({
                           <span aria-hidden="true" className="text-muted-foreground">•</span>
                         </>
                       )}
+                      {plan._compartilhamento && plan._compartilhamento.nivel !== 'dono' && (
+                        <>
+                          <span className="font-semibold text-foreground truncate min-w-0">
+                            {'De ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor')}
+                          </span>
+                          <span aria-hidden="true" className="text-muted-foreground">•</span>
+                        </>
+                      )}
                       <time  className="font-medium shrink-0">
                         {_formatPlanDate(plan)}
                       </time>
@@ -289,6 +297,18 @@ function PlainPlanListFallback({
                   {bnccCode && (
                     <span className={`inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 ${colors.bg} ${colors.text}`}>
                       {typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode}
+                    </span>
+                  )}
+                  {plan._compartilhamento && plan._compartilhamento.nivel !== 'dono' && (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shrink-0 bg-primary/10 text-blue-700" title={'Compartilhado por ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor')}>
+                      <span aria-hidden="true" className="app-icon text-[13px]" data-icon="users" />
+                      {{ visualizar: 'Pode visualizar', comentar: 'Pode comentar', editar: 'Pode editar' }[plan._compartilhamento.nivel] || plan._compartilhamento.nivel}
+                    </span>
+                  )}
+                  {plan._compartilhamento && plan._compartilhamento.nivel === 'dono' && plan._compartilhamento.compartilhadoCom > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold shrink-0 bg-muted text-muted-foreground" title="Você compartilhou este plano">
+                      <span aria-hidden="true" className="app-icon text-[13px]" data-icon="users" />
+                      {plan._compartilhamento.compartilhadoCom}
                     </span>
                   )}
                 </div>
@@ -401,6 +421,8 @@ function SavedPlansInner(props) {
     setActivePlanView,
     handleOpenEditPlan,
     setSharePlanModal,
+    onCompartilharProfessores,
+    authUsuario,
     setDeleteConfirmPlan,
     setIsBackupModalOpen,
     exportPlanToA4PDF,
@@ -520,8 +542,19 @@ function SavedPlansInner(props) {
   // Modal "Mais opções" dos cards (plan aberto ou null fechado)
   const [optionsPlan, setOptionsPlan] = useState(null);
 
+  // Compartilhamento: escopo da lista (todos / meus / compartilhados
+  // comigo). Só aparece logado ou quando há plano compartilhado.
+  const [escopoPlanos, setEscopoPlanos] = useState('todos');
+  const totalCompartilhadosComigo = savedPlans.filter(
+    (p) => p._compartilhamento && p._compartilhamento.nivel !== 'dono').length;
+  const mostrarEscopo = !!authUsuario || totalCompartilhadosComigo > 0;
+
   const filteredSavedPlans = useMemo(() => {
     const base = savedPlans.filter(plan => {
+      const compartilhadoComigo = !!(plan._compartilhamento &&
+        plan._compartilhamento.nivel !== 'dono');
+      if (escopoPlanos === 'compartilhados' && !compartilhadoComigo) return false;
+      if (escopoPlanos === 'meus' && compartilhadoComigo) return false;
       const q = search.toLowerCase().trim();
       const matchesSearch = !q ||
         (plan.tema || '').toLowerCase().includes(q) ||
@@ -547,7 +580,7 @@ function SavedPlansInner(props) {
 
     const byDate = base.filter(plan => _matchDatePreset(plan, period, customPeriod));
     return _sortPlans(byDate, sort);
-  }, [savedPlans, search, disciplines, classes, period, sort, classesList, customPeriod]);
+  }, [savedPlans, search, disciplines, classes, period, sort, classesList, customPeriod, escopoPlanos]);
 
   const totalPages = Math.max(1, Math.ceil(filteredSavedPlans.length / PLANS_PER_PAGE));
   const pageSafe = Math.min(page, totalPages);
@@ -1065,6 +1098,7 @@ const listContent = renderListContent();
           onEdit={handleOpenEditPlan}
           onExportPDF={exportPlanToA4PDF}
           onShare={setSharePlanModal}
+          onCompartilharProfessores={authUsuario ? onCompartilharProfessores : undefined}
           onDelete={setDeleteConfirmPlan}
         />
       )}
@@ -1142,6 +1176,27 @@ const listContent = renderListContent();
             <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="file-text" />
             <span>Planos: <span className="text-foreground font-bold">{stats.total}</span></span>
           </span>
+        </div>
+      )}
+
+      {/* ── ESCOPO: todos / meus / compartilhados comigo ── */}
+      {mostrarEscopo && savedPlans.length > 0 && (
+        <div role="group" aria-label="Escopo dos planos" className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-card p-1">
+          {[
+            { valor: 'todos', rotulo: 'Todos' },
+            { valor: 'meus', rotulo: 'Meus planos' },
+            { valor: 'compartilhados', rotulo: 'Compartilhados comigo' + (totalCompartilhadosComigo ? ' (' + totalCompartilhadosComigo + ')' : '') }
+          ].map((opcao) => (
+            <button
+              key={opcao.valor}
+              type="button"
+              aria-pressed={escopoPlanos === opcao.valor}
+              onClick={() => setEscopoPlanos(opcao.valor)}
+              className={`min-h-[44px] px-4 rounded-full text-[13px] font-bold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${escopoPlanos === opcao.valor ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+            >
+              {opcao.rotulo}
+            </button>
+          ))}
         </div>
       )}
 
