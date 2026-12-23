@@ -249,6 +249,9 @@ def get_skills(
     componente: Optional[str] = Query(None),
     ano: Optional[str] = Query(None),
     foco: bool = Query(False),
+    apenas_bncc: bool = Query(False),
+    apenas_computacao: bool = Query(False),
+    apenas_rn_comp: bool = Query(False),
     q: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
@@ -260,6 +263,12 @@ def get_skills(
     
     items = list(REGISTROS.values())
     filtered = _filtra_custom(items, etapa=etapa, componente=componente, ano=ano, apenas_foco=foco)
+    if apenas_bncc:
+        filtered = [r for r in filtered if r.get("tag") == "BNCC"]
+    if apenas_computacao:
+        filtered = [r for r in filtered if "CO" in r.get("codigo", "") or r.get("componente") == "Computação"]
+    if apenas_rn_comp:
+        filtered = [r for r in filtered if str(r.get("tag") or "").startswith("RN") or r.get("tag") == "Diretrizes do RN"]
     if q:
         query_str = q.strip()
         expanded_data = _get_expanded(query_str)
@@ -330,7 +339,9 @@ def semantic_search(
     if apenas_computacao:
         cands = [r for r in cands if "CO" in r.get("codigo", "") or r.get("componente") == "Computação"]
     if apenas_rn_comp:
-        cands = [r for r in cands if r.get("diretriz_rn") == True or "RN" in r.get("codigo", "") or r.get("tag") == "Diretrizes do RN"]
+        # Diretrizes RN = tag RN* (640 proprias); diretriz_rn e a camada
+        # sobreposta (1.942) e nao define origem.
+        cands = [r for r in cands if str(r.get("tag") or "").startswith("RN") or r.get("tag") == "Diretrizes do RN"]
 
     query_str = (q or "").strip()
     if query_str:
