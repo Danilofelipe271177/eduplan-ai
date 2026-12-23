@@ -1903,7 +1903,7 @@ function App() {
       return;
     }
     setIsGenerating(true);
-    setGeneratingStep('Sintetizando plano pedagogico com Inteligencia Artificial...');
+    setGeneratingStep('Sintetizando plano pedagógico com Inteligência Artificial...');
     let planData = null;
     let usedEngine = 'Google Gemini Cloud';
     let generatedByFactory = false;

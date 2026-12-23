@@ -1052,18 +1052,20 @@ window.NovoPlano = function NovoPlano({
     className: "w-full bg-transparent border-0 text-foreground text-sm leading-relaxed focus:ring-0 focus:outline-none resize-y placeholder:text-muted-foreground",
     placeholder: "Ex: projetor, laborat\xF3rio de inform\xE1tica, cartazes, aplicativos de simuladores, v\xEDdeos curtos"
   }))), /*#__PURE__*/React.createElement("div", {
-    className: "pt-4 flex justify-end"
+    className: "pt-4 flex justify-center"
   }, /*#__PURE__*/React.createElement("button", {
     type: "submit",
     disabled: isGenerating || basket.length === 0,
     "aria-disabled": isGenerating || basket.length === 0,
     "aria-live": "polite",
-    className: "bg-primary hover:brightness-110 text-primary-foreground font-bold text-base px-8 py-4 rounded-full flex items-center justify-center gap-2.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+    className: "bg-primary hover:brightness-110 text-primary-foreground font-bold text-base px-8 py-4 rounded-full flex items-center justify-center gap-2.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer max-w-full"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "app-icon text-[20px]",
+    className: "app-icon text-[20px] shrink-0",
     "data-icon": "magic-wand"
-  }), /*#__PURE__*/React.createElement("span", null, isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'))))), isSkillsCatalogOpen && /*#__PURE__*/React.createElement(window.SkillCatalogModal, {
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "text-center"
+  }, isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'))))), isSkillsCatalogOpen && /*#__PURE__*/React.createElement(window.SkillCatalogModal, {
     open: isSkillsCatalogOpen,
     onClose: () => setIsSkillsCatalogOpen(false),
     skills: catalogoSkills,

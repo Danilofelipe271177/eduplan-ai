@@ -1571,7 +1571,7 @@ function App() {
     if (basket.length === 0) { showNotification('Selecione ao menos uma habilidade da BNCC antes de gerar!'); return; }
     if (!novoPlanoForm.serie || novoPlanoForm.serie.trim() === '') { showNotification('Preencha todos os campos obrigatorios.'); return; }
     setIsGenerating(true);
-    setGeneratingStep('Sintetizando plano pedagogico com Inteligencia Artificial...');
+    setGeneratingStep('Sintetizando plano pedagógico com Inteligência Artificial...');
     let planData = null;
     let usedEngine = 'Google Gemini Cloud';
     let generatedByFactory = false;

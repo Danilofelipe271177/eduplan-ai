@@ -1166,16 +1166,16 @@
             </div>
 
             {/* Botão Final: Gerar Plano de Aula com IA */}
-            <div className="pt-4 flex justify-end">
+            <div className="pt-4 flex justify-center">
               <button 
                 type="submit"
                 disabled={isGenerating || basket.length === 0}
                 aria-disabled={isGenerating || basket.length === 0}
                 aria-live="polite"
-                className="bg-primary hover:brightness-110 text-primary-foreground font-bold text-base px-8 py-4 rounded-full flex items-center justify-center gap-2.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="bg-primary hover:brightness-110 text-primary-foreground font-bold text-base px-8 py-4 rounded-full flex items-center justify-center gap-2.5 shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer max-w-full"
               >
-                <span aria-hidden="true" className="app-icon text-[20px]" data-icon="magic-wand" />
-                <span>{isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'}</span>
+                <span aria-hidden="true" className="app-icon text-[20px] shrink-0" data-icon="magic-wand" />
+                <span className="text-center">{isGenerating ? generatingStep : 'Gerar Plano de Aula com IA'}</span>
               </button>
             </div>
           </div>
