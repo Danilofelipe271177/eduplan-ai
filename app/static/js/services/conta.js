@@ -178,6 +178,18 @@
     },
     sair: function () {
       guardarSessao('', null);
+    },
+
+    // ---- Banco (Fase 2): CRUD isolado por dono na ponte ----
+    // O token vai em toda chamada; o dono é injetado pelo script.
+    listarTudo: function () {
+      return chamar('listar_tudo', { token: tokenGuardado() });
+    },
+    salvar: function (aba, item) {
+      return chamar('salvar', { token: tokenGuardado(), aba: aba, item: item });
+    },
+    excluir: function (aba, id) {
+      return chamar('excluir', { token: tokenGuardado(), aba: aba, id: id });
     }
   };
 })();

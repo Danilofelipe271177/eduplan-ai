@@ -15,7 +15,9 @@ window.EduAuth = {
   getUser() { try { return localStorage.getItem(this.USER_KEY) || ''; } catch (e) { return ''; } },
   headers(extra) {
     const h = Object.assign({}, extra);
-    const t = this.getToken();
+    // Conta DocenteIA (ponte Sheets) primeiro; login antigo é reserva.
+    const conta = window.DocenteConta ? window.DocenteConta.tokenGuardado() : '';
+    const t = conta || this.getToken();
     if (t) h['Authorization'] = 'Bearer ' + t;
     return h;
   },

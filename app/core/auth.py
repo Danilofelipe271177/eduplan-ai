@@ -131,23 +131,63 @@ def auth_configured() -> bool:
     return bool(os.environ.get("EDUPLAN_AUTH_USERS", "").strip())
 
 
+def _segredo_sessao_docenteia() -> str:
+    """Segredo HMAC compartilhado com o script-ponte (Fase 2).
+
+    O mesmo valor precisa estar nas Script Properties do Apps Script
+    (SEGREDO_SESSAO) e na env DOCENTEIA_SESSAO_SECRET da API. Sem ele,
+    o token da conta Sheets não é aceito aqui (só o login antigo).
+    """
+    return os.environ.get("DOCENTEIA_SESSAO_SECRET", "").strip()
+
+
+def verify_docenteia_token(token: str) -> Optional[str]:
+    """Valida o token de sessão emitido pelo script-ponte.
+
+    Formato: base64url(payload_json).base64url(HMAC_SHA256(segredo,
+    payload_b64)), payload {uid, iat, exp (ms), tv}. Retorna o
+    usuario_id. token_version não é conferido aqui (exigiria ler a
+    planilha); a expiração de 12h limita a janela após troca de senha.
+    """
+    segredo = _segredo_sessao_docenteia()
+    if not segredo:
+        return None
+    try:
+        corpo, sig = token.split(".")
+        esperado = _b64url(
+            hmac.new(segredo.encode(), corpo.encode(), hashlib.sha256).digest()
+        )
+        if not hmac.compare_digest(esperado, sig):
+            return None
+        data = json.loads(_b64url_decode(corpo))
+        if int(data.get("exp", 0)) <= int(time.time() * 1000):
+            return None
+        return str(data.get("uid") or "") or None
+    except Exception:
+        return None
+
+
 async def require_auth(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(AUTH_SCHEME),
 ) -> str:
     """Dependência FastAPI: exige Bearer JWT válido quando há usuários
     configurados. Sem EDUPLAN_AUTH_USERS, nega com 403 em produção
     (fail-closed); em dev/local retorna 'anonymous' para compatibilidade."""
-    if not auth_configured():
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        # Conta DocenteIA (ponte Sheets) tem preferência: é a
+        # identidade real do professor.
+        usuario_id = verify_docenteia_token(credentials.credentials)
+        if usuario_id:
+            return usuario_id
+        username = verify_token(credentials.credentials)
+        if username:
+            return username
+    if not auth_configured() and not _segredo_sessao_docenteia():
         if _is_production():
-            logger.error("[Auth] EDUPLAN_AUTH_USERS vazio em produção — negando acesso (fail-closed)")
+            logger.error("[Auth] Nenhuma autenticação configurada em produção — negando acesso (fail-closed)")
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Autenticação exigida em produção")
         return "anonymous"
-    if credentials is None or credentials.scheme.lower() != "bearer":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Autenticação necessária")
-    username = verify_token(credentials.credentials)
-    if not username:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido ou expirado")
-    return username
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Autenticação necessária")
 
 
 if __name__ == "__main__":
