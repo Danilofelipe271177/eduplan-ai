@@ -16,7 +16,6 @@ window.AiSettingsModal = function AiSettingsModal({
   setAiSettings,
   showNotification,
   authUser,
-  loginRequired,
   onLoginClick,
   onLogout,
   onTestChromeAI,
@@ -25,7 +24,6 @@ window.AiSettingsModal = function AiSettingsModal({
   aiTestResult,
   onRefreshChromeAi
 }) {
-  const [authStatus, setAuthStatus] = React.useState(null);
   const [capabilities, setCapabilities] = React.useState(null);
   const [factoryStatus, setFactoryStatus] = React.useState(null);
   const [isCheckingCaps, setIsCheckingCaps] = React.useState(true);
@@ -36,17 +34,6 @@ window.AiSettingsModal = function AiSettingsModal({
   const downloadPercentRef = React.useRef(0);
   const downloadDoneRef = React.useRef(false);
   const refreshStateRef = React.useRef(null);
-  React.useEffect(() => {
-    let cancelled = false;
-    if (window.EduAuth) {
-      window.EduAuth.config().then(cfg => {
-        if (!cancelled) setAuthStatus(cfg);
-      });
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [isAiSettingsModalOpen]);
   React.useEffect(() => {
     let cancelled = false;
     if (!isAiSettingsModalOpen) return undefined;
@@ -399,9 +386,9 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "min-w-0"
   }, /*#__PURE__*/React.createElement("p", {
     className: "text-xs font-bold text-foreground"
-  }, authUser ? 'Conectado como ' + authUser : 'Sessão de IA'), /*#__PURE__*/React.createElement("p", {
+  }, authUser ? 'Conectado como ' + authUser : 'Conta DocenteIA'), /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-muted-foreground"
-  }, authStatus && authStatus.login_required || loginRequired ? 'Login exigido para gerar com IA.' : 'Export de documentos liberado. A IA do servidor exige login configurado pelo administrador.'))), authUser ? /*#__PURE__*/React.createElement("button", {
+  }, authUser ? 'Conta institucional conectada.' : 'Entre com seu e-mail institucional para usar sua conta.'))), authUser ? /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: onLogout,
     className: "shrink-0 px-4 py-1.5 rounded-full border border-border text-foreground text-xs font-bold hover:bg-muted transition cursor-pointer"

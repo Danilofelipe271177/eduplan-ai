@@ -670,10 +670,31 @@ function App() {
   });
   const [isAiSettingsModalOpen, setIsAiSettingsModalOpen] = useState(false);
 
-  // === Autenticação JWT (rotas de IA/export) ===
-  const [authUser, setAuthUser] = useState(() => window.EduAuth ? window.EduAuth.getUser() : '');
+  // === Conta DocenteIA (e-mail institucional + senha, ponte Sheets) ===
+  const [authUser, setAuthUser] = useState(() => {
+    const u = window.DocenteConta ? window.DocenteConta.usuarioGuardado() : null;
+    return u ? u.nome || u.email : '';
+  });
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [loginRequired, setLoginRequired] = useState(false);
+  const [loginTelaInicial, setLoginTelaInicial] = useState('entrar');
+  // Boas-vindas da primeira abertura: sem sessão e sem ter dispensado.
+  const [mostrarBoasVindas, setMostrarBoasVindas] = useState(() => {
+    if (!window.BoasVindas) return false;
+    const u = window.DocenteConta ? window.DocenteConta.usuarioGuardado() : null;
+    return window.BoasVindas.deveMostrar({
+      authUser: u ? u.nome || u.email : '',
+      temToken: !!(window.DocenteConta && window.DocenteConta.tokenGuardado()),
+      dispensada: window.BoasVindas.dispensada()
+    });
+  });
+  const fecharBoasVindas = () => {
+    if (window.BoasVindas) window.BoasVindas.marcarVista();
+    setMostrarBoasVindas(false);
+  };
+  const abrirConta = tela => {
+    setLoginTelaInicial(tela === 'cadastrar' ? 'cadastrar' : 'entrar');
+    setIsLoginModalOpen(true);
+  };
   const [activePlanView, setActivePlanView] = useState(() => {
     try {
       const stored = localStorage.getItem('eduplan_saved_plans_v2');
@@ -1382,20 +1403,21 @@ function App() {
     return res;
   };
   const handleLogout = () => {
+    if (window.DocenteConta) window.DocenteConta.sair();
     if (window.EduAuth) window.EduAuth.logout();
     setAuthUser('');
     showNotification('Sessão encerrada.');
   };
   useEffect(() => {
     let cancelled = false;
-    if (window.EduAuth) {
-      window.EduAuth.config().then(cfg => {
-        if (!cancelled) setLoginRequired(!!cfg.login_required);
+    if (window.DocenteConta) {
+      window.DocenteConta.restaurarSessao().then(u => {
+        if (!cancelled) setAuthUser(u ? u.nome || u.email : '');
       });
     }
     const onUnauthorized = () => {
-      setIsLoginModalOpen(true);
-      showNotification('Entre para usar os recursos de IA.');
+      abrirConta('entrar');
+      showNotification('Entre com sua conta DocenteIA para continuar.');
     };
     window.addEventListener('eduplan:unauthorized', onUnauthorized);
     return () => {
@@ -2870,7 +2892,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     setIsDarkMode: setIsDarkMode,
     setIsAiSettingsModalOpen: setIsAiSettingsModalOpen,
     authUser: authUser,
-    onLoginClick: () => setIsLoginModalOpen(true),
+    onLoginClick: () => abrirConta('entrar'),
     onLogout: handleLogout,
     chromeAiStatus: chromeAiStatus,
     aiProvider: aiSettings.provider || 'auto',
@@ -2904,7 +2926,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "app-icon text-[13px]",
     "data-icon": "device-mobile"
   }), /*#__PURE__*/React.createElement("span", null, "Instalar")), /*#__PURE__*/React.createElement("button", {
-    onClick: () => authUser ? handleLogout() : setIsLoginModalOpen(true),
+    onClick: () => authUser ? handleLogout() : abrirConta('entrar'),
     title: authUser ? 'Sair de ' + authUser : 'Entrar',
     "aria-label": authUser ? 'Sair de ' + authUser : 'Entrar',
     className: `p-2 rounded-full transition-colors cursor-pointer ${authUser ? 'text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted'}`
@@ -3189,18 +3211,31 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     setAiSettings: setAiSettings,
     showNotification: showNotification,
     authUser: authUser,
-    loginRequired: loginRequired,
-    onLoginClick: () => setIsLoginModalOpen(true),
+    onLoginClick: () => abrirConta('entrar'),
     onLogout: handleLogout,
     onTestChromeAI: runChromeAiTest,
     chromeAiStatus: chromeAiStatus,
     isTestingAi: isTestingAi,
     aiTestResult: aiTestResult,
     onRefreshChromeAi: refreshChromeAiStatus
+  }), mostrarBoasVindas && !authUser && window.WelcomeScreen && /*#__PURE__*/React.createElement(window.WelcomeScreen, {
+    onCriarConta: () => {
+      fecharBoasVindas();
+      abrirConta('cadastrar');
+    },
+    onEntrar: () => {
+      fecharBoasVindas();
+      abrirConta('entrar');
+    },
+    onExplorar: () => {
+      fecharBoasVindas();
+      setCurrentView('explorer');
+    }
   }), /*#__PURE__*/React.createElement(window.LoginModal, {
     isLoginModalOpen: isLoginModalOpen,
     setIsLoginModalOpen: setIsLoginModalOpen,
-    onLoginSuccess: u => setAuthUser(u),
+    telaInicial: loginTelaInicial,
+    onLoginSuccess: u => setAuthUser(u ? u.nome || u.email || '' : ''),
     showNotification: showNotification
   }), /*#__PURE__*/React.createElement(window.EditFieldModal, {
     editFieldModal: editFieldModal,
