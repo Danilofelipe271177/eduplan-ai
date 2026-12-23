@@ -632,6 +632,13 @@ function App() {
   const [activeDropdownPlanId, setActiveDropdownPlanId] = useState(null);
   const [editingPlanModal, setEditingPlanModal] = useState(null);
   const [sharePlanModal, setSharePlanModal] = useState(null);
+  // Compartilhamento com professores (níveis estilo Google Docs).
+  const [compartilharPlan, setCompartilharPlan] = useState(null);
+  const nivelDoPlanoApp = plan => window.DocenteBanco && window.DocenteBanco.nivelDoPlano ? window.DocenteBanco.nivelDoPlano(plan) : 'dono';
+  const podeEditarPlanoApp = plan => {
+    const nivel = nivelDoPlanoApp(plan);
+    return nivel === 'dono' || nivel === 'editar';
+  };
   const [deleteConfirmPlan, setDeleteConfirmPlan] = useState(null);
 
   // Estados do Modal de Backup & Restauracao (.json)
@@ -2612,6 +2619,14 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         error: 'sem-plano'
       };
     }
+    if (!podeEditarPlanoApp(plan)) {
+      showNotification('Seu acesso a este plano não permite gerar materiais nele.');
+      return {
+        ok: false,
+        engine: null,
+        error: 'sem-permissao'
+      };
+    }
     // Já existia material deste `tipo` no plano? Decide o verbo do toast
     // (primeira geração dos 5 botões = "gerado"; clique em "Gerar novamente"
     // = "gerado novamente"), lido ANTES de a geração mexer no plano.
@@ -2817,6 +2832,11 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   const handleOpenEditPlan = planToEdit => {
     const plan = planToEdit || activePlanView;
     if (!plan) return;
+    if (!podeEditarPlanoApp(plan)) {
+      showNotification('Seu acesso a este plano é de ' + (nivelDoPlanoApp(plan) === 'comentar' ? 'comentário' : 'visualização') + ': você não pode editá-lo.');
+      viewPlanDetail(plan);
+      return;
+    }
     const norm = window.normalizePlanData(plan, allLocalSkills);
     setEditPlanData(JSON.parse(JSON.stringify(norm)));
     setActiveDropdownPlanId(null);
@@ -3129,7 +3149,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     onDownloadSupportDocx: handleQuickDownloadSupportDocx,
     onOpenSupportDocs: handleQuickOpenSupportDocs,
     supportAiReady: geminiNanoReady,
-    supportAiMessage: geminiNanoMessage
+    supportAiMessage: geminiNanoMessage,
+    onCompartilharProfessores: setCompartilharPlan,
+    authUsuario: authUsuario
   }), currentView === 'second_brain' && /*#__PURE__*/React.createElement(window.SecondBrain, {
     currentView: currentView,
     setCurrentView: setCurrentView,
@@ -3233,6 +3255,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     handleOpenEditPlan: handleOpenEditPlan,
     setSharePlanModal: setSharePlanModal,
     setDeleteConfirmPlan: setDeleteConfirmPlan,
+    onCompartilharProfessores: setCompartilharPlan,
+    authUsuario: authUsuario,
     setIsBackupModalOpen: setIsBackupModalOpen,
     exportPlanToA4PDF: exportPlanToA4PDF,
     getSubjectColors: window.getSubjectColors || getSubjectColors
@@ -3300,6 +3324,10 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   }), /*#__PURE__*/React.createElement(window.SharePlanModal, {
     sharePlanModal: sharePlanModal,
     setSharePlanModal: setSharePlanModal,
+    showNotification: showNotification
+  }), compartilharPlan && window.CompartilharPlanoModal && /*#__PURE__*/React.createElement(window.CompartilharPlanoModal, {
+    plan: compartilharPlan,
+    onClose: () => setCompartilharPlan(null),
     showNotification: showNotification
   }), /*#__PURE__*/React.createElement(window.DeleteConfirmModal, {
     deleteConfirmPlan: deleteConfirmPlan,

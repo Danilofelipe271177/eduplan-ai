@@ -37,6 +37,13 @@
       credenciais_invalidas: 'E-mail ou senha incorretos.',
       bloqueado_temporariamente: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
       sessao_invalida: 'Sua sessão expirou. Entre novamente.',
+      sem_permissao: 'Você não tem permissão para fazer isso neste plano.',
+      nao_encontrado: 'Plano não encontrado ou sem acesso.',
+      nivel_invalido: 'Escolha um nível de acesso válido.',
+      // Ponte antiga (antes do compartilhamento): degrada com explicação,
+      // nunca com erro genérico — falta atualizar o script-ponte.
+      acao_desconhecida: 'O compartilhamento ainda não foi ativado no servidor. ' +
+        'É preciso atualizar o script-ponte (nova versão) para liberar.',
       payload_muito_grande: 'Dados grandes demais para enviar.',
       erro_interno: 'Algo falhou no servidor da conta. Tente novamente em instantes.'
     };
@@ -190,6 +197,44 @@
     },
     excluir: function (aba, id) {
       return chamar('excluir', { token: tokenGuardado(), aba: aba, id: id });
+    },
+
+    // ---- Compartilhamento de planos (níveis estilo Google Docs) ----
+    // O script valida tudo: só o dono compartilha/remove; editor salva
+    // sem virar dono; visualizador só lê. Aqui é só o transporte.
+    compartilhar: function (planoId, email, nivel) {
+      return chamar('compartilhar', {
+        token: tokenGuardado(), plano_id: String(planoId || ''),
+        email: String(email || '').trim().toLowerCase(),
+        nivel: nivel
+      });
+    },
+    listarCompartilhamentos: function (planoId) {
+      return chamar('listar_compartilhamentos', {
+        token: tokenGuardado(), plano_id: String(planoId || '')
+      });
+    },
+    removerAcesso: function (planoId, email) {
+      return chamar('remover_acesso', {
+        token: tokenGuardado(), plano_id: String(planoId || ''),
+        email: String(email || '').trim().toLowerCase()
+      });
+    },
+    comentar: function (planoId, texto) {
+      return chamar('comentar', {
+        token: tokenGuardado(), plano_id: String(planoId || ''),
+        texto: String(texto || '').trim()
+      });
+    },
+    listarComentarios: function (planoId) {
+      return chamar('listar_comentarios', {
+        token: tokenGuardado(), plano_id: String(planoId || '')
+      });
+    },
+    excluirComentario: function (comentarioId) {
+      return chamar('excluir_comentario', {
+        token: tokenGuardado(), comentario_id: String(comentarioId || '')
+      });
     }
   };
 })();

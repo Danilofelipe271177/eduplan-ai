@@ -23,9 +23,29 @@
     return (Array.isArray(v) ? v : []).filter(function (i) { return i && i.id; });
   }
 
+  // ---- Compartilhamento: nível de acesso do plano neste aparelho ----
+  // O metadado _compartilhamento é só de exibição/proteção no cliente;
+  // quem manda é o script-ponte (dono/nível derivados da sessão).
+  // Plano sem metadado = plano próprio (visitante ou dono).
+  var NIVEIS = { visualizar: 1, comentar: 2, editar: 3, dono: 4 };
+  var ROTULOS_NIVEL = {
+    visualizar: 'Pode visualizar', comentar: 'Pode comentar',
+    editar: 'Pode editar', dono: 'Dono'
+  };
+  function nivelDoPlano(item) {
+    var meta = item && item._compartilhamento;
+    return meta && NIVEIS[meta.nivel] ? meta.nivel : 'dono';
+  }
+  function ehCompartilhadoComigo(item) { return nivelDoPlano(item) !== 'dono'; }
+  function podeEditarPlano(item) { return NIVEIS[nivelDoPlano(item)] >= NIVEIS.editar; }
+  function podeComentarPlano(item) { return NIVEIS[nivelDoPlano(item)] >= NIVEIS.comentar; }
+
   // Item do app -> linha da planilha (colunas de índice + JSON inteiro).
+  // O metadado de compartilhamento nunca sobe dentro do JSON.
   function itemParaLinha(entidade, item) {
-    var linha = { id: String(item.id), dados_json: JSON.stringify(item) };
+    var limpo = clone(item) || {};
+    delete limpo._compartilhamento;
+    var linha = { id: String(item.id), dados_json: JSON.stringify(limpo) };
     if (entidade === 'planos') {
       linha.titulo = item.tema || item.title || item.titulo || '';
       linha.disciplina = item.disciplina || '';
@@ -50,6 +70,21 @@
       var item = JSON.parse(linha.dados_json || '');
       if (item && typeof item === 'object') {
         if (!item.id) item.id = linha.id;
+        delete item._compartilhamento;
+        // Metadado da ponte: nível de acesso + dono (compartilhado
+        // comigo) ou nº de pessoas (meu plano compartilhado).
+        if (linha._acesso && linha._acesso !== 'dono') {
+          item._compartilhamento = {
+            nivel: linha._acesso,
+            donoNome: linha._dono_nome || '',
+            donoEmail: linha._dono_email || ''
+          };
+        } else if (Number(linha._compartilhado_com || 0) > 0) {
+          item._compartilhamento = {
+            nivel: 'dono',
+            compartilhadoCom: Number(linha._compartilhado_com)
+          };
+        }
         return item;
       }
     } catch (e) { /* cai para as colunas */ }
@@ -200,7 +235,15 @@
             var remotos = (data[entidade] || [])
               .map(function (linha) { return linhaParaItem(entidade, linha); })
               .filter(Boolean);
-            var mescla = mesclar(remotos, (locais || {})[entidade]);
+            // Plano compartilhado comigo em cache local nunca é
+            // "importado" como próprio: quem manda é a ponte.
+            var locaisEntidade = (locais || {})[entidade];
+            if (entidade === 'planos') {
+              locaisEntidade = lista(locaisEntidade).filter(function (item) {
+                return !ehCompartilhadoComigo(item);
+              });
+            }
+            var mescla = mesclar(remotos, locaisEntidade);
             resultado[entidade] = mescla.itens;
             mescla.subir.forEach(function (item) {
               operacoes.push({ tipo: 'salvar', entidade: entidade, id: String(item.id), item: clone(item) });
@@ -220,9 +263,19 @@
       registrar: function (entidade, anterior, atual) {
         if (!usuarioId || ENTIDADES.indexOf(entidade) < 0) return;
         var diff = diferenca(anterior, atual);
-        var operacoes = diff.salvar.map(function (item) {
+        var antesPorId = {};
+        lista(anterior).forEach(function (i) { antesPorId[i.id] = i; });
+        var operacoes = diff.salvar.filter(function (item) {
+          // Visualizar/comentar não grava plano alheio (a ponte também
+          // recusa); editar grava no plano do dono.
+          return entidade !== 'planos' || podeEditarPlano(item);
+        }).map(function (item) {
           return { tipo: 'salvar', entidade: entidade, id: String(item.id), item: clone(item) };
-        }).concat(diff.excluir.map(function (id) {
+        }).concat(diff.excluir.filter(function (id) {
+          // Só o dono exclui: sumir da minha lista um plano
+          // compartilhado comigo nunca apaga o plano do dono.
+          return entidade !== 'planos' || !ehCompartilhadoComigo(antesPorId[id]);
+        }).map(function (id) {
           return { tipo: 'excluir', entidade: entidade, id: String(id) };
         }));
         if (operacoes.length) enfileirar(operacoes);
@@ -258,6 +311,12 @@
 
   window.DocenteBanco = {
     ENTIDADES: ENTIDADES,
+    NIVEIS: NIVEIS,
+    ROTULOS_NIVEL: ROTULOS_NIVEL,
+    nivelDoPlano: nivelDoPlano,
+    ehCompartilhadoComigo: ehCompartilhadoComigo,
+    podeEditarPlano: podeEditarPlano,
+    podeComentarPlano: podeComentarPlano,
     itemParaLinha: itemParaLinha,
     linhaParaItem: linhaParaItem,
     mesclar: mesclar,
