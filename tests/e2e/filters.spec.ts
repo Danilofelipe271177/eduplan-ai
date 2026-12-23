@@ -75,6 +75,11 @@ const isDesktopView = (page: Page) => (page.viewportSize()?.width ?? 1280) >= 10
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 async function openApp(page: Page): Promise<void> {
+  // Boas-vindas da primeira abertura (Fase 1) cobre a navegação; os fluxos
+  // de filtros partem de um usuário que já a dispensou.
+  await page.addInitScript(() => {
+    try { localStorage.setItem('docenteia_boas_vindas_vista', '1'); } catch (e) { /* noop */ }
+  });
   await page.goto('/');
   await expect(navToSavedPlans(page), APP_BOOT_MSG).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
 }
