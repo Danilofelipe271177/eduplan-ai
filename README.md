@@ -51,19 +51,26 @@ A BNCC (MEC) é de livre uso; o Mapa de Foco é © Instituto Reúna, sujeito a a
 
 | Etapa | Habilidades | Enriquecimento |
 |---|---|---|
-| Ensino Fundamental | 2867 | BNCC + Computação + camada RN |
+| Ensino Fundamental | 1565 | BNCC + Computação + camada RN |
 | Educação Infantil | 104 | campos de experiência |
 | Ensino Médio | 661 | área |
-| **Total** | **3632** | acervo mergeado (ver quebra por fonte abaixo) |
+| **Total** | **2330** | acervo mergeado (ver quebra por fonte abaixo) |
 
-Quebra por fonte (campo `tag`, sem inferência): **BNCC 2.882**,
-**BNCC Computação 110**, **RN 640** (Ensino Médio 469, Ensino Fundamental
-118, Diretrizes do RN 49, Educação Infantil 4). Sobre 1.942 registros há
-ainda a camada de diretrizes do RN (`diretriz_rn`). A fonte única dessas
-contagens é `GET /api/stats` (campos `fontes` e `mapa_foco`).
+Quebra por fonte (campo `tag`, sem inferência): **BNCC 1.580** (oficiais
+da BNCC 2018: EI 93 + EF 1.304 + EM 183), **BNCC Computação 141**,
+**RN 609** (Ensino Médio 452, Ensino Fundamental 157 — destas, 49 de
+Computação das Diretrizes do RN). Sobre 640 registros há ainda a camada
+de diretrizes do RN (`diretriz_rn`: 609 RN próprias + 31 de Computação
+nacional adotadas pela rede). Em 2026-12-23 foram excluídos 1.302
+registros sintéticos etiquetados como BNCC (variantes `-ANO` e códigos
+inexistentes, textos de molde sem fonte oficial nem estadual); a trava
+contra regressão é `tests/catalogo_bncc_oficial_test.py` com o snapshot
+de códigos oficiais do bncc-dados (CC BY 4.0, ver `ATTRIBUTION.md`).
+A fonte única dessas contagens é `GET /api/stats` (campos `fontes` e
+`mapa_foco`).
 
-Do total, **190 registros são do componente Computação** (110 BNCC
-Computação + 80 RN) (componente `Computação`,
+Do total, **190 registros são do componente Computação** (141 BNCC
+Computação + 49 RN) (componente `Computação`,
 códigos com infixo `CO`, ex.: `EF06CO01`), oriundas do complemento à BNCC e
 organizadas nos eixos **Pensamento Computacional**, **Mundo Digital** e
 **Cultura Digital** (no Ensino Médio as habilidades não são divididas por
@@ -78,8 +85,9 @@ comentários:
 | Língua Portuguesa | 127 |
 | Matemática | 123 |
 | Ciências | 56 |
-| Geografia | 53 |
-| História | 37 |
+| Geografia | 54 |
+| História | 38 |
+| Computação | 12 |
 
 ---
 
@@ -292,10 +300,10 @@ Resumo do acervo. Sem parâmetros.
 
 ```json
 {
-  "total_habilidades": 3632,
-  "por_etapa": {"Ensino Fundamental": 2867, "Educação Infantil": 104, "Ensino Médio": 661},
+  "total_habilidades": 2330,
+  "por_etapa": {"Ensino Fundamental": 1565, "Educação Infantil": 104, "Ensino Médio": 661},
   "em_foco_total": 410,
-  "em_foco_por_componente": {"Ciências": 56, "Geografia": 53, "História": 37, "Língua Portuguesa": 127, "Matemática": 123}
+  "em_foco_por_componente": {"Ciências": 56, "Computação": 12, "Geografia": 54, "História": 38, "Língua Portuguesa": 127, "Matemática": 123}
 }
 ```
 

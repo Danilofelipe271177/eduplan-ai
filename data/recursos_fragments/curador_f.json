@@ -264,7 +264,7 @@
       "dica_aluno": "Siga o roteiro em etapas e marque com um X as partes em que você travou antes de pedir ajuda.",
       "disciplina": "Matemática",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09MA06", "EF08MA31", "EF09MA26"],
+      "habilidades": ["EF09MA06"],
       "tags": ["funcao-afim", "roteiro", "estudo"]
     },
     {
@@ -376,7 +376,7 @@
       "dica_aluno": "Escreva um parágrafo relacionando o título da obra ao que você viu no vídeo.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF69AR01", "EF09AR08", "EF07AR09"],
+      "habilidades": ["EF69AR01"],
       "tags": ["abaporu", "modernismo", "arte-brasileira"]
     },
     {
@@ -390,7 +390,7 @@
       "dica_aluno": "Liste duas características da arte moderna brasileira e um exemplo de obra que ilustre cada uma.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF69AR02", "EF09AR04", "EF07AR05"],
+      "habilidades": ["EF69AR02"],
       "tags": ["arte-moderna", "historia-da-arte", "brasil"]
     },
     {
@@ -404,7 +404,7 @@
       "dica_aluno": "Escolha um artista do vídeo e registre três dados: obra mais famosa, ano e o que ele revolucionou.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais"],
-      "habilidades": ["EF67AR01", "EF07AR12", "EF07AR13"],
+      "habilidades": ["EF69AR01", "EF69AR02"],
       "tags": ["modernismo", "artistas", "obras"]
     },
     {
@@ -446,7 +446,7 @@
       "dica_aluno": "Monte três perguntas sobre a obra que você pesquisou e troque com outro grupo para responder.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF69AR35", "EF08AR10", "EF09AR06"],
+      "habilidades": ["EF69AR35"],
       "tags": ["quiz", "jogos", "criacao"]
     },
     {
@@ -460,7 +460,7 @@
       "dica_aluno": "Depois da atividade, escreva uma frase sobre o par que você errou mais vezes.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais"],
-      "habilidades": ["EF67AR01", "EF07AR06", "EF07AR11"],
+      "habilidades": ["EF69AR34", "EF69AR01"],
       "tags": ["wordwall", "atividades", "historia-da-arte"]
     },
     {
@@ -474,7 +474,7 @@
       "dica_aluno": "Amplie uma obra do acervo e descreva três detalhes que só aparecem quando você chega perto.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF69AR35", "EF08AR11", "EF09AR19"],
+      "habilidades": ["EF69AR35"],
       "tags": ["acervo", "museus", "visita-virtual"]
     },
     {
@@ -488,7 +488,7 @@
       "dica_aluno": "Escolha uma obra do acervo e escreva o que ela revela sobre a época em que foi criada.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF69AR34", "EF09AR22", "EF09AR16"],
+      "habilidades": ["EF69AR34"],
       "tags": ["acervo", "patrimonio", "obras"]
     },
     {
@@ -502,7 +502,7 @@
       "dica_aluno": "Anote duas obras de Tarsila citadas no texto e escreva o que cada uma representa para você.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF69AR01", "EF69AR33", "EF09AR11", "EF07AR10"],
+      "habilidades": ["EF69AR01", "EF69AR33"],
       "tags": ["tarsila", "modernismo", "arte-brasileira"]
     },
     {
@@ -516,7 +516,7 @@
       "dica_aluno": "Escolha uma obra do MASP e descreva a reação que você teve ao vê-la em detalhe.",
       "disciplina": "Arte",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF69AR34", "EF08AR08", "EF09AR20"],
+      "habilidades": ["EF69AR34"],
       "tags": ["museu", "visita", "acervo"]
     },
     {
@@ -544,7 +544,7 @@
       "dica_aluno": "Faça a sequência em casa antes de dormir e registre qual exercício deixou seu corpo mais relaxado.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF67EF08", "EF89EF10", "EF08EF07", "EF08EF11"],
+      "habilidades": ["EF67EF08", "EF89EF10"],
       "tags": ["aquecimento", "alongamento", "seguranca"]
     },
     {
@@ -558,7 +558,7 @@
       "dica_aluno": "Descreva como sua equipe decidiu dividir as tarefas para vencer a corrida.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_iniciais"],
-      "habilidades": ["EF12EF01", "EF12EF03", "EF01EF05", "EF02EF07"],
+      "habilidades": ["EF12EF01", "EF12EF03"],
       "tags": ["jogos-cooperativos", "equipe", "brincadeiras"]
     },
     {
@@ -572,7 +572,7 @@
       "dica_aluno": "Anote uma regra que você ajudou a criar e como ela fez a brincadeira ficar mais justa.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_finais"],
-      "habilidades": ["EF67EF09", "EF06EF08", "EF06EF10"],
+      "habilidades": ["EF67EF09"],
       "tags": ["jogos-cooperativos", "participacao", "aula"]
     },
     {
@@ -586,7 +586,7 @@
       "dica_aluno": "Escolha um dos jogos do vídeo e explique para a turma como ele é cooperativo e não competitivo.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_iniciais", "anos_finais"],
-      "habilidades": ["EF12EF01", "EF67EF09", "EF05EF06", "EF02EF08"],
+      "habilidades": ["EF12EF01", "EF67EF09"],
       "tags": ["jogos-cooperativos", "escola", "cooperacao"]
     },
     {
@@ -600,7 +600,7 @@
       "dica_aluno": "Monte duas perguntas sobre a modalidade que você mais gosta e envie para o professor incluir no próximo quiz.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF89EF04", "EF08EF04", "EF06EF05"],
+      "habilidades": ["EF89EF04"],
       "tags": ["quiz", "regras", "esportes"]
     },
     {
@@ -614,7 +614,7 @@
       "dica_aluno": "Após a aula prática, crie três cartões com o nome de cada exercício físico e a capacidade que ele desenvolve.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_finais"],
-      "habilidades": ["EF67EF08", "EF08EF05", "EF06EF07"],
+      "habilidades": ["EF67EF08"],
       "tags": ["wordwall", "exercicios", "modalidades"]
     },
     {
@@ -642,7 +642,7 @@
       "dica_aluno": "Depois da aula, escreva duas atitudes de cooperação que você observou no jogo proposto no plano.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_finais"],
-      "habilidades": ["EF67EF09", "EF07EF04", "EF06EF06"],
+      "habilidades": ["EF67EF09"],
       "tags": ["planos-de-aula", "jogos-cooperativos", "ensino-fundamental"]
     },
     {
@@ -656,7 +656,7 @@
       "dica_aluno": "Escolha um princípio do vídeo e monte um treino curto que respeite essa orientação.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF89EF07", "EF08EF06", "EF08EF09"],
+      "habilidades": ["EF89EF07"],
       "tags": ["treinamento", "exercicios", "ciencia"]
     },
     {
@@ -670,7 +670,7 @@
       "dica_aluno": "Pratique uma modalidade paradesportiva de precisão e relate o que você aprendeu sobre o próprio limite e o dos colegas.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF67EF09", "EF09EF11", "EF09EF05"],
+      "habilidades": ["EF67EF09"],
       "tags": ["paradesportos", "inclusao", "esporte"]
     },
     {
@@ -684,7 +684,7 @@
       "dica_aluno": "Escreva o que mudou na sua visão sobre esporte depois de assistir ao filme e conversar com a turma.",
       "disciplina": "Educação Física",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09EF08", "EF09EF12", "EF09EF09"],
+      "habilidades": ["EF67EF09", "EF89EF14"],
       "tags": ["inclusao", "esporte", "debate"]
     },
     {

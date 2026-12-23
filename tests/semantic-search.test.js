@@ -4,7 +4,7 @@
  * Regressão do diagnóstico em produção de 2026-12-22: código exato em 2º
  * com 125 resultados a 99%, totais conceituais de centenas/milhares e
  * "receita de bolo de chocolate" retornando Ensino Religioso a 85%.
- * Roda contra o catálogo real (bncc_all_skills.json, 3.632 itens).
+ * Roda contra o catálogo real (bncc_all_skills.json, 2.330 itens).
  */
 const fs = require('fs');
 const path = require('path');

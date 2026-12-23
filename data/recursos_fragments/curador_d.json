@@ -36,7 +36,7 @@
         "anos_finais",
         "ensino_medio"
       ],
-      "habilidades": ["EF09HI28", "EF09HI10", "EF09GE19"],
+      "habilidades": ["EF09HI28", "EF09HI10"],
       "tags": [
         "guerra-fria",
         "blocos",
@@ -350,7 +350,7 @@
         "anos_finais",
         "ensino_medio"
       ],
-      "habilidades": ["EF09GE05", "EF09GE19", "EF08GE12"],
+      "habilidades": ["EF09GE05", "EF08GE12"],
       "tags": [
         "blocos-economicos",
         "comercio",
@@ -643,7 +643,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS101", "EM13CHS103"],
       "tags": [
         "senso-comum",
         "criticidade",
@@ -663,7 +663,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS102"],
       "tags": [
         "platao",
         "alegoria",
@@ -683,7 +683,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS501"],
       "tags": [
         "aristoteles",
         "virtude",
@@ -703,7 +703,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS504"],
       "tags": [
         "kant",
         "deontologia",
@@ -723,7 +723,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS103"],
       "tags": [
         "referencia",
         "pesquisa",
@@ -743,7 +743,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS605"],
       "tags": [
         "debate",
         "argumentacao",
@@ -763,7 +763,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS501", "EM13CHS504"],
       "tags": [
         "dilema",
         "debate",
@@ -783,7 +783,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS401"],
       "tags": [
         "socializacao",
         "instituicoes",
@@ -803,7 +803,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS502", "EM13CHS402"],
       "tags": [
         "desigualdade",
         "estratificacao",
@@ -823,7 +823,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS402"],
       "tags": [
         "idh",
         "mapas",
@@ -843,7 +843,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS401"],
       "tags": [
         "mural",
         "colaborativo",
@@ -863,7 +863,7 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": ["EM13CHS606", "EM13CHS502"],
       "tags": [
         "desigualdade",
         "campo",
@@ -883,7 +883,7 @@
       "serie_faixa": [
         "anos_finais"
       ],
-      "habilidades": ["EF06ER07", "EF06ER06", "EF06ER08"],
+      "habilidades": ["EF06ER07", "EF06ER06"],
       "tags": [
         "festas",
         "ritos",
@@ -945,7 +945,7 @@
       "serie_faixa": [
         "anos_finais"
       ],
-      "habilidades": ["EF06ER06", "EF06ER08", "EF06ER05"],
+      "habilidades": ["EF06ER06", "EF06ER05"],
       "tags": [
         "interativo",
         "midias",

@@ -1,12 +1,13 @@
 /**
  * Filtro "Diretrizes RN" do Explorador (utils/skill-origin.js).
  *
- * Regressão reportada pelo Danilo em 2026-12-22: o filtro listava
- * 1.942 habilidades com pílula "BNCC" porque usava `diretriz_rn`
- * (camada RN sobreposta: 609 RN + 1.333 BNCC adotadas) como origem.
- * O correto é listar as 609 habilidades próprias das Diretrizes do
- * RN (tag "RN Ensino Médio/Fundamental/Educação Infantil"), com
- * selo RN. Roda contra o catálogo real (3.632 itens).
+ * Regressão reportada pelo Danilo em 2026-12-22: o filtro listava a
+ * camada RN sobreposta inteira com pílula "BNCC" porque usava
+ * `diretriz_rn` como origem. O correto é listar as 609 habilidades
+ * próprias das Diretrizes do RN (tag "RN Ensino Médio/Fundamental"),
+ * com selo RN. Roda contra o catálogo real (2.330 itens, após a
+ * exclusão dos 1.302 sintéticos em 2026-12-23; camada sobreposta
+ * restante: 640 = 609 RN + 31 Computação nacional adotadas).
  */
 const fs = require('fs');
 const path = require('path');
@@ -23,16 +24,16 @@ describe('filtro Diretrizes RN', () => {
 
   test('lista as 609 habilidades próprias do RN, não a camada sobreposta', () => {
     expect(rn.length).toBe(609);
-    expect(skills.filter(s => s.diretriz_rn).length).toBe(1942);
+    expect(skills.filter(s => s.diretriz_rn).length).toBe(640);
   });
 
   test('nenhuma habilidade BNCC vaza para o filtro RN (selo RN em todos)', () => {
     expect(rn.every(s => String(s.tag).startsWith('RN'))).toBe(true);
     expect(rn.some(s => s.tag === 'BNCC')).toBe(false);
-    // EF01AR04 do print do Danilo é BNCC: fora do filtro, selo BNCC.
-    const ar04 = skills.find(s => s.codigo === 'EF01AR04');
-    expect(SkillOrigin.isRn(ar04)).toBe(false);
-    expect(SkillOrigin.isBncc(ar04)).toBe(true);
+    // EF01AR04 do print do Danilo era sintético (Arte nos anos
+    // iniciais é bloco EF15AR*): excluído em 2026-12-23.
+    expect(skills.find(s => s.codigo === 'EF01AR04')).toBeUndefined();
+    expect(skills.find(s => s.codigo === 'EF15AR03')).toBeDefined();
   });
 
   test('códigos RN sem sufixo RN também são RN (ex.: RNMAT)', () => {
@@ -52,9 +53,9 @@ describe('filtro Diretrizes RN', () => {
 });
 
 describe('demais filtros por origem', () => {
-  test('BNCC geral = 2.882 pela tag, sem RN nem Computação', () => {
+  test('BNCC geral = 1.580 oficiais pela tag, sem RN nem Computação', () => {
     const bncc = skills.filter(s => SkillOrigin.isBncc(s));
-    expect(bncc.length).toBe(2882);
+    expect(bncc.length).toBe(1580);
     expect(bncc.some(s => SkillOrigin.isRn(s))).toBe(false);
   });
 
@@ -62,7 +63,7 @@ describe('demais filtros por origem', () => {
     expect(skills.filter(s => SkillOrigin.isBnccComputacao(s)).length).toBe(141);
   });
 
-  test('origens somam o acervo: 2.882 + 141 + 609 = 3.632', () => {
+  test('origens somam o acervo: 1.580 + 141 + 609 = 2.330', () => {
     const total = skills.filter(s => SkillOrigin.isBncc(s)).length
       + skills.filter(s => SkillOrigin.isBnccComputacao(s)).length
       + skills.filter(s => SkillOrigin.isRn(s)).length;

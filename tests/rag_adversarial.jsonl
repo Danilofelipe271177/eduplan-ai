@@ -36,5 +36,5 @@
 {"expected_doc": "rn-em", "expected_keywords": ["teias alimentares", "matéria e energia", "ecossistemas"], "id": "m06", "query": "teias alimentares ecossistemas RN ensino médio", "skill_hint": "RNCNBIO004"}
 {"expected_doc": "rn-em", "expected_keywords": ["mito", "lógos", "grécia antiga"], "id": "m07", "query": "filosofia mito lógos grécia ensino médio potiguar", "skill_hint": "RNCHFIL002"}
 {"expected_doc": "rn-computacao", "expected_keywords": ["realidade aumentada", "experiências", "mediação"], "id": "m08", "query": "realidade aumentada anos iniciais potiguar", "skill_hint": "EF02CO07RN"}
-{"expected_doc": "rn-ef", "expected_keywords": ["decimais", "leitura e escrita", "números"], "id": "m09", "query": "números decimais 5 ano potiguar", "skill_hint": "EF05MA26"}
+{"expected_doc": "rn-ef", "expected_keywords": ["decimais", "leitura e escrita", "números"], "id": "m09", "query": "números decimais 5 ano potiguar", "skill_hint": "EF05MA02"}
 {"expected_doc": "rn-ef", "expected_keywords": ["história local", "patrimônio", "comunidade"], "id": "m10", "query": "história local comunidade patrimônio RN", "skill_hint": "RN-HIST-08"}

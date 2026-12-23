@@ -61,8 +61,10 @@ DISCIPLINAS = (
 )
 SERIES = ("anos_iniciais", "anos_finais", "ensino_medio", "educacao_infantil")
 ID_PREFIX = {"video": "yt-", "app": "app-", "ferramenta": "fer-", "dica": "dic-"}
+# EF07CI07, EM13LP01 e também EM13CHS101/EM13CNT206 (área EM: 3 letras
+# + 3 dígitos) — sem isso Filosofia/Sociologia ficavam sem habilidade.
 HABILIDADE_RE = re.compile(
-    r"^(EF|EI|EM)\d{2}[A-Z]{2}\d{2}[A-Z]?$|^[A-Z]{2}\d{2}[A-Z]{2}\d{2}$"
+    r"^(EF|EI|EM)\d{2}[A-Z]{2,3}\d{2,3}[A-Z]?$|^[A-Z]{2}\d{2}[A-Z]{2}\d{2}$"
 )
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 

@@ -124,7 +124,7 @@
       "dica_aluno": "Mantenha a velocidade constante e varie só o ângulo; anote qual ângulo lançou a bola mais longe.",
       "disciplina": "Física",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09CI22", "EF07CI01", "EF08CI03"],
+      "habilidades": ["EF07CI01", "EF08CI03"],
       "tags": ["cinemática", "projéteis", "simulação"]
     },
     {
@@ -222,7 +222,7 @@
       "dica_aluno": "Adicione um próton e veja qual elemento aparece; depois mude os nêutrons e observe o que acontece com a estabilidade.",
       "disciplina": "Química",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09CI03", "EF09CI23", "EF09CI24"],
+      "habilidades": ["EF09CI03"],
       "tags": ["átomo", "elementos químicos", "simulação"]
     },
     {
@@ -236,7 +236,7 @@
       "dica_aluno": "Pesquise seu elemento e anote o símbolo, o número atômico e dois usos reais dele na indústria.",
       "disciplina": "Química",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09CI03", "EF09CI23", "EF06CI04"],
+      "habilidades": ["EF09CI03", "EF06CI04"],
       "tags": ["tabela periódica", "elementos", "consulta"]
     },
     {
@@ -488,7 +488,7 @@
       "dica_aluno": "Liste duas diferenças entre um planeta rochoso e um gigante gasoso.",
       "disciplina": "Ciências da Natureza",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09CI19", "EF09CI14", "EF09CI15"],
+      "habilidades": ["EF09CI14", "EF09CI15"],
       "tags": ["astronomia", "sistema solar", "planetas"]
     },
     {
@@ -502,7 +502,7 @@
       "dica_aluno": "Escreva a ordem dos planetas a partir do Sol e marque quatro são rochosos e quatro são gigantes gasosos.",
       "disciplina": "Ciências da Natureza",
       "serie_faixa": ["anos_finais"],
-      "habilidades": ["EF09CI20", "EF09CI14", "EF09CI17"],
+      "habilidades": ["EF09CI14", "EF09CI17"],
       "tags": ["astronomia", "sistema solar", "anos finais"]
     },
     {
@@ -516,7 +516,7 @@
       "dica_aluno": "Dobre a concentração de CO2 e diga quanto a temperatura média da Terra subiu na simulação.",
       "disciplina": "Ciências da Natureza",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09CI20", "EF07CI13", "EF07CI12"],
+      "habilidades": ["EF07CI13", "EF07CI12"],
       "tags": ["efeito estufa", "clima", "simulação"]
     },
     {
@@ -530,7 +530,7 @@
       "dica_aluno": "Mova as placas e observe onde nascem os vulcões: nas bordas ou no meio das placas?",
       "disciplina": "Ciências da Natureza",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09CI21", "EF07CI15", "EF07CI16"],
+      "habilidades": ["EF07CI15", "EF07CI16"],
       "tags": ["tectônica", "geologia", "simulação"]
     },
     {
@@ -544,7 +544,7 @@
       "dica_aluno": "Escolha um planeta, anote sua distância em relação ao Sol e compare com a da Terra.",
       "disciplina": "Ciências da Natureza",
       "serie_faixa": ["anos_finais", "ensino_medio"],
-      "habilidades": ["EF09CI24", "EF09CI14", "EF09CI16"],
+      "habilidades": ["EF09CI14", "EF09CI16"],
       "tags": ["astronomia", "planetas", "3d"]
     },
     {
@@ -558,7 +558,7 @@
       "dica_aluno": "Observe o céu três noites seguidas no mesmo horário e descreva o que mudou entre uma noite e outra.",
       "disciplina": "Ciências da Natureza",
       "serie_faixa": ["anos_finais"],
-      "habilidades": ["EF09CI22", "EF08CI12", "EF09CI15"],
+      "habilidades": ["EF08CI12", "EF09CI15"],
       "tags": ["astronomia", "observação", "registro"]
     },
     {

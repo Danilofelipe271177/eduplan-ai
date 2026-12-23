@@ -35,7 +35,9 @@ def test_sem_colisao_de_globais_entre_scripts_classicos():
 
 def test_sem_contagens_antigas_nas_views():
     """Números do acervo antigo (1.739 etc.) não voltam como literal."""
-    antigos = ["1.739", "1739", "1.580", "1.447"]
+    # 1.580 saiu da lista em 2026-12-23: voltou a ser a contagem certa
+    # (BNCC oficiais) após a exclusão dos 1.302 sintéticos.
+    antigos = ["1.739", "1739", "1.447", "3.632", "2.882", "1.942"]
     for rel in ["app/static/app.jsx", "app/static/js/views/Explorer.jsx",
                 "app/static/js/views/SecondBrain.jsx"]:
         texto = (ROOT / rel).read_text(encoding="utf-8")
