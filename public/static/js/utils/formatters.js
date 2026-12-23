@@ -63,7 +63,10 @@ window.getSubjectColors = function getSubjectColors(disciplina) {
     return { border: 'border-l-rose-500', bg: 'bg-rose-50 dark:bg-rose-950/60', text: 'text-rose-700 dark:text-rose-300', dot: 'bg-rose-400', gradient: 'from-rose-400 to-rose-600', icon: 'menu_book', btn_bg: 'bg-rose-600 hover:bg-rose-700', border_light: 'border-rose-200 dark:border-rose-800' };
   }
   if (d.includes('artes') || d.includes('arte')) {
-    return { border: 'border-l-[#e0245e]', bg: 'bg-[#e0245e]/10', text: 'text-[#e0245e]', dot: 'bg-[#e0245e]', gradient: 'from-[#e0245e] to-[#f4212e]', icon: 'palette', btn_bg: 'bg-[#e0245e] hover:brightness-95', border_light: 'border-[#e0245e]/30' };
+    return { border: 'border-l-fuchsia-500', bg: 'bg-fuchsia-50 dark:bg-fuchsia-950/60', text: 'text-fuchsia-700 dark:text-fuchsia-300', dot: 'bg-fuchsia-400', gradient: 'from-fuchsia-400 to-fuchsia-600', icon: 'palette', btn_bg: 'bg-fuchsia-600 hover:bg-fuchsia-700', border_light: 'border-fuchsia-200 dark:border-fuchsia-800' };
+  }
+  if (d.includes('educação física') || d.includes('educacao fisica')) {
+    return { border: 'border-l-teal-500', bg: 'bg-teal-50 dark:bg-teal-950/60', text: 'text-teal-700 dark:text-teal-300', dot: 'bg-teal-400', gradient: 'from-teal-400 to-teal-600', icon: 'directions_run', btn_bg: 'bg-teal-600 hover:bg-teal-700', border_light: 'border-teal-200 dark:border-teal-800' };
   }
   if (d.includes('física') || d.includes('fisica')) {
     return { border: 'border-l-sky-500', bg: 'bg-sky-50 dark:bg-sky-950/60', text: 'text-sky-700 dark:text-sky-300', dot: 'bg-sky-400', gradient: 'from-sky-400 to-sky-600', icon: 'bolt', btn_bg: 'bg-sky-600 hover:bg-sky-700', border_light: 'border-sky-200 dark:border-sky-800' };
@@ -72,13 +75,22 @@ window.getSubjectColors = function getSubjectColors(disciplina) {
     return { border: 'border-l-cyan-500', bg: 'bg-cyan-50 dark:bg-cyan-950/60', text: 'text-cyan-700 dark:text-cyan-300', dot: 'bg-cyan-400', gradient: 'from-cyan-400 to-cyan-600', icon: 'biotech', btn_bg: 'bg-cyan-600 hover:bg-cyan-700', border_light: 'border-cyan-200 dark:border-cyan-800' };
   }
   if (d.includes('inglês') || d.includes('ingles') || d.includes('espanhol')) {
-    return { border: 'border-l-[#e0245e]', bg: 'bg-[#e0245e]/10', text: 'text-[#e0245e]', dot: 'bg-[#e0245e]', gradient: 'from-[#e0245e] to-[#f4212e]', icon: 'translate', btn_bg: 'bg-[#e0245e] hover:brightness-95', border_light: 'border-[#e0245e]/30' };
+    return { border: 'border-l-violet-500', bg: 'bg-violet-50 dark:bg-violet-950/60', text: 'text-violet-700 dark:text-violet-300', dot: 'bg-violet-400', gradient: 'from-violet-400 to-violet-600', icon: 'translate', btn_bg: 'bg-violet-600 hover:bg-violet-700', border_light: 'border-violet-200 dark:border-violet-800' };
   }
   if (d.includes('computação') || d.includes('tecnologia') || d.includes('pensamento')) {
-    return { border: 'border-l-primary', bg: 'bg-accent', text: 'text-primary', dot: 'bg-primary', gradient: 'from-primary to-[#1c9cf0]', icon: 'computer', btn_bg: 'bg-primary hover:brightness-95', border_light: 'border-primary/30' };
+    if (d.includes('religioso') || d.includes('religião')) {
+    return { border: 'border-l-indigo-500', bg: 'bg-indigo-50 dark:bg-indigo-950/60', text: 'text-indigo-700 dark:text-indigo-300', dot: 'bg-indigo-400', gradient: 'from-indigo-400 to-indigo-600', icon: 'church', btn_bg: 'bg-indigo-600 hover:bg-indigo-700', border_light: 'border-indigo-200 dark:border-indigo-800' };
   }
-  if (d.includes('educação física') || d.includes('educacao fisica')) {
-    return { border: 'border-l-teal-500', bg: 'bg-teal-50 dark:bg-teal-950/60', text: 'text-teal-700 dark:text-teal-300', dot: 'bg-teal-400', gradient: 'from-teal-400 to-teal-600', icon: 'directions_run', btn_bg: 'bg-teal-600 hover:bg-teal-700', border_light: 'border-teal-200 dark:border-teal-800' };
+  if (d.includes('filosofia')) {
+    return { border: 'border-l-purple-500', bg: 'bg-purple-50 dark:bg-purple-950/60', text: 'text-purple-700 dark:text-purple-300', dot: 'bg-purple-400', gradient: 'from-purple-400 to-purple-600', icon: 'psychology', btn_bg: 'bg-purple-600 hover:bg-purple-700', border_light: 'border-purple-200 dark:border-purple-800' };
+  }
+  if (d.includes('sociologia')) {
+    return { border: 'border-l-cyan-600', bg: 'bg-cyan-50 dark:bg-cyan-950/60', text: 'text-cyan-800 dark:text-cyan-300', dot: 'bg-cyan-500', gradient: 'from-cyan-500 to-cyan-700', icon: 'diversity_3', btn_bg: 'bg-cyan-700 hover:bg-cyan-800', border_light: 'border-cyan-200 dark:border-cyan-800' };
+  }
+  if (d.includes('literatura') || d.includes('redação') || d.includes('redacao')) {
+    return { border: 'border-l-pink-500', bg: 'bg-pink-50 dark:bg-pink-950/60', text: 'text-pink-700 dark:text-pink-300', dot: 'bg-pink-400', gradient: 'from-pink-400 to-pink-600', icon: 'auto_stories', btn_bg: 'bg-pink-600 hover:bg-pink-700', border_light: 'border-pink-200 dark:border-pink-800' };
+  }
+  return { border: 'border-l-primary', bg: 'bg-accent', text: 'text-primary', dot: 'bg-primary', gradient: 'from-primary to-[#1c9cf0]', icon: 'computer', btn_bg: 'bg-primary hover:brightness-95', border_light: 'border-primary/30' };
   }
   return { border: 'border-l-primary', bg: 'bg-accent', text: 'text-primary', dot: 'bg-primary', gradient: 'from-primary to-[#1c9cf0]', icon: 'school', btn_bg: 'bg-primary hover:brightness-95', border_light: 'border-primary/30' };
 };
