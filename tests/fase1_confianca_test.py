@@ -18,8 +18,8 @@ def test_stats_quebra_por_fonte_rotulada():
     fontes = data["fontes"]
     assert fontes["bncc"] + fontes["bncc_computacao"] + fontes["rn"] + fontes["outras"] == data["total_habilidades"]
     assert fontes["bncc"] == 2882
-    assert fontes["bncc_computacao"] == 110
-    assert fontes["rn"] == 640
+    assert fontes["bncc_computacao"] == 141
+    assert fontes["rn"] == 609
     assert data["total_camada_rn"] == 1942
     mf = data["mapa_foco"]["fontes_texto"]
     assert mf["nao_informada"] == 33  # antes inferidos como reuna

@@ -72,13 +72,15 @@ ESPERADO = {
     "curriculo_em": 469,
     "curriculo_ei": 4,
     # tags: BNCC = 1.969 pré-existentes + 913 variantes de base BNCC;
-    # RN EF = 94 (aba RN) + 49 inéditas + 12 extras + 12 variantes de códigos RN;
-    # RN EM = 452 + 17 extras; RN EI = 4 extras
+    # RN EF = 167 - 10, RN EM = 469 - 17, RN EI = 4 - 4. Os 31 extras
+    # nacionais de
+    # Computação (origem Nacional) são BNCC Computação (110 + 31 = 141,
+    # total oficial do Complemento), adotados pela rede (curriculo mantido).
     "tag_bncc": 2882,
-    "tag_rn_ef": 167,
-    "tag_rn_em": 469,
-    "tag_rn_ei": 4,
-    "tag_comp": 110,
+    "tag_rn_ef": 157,
+    "tag_rn_em": 452,
+    "tag_rn_ei": 0,
+    "tag_comp": 141,
 }
 
 
@@ -332,10 +334,19 @@ def main() -> int:
     # 6. tag híbrida + invariante curriculo <=> diretriz_rn
     for rec in by_code.values():
         etapa = rec.get("etapa") or "Ensino Fundamental"
-        exclusivo_rn = rec.get("tag") == "Diretrizes do RN" or rec.get("codigo") in extras_fonte
+        # Extras nacionais (Complemento BNCC Computação reproduzido nas
+        # Diretrizes do RN) NÃO são exclusivos do RN: mantêm a tag nacional
+        # e só ganham curriculo/diretriz_rn (adotados pela rede).
+        nacional = rec.get("origem") == "Nacional (BNCC)"
+        exclusivo_rn = (
+            rec.get("tag") == "Diretrizes do RN" or rec.get("codigo") in extras_fonte
+        ) and not nacional
         if exclusivo_rn:
             curriculo = rec.get("curriculo") or CURR_POR_ETAPA.get(etapa, CURR_EF)
             rec["tag"] = curriculo
+        elif rec.get("codigo") in extras_fonte:
+            curriculo = rec.get("curriculo") or CURR_POR_ETAPA.get(etapa, CURR_EF)
+            rec["tag"] = "BNCC Computação"
         else:
             curriculo = rec.get("curriculo")
         if curriculo:
@@ -367,8 +378,10 @@ def main() -> int:
             for rec in dados:
                 etapa = rec.get("etapa") or "Ensino Fundamental"
                 novo = CURR_POR_ETAPA.get(etapa, CURR_EF)
-                if rec.get("tag") != novo or not rec.get("curriculo"):
-                    rec["tag"] = novo
+                # nacional reproduzido nas Diretrizes: tag nacional, curriculo RN
+                tag = "BNCC Computação" if rec.get("origem") == "Nacional (BNCC)" else novo
+                if rec.get("tag") != tag or rec.get("curriculo") != novo:
+                    rec["tag"] = tag
                     rec["curriculo"] = novo
                     rec["diretriz_rn"] = True
                     rec.setdefault("codigo_base", rec.get("codigo"))

@@ -3,8 +3,8 @@
  *
  * Regressão reportada pelo Danilo em 2026-12-22: o filtro listava
  * 1.942 habilidades com pílula "BNCC" porque usava `diretriz_rn`
- * (camada RN sobreposta: 640 RN + 1.302 BNCC adotadas) como origem.
- * O correto é listar as 640 habilidades próprias das Diretrizes do
+ * (camada RN sobreposta: 609 RN + 1.333 BNCC adotadas) como origem.
+ * O correto é listar as 609 habilidades próprias das Diretrizes do
  * RN (tag "RN Ensino Médio/Fundamental/Educação Infantil"), com
  * selo RN. Roda contra o catálogo real (3.632 itens).
  */
@@ -21,8 +21,8 @@ const skills = JSON.parse(
 describe('filtro Diretrizes RN', () => {
   const rn = skills.filter(s => SkillOrigin.isRn(s));
 
-  test('lista as 640 habilidades próprias do RN, não a camada sobreposta', () => {
-    expect(rn.length).toBe(640);
+  test('lista as 609 habilidades próprias do RN, não a camada sobreposta', () => {
+    expect(rn.length).toBe(609);
     expect(skills.filter(s => s.diretriz_rn).length).toBe(1942);
   });
 
@@ -35,10 +35,19 @@ describe('filtro Diretrizes RN', () => {
     expect(SkillOrigin.isBncc(ar04)).toBe(true);
   });
 
-  test('códigos RN sem sufixo RN também são RN (ex.: RNMAT, EF01CO06)', () => {
+  test('códigos RN sem sufixo RN também são RN (ex.: RNMAT)', () => {
     expect(rn.some(s => s.codigo.startsWith('RNMAT'))).toBe(true);
+  });
+
+  test('EF01CO06 é BNCC Computação nacional, fora das Diretrizes RN', () => {
+    // Regressão 2026-12-23: 31 habilidades nacionais do Complemento
+    // BNCC Computação estavam com tag RN (origem Nacional (BNCC)).
     const co06 = skills.find(s => s.codigo === 'EF01CO06');
-    expect(SkillOrigin.isRn(co06)).toBe(true);
+    expect(co06.origem).toBe('Nacional (BNCC)');
+    expect(SkillOrigin.isRn(co06)).toBe(false);
+    expect(SkillOrigin.isBnccComputacao(co06)).toBe(true);
+    expect(co06.diretriz_rn).toBe(true); // adotada pela rede, não própria
+    expect(rn.some(s => s.origem === 'Nacional (BNCC)')).toBe(false);
   });
 });
 
@@ -49,11 +58,11 @@ describe('demais filtros por origem', () => {
     expect(bncc.some(s => SkillOrigin.isRn(s))).toBe(false);
   });
 
-  test('BNCC Computação = 110 pela tag', () => {
-    expect(skills.filter(s => SkillOrigin.isBnccComputacao(s)).length).toBe(110);
+  test('BNCC Computação = 141 pela tag (total oficial do Complemento)', () => {
+    expect(skills.filter(s => SkillOrigin.isBnccComputacao(s)).length).toBe(141);
   });
 
-  test('origens somam o acervo: 2.882 + 110 + 640 = 3.632', () => {
+  test('origens somam o acervo: 2.882 + 141 + 609 = 3.632', () => {
     const total = skills.filter(s => SkillOrigin.isBncc(s)).length
       + skills.filter(s => SkillOrigin.isBnccComputacao(s)).length
       + skills.filter(s => SkillOrigin.isRn(s)).length;

@@ -879,7 +879,7 @@ function App() {
 
   // Carregar Catalogo Completo de Habilidades (BNCC + Computacao + Diretrizes RN)
   useEffect(() => {
-    fetch('./static/bncc_all_skills.json?v=3.33')
+    fetch('./static/bncc_all_skills.json?v=3.34')
       .then(res => { if (!res.ok) throw new Error('Not static'); return res.json(); })
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
@@ -1021,7 +1021,7 @@ function App() {
         });
       }
       if (filters.apenas_rn_comp) {
-        // Diretrizes RN = habilidades próprias do RN (tag RN*, 640).
+        // Diretrizes RN = habilidades próprias do RN (tag RN*, 609).
         // diretriz_rn é a camada sobreposta (1.942) e não entra aqui.
         res = res.filter(item => window.SkillOrigin.isRn(item));
       }
