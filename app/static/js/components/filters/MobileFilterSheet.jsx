@@ -133,8 +133,7 @@ function MobileFilterSheet({
 
   const translateY = isDragging ? `translateY(${dragOffset}px)` : 'translateY(0)';
   const sheetStyle = {
-    height: '86dvh',
-    maxHeight: '86dvh',
+    maxHeight: '72dvh',
     transform: translateY,
     transition: isDragging ? 'none' : 'transform 200ms ease-out',
     willChange: 'transform',
@@ -163,7 +162,7 @@ function MobileFilterSheet({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
+          <div className="flex items-center justify-between px-4 py-2 border-b border-border flex-shrink-0">
             <div className="flex items-center gap-2">
               <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-blue-700">filter_list</span>
               <span className="font-label-lg text-label-lg text-foreground font-semibold">Filtros</span>
@@ -175,7 +174,7 @@ function MobileFilterSheet({
             </div>
             <button
               onClick={onClose}
-              className="min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center"
+              className="min-h-[40px] min-w-[40px] p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center"
               aria-label="Fechar filtros"
             >
               <span aria-hidden="true" className="material-symbols-outlined text-[24px]">close</span>
@@ -184,7 +183,7 @@ function MobileFilterSheet({
 
           <div className="absolute top-4 left-1/2 -translate-x-1/2 w-10 h-1.5 bg-border rounded-full pointer-events-none" aria-hidden="true" />
 
-          <div className="flex-1 overflow-y-auto p-4 pb-20 -mt-2" style={{ minHeight: 0 }}>
+          <div className="flex-1 overflow-y-auto px-4 pt-1 pb-4 -mt-2" style={{ minHeight: 0 }}>
             <FilterSidebar
               variant="panel"
               disciplines={disciplines}

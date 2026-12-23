@@ -73,7 +73,7 @@ describe('FilterPopover', () => {
     ['isOpen=false renderiza null',            () => expect(container).toBeEmptyDOMElement(), { isOpen: false }],
     ['isOpen=true expõe dialog com aria-label',() => screen.getByRole('dialog', { name: 'Filtros de planos de aula' })],
     ['sem aria-modal (não modal)',             () => expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-modal')],
-    ['monta FilterSidebar variante panel',     () => screen.getByRole('group', { name: 'Filtrar por disciplina' }) &&
+    ['monta FilterSidebar variante panel',     () => screen.getByRole('group', { name: 'Filtrar por turma' }) &&
                                                      expect(screen.queryByRole('complementary')).toBeNull()],
     ['renderiza children (presetNode)',        () => screen.getByTestId('preset-slot'), { children: presetNode }],
     ['Esc chama onClose',                      () => { fireEvent.keyDown(document, { key: 'Escape' }); expect(onClose).toHaveBeenCalled(); }],
@@ -96,7 +96,7 @@ describe('FilterPopover', () => {
       expect(onClose).not.toHaveBeenCalled();
       trigger.remove();
     }],
-    ['clique num chip NÃO chama onClose',      () => { fireEvent.click(screen.getAllByRole('checkbox', { name: /^Disciplina/ })[0]); expect(onClose).not.toHaveBeenCalled(); }],
+    ['clique num chip NÃO chama onClose',      () => { fireEvent.click(screen.getAllByRole('checkbox', { name: /^Turma/ })[0]); expect(onClose).not.toHaveBeenCalled(); }],
   ];
 
   cases.forEach(([name, fn, overrides]) => {

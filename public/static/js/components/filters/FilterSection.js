@@ -71,7 +71,7 @@ function FilterSection({
   }, [isCollapsed]);
   const headerClasses = `
     flex items-center justify-between gap-2
-    px-1.5 py-2
+    px-0.5 py-1
     rounded-lg
     cursor-pointer
     select-none
@@ -81,7 +81,7 @@ function FilterSection({
     ${className}
   `;
   return /*#__PURE__*/React.createElement("section", {
-    className: "rounded-2xl border border-border bg-[var(--surface-container-low,#f0f4f9)]/60 p-2.5 min-w-0"
+    className: "min-w-0 py-1"
   }, /*#__PURE__*/React.createElement("button", {
     id: headerId,
     type: "button",
@@ -94,12 +94,10 @@ function FilterSection({
     className: "flex items-center gap-2 min-w-0 flex-1"
   }, icon && /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "material-symbols-outlined text-[18px] text-blue-700 flex-shrink-0"
+    className: "material-symbols-outlined text-[16px] text-blue-700 flex-shrink-0"
   }, icon), /*#__PURE__*/React.createElement("span", {
     className: "font-label-sm text-label-sm text-foreground uppercase tracking-wider truncate flex-1"
-  }, title), totalCount > 0 && /*#__PURE__*/React.createElement("span", {
-    className: "inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-medium bg-muted text-muted-foreground flex-shrink-0"
-  }, totalCount)), /*#__PURE__*/React.createElement("span", {
+  }, title)), /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: `material-symbols-outlined text-[18px] text-muted-foreground flex-shrink-0 transition-transform duration-200 ease-out ${!isCollapsed ? 'rotate-90' : ''}`
   }, "chevron_right")), /*#__PURE__*/React.createElement("div", {
@@ -116,7 +114,7 @@ function FilterSection({
     "data-testid": "filter-section-panel"
   }, /*#__PURE__*/React.createElement("div", {
     ref: innerRef,
-    className: "px-1.5 pb-2 pt-0.5 space-y-1",
+    className: "px-0.5 pb-1.5 pt-0.5 space-y-1",
     style: {
       willChange: 'max-height, opacity'
     }

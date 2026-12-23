@@ -74,9 +74,9 @@ function FilterPopover({
     ref: wrapperRef,
     role: "dialog",
     "aria-label": "Filtros de planos de aula",
-    className: "absolute z-50 left-0 right-0 top-full mt-2 w-full max-h-[min(78vh,720px)] overflow-y-auto overscroll-contain bg-popover border border-border rounded-3xl shadow-xl p-4 sm:p-5"
+    className: "absolute z-50 right-0 top-full mt-2 w-[min(400px,calc(100vw-2rem))] max-h-[min(70vh,560px)] overflow-y-auto overscroll-contain bg-popover border border-border rounded-2xl shadow-xl p-3"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between px-1 pb-2 border-b border-border flex-shrink-0"
+    className: "flex items-center justify-between px-0.5 pb-1.5 border-b border-border flex-shrink-0"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("span", {
@@ -92,10 +92,10 @@ function FilterPopover({
   }, isFiltering && onClearAll && /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: onClearAll,
-    className: "min-h-[44px] px-3 rounded-full text-xs font-bold text-blue-700 hover:bg-primary/10 transition-colors cursor-pointer"
+    className: "min-h-[36px] px-2.5 rounded-full text-xs font-bold text-blue-700 hover:bg-primary/10 transition-colors cursor-pointer"
   }, "Limpar tudo"), /*#__PURE__*/React.createElement("button", {
     onClick: onClose,
-    className: "min-h-[48px] min-w-[48px] p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center",
+    className: "min-h-[36px] min-w-[36px] p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center",
     "aria-label": "Fechar filtros"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",

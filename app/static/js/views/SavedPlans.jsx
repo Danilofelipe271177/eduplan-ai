@@ -753,17 +753,17 @@ function SavedPlansInner(props) {
             painel e a bottom sheet, aberta no foco da busca. Atributos de
             a11y CONTRATADOS (savedplans-searchonly.test.js / E2E): nao mudar
             nem o data-filter-trigger nem o aria-label. */}
-        {NEW_FILTERS_ENABLED && isDesktop && (
+        {NEW_FILTERS_ENABLED && (
           <button
             id="saved-plans-filter-trigger"
             type="button"
             data-filter-trigger=""
-            aria-expanded={isPopoverOpen}
-            aria-controls="saved-plans-filter-popover"
+            aria-expanded={isDesktop ? isPopoverOpen : isSheetOpen}
+            aria-controls={isDesktop ? 'saved-plans-filter-popover' : 'saved-plans-filter-sheet'}
             aria-label={isFiltering ? `Filtros, ${activeFilterCount} ativos` : 'Filtros'}
-            onClick={handleToggleFilters}
+            onClick={isDesktop ? handleToggleFilters : () => setIsSheetOpen(true)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer min-h-[44px] min-w-[44px] border ${
-              isPopoverOpen
+              (isDesktop && isPopoverOpen)
                 ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                 : 'bg-transparent text-foreground border-border hover:bg-muted'
             }`}
@@ -771,14 +771,42 @@ function SavedPlansInner(props) {
             <span aria-hidden="true" className="app-icon text-[16px]" data-icon="funnel-simple" />
             <span className="hidden sm:inline">Filtros</span>
             {isFiltering && (
-              <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${isPopoverOpen ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary text-primary-foreground'}`}>
+              <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${(isDesktop && isPopoverOpen) ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary text-primary-foreground'}`}>
                 {activeFilterCount}
               </span>
             )}
-            <span aria-hidden="true" className="app-icon text-[14px]" data-icon={isPopoverOpen ? 'expand_less' : 'expand_more'} />
+            <span aria-hidden="true" className="app-icon text-[14px]" data-icon={(isDesktop && isPopoverOpen) ? 'expand_less' : 'expand_more'} />
           </button>
         )}
       </div>
+      {NEW_FILTERS_ENABLED && uniqueDisciplinas.length > 0 && (
+        <div className="flex items-center gap-1.5 mt-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrar por disciplina">
+          <button
+            type="button"
+            aria-pressed={disciplines.length === 0}
+            onClick={() => disciplines.slice().forEach(d => toggleDiscipline(d))}
+            className={`shrink-0 inline-flex items-center h-8 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${disciplines.length === 0 ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-foreground border-border hover:bg-muted'}`}
+          >
+            Todas
+          </button>
+          {uniqueDisciplinas.map(disc => {
+            const ativa = disciplines.some(d => d.toLowerCase() === disc.toLowerCase());
+            const cores = getSubjectColors(disc);
+            return (
+              <button
+                key={disc}
+                type="button"
+                aria-pressed={ativa}
+                aria-label={`Disciplina ${disc}`}
+                onClick={() => toggleDiscipline(disc)}
+                className={`shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${ativa ? 'bg-primary text-primary-foreground border-primary' : `${cores.bg || ''} ${cores.text || 'text-foreground'} ${cores.border_light || cores.border || 'border-border'} hover:shadow-sm`}`}
+              >
+                {disc}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {NEW_FILTERS_ENABLED && FilterPopover && isDesktop && (
         <FilterPopover
           id="saved-plans-filter-popover"
@@ -881,7 +909,7 @@ function SavedPlansInner(props) {
                 {filteredSavedPlans.length}
               </span>
             </h2>
-            <div className="flex items-center gap-0 flex-wrap rounded-full border border-border bg-card pl-3 pr-1 py-1 shadow-xs">
+            <div className="flex items-center gap-1 flex-wrap">
               <label htmlFor="sort-select" className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
                 Ordenado por
               </label>
@@ -895,7 +923,7 @@ function SavedPlansInner(props) {
                 onToggle={() => setIsSortMenuOpen(!isSortMenuOpen)}
                 onClose={() => setIsSortMenuOpen(false)}
                 menuLabel="Ordenar planos"
-                menuClassName="absolute z-50 right-0 top-full mt-2 w-64 bg-card border border-border rounded-2xl shadow-lg overflow-hidden p-2"
+                menuClassName="absolute z-50 right-0 top-full mt-1.5 w-52 bg-card border border-border rounded-xl shadow-lg overflow-hidden p-1.5"
                 renderTrigger={({ ref: triggerRef, expanded, toggle }) => (
                   <button
                     ref={triggerRef}
@@ -905,7 +933,7 @@ function SavedPlansInner(props) {
                     aria-expanded={expanded}
                     aria-label="Ordenar planos"
                     onClick={toggle}
-                    className={`inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border bg-card text-xs font-bold transition-colors cursor-pointer ${
                       expanded
                         ? 'bg-primary/10 text-blue-700 ring-2 ring-ring'
                         : 'text-blue-700 hover:bg-primary/10'
@@ -929,7 +957,7 @@ function SavedPlansInner(props) {
                         setSort(opt.key);
                         setIsSortMenuOpen(false);
                       }}
-                      className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm transition-colors cursor-pointer ${
+                      className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-[13px] transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-primary/10 text-blue-700 font-bold'
                           : 'text-foreground hover:bg-muted'
@@ -1103,15 +1131,15 @@ const listContent = renderListContent();
           <main className="w-full min-w-0 flex-1 lg:min-w-0">
             {/* Mobile/Tablet: busca + pills (filtros na sheet) */}
             {(isMobile || isTablet) && savedPlans.length > 0 && (
-              <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0 lg:hidden">
+              <div className="bg-card rounded-xl border border-border p-3 shadow-xs space-y-2 w-full min-w-0 lg:hidden">
                 {searchBar}
                 {activeFiltersBar}
               </div>
             )}
 
-            {/* Desktop/SSR: busca + pills — Disciplinas/Turmas/Ordenação/Período só no popover */}
+            {/* Desktop/SSR: busca + chips de disciplina; Turmas/Período no popover */}
             {!isMobile && !isTablet && savedPlans.length > 0 && (
-              <div className="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-xs space-y-4 w-full min-w-0">
+              <div className="bg-card rounded-xl border border-border p-3 shadow-xs space-y-2 w-full min-w-0">
                 {searchBar}
               </div>
             )}

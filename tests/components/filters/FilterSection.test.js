@@ -48,9 +48,9 @@ describe('FilterSection', () => {
       expect(icons.length).toBe(1);
     });
 
-    test('renders total count badge', () => {
+    test('não renderiza badge de contagem (compacto 2026-12-22)', () => {
       renderSection({ totalCount: 5 });
-      expect(screen.getByText('5')).toBeInTheDocument();
+      expect(screen.queryByText('5')).not.toBeInTheDocument();
     });
 
     test('does not render count badge when totalCount is 0', () => {
@@ -78,11 +78,11 @@ describe('FilterSection', () => {
       expect(content).toBeInTheDocument();
     });
 
-    test('applies card border to section (organizado 2026-12-22)', () => {
+    test('seção sem cartão, só rótulo em linha (compacto 2026-12-22)', () => {
       renderSection();
       const section = screen.getByTestId('filter-section-panel').parentElement;
-      expect(section).toHaveClass('rounded-2xl');
-      expect(section).toHaveClass('border');
+      expect(section).not.toHaveClass('rounded-2xl');
+      expect(section).not.toHaveClass('border');
     });
   });
 
