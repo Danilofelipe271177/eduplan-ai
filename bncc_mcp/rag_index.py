@@ -33,6 +33,36 @@ DEFAULT_CORPUS_PATH = (
     Path(__file__).resolve().parent.parent / "data" / "rag_corpus" / "corpus_chunks.jsonl"
 )
 
+# Piso de relevância (rodada curta 2026-12-23): abaixo disto o trecho não é
+# fonte — busca sem relação ("receita de bolo", topo 0,117) retorna vazio
+# honesto em vez de citar documento oficial que não sustenta o conteúdo.
+# Calibrado no golden: menor topo fundido legítimo = 0,126.
+MIN_RELEVANCE_SCORE = 0.12
+
+# Chunks de capa/expediente (autoridades, ficha técnica, sumário) competiam
+# com conteúdo ("caatinga" -> página do governador). Só páginas iniciais.
+_FRONT_MATTER_KEYWORDS = (
+    "governador", "vice governador", "secretari", "presidente da undime",
+    "ficha tecnica", "equipe de elaboracao", "organizadoras", "expediente",
+    "sumario", "offset editora", "coordenadora estadual", "subcoordenadora",
+)
+
+
+def _is_front_matter(chunk: Dict[str, Any]) -> bool:
+    """True para chunk de capa/expediente das páginas iniciais do documento."""
+    try:
+        page = int(chunk.get("page_number") or 99)
+    except (TypeError, ValueError):
+        page = 99
+    if page > 8:
+        return False
+    content = str(chunk.get("content") or "").strip()
+    section = normalize_text(str(chunk.get("section_title") or ""))
+    plain = "".join(ch for ch in content if ch not in "#-* \t\n")
+    if len(plain) < 40 or len(content) < 200:
+        return True
+    return any(k in section for k in _FRONT_MATTER_KEYWORDS)
+
 
 def _ngrams_1_2(tokens: List[str]) -> List[str]:
     """Unigramas + bigramas a partir de tokens ja normalizados."""
@@ -80,11 +110,11 @@ def infer_query_filters(query: str) -> Dict[str, Optional[str]]:
     if _re.search(r"\b(potiguar|rn|rio grande do norte)\b", q):
         rede = "RN"
 
-    if _re.search(r"\b(ensino medio|itinerario|projeto de vida|em13|novo ensino medio)\b", q):
+    if _re.search(r"\b(ensino medio|itinerario|projeto de vida|novo ensino medio)\b", q) or _re.search(r"\bem13[a-z]{0,4}\d", q):
         etapa = "EM"
-    elif _re.search(r"\b(educacao infantil|creche|pre escola|eixx|ei\d{2})\b", q):
+    elif _re.search(r"\b(educacao infantil|creche|pre escola)\b", q) or _re.search(r"\bei\d{2}[a-z]{0,2}\d", q):
         etapa = "EI"
-    elif _re.search(r"\b(anos iniciais|anos finais|ensino fundamental|fundamental|ef\d{2})\b", q):
+    elif _re.search(r"\b(anos iniciais|anos finais|ensino fundamental|fundamental)\b", q) or _re.search(r"\bef\d{2}[a-z]{0,2}\d", q):
         etapa = "EF"
     else:
         # séries literais "4o ano".."9o ano" => EF; "1a serie EM" => EM
@@ -233,6 +263,7 @@ class RagIndex:
         etapa: Optional[str] = None,
         rede: Optional[str] = None,
         doc_id: Optional[str] = None,
+        min_score: float = MIN_RELEVANCE_SCORE,
     ) -> Tuple[List[Dict[str, Any]], List[str], float]:
         """Busca hibrida. Retorna (results, expanded_terms, elapsed_ms).
 
@@ -247,7 +278,14 @@ class RagIndex:
             return [], [], 0.0
 
         norm_q = normalize_text(raw)
-        expanded_query, expanded_terms = expand_query_semantics(raw)
+        # Código BNCC sozinho: o corpus oficial quase não traz o código
+        # literal (EF08CI01 -> 0 chunks). Resolve no catálogo de habilidades
+        # e usa o texto da habilidade para recuperar trechos do corpus.
+        code_results = self._resolve_code_results(raw)
+        code_query_text = " ".join(r["text"] for r in code_results)
+        expanded_query, expanded_terms = expand_query_semantics(
+            (raw + " " + code_query_text).strip()
+        )
         # Termos originais (sem expansão) para ponderação 2b
         orig_terms = set(tokenize(raw, remove_stopwords=True))
 
@@ -261,6 +299,8 @@ class RagIndex:
         # Candidatos com filtros de metadados (sem IO, so memoria)
         cand_idx: List[int] = []
         for i, ch in enumerate(self.chunks):
+            if _is_front_matter(ch):
+                continue
             if doc_id and ch.get("doc_id") != doc_id:
                 continue
             if rede_f and str(ch.get("rede") or "").strip().upper() != rede_f:
@@ -326,8 +366,8 @@ class RagIndex:
                     match_type = "code_prefix"
 
             final = round(min(max(score, 0.0), 1.0), 4)
-            # Filtra ruido: mantem apenas score>0 salvo matches de codigo
-            if final <= 0.0 and match_type not in ("exact_code", "code_prefix"):
+            # Piso de relevância: abaixo dele não é fonte (salvo código exato)
+            if final < min_score and match_type not in ("exact_code", "code_prefix"):
                 continue
             scored.append((1 if match_type == "exact_code" else 0, final, ch.get("chunk_id", ""), match_type, ch))
 
@@ -353,8 +393,54 @@ class RagIndex:
                 }
             )
 
+        # Habilidade resolvida pelo código entra primeiro (match exato);
+        # respeita filtro explícito de documento.
+        if code_results and not doc_id:
+            seen = {r.get("chunk_id") for r in results}
+            results = [r for r in code_results if r["chunk_id"] not in seen] + results
+            if top_k and top_k > 0:
+                results = results[:top_k]
+
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return results, expanded_terms, elapsed_ms
+
+    def _resolve_code_results(self, raw: str) -> List[Dict[str, Any]]:
+        """Código(s) BNCC da query -> habilidade do catálogo como resultado."""
+        codes = {c.upper() for c in RE_BNCC_CODE.findall((raw or "").upper())}
+        if not codes:
+            return []
+        try:
+            from bncc_mcp.semantic_search import get_semantic_engine
+
+            records = get_semantic_engine().records
+        except Exception:
+            return []
+        out: List[Dict[str, Any]] = []
+        for code in sorted(codes):
+            rec = records.get(code)
+            if not rec:
+                continue
+            parts = [
+                f"{code} — {rec.get('componente') or ''}".strip(" —"),
+                str(rec.get("unidade_tematica") or ""),
+                str(rec.get("objeto_conhecimento") or ""),
+                str(rec.get("habilidade") or ""),
+            ]
+            text = "\n".join(p for p in parts if p)
+            out.append(
+                {
+                    "chunk_id": f"habilidade-{code}",
+                    "doc_id": "bncc-habilidades",
+                    "titulo": f"BNCC — Habilidade {code}",
+                    "section_title": str(rec.get("unidade_tematica") or ""),
+                    "page_number": 1,
+                    "text": text,
+                    "score": 1.0,
+                    "match_type": "exact_code",
+                    "citation": f"[Fonte: BNCC, habilidade {code}]",
+                }
+            )
+        return out
 
     # -- busca fundida (Ajuste 1) ------------------------------------------
     def search_fused(
@@ -389,7 +475,7 @@ class RagIndex:
 
         # Recall alto no corpus (sem filtro rígido p/ não zerar categorias)
         cand_n = max(top_k * 3, 15)
-        corpus_res, expanded, _ = self.search(effective, top_k=cand_n)
+        corpus_res, expanded, _ = self.search(effective, top_k=cand_n, min_score=0.0)
 
         # Votos do baseline: categorias de skills -> doc_ids do corpus
         baseline_doc_votes: Dict[str, float] = {}
@@ -437,6 +523,7 @@ class RagIndex:
             ch_doc = r.get("doc_id") or ""
             # Ajuste 3a: chunk contém o código do skill_hint -> +0.5 e marca
             # code_prefix do hint (ex EF04) no chunk -> +0.25
+            _codes = set()
             try:
                 _idx = next(
                     i for i, c in enumerate(self.chunks)
@@ -452,16 +539,29 @@ class RagIndex:
                     s += 0.25
             except (StopIteration, IndexError):
                 pass
-            # Soft boost rede/etapa inferidos (consulta real, não filtro rígido)
-            if rede_eff and ch_doc:
+            # Soft boost rede/etapa inferidos (consulta real, não filtro rígido).
+            # Etapa vale sozinha (antes só aplicava junto da rede) e etapa
+            # incompatível penaliza: frações do EF não traz EI/EM no topo.
+            if (rede_eff or etapa_eff) and ch_doc:
                 try:
                     _chunk = next(
                         c for c in self.chunks if c.get("chunk_id") == r.get("chunk_id")
                     )
-                    if str(_chunk.get("rede") or "").strip().upper() == rede_eff:
+                    if rede_eff and str(_chunk.get("rede") or "").strip().upper() == rede_eff:
                         s += 0.25
-                    if etapa_eff and _etapa_match(str(_chunk.get("etapa") or ""), etapa_eff):
-                        s += 0.15
+                    if etapa_eff:
+                        if _etapa_match(str(_chunk.get("etapa") or ""), etapa_eff):
+                            s += 0.15
+                        else:
+                            s -= 0.20
+                        # Chunk cujos códigos são todos de outra etapa
+                        # (ex.: EI02 dentro da BNCC geral) também penaliza.
+                        _cc = _codes
+                        if _cc and not any(
+                            c.startswith(etapa_eff) or (etapa_eff == "EM" and c.startswith("EM13"))
+                            for c in _cc
+                        ):
+                            s -= 0.20
                 except StopIteration:
                     pass
             # Voto do baseline via RRF normalizado
@@ -480,6 +580,12 @@ class RagIndex:
             ),
             reverse=True,
         )
+        # Piso de relevância no resultado final fundido (código exato passa)
+        rescored = [
+            (s, r) for s, r in rescored
+            if s >= MIN_RELEVANCE_SCORE
+            or r.get("match_type") in ("exact_code", "skill_code", "code_prefix")
+        ]
         results = [r for _, r in rescored[:top_k]] if top_k else [r for _, r in rescored]
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return results, expanded, elapsed_ms, inferred
