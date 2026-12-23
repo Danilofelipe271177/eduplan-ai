@@ -16,7 +16,6 @@ window.AiSettingsModal = function AiSettingsModal({
   setAiSettings,
   showNotification,
   authUser,
-  loginRequired,
   onLoginClick,
   onLogout,
   onTestChromeAI,
@@ -25,7 +24,6 @@ window.AiSettingsModal = function AiSettingsModal({
   aiTestResult,
   onRefreshChromeAi
 }) {
-  const [authStatus, setAuthStatus] = React.useState(null);
   const [capabilities, setCapabilities] = React.useState(null);
   const [factoryStatus, setFactoryStatus] = React.useState(null);
   const [isCheckingCaps, setIsCheckingCaps] = React.useState(true);
@@ -36,14 +34,6 @@ window.AiSettingsModal = function AiSettingsModal({
   const downloadPercentRef = React.useRef(0);
   const downloadDoneRef = React.useRef(false);
   const refreshStateRef = React.useRef(null);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    if (window.EduAuth) {
-      window.EduAuth.config().then((cfg) => { if (!cancelled) setAuthStatus(cfg); });
-    }
-    return () => { cancelled = true; };
-  }, [isAiSettingsModalOpen]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -360,12 +350,12 @@ window.AiSettingsModal = function AiSettingsModal({
               <span aria-hidden="true" className="app-icon text-primary text-[20px]" data-icon="user-circle" />
               <div className="min-w-0">
                 <p className="text-xs font-bold text-foreground">
-                  {authUser ? ('Conectado como ' + authUser) : 'Sessão de IA'}
+                  {authUser ? ('Conectado como ' + authUser) : 'Conta DocenteIA'}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {(authStatus && authStatus.login_required) || loginRequired
-                    ? 'Login exigido para gerar com IA.'
-                    : 'Export de documentos liberado. A IA do servidor exige login configurado pelo administrador.'}
+                  {authUser
+                    ? 'Conta institucional conectada.'
+                    : 'Entre com seu e-mail institucional para usar sua conta.'}
                 </p>
               </div>
             </div>

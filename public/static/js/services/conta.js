@@ -1,0 +1,183 @@
+// ============================================================
+// CONTA DOCENTEIA — cliente da ponte Apps Script (Sheets)
+// Fase 1 (2026-12-23): cadastro/login/recuperação com e-mail
+// institucional @educar.rn.gov.br + senha. A URL da ponte não é
+// segredo (a segurança está na sessão validada no script);
+// troque aqui se a ponte for republicada em outro endereço.
+// Nunca logar senha, código ou token.
+// ============================================================
+(function () {
+  var PONTE_URL_PADRAO =
+    'https://script.google.com/macros/s/AKfycbzM2x6pxSN39ZFBiMHCFEEDqVHU98n04ejCN1ow6kSsoMpfUBCIpjbfyicw2ClYgUaVgA/exec';
+  var DOMINIO = 'educar.rn.gov.br';
+  var TOKEN_KEY = 'docenteia_conta_token';
+  var USUARIO_KEY = 'docenteia_conta_usuario';
+  var TIMEOUT_MS = 60000; // ponte leva ~0,5–15 s (hash de senha é proposital)
+
+  function ponteUrl() {
+    try {
+      return localStorage.getItem('docenteia_ponte_url') || PONTE_URL_PADRAO;
+    } catch (e) {
+      return PONTE_URL_PADRAO;
+    }
+  }
+
+  function emailInstitucionalValido(email) {
+    var e = String(email || '').trim().toLowerCase();
+    return /^[^\s@]+@educar\.rn\.gov\.br$/.test(e);
+  }
+
+  function erroAmigavel(codigo, mensagem) {
+    if (mensagem) return mensagem;
+    var mapa = {
+      email_invalido: 'Use seu e-mail institucional @' + DOMINIO + '.',
+      senha_fraca: 'A senha precisa de pelo menos 8 caracteres e não pode ser óbvia.',
+      nome_obrigatorio: 'Informe seu nome.',
+      codigo_invalido: 'Código inválido ou expirado. Confira e tente de novo.',
+      credenciais_invalidas: 'E-mail ou senha incorretos.',
+      bloqueado_temporariamente: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
+      sessao_invalida: 'Sua sessão expirou. Entre novamente.',
+      payload_muito_grande: 'Dados grandes demais para enviar.',
+      erro_interno: 'Algo falhou no servidor da conta. Tente novamente em instantes.'
+    };
+    return mapa[codigo] || 'Não foi possível concluir. Tente novamente.';
+  }
+
+  // POST text/plain: evita preflight CORS no Apps Script.
+  function chamar(acao, dados) {
+    var corpo = Object.assign({ acao: acao }, dados || {});
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller
+      ? setTimeout(function () { controller.abort(); }, TIMEOUT_MS)
+      : null;
+    return fetch(ponteUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(corpo),
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (data) {
+          if (!data || typeof data.ok !== 'boolean') {
+            throw new Error('Resposta inesperada do servidor da conta. Tente novamente.');
+          }
+          if (!data.ok) {
+            var err = new Error(erroAmigavel(data.erro, data.mensagem));
+            err.codigo = data.erro || '';
+            throw err;
+          }
+          return data;
+        });
+      })
+      .catch(function (e) {
+        if (e && e.name === 'AbortError') {
+          throw new Error('Tempo esgotado ao falar com o servidor da conta. Verifique a internet e tente de novo.');
+        }
+        if (e && e.codigo !== undefined && e.message) throw e;
+        if (e && /inesperada/.test(e.message || '')) throw e;
+        throw new Error('Sem conexão com o servidor da conta. Verifique a internet e tente de novo.');
+      })
+      .then(function (data) {
+        if (timer) clearTimeout(timer);
+        return data;
+      }, function (e) {
+        if (timer) clearTimeout(timer);
+        throw e;
+      });
+  }
+
+  function guardarSessao(token, usuario) {
+    try {
+      if (token) {
+        localStorage.setItem(TOKEN_KEY, token);
+        localStorage.setItem(USUARIO_KEY, JSON.stringify(usuario || {}));
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USUARIO_KEY);
+      }
+    } catch (e) { /* armazenamento indisponível: sessão só nesta aba */ }
+  }
+
+  function tokenGuardado() {
+    try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function usuarioGuardado() {
+    try {
+      var bruto = localStorage.getItem(USUARIO_KEY);
+      var u = bruto ? JSON.parse(bruto) : null;
+      return u && u.email ? u : null;
+    } catch (e) { return null; }
+  }
+
+  function abrirSessao(data) {
+    if (data && data.token && data.usuario) guardarSessao(data.token, data.usuario);
+    return data;
+  }
+
+  window.DocenteConta = {
+    DOMINIO: DOMINIO,
+    ponteUrl: ponteUrl,
+    emailInstitucionalValido: emailInstitucionalValido,
+    erroAmigavel: erroAmigavel,
+    tokenGuardado: tokenGuardado,
+    usuarioGuardado: usuarioGuardado,
+
+    cadastrar: function (nome, email, senha) {
+      return chamar('cadastrar', {
+        nome: String(nome || '').trim(),
+        email: String(email || '').trim().toLowerCase(),
+        senha: senha
+      });
+    },
+    confirmar: function (email, codigo) {
+      return chamar('confirmar', {
+        email: String(email || '').trim().toLowerCase(),
+        codigo: String(codigo || '').trim()
+      }).then(abrirSessao);
+    },
+    reenviarCodigo: function (email, tipo) {
+      return chamar('reenviar_codigo', {
+        email: String(email || '').trim().toLowerCase(),
+        tipo: tipo === 'recuperacao' ? 'recuperacao' : 'confirmacao'
+      });
+    },
+    login: function (email, senha) {
+      return chamar('login', {
+        email: String(email || '').trim().toLowerCase(),
+        senha: senha
+      }).then(abrirSessao);
+    },
+    recuperar: function (email) {
+      return chamar('recuperar', {
+        email: String(email || '').trim().toLowerCase()
+      });
+    },
+    redefinir: function (email, codigo, senha) {
+      return chamar('redefinir', {
+        email: String(email || '').trim().toLowerCase(),
+        codigo: String(codigo || '').trim(),
+        senha: senha
+      });
+    },
+    // Restaura a sessão guardada; devolve o usuário ou null.
+    restaurarSessao: function () {
+      var token = tokenGuardado();
+      if (!token) return Promise.resolve(null);
+      return chamar('sessao', { token: token })
+        .then(function (data) {
+          guardarSessao(token, data.usuario);
+          return data.usuario;
+        })
+        .catch(function (e) {
+          if (e && e.codigo === 'sessao_invalida') guardarSessao('', null);
+          // Falha de rede não derruba a sessão local: mantém o usuário
+          // guardado para a UI não piscar "visitante" offline.
+          return e && e.codigo === 'sessao_invalida' ? null : usuarioGuardado();
+        });
+    },
+    sair: function () {
+      guardarSessao('', null);
+    }
+  };
+})();
