@@ -159,11 +159,12 @@ describe('PlainPlanListFallback — cards acessíveis por teclado (Task 3)', () 
     expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
   });
 
-  test('clique do mouse no resto do card NÃO abre o detalhe (só o botão-título abre; sem nested-interactive)', () => {
+  test('clique no card abre o detalhe via stretched-link do título (pedido 2026-12-22; botões internos acima do overlay)', () => {
     const { props } = renderPlans();
     const title = screen.getByRole('button', { name: 'Ver detalhes do plano Abelha' });
-    fireEvent.click(title.closest('[role="listitem"]').firstElementChild);
-    expect(props.viewPlanDetail).not.toHaveBeenCalled();
+    // overlay do botão-título cobre o card inteiro
+    expect(title.className).toContain('after:absolute');
+    expect(title.className).toContain('after:inset-0');
     fireEvent.click(title);
     expect(props.viewPlanDetail).toHaveBeenCalledTimes(1);
     expect(props.viewPlanDetail).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
@@ -211,7 +212,7 @@ describe('PlainPlanListFallback — cards acessíveis por teclado (Task 3)', () 
   });
 });
 
-describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 resumo-3)', () => {
+describe('PlainPlanListFallback — cards altura fixa + clamp (moderno: titulo-2 resumo-2)', () => {
   const LONG_TITLE =
     'Revolução Industrial e suas consequências sociais e econômicas no Brasil contemporâneo e no mundo globalizado atual em debate';
   const LONG_RESUMO =
@@ -227,22 +228,22 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 
     });
   }
 
-  test('cards têm altura fixa igual (h-[312px] flex flex-col overflow-hidden)', () => {
+  test('cards têm altura fixa igual (h-[276px] flex flex-col overflow-hidden)', () => {
     expect(LONG_TITLE.length).toBeGreaterThan(120);
     expect(LONG_RESUMO.length).toBeGreaterThan(200);
     const { container } = renderFixedCards();
     const articles = Array.from(container.querySelectorAll('article'));
     expect(articles).toHaveLength(2);
     articles.forEach((article) => {
-      expect(article.className).toContain('h-[312px]');
+      expect(article.className).toContain('h-[276px]');
       expect(article.className).toContain('plan-card-fixed');
       expect(article.className).toContain('flex');
       expect(article.className).toContain('flex-col');
       expect(article.className).toContain('overflow-hidden');
     });
     // mesma altura para conteúdos diferentes (sem CLS entre cards)
-    expect(articles[0].className).toContain('h-[312px]');
-    expect(articles[1].className).toContain('h-[312px]');
+    expect(articles[0].className).toContain('h-[276px]');
+    expect(articles[1].className).toContain('h-[276px]');
   });
 
   test('título com 120+ chars corta em 2 linhas (line-clamp-2, min-h 48px, a11y intacta)', () => {
@@ -261,14 +262,13 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 
     expect(title).toHaveAttribute('aria-label', `Ver detalhes do plano ${LONG_TITLE}`);
   });
 
-  test('resumo com 200+ chars corta em 3 linhas (line-clamp-3, min-h 66px)', () => {
+  test('resumo com 200+ chars corta em 2 linhas (line-clamp-2, min-h 40px; card moderno mais denso)', () => {
     renderFixedCards();
     const resumo = screen.getByText(LONG_RESUMO);
     expect(resumo.tagName).toBe('P');
-    expect(resumo.className).toContain('line-clamp-3');
-    expect(resumo.className).not.toContain('line-clamp-2');
-    expect(resumo.className).toContain('leading-[22px]');
-    expect(resumo.className).toContain('min-h-[66px]');
+    expect(resumo.className).toContain('line-clamp-2');
+    expect(resumo.className).toContain('leading-5');
+    expect(resumo.className).toContain('min-h-[40px]');
     expect(resumo.className).toContain('break-words');
     expect(resumo.className).toContain('overflow-hidden');
   });
@@ -279,7 +279,7 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 
     expect(articles).toHaveLength(2);
     const shortCard = container.querySelector('#plan-title-c2').closest('article');
     expect(shortCard.textContent).not.toContain(LONG_RESUMO);
-    expect(shortCard.className).toContain('h-[312px]');
+    expect(shortCard.className).toContain('h-[276px]');
     expect(shortCard.className).toContain('plan-card-fixed');
   });
 
@@ -287,7 +287,7 @@ describe('PlainPlanListFallback — cards altura fixa + clamp (Task 1: titulo-2 
     const { container } = renderFixedCards();
     const shortCard = container.querySelector('#plan-title-c2').closest('article');
     expect(shortCard.querySelectorAll('p')).toHaveLength(0);
-    expect(shortCard.className).toContain('h-[312px]');
+    expect(shortCard.className).toContain('h-[276px]');
     expect(shortCard.className).toContain('overflow-hidden');
   });
 

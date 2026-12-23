@@ -180,12 +180,12 @@ describe('VirtualizedPlanList — Task 3 (cards, datas e separadores)', () => {
     expect(container.textContent).toContain('Hoje');
   });
 
-  test('resumo do plano usa line-clamp-3 e é visível em mobile (sem hidden sm:block)', () => {
+  test('resumo do plano usa line-clamp-2 e é visível em mobile (sem hidden sm:block; card moderno)', () => {
     const plansWithSummary = [
       { id: 'p1', tema: 'Abelha', disciplina: 'Matemática', serie: '3º Ano', duracao: '50 min', data: 'lixo', habilidades: [], visao_geral: 'Resumo longo do plano de aula que deve ocupar três linhas no card para testar o clamp.' },
     ];
     const { container } = renderList({ plans: plansWithSummary });
-    const summary = container.querySelector('p[class*="line-clamp-3"]');
+    const summary = container.querySelector('p[class*="line-clamp-2"]');
     expect(summary).toBeInTheDocument();
     expect(summary).toHaveTextContent('Resumo longo do plano de aula que deve ocupar três linhas no card para testar o clamp.');
     // Verifica que NÃO tem as classes antigas (hidden sm:block line-clamp-1/2)
@@ -194,10 +194,10 @@ describe('VirtualizedPlanList — Task 3 (cards, datas e separadores)', () => {
     expect(tokens).not.toContain('hidden');
     expect(summary.className).not.toContain('sm:block');
     expect(summary.className).not.toContain('line-clamp-1');
-    expect(summary.className).not.toContain('line-clamp-2');
-    // Verifica que TEM as classes novas (Task 1: resumo-3)
-    expect(summary.className).toContain('block');
-    expect(summary.className).toContain('line-clamp-3');
+    expect(summary.className).not.toContain('line-clamp-3');
+    // sem 'block': display:block anula o -webkit-box do line-clamp
+    expect(summary.className.split(/\s+/)).not.toContain('block');
+    expect(summary.className).toContain('line-clamp-2');
   });
 });
 
@@ -208,17 +208,17 @@ describe('VirtualizedPlanList — Task 2 (virtualizer altura fixa grid 2col)', (
     { id: 'v2', tema: 'Plano sem resumo', disciplina: 'Ciências', serie: '1º Ano', duracao: '100 min', data: '2026-10-24', habilidades: [] },
   ];
 
-  test('estimateSize calibrado: altura Task 1 (312) + gap-3 (12) = 324', () => {
+  test('estimateSize calibrado: card moderno (276) + gap-4 (16) = 292', () => {
     renderList({ plans: TWO_PLANS });
     expect(global.__lastVirtualizerOptions).toBeDefined();
-    expect(global.__lastVirtualizerOptions.estimateSize()).toBe(324);
+    expect(global.__lastVirtualizerOptions.estimateSize()).toBe(292);
   });
 
-  test('2 cards com conteúdo diferente têm a mesma altura fixa h-[312px]', () => {
+  test('2 cards com conteúdo diferente têm a mesma altura fixa h-[276px]', () => {
     const { container } = renderList({ plans: TWO_PLANS });
     const articles = Array.from(container.querySelectorAll('article'));
     expect(articles).toHaveLength(2);
-    articles.forEach((a) => expect(a.className).toContain('h-[312px]'));
+    articles.forEach((a) => expect(a.className).toContain('h-[276px]'));
   });
 
   test('sem sobreposição: listitems sem absolute nem translateY', () => {
@@ -242,7 +242,7 @@ describe('VirtualizedPlanList — Task 2 (virtualizer altura fixa grid 2col)', (
     });
   });
 
-  test('markup Task 1: título-2 com min-h, resumo-3 com min-h, placeholder vazio sem CLS', () => {
+  test('markup moderno: título-2 com min-h, resumo-2 com min-h, sem resumo vira chips de habilidades', () => {
     const { container } = renderList({ plans: TWO_PLANS });
     const titles = Array.from(container.querySelectorAll('button[id^="plan-title-"]'));
     expect(titles).toHaveLength(2);
@@ -250,16 +250,10 @@ describe('VirtualizedPlanList — Task 2 (virtualizer altura fixa grid 2col)', (
       expect(t.className).toContain('line-clamp-2');
       expect(t.className).toContain('min-h-[48px]');
     });
-    const summaries = Array.from(container.querySelectorAll('p[class*="line-clamp-3"]'));
-    expect(summaries).toHaveLength(2);
-    summaries.forEach((s) => {
-      expect(s.className).toContain('min-h-[66px]');
-      expect(s.className).toContain('leading-[22px]');
-    });
-    // card sem visao_geral mantém placeholder com mesma altura
-    const placeholder = summaries[1];
-    expect(placeholder.textContent).toBe('');
-    expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+    const summaries = Array.from(container.querySelectorAll('p[class*="line-clamp-2"]'));
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0].className).toContain('min-h-[40px]');
+    expect(summaries[0].className).toContain('leading-5');
   });
 
   test('overflow-hidden no article sem cortar focus-visible do wrapper', () => {
