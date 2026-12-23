@@ -127,6 +127,8 @@ function MobileFilterSheet({
   if (!isOpen) return null;
   const translateY = isDragging ? `translateY(${dragOffset}px)` : 'translateY(0)';
   const sheetStyle = {
+    height: '86dvh',
+    maxHeight: '86dvh',
     transform: translateY,
     transition: isDragging ? 'none' : 'transform 200ms ease-out',
     willChange: 'transform'
@@ -146,7 +148,7 @@ function MobileFilterSheet({
     onDeactivate: onClose
   }, /*#__PURE__*/React.createElement("div", {
     ref: sheetRef,
-    className: "fixed bottom-0 left-0 right-0 mx-auto w-full sm:max-w-[560px] h-[86dvh] max-h-[86dvh] bg-surface/95 backdrop-blur-md border-t border-border rounded-t-2xl shadow-2xl flex flex-col",
+    className: "fixed bottom-0 left-0 right-0 mx-auto w-full sm:max-w-[560px] bg-surface/95 backdrop-blur-md border-t border-border rounded-t-2xl shadow-2xl flex flex-col",
     style: sheetStyle,
     onTouchStart: handleTouchStart,
     onTouchMove: handleTouchMove,
@@ -174,7 +176,10 @@ function MobileFilterSheet({
     className: "absolute top-4 left-1/2 -translate-x-1/2 w-10 h-1.5 bg-border rounded-full pointer-events-none",
     "aria-hidden": "true"
   }), /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 overflow-y-auto p-4 pb-20 -mt-2"
+    className: "flex-1 overflow-y-auto p-4 pb-20 -mt-2",
+    style: {
+      minHeight: 0
+    }
   }, /*#__PURE__*/React.createElement(FilterSidebar, {
     variant: "panel",
     disciplines: disciplines,

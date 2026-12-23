@@ -169,7 +169,7 @@ describe('MobileFilterSheet', () => {
 
     const sheet = document.querySelector('.fixed.bottom-0.left-0.right-0');
     expect(sheet).toHaveClass('rounded-t-2xl');
-    expect(sheet).toHaveClass('h-[86dvh]'); // folha mais alta p/ filtros organizados (2026-12-22)
+    expect(sheet.getAttribute('style')).toContain('86dvh'); // folha mais alta; inline pq tailwind.css prebuilt nao tem a classe arbitraria
     expect(sheet).toHaveClass('bg-surface/95');
     expect(sheet).toHaveClass('backdrop-blur-md');
   });
