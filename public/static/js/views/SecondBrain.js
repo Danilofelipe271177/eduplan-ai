@@ -718,6 +718,36 @@ window.SecondBrain = function SecondBrain(props) {
   // Ações secundárias no mobile: Reorganizar / Física / Tela cheia
   const [isMoreMenuOpen, setIsMoreMenuOpen] = React.useState(false);
   const [isGraphControlsOpen, setIsGraphControlsOpen] = React.useState(true);
+  // Grafo 3D (prévia): modo lembrado no navegador, padrão 2D aprovado.
+  // Sem WebGL/aparelho fraco o alternador mantém o 2D e avisa discreto.
+  const [graphMode, setGraphMode] = React.useState(() => typeof window !== 'undefined' && typeof window.nbGraphModePreference === 'function' ? window.nbGraphModePreference() : '2d');
+  const [graph3dNotice, setGraph3dNotice] = React.useState(null);
+  const [graph3dResetNonce, setGraph3dResetNonce] = React.useState(0);
+  const [graph3dZoomNonce, setGraph3dZoomNonce] = React.useState(0);
+  const [graph3dZoomDirection, setGraph3dZoomDirection] = React.useState(0);
+  const switchGraphMode = mode => {
+    if (mode === '3d') {
+      const supported = typeof window !== 'undefined' && typeof window.nbProbeGraph3d === 'function' && window.nbProbeGraph3d() && typeof window.Graph3D === 'function';
+      if (!supported) {
+        setGraphMode('2d');
+        if (typeof window.nbSaveGraphModePreference === 'function') window.nbSaveGraphModePreference('2d');
+        setGraph3dNotice('O grafo 3D não roda neste aparelho ou navegador. Mantivemos a visão 2D.');
+        return;
+      }
+    }
+    setGraphMode(mode);
+    setGraph3dNotice(null);
+    if (typeof window !== 'undefined' && typeof window.nbSaveGraphModePreference === 'function') {
+      window.nbSaveGraphModePreference(mode);
+    }
+  };
+  const handleGraph3dUnsupported = () => {
+    setGraphMode('2d');
+    if (typeof window !== 'undefined' && typeof window.nbSaveGraphModePreference === 'function') {
+      window.nbSaveGraphModePreference('2d');
+    }
+    setGraph3dNotice('O grafo 3D não roda neste aparelho ou navegador. Mantivemos a visão 2D.');
+  };
   // Sinapses: pulsos SMIL só com movimento permitido e aba visível.
   const [graphMotionOk, setGraphMotionOk] = React.useState(() => {
     try {
@@ -964,7 +994,8 @@ window.SecondBrain = function SecondBrain(props) {
 
   // Loop de simulação da física com resfriamento suave (Estilo Obsidian)
   React.useEffect(() => {
-    if (!selectedGraphClass || !isPhysicsActive) return;
+    // No 3D a física 2D pausa: o arranjo não muda embaixo da câmera.
+    if (!selectedGraphClass || !isPhysicsActive || graphMode === '3d') return;
     if (typeof window.nbStepSimulation !== 'function') return;
     let isSubscribed = true;
     const runPhysicsTick = () => {
@@ -995,7 +1026,7 @@ window.SecondBrain = function SecondBrain(props) {
       isSubscribed = false;
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [selectedGraphClass, isPhysicsActive, nbGraphData, physicsConfig, graphDraggingNodeId, graphNodeCollisionRadii, graphRelayoutNonce]);
+  }, [selectedGraphClass, isPhysicsActive, nbGraphData, physicsConfig, graphDraggingNodeId, graphNodeCollisionRadii, graphRelayoutNonce, graphMode]);
   const saveGraphProfile = patch => {
     setGraphProfile(prev => {
       const next = {
@@ -1839,6 +1870,19 @@ window.SecondBrain = function SecondBrain(props) {
     })();
     const isLabelHiddenByOverlap = id => !!(labelLayout && labelLayout.hidden.has(id));
 
+    // Grafo 3D: mesmos nós desenhados no 2D (raiz + filtrados),
+    // mesmas arestas filtradas — busca/filtro/seleção valem igual.
+    const graph3dNodes = (() => {
+      const rendered = [];
+      if (nodes[0]) rendered.push(nodes[0]);
+      filteredNodes.forEach(n => {
+        if (n.type === 'root') return;
+        if (nodes[0] && n.id === nodes[0].id) return;
+        rendered.push(n);
+      });
+      return rendered;
+    })();
+
     // Impressão WYSIWYG: ajusta o viewport ao conteúdo, imprime versão clara, restaura tudo
     //
     // O CSS de impressão do grafo (pdf-design.css) NÃO é carregado pela
@@ -2491,10 +2535,35 @@ window.SecondBrain = function SecondBrain(props) {
       role: "tabpanel",
       "aria-labelledby": 'graph-filter-tab-' + graphFilterType,
       className: "nb-graph-tabpanel"
-    }, /*#__PURE__*/React.createElement("svg", {
+    }, graphMode === '3d' && typeof window.Graph3D === 'function' && /*#__PURE__*/React.createElement(window.Graph3D, {
+      nodes: graph3dNodes,
+      edges: filteredEdges,
+      positions: graphNodePositions,
+      radii: graphNodeRadii,
+      selectedId: selectedNodeData ? selectedNodeData.id : null,
+      hoveredId: hoveredGraphNodeId,
+      focalId: focalNodeId,
+      connectedIds: connectedNodeIds,
+      searchedIds: searchedNodeIds,
+      searchActive: !!graphSearchQuery,
+      motionOk: graphMotionOk,
+      resetNonce: graph3dResetNonce,
+      zoomNonce: graph3dZoomNonce,
+      zoomDirection: graph3dZoomDirection,
+      onSelect: n => {
+        setActiveGraphNode(n);
+        setIsMobileDetailsOpen(true);
+      },
+      onHover: setHoveredGraphNodeId,
+      onUnsupported: handleGraph3dUnsupported
+    }), /*#__PURE__*/React.createElement("svg", {
       id: "graph-canvas",
       viewBox: "0 0 900 560",
-      className: "w-full h-full select-none"
+      className: "w-full h-full select-none",
+      style: graphMode === '3d' ? {
+        display: 'none'
+      } : undefined,
+      "aria-hidden": graphMode === '3d' ? 'true' : undefined
     }, /*#__PURE__*/React.createElement("defs", null, /*#__PURE__*/React.createElement("pattern", {
       id: "modern-dot-grid",
       x: "0",
@@ -3056,8 +3125,28 @@ window.SecondBrain = function SecondBrain(props) {
         methodology: nodes.filter(n => n.type === 'methodology').length,
         notes: nodes.filter(n => n.type === 'note' || n.type === 'subnote' || n.type === 'concept').length
       }
-    }), /*#__PURE__*/React.createElement("button", {
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "nb-graph-mode-toggle",
+      role: "group",
+      "aria-label": "Modo de visualiza\xE7\xE3o do grafo"
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: graphMode === '2d' ? 'is-active' : '',
+      "aria-pressed": graphMode === '2d',
+      title: "Vis\xE3o 2D",
+      onClick: () => switchGraphMode('2d')
+    }, "2D"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: graphMode === '3d' ? 'is-active' : '',
+      "aria-pressed": graphMode === '3d',
+      title: "Vis\xE3o 3D \u2014 arraste para girar a rede",
+      onClick: () => switchGraphMode('3d')
+    }, "3D")), /*#__PURE__*/React.createElement("button", {
       onClick: () => {
+        if (graphMode === '3d') {
+          setGraph3dResetNonce(v => v + 1);
+          return;
+        }
         hasManualGraphInteractionRef.current = true;
         setGraphZoom(1.0);
         setGraphPanOffset({
@@ -3074,6 +3163,10 @@ window.SecondBrain = function SecondBrain(props) {
       "data-icon": "crosshair"
     })), /*#__PURE__*/React.createElement("button", {
       onClick: () => {
+        if (graphMode === '3d') {
+          setGraph3dResetNonce(v => v + 1);
+          return;
+        }
         hasManualGraphInteractionRef.current = false;
         fitGraphToVisibleNodes();
       },
@@ -3363,14 +3456,26 @@ window.SecondBrain = function SecondBrain(props) {
     }, "Ver tudo"), /*#__PURE__*/React.createElement("button", {
       onClick: () => setIsAddNoteModalOpen(true),
       className: "px-3 py-2 min-h-[36px] rounded-full border border-white/15 text-slate-200 text-xs font-bold cursor-pointer"
-    }, "+ Nota")))), /*#__PURE__*/React.createElement("div", {
+    }, "+ Nota")))), graph3dNotice && /*#__PURE__*/React.createElement("div", {
+      className: "nb-graph-3d-notice no-print",
+      role: "status"
+    }, /*#__PURE__*/React.createElement("span", null, graph3dNotice), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      "aria-label": "Fechar aviso",
+      onClick: () => setGraph3dNotice(null)
+    }, "\u2715")), /*#__PURE__*/React.createElement("div", {
       className: "no-print absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none"
     }, /*#__PURE__*/React.createElement("span", {
       className: "nb-graph-hint-label hidden sm:inline px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10 text-slate-400 font-medium"
-    }, "Arraste para navegar \u2022 Scroll para zoom")), /*#__PURE__*/React.createElement("div", {
+    }, graphMode === '3d' ? 'Arraste para girar • Scroll ou pinça para zoom • Clique num nó' : 'Arraste para navegar • Scroll para zoom')), /*#__PURE__*/React.createElement("div", {
       className: "nb-graph-zoom-dock"
     }, /*#__PURE__*/React.createElement("button", {
       onClick: () => {
+        if (graphMode === '3d') {
+          setGraph3dZoomDirection(1);
+          setGraph3dZoomNonce(v => v + 1);
+          return;
+        }
         hasManualGraphInteractionRef.current = true;
         setGraphZoom(prev => Math.min(prev + 0.15, 2.2));
       },
@@ -3383,6 +3488,10 @@ window.SecondBrain = function SecondBrain(props) {
       "data-icon": "plus"
     })), /*#__PURE__*/React.createElement("button", {
       onClick: () => {
+        if (graphMode === '3d') {
+          setGraph3dResetNonce(v => v + 1);
+          return;
+        }
         hasManualGraphInteractionRef.current = true;
         setGraphZoom(1.0);
         setGraphPanOffset({
@@ -3392,14 +3501,19 @@ window.SecondBrain = function SecondBrain(props) {
         setGraphNodePositions({});
       },
       className: "nb-graph-zoom-btn",
-      title: "Resetar zoom e posi\xE7\xF5es para 100%",
-      "aria-label": `Resetar zoom e posições (zoom atual ${Math.round(graphZoom * 100)}%)`
+      title: graphMode === '3d' ? 'Recentralizar a câmera 3D' : 'Resetar zoom e posições para 100%',
+      "aria-label": graphMode === '3d' ? 'Recentralizar a câmera 3D' : `Resetar zoom e posições (zoom atual ${Math.round(graphZoom * 100)}%)`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
       className: "app-icon",
       "data-icon": "crosshair"
-    }), /*#__PURE__*/React.createElement("span", null, Math.round(graphZoom * 100), "%")), /*#__PURE__*/React.createElement("button", {
+    }), graphMode !== '3d' && /*#__PURE__*/React.createElement("span", null, Math.round(graphZoom * 100), "%")), /*#__PURE__*/React.createElement("button", {
       onClick: () => {
+        if (graphMode === '3d') {
+          setGraph3dZoomDirection(-1);
+          setGraph3dZoomNonce(v => v + 1);
+          return;
+        }
         hasManualGraphInteractionRef.current = true;
         setGraphZoom(prev => Math.max(prev - 0.15, 0.4));
       },
