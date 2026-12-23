@@ -73,9 +73,15 @@ function VirtualizedPlanList({
   }
   return /*#__PURE__*/React.createElement("div", {
     ref: parentRef,
-    className: "w-full min-w-0 max-w-full overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-4 p-0.5",
+    className: "w-full min-w-0 max-w-full overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-4 p-0.5"
+    // alignContent 'start': sem isso, com poucas linhas a grade estica as
+    // linhas até preencher os 640px (linhas de 310px p/ card de 248px) e o
+    // vão vertical vira ~78px contra 16px entre colunas. maxHeight (não
+    // height): com poucos planos a lista encolhe até o conteúdo.
+    ,
     style: {
-      height: '640px'
+      maxHeight: '640px',
+      alignContent: 'start'
     },
     role: "list",
     "aria-label": "Lista de planos de aula"
