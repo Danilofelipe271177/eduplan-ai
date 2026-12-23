@@ -2348,28 +2348,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       {/* Toast Notification */}
       <window.Toast toastMessage={toastMessage} />
 
-      {/* Sincronização com a conta (Fase 2) — discreto, só logado */}
-      {authUsuario && syncEstado.fase !== 'visitante' && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-24 md:bottom-4 right-3 z-50 inline-flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm"
-        >
-          <span aria-hidden="true" className={`w-2 h-2 rounded-full ${syncEstado.fase === 'erro' ? 'bg-red-500' : syncEstado.fase === 'salvo' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`}></span>
-          <span>
-            {syncEstado.fase === 'carregando' && 'Carregando seus dados…'}
-            {syncEstado.fase === 'salvando' && 'Salvando na sua conta…'}
-            {syncEstado.fase === 'pendente' && ('Salvando na sua conta…')}
-            {syncEstado.fase === 'salvo' && 'Salvo na sua conta'}
-            {syncEstado.fase === 'erro' && 'Não foi possível sincronizar'}
-          </span>
-          {syncEstado.fase === 'erro' && (
-            <button type="button" onClick={tentarSyncNovamente} className="text-primary font-bold cursor-pointer hover:underline">
-              Tentar de novo
-            </button>
-          )}
-        </div>
-      )}
+      {/* Sincronização com a conta (Fase 2): indicador junto da
+          identidade do professor — sidebar no desktop, topbar no
+          mobile. Nada flutuando sobre o conteúdo. */}
 
       {/* SIDEBAR NAVIGATION — 3 abas */}
       <window.Sidebar
@@ -2382,6 +2363,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
           authUser={authUser}
           onLoginClick={() => abrirConta('entrar')}
           onLogout={handleLogout}
+          syncEstado={authUsuario ? syncEstado : null}
+          onSyncRetry={tentarSyncNovamente}
           chromeAiStatus={chromeAiStatus}
           aiProvider={aiSettings.provider || 'auto'}
           aiEnginePhase={aiEnginePhase}
@@ -2391,7 +2374,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       <div className="flex-1 flex flex-col min-h-screen w-full min-w-0 max-w-full overflow-x-hidden md:ml-64 pb-36 md:pb-8">
 
         {/* TOP BAR MOBILE PWA NATIVA */}
-          <header className="md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex items-center justify-between shadow-xs">
+          <header className="md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex flex-col shadow-xs">
+            <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentView('explorer')}>
               <img src="/icons/icon-192.png" alt="EduPlan AI" className="w-8 h-8 rounded-lg shadow-xs object-cover" />
               <span className="font-extrabold text-sm text-foreground">
@@ -2419,6 +2403,10 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
               </button>
               <window.ThemeToggle key={String(isDarkMode)} isDarkMode={isDarkMode} onToggle={() => setIsDarkMode(prev => !prev)} showLabel={false} />
             </div>
+            </div>
+            {authUsuario && window.SyncStatusIndicator && (
+              <window.SyncStatusIndicator syncEstado={syncEstado} onRetry={tentarSyncNovamente} variant="mobile" />
+            )}
           </header>
 
         {/* TELA: NOVO PLANO (fluxo interno, sem aba) */}

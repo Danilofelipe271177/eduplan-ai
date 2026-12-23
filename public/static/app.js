@@ -3013,18 +3013,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden"
   }, /*#__PURE__*/React.createElement(window.Toast, {
     toastMessage: toastMessage
-  }), authUsuario && syncEstado.fase !== 'visitante' && /*#__PURE__*/React.createElement("div", {
-    role: "status",
-    "aria-live": "polite",
-    className: "fixed bottom-24 md:bottom-4 right-3 z-50 inline-flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: `w-2 h-2 rounded-full ${syncEstado.fase === 'erro' ? 'bg-red-500' : syncEstado.fase === 'salvo' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`
-  }), /*#__PURE__*/React.createElement("span", null, syncEstado.fase === 'carregando' && 'Carregando seus dados…', syncEstado.fase === 'salvando' && 'Salvando na sua conta…', syncEstado.fase === 'pendente' && 'Salvando na sua conta…', syncEstado.fase === 'salvo' && 'Salvo na sua conta', syncEstado.fase === 'erro' && 'Não foi possível sincronizar'), syncEstado.fase === 'erro' && /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: tentarSyncNovamente,
-    className: "text-primary font-bold cursor-pointer hover:underline"
-  }, "Tentar de novo")), /*#__PURE__*/React.createElement(window.Sidebar, {
+  }), /*#__PURE__*/React.createElement(window.Sidebar, {
     currentView: currentView,
     setCurrentView: setCurrentView,
     savedPlans: savedPlans,
@@ -3034,13 +3023,17 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     authUser: authUser,
     onLoginClick: () => abrirConta('entrar'),
     onLogout: handleLogout,
+    syncEstado: authUsuario ? syncEstado : null,
+    onSyncRetry: tentarSyncNovamente,
     chromeAiStatus: chromeAiStatus,
     aiProvider: aiSettings.provider || 'auto',
     aiEnginePhase: aiEnginePhase
   }), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 flex flex-col min-h-screen w-full min-w-0 max-w-full overflow-x-hidden md:ml-64 pb-36 md:pb-8"
   }, /*#__PURE__*/React.createElement("header", {
-    className: "md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex items-center justify-between shadow-xs"
+    className: "md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex flex-col shadow-xs"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between w-full"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2 cursor-pointer",
     onClick: () => setCurrentView('explorer')
@@ -3082,7 +3075,11 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     isDarkMode: isDarkMode,
     onToggle: () => setIsDarkMode(prev => !prev),
     showLabel: false
-  }))), currentView === 'novo_plano' && /*#__PURE__*/React.createElement(window.NovoPlano, {
+  }))), authUsuario && window.SyncStatusIndicator && /*#__PURE__*/React.createElement(window.SyncStatusIndicator, {
+    syncEstado: syncEstado,
+    onRetry: tentarSyncNovamente,
+    variant: "mobile"
+  })), currentView === 'novo_plano' && /*#__PURE__*/React.createElement(window.NovoPlano, {
     setCurrentView: setCurrentView,
     handleGeneratePlan: handleGeneratePlan,
     novoPlanoForm: novoPlanoForm,
