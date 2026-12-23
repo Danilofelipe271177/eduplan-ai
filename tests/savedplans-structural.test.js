@@ -29,8 +29,10 @@ describe('SavedPlans — redesign estrutural (F1-F5)', () => {
   // ── F2: Busca protagonista + atalhos para filtros ──────────────────
   test('F2: busca tem elevação + botão Filtros explícito (referência)', () => {
     const s = src();
-    expect(s).toContain('shadow-md');
-    expect(s).toContain('focus-within:ring-2');
+    // Filtros modernos: barra única em cartão (shadow-sm), busca+ordenação+
+    // Filtros na mesma linha; elevação antiga shadow-md saiu.
+    expect(s).toContain('rounded-2xl border border-border p-3 sm:p-4 shadow-sm');
+    expect(s).toContain('Filtrar por disciplina');
     // Referência: atalhos deep-link removidos; gatilho único é o botão Filtros
     expect(s).toContain('data-filter-trigger');
     // Compacto: botão em todos os tamanhos; aria-controls alterna popover/sheet
