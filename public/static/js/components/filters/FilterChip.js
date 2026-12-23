@@ -52,8 +52,8 @@ function FilterChip({
     return `${label}${countText}${disabled ? ' (indisponível)' : ''}`;
   }, [ariaLabel, label, count, disabled]);
   const baseClasses = `
-    inline-flex items-center gap-1
-    px-2.5 py-1
+    inline-flex items-center gap-1.5 max-w-full
+    px-3 py-1.5
     rounded-full
     text-xs font-semibold
     transition-all duration-200
@@ -80,10 +80,10 @@ function FilterChip({
     "aria-hidden": "true",
     className: `material-symbols-outlined text-[14px] ${selected ? 'text-primary-foreground' : disabled ? 'text-muted-foreground' : isCheckbox && colors.bg ? colors.text : 'text-muted-foreground'}`
   }, icon), /*#__PURE__*/React.createElement("span", {
-    className: "truncate"
+    className: "whitespace-normal break-words text-left leading-tight"
   }, label), count > 0 && /*#__PURE__*/React.createElement("span", {
     id: countId,
-    className: `inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background/70 text-muted-foreground'}`,
+    className: `inline-flex shrink-0 items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-xs font-bold ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background/70 text-muted-foreground'}`,
     "aria-live": "polite",
     "aria-atomic": "true"
   }, count));

@@ -1,7 +1,7 @@
 /**
- * Painel de filtros compacto e centralizado (referência Stitch: projeto
- * "EduPlan Meus Planos" — popover estreito centralizado sob a busca).
- * Visual menor, mas alvos de toque >= 44px preservados (a11y do repo).
+ * Painel de filtros organizado (2026-12-22, pedido do Danilo): ancorado na
+ * largura da barra de busca, seções em cartões e chips sem truncar o nome
+ * da turma. Alvos de toque >= 44px preservados (a11y do repo).
  */
 const React = require('react');
 const { render, screen } = require('@testing-library/react');
@@ -35,26 +35,24 @@ const sidebarProps = {
   onClearAll: jest.fn(),
 };
 
-describe('FilterPanel compacto e centralizado', () => {
+describe('FilterPanel organizado sob a busca', () => {
   const FilterPopover = require('../../../app/static/js/components/filters/FilterPopover.jsx').default;
 
-  test('popover: estreito e centralizado sob a busca (mx-auto, ~400px)', () => {
+  test('popover: ancorado na largura da busca (w-full, sem estreitar)', () => {
     const { container } = render(
       <FilterPopover id="saved-plans-filter-popover" isOpen onClose={() => {}} {...sidebarProps} />
     );
     const root = container.firstChild;
-    expect(root).toHaveClass('mx-auto');
-    expect(root.className).toContain('min(400px');
-    expect(root).not.toHaveClass('sm:max-w-[480px]');
+    expect(root).toHaveClass('w-full');
+    expect(root.className).not.toContain('min(400px');
   });
 
-  test('popover: paddings compactos (p-3, header enxuto)', () => {
+  test('popover: padding confortável (p-4)', () => {
     const { container } = render(
       <FilterPopover id="saved-plans-filter-popover" isOpen onClose={() => {}} {...sidebarProps} />
     );
     const root = container.firstChild;
-    expect(root).toHaveClass('p-3');
-    expect(root.className).not.toContain('p-4');
+    expect(root).toHaveClass('p-4');
   });
 
   test('chips mantêm alvo de toque >= 44px', () => {
@@ -70,12 +68,12 @@ describe('FilterPanel compacto e centralizado', () => {
 describe('MobileFilterSheet compacta e centralizada', () => {
   const MobileFilterSheet = require('../../../app/static/js/components/filters/MobileFilterSheet.jsx').default;
 
-  test('sheet: estreita e centralizada (mx-auto, max-w)', () => {
+  test('sheet: centralizada e mais larga (mx-auto, max-w)', () => {
     const { container } = render(
       <MobileFilterSheet id="saved-plans-filter-sheet" isOpen onClose={() => {}} {...sidebarProps} />
     );
     const sheet = container.querySelector('.rounded-t-2xl');
     expect(sheet.className).toContain('mx-auto');
-    expect(sheet.className).toContain('max-w-[420px]');
+    expect(sheet.className).toContain('max-w-[560px]');
   });
 });

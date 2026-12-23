@@ -78,10 +78,11 @@ describe('FilterSection', () => {
       expect(content).toBeInTheDocument();
     });
 
-    test('applies border-b to section', () => {
+    test('applies card border to section (organizado 2026-12-22)', () => {
       renderSection();
       const section = screen.getByTestId('filter-section-panel').parentElement;
-      expect(section).toHaveClass('border-b');
+      expect(section).toHaveClass('rounded-2xl');
+      expect(section).toHaveClass('border');
     });
   });
 
