@@ -799,6 +799,25 @@ def extract_relevant_rag_context(
     """
     Segmenta documentos extensos e seleciona os blocos mais relevantes para a janela de contexto do LLM.
     """
+    # Piso de relevância do upload: pergunta sem nenhuma relação com o
+    # documento não devolve texto com diretiva de usar — devolve vazio.
+    if query_or_skills:
+        _terms = {
+            t for t in re.findall(r"\w{4,}", query_or_skills.lower())
+        }
+        _codes = {
+            m.group(0).lower()
+            for m in re.finditer(
+                r"\b(?:EI|EF|EM)\d{2}[A-Z]{0,4}\d{2,4}\b",
+                query_or_skills, re.IGNORECASE,
+            )
+        }
+        _doc = markdown_text.lower()
+        if _terms and not any(t in _doc for t in _terms) and not any(
+            c in _doc for c in _codes
+        ):
+            return ""
+
     if len(markdown_text) <= max_chars:
         return markdown_text
 

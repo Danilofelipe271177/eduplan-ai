@@ -1056,13 +1056,15 @@ def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, durati
             query_or_skills=query_or_skills,
             max_chars=3000
         )
-        upload_section = (
-            f"\n\n### MATERIAL DO USUÁRIO (upload, top-3):\n"
-            f"----------------------------------------\n"
-            f"{optimized_rag}\n"
-            f"----------------------------------------\n"
-            f"DIRETIVA MANDATÓRIA: Utilize os dados e tabelas do documento anexo nas atividades e avaliação."
-        )
+        # Sem trecho relevante do upload: nenhum bloco, nenhuma diretiva.
+        if optimized_rag.strip():
+            upload_section = (
+                f"\n\n### MATERIAL DO USUÁRIO (upload, top-3):\n"
+                f"----------------------------------------\n"
+                f"{optimized_rag}\n"
+                f"----------------------------------------\n"
+                f"DIRETIVA MANDATÓRIA: Utilize os dados e tabelas do documento anexo nas atividades e avaliação."
+            )
 
     if corpus_section or upload_section:
         rag_block = corpus_section + upload_section
