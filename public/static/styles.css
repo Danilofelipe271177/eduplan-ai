@@ -1470,6 +1470,71 @@ button.btn-conector-computacao[aria-expanded="true"] {
   background: rgba(255, 255, 255, 0.06);
 }
 
+/* Indicador de sincronização da conta — junto da identidade do
+   professor (sidebar desktop / topbar mobile), sem flutuar. */
+.sync-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.sync-status--sidebar {
+  /* Alinha o ponto sob o nome: padding da linha (12) + ícone (22) + gap (10) */
+  padding: 0 12px 6px 44px;
+  margin-top: -4px;
+}
+.sync-status--mobile {
+  width: 100%;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.sync-status.is-erro {
+  color: var(--destructive);
+}
+.sync-status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.sync-status__dot.is-salvo { background: #00b87a; }
+.sync-status__dot.is-erro { background: var(--destructive); }
+.sync-status__dot.is-ativo {
+  background: #f59e0b;
+  animation: sidebar-pulse-dot 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sync-status__dot.is-ativo { animation: none; }
+}
+.sync-status__texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sync-status__retry {
+  flex-shrink: 0;
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  margin: -4px 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+}
+.sync-status__retry:hover { text-decoration: underline; }
+.sync-status__retry:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* ============================================================
    SUGESTÕES RÁPIDAS (QUICK PEDAGOGICAL SUGGESTIONS) — STITCH THEME
    Cores semânticas dedicadas, micro-interações de hover & active

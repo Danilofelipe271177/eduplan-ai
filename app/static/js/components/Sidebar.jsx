@@ -3,6 +3,40 @@
 // Gradient CTA · left accent bar animada · seções MENU/STATUS
 // Dot pulsante com fases · badge modernizado · logo zone elevada
 // ============================================================
+
+// Indicador de sincronização da conta (Fase 2). Vive junto da
+// identidade do professor — rodapé da sidebar no desktop e linha
+// discreta na topbar mobile — nunca flutuando sobre o conteúdo.
+// Visitante (fase 'visitante' ou sem estado) não vê nada.
+window.SyncStatusIndicator = function SyncStatusIndicator({ syncEstado, onRetry, variant }) {
+  const fase = syncEstado && syncEstado.fase;
+  const rotulos = {
+    carregando: 'Carregando seus dados…',
+    salvando: 'Salvando na sua conta…',
+    pendente: 'Salvando na sua conta…',
+    salvo: 'Salvo na sua conta',
+    erro: 'Não foi possível sincronizar'
+  };
+  if (!fase || !rotulos[fase]) return null;
+  const dotEstado = fase === 'erro' ? 'is-erro' : fase === 'salvo' ? 'is-salvo' : 'is-ativo';
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-sync-fase={fase}
+      className={`sync-status sync-status--${variant === 'mobile' ? 'mobile' : 'sidebar'}${fase === 'erro' ? ' is-erro' : ''}`}
+    >
+      <span aria-hidden="true" className={`sync-status__dot ${dotEstado}`}></span>
+      <span className="sync-status__texto">{rotulos[fase]}</span>
+      {fase === 'erro' && (
+        <button type="button" onClick={onRetry} className="sync-status__retry">
+          Tentar de novo
+        </button>
+      )}
+    </div>
+  );
+};
+
 window.Sidebar = function Sidebar({
   currentView,
   setCurrentView,
@@ -13,6 +47,8 @@ window.Sidebar = function Sidebar({
   authUser,
   onLoginClick,
   onLogout,
+  syncEstado,
+  onSyncRetry,
   chromeAiStatus,
   aiProvider,
   aiEnginePhase
@@ -219,16 +255,19 @@ window.Sidebar = function Sidebar({
           />
 
           {authUser ? (
-            <div className="sidebar-user-row">
-              <span aria-hidden="true" className="app-icon text-[22px] text-muted-foreground shrink-0" data-icon="user-circle" />
-              <span className="flex-1 min-w-0 truncate text-sm font-semibold text-foreground">{authUser}</span>
-              <button
-                onClick={onLogout}
-                title="Encerrar sessão"
-                className="shrink-0 text-xs font-bold text-primary hover:opacity-75 cursor-pointer transition-opacity"
-              >
-                Sair
-              </button>
+            <div>
+              <div className="sidebar-user-row">
+                <span aria-hidden="true" className="app-icon text-[22px] text-muted-foreground shrink-0" data-icon="user-circle" />
+                <span className="flex-1 min-w-0 truncate text-sm font-semibold text-foreground">{authUser}</span>
+                <button
+                  onClick={onLogout}
+                  title="Encerrar sessão"
+                  className="shrink-0 text-xs font-bold text-primary hover:opacity-75 cursor-pointer transition-opacity"
+                >
+                  Sair
+                </button>
+              </div>
+              <window.SyncStatusIndicator syncEstado={syncEstado} onRetry={onSyncRetry} variant="sidebar" />
             </div>
           ) : (
             <button

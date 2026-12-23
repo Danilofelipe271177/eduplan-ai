@@ -5,6 +5,42 @@
 // Gradient CTA · left accent bar animada · seções MENU/STATUS
 // Dot pulsante com fases · badge modernizado · logo zone elevada
 // ============================================================
+
+// Indicador de sincronização da conta (Fase 2). Vive junto da
+// identidade do professor — rodapé da sidebar no desktop e linha
+// discreta na topbar mobile — nunca flutuando sobre o conteúdo.
+// Visitante (fase 'visitante' ou sem estado) não vê nada.
+window.SyncStatusIndicator = function SyncStatusIndicator({
+  syncEstado,
+  onRetry,
+  variant
+}) {
+  const fase = syncEstado && syncEstado.fase;
+  const rotulos = {
+    carregando: 'Carregando seus dados…',
+    salvando: 'Salvando na sua conta…',
+    pendente: 'Salvando na sua conta…',
+    salvo: 'Salvo na sua conta',
+    erro: 'Não foi possível sincronizar'
+  };
+  if (!fase || !rotulos[fase]) return null;
+  const dotEstado = fase === 'erro' ? 'is-erro' : fase === 'salvo' ? 'is-salvo' : 'is-ativo';
+  return /*#__PURE__*/React.createElement("div", {
+    role: "status",
+    "aria-live": "polite",
+    "data-sync-fase": fase,
+    className: `sync-status sync-status--${variant === 'mobile' ? 'mobile' : 'sidebar'}${fase === 'erro' ? ' is-erro' : ''}`
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: `sync-status__dot ${dotEstado}`
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "sync-status__texto"
+  }, rotulos[fase]), fase === 'erro' && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onRetry,
+    className: "sync-status__retry"
+  }, "Tentar de novo"));
+};
 window.Sidebar = function Sidebar({
   currentView,
   setCurrentView,
@@ -15,6 +51,8 @@ window.Sidebar = function Sidebar({
   authUser,
   onLoginClick,
   onLogout,
+  syncEstado,
+  onSyncRetry,
   chromeAiStatus,
   aiProvider,
   aiEnginePhase
@@ -207,7 +245,7 @@ window.Sidebar = function Sidebar({
     key: String(isDarkMode),
     isDarkMode: isDarkMode,
     onToggle: () => setIsDarkMode(prev => !prev)
-  }), authUser ? /*#__PURE__*/React.createElement("div", {
+  }), authUser ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "sidebar-user-row"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
@@ -219,7 +257,11 @@ window.Sidebar = function Sidebar({
     onClick: onLogout,
     title: "Encerrar sess\xE3o",
     className: "shrink-0 text-xs font-bold text-primary hover:opacity-75 cursor-pointer transition-opacity"
-  }, "Sair")) : /*#__PURE__*/React.createElement("button", {
+  }, "Sair")), /*#__PURE__*/React.createElement(window.SyncStatusIndicator, {
+    syncEstado: syncEstado,
+    onRetry: onSyncRetry,
+    variant: "sidebar"
+  })) : /*#__PURE__*/React.createElement("button", {
     onClick: onLoginClick,
     className: "sidebar-cta-btn w-full px-4 py-2.5 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
