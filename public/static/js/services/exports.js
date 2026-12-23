@@ -275,7 +275,7 @@ window.exportPlanToDocx = async function(planToExport) {
     const auditoria = escapeHtml(window.linhaAuditoriaHabilidades(plan, pool));
     const duracao = escapeHtml(plan.duracao || '2 aulas (100 min)');
     const metodologia = escapeHtml(plan.metodologia || 'Metodologias Ativas');
-    const aiEngine = escapeHtml(plan.ai_engine || 'EduPlan AI');
+    const aiEngine = escapeHtml(plan.ai_engine || 'DocenteIA');
     const visaoGeral = formatText(plan.visao_geral);
 
     const habilidades = Array.isArray(plan.habilidades) ? plan.habilidades : [];
@@ -690,7 +690,7 @@ window.exportRubricToXLSX = function(plan, rubricState) {
     const dimensions = rubricState?.dimensions || [];
 
     const wsData = [
-      ['EDUPLAN AI — PLATAFORMA DE GESTÃO PEDAGÓGICA'],
+      ['DOCENTEIA — PLATAFORMA DE GESTÃO PEDAGÓGICA'],
       ['RUBRICA ANALÍTICA DE AVALIAÇÃO FORMATIVA'],
       [''],
       ['Plano de Aula:', themeTitle],
@@ -781,7 +781,7 @@ window.exportRubricToPDF = function(plan, rubricState) {
     const levelBgColors = ['#fef2f2', '#fffbeb', '#f0fdf4', '#eff6ff', '#faf5ff', '#ecfeff'];
 
     const dimColorHex = {
-      indigo: '#0f766e', emerald: '#059669', amber: '#d97706',
+      indigo: '#0866ff', emerald: '#059669', amber: '#d97706',
       purple: '#e0245e', cyan: '#0891b2', rose: '#e11d48'
     };
     const dimColorHexLight = {
@@ -803,10 +803,10 @@ window.exportRubricToPDF = function(plan, rubricState) {
 
     let html = `
       <div id="rubrica-pdf-content" style="font-family: 'Open Sans', 'Segoe UI', Arial, sans-serif; color: #0f1419; width: 1123px; padding: 0; background: white;">
-        <div style="background: linear-gradient(90deg, #0f1419 0%, #0f766e 100%); color: white; padding: 24px ${MARGIN_LEFT + 10}px 20px; margin-bottom: 0;">
+        <div style="background: linear-gradient(90deg, #0f1419 0%, #0866ff 100%); color: white; padding: 24px ${MARGIN_LEFT + 10}px 20px; margin-bottom: 0;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
             <div>
-              <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; margin-bottom: 6px;">EduPlan AI — Avaliação Formativa</div>
+              <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; margin-bottom: 6px;">DocenteIA — Avaliação Formativa</div>
               <div style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px;">Rubrica Analítica de Aprendizagem</div>
               <div style="font-size: 12px; opacity: 0.85;">${esc(disciplina)} • ${esc(serie)}</div>
             </div>
@@ -851,7 +851,7 @@ window.exportRubricToPDF = function(plan, rubricState) {
               ${dimensions.map((dim, dIdx) => {
                 const dk = dim.colorKey || 'indigo';
                 const bgColor = dIdx % 2 === 0 ? '#ffffff' : '#f8fafc';
-                const accentColor = dimColorHex[dk] || '#0f766e';
+                const accentColor = dimColorHex[dk] || '#0866ff';
                 const accentLight = dimColorHexLight[dk] || '#e3ecf6';
                 return `
                   <tr>
@@ -894,7 +894,7 @@ window.exportRubricToPDF = function(plan, rubricState) {
 
         <div style="background: #f8fafc; padding: 12px ${MARGIN_LEFT + 10}px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
           <div style="font-size: 9px; color: #94a3b8;">
-            Gerado por <strong style="color: #0f766e;">EduPlan AI</strong> — Plataforma Pedagógica BNCC
+            Gerado por <strong style="color: #0866ff;">DocenteIA</strong> — Plataforma Pedagógica BNCC
           </div>
           <div style="font-size: 9px; color: #94a3b8;">
             Total de pesos: <strong style="color: ${totalPeso === 100 ? '#22c55e' : '#f59e0b'};">${totalPeso}%</strong> • ${new Date().toLocaleDateString('pt-BR')}
@@ -1169,7 +1169,7 @@ window.exportGraphReportToPDF = async function({ svgEl, report } = {}) {
     const coverHtml = `
       <div style="font-family:'Open Sans',Arial,sans-serif;color:#0f1419;background:#fff;width:900px;padding:8px 4px;">
         <div style="background:#1e1b4b;color:#fff;border-radius:10px;padding:20px 26px;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#a5b4fc;">EDUPLAN AI • GRAFO COGNITIVO BNCC</div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#a5b4fc;">DOCENTEIA • GRAFO COGNITIVO BNCC</div>
           <div style="font-size:24px;font-weight:800;margin-top:6px;">${esc(cls.name || 'Turma')} — Mapa Cognitivo</div>
           <div style="font-size:12px;color:#e0e7ff;margin-top:6px;">${esc(cls.subject || '')} • ${esc(cls.grade || '')} • ${esc(cls.shift || '')} • ${esc(cls.students || '')}</div>
         </div>
@@ -1232,7 +1232,7 @@ window.exportGraphReportToPDF = async function({ svgEl, report } = {}) {
           <div style="flex:1;border-top:1px solid #0f172a;padding-top:6px;text-align:center;">Professor(a) / Docente<br>${esc(prof.teacher || '')}</div>
           <div style="flex:1;border-top:1px solid #0f172a;padding-top:6px;text-align:center;">Coordenação / Visto</div>
         </div>
-        <div style="font-size:10px;color:#94a3b8;margin-top:18px;text-align:center;">EduPlan AI • Documento pedagógico válido para registro de classe</div>
+        <div style="font-size:10px;color:#94a3b8;margin-top:18px;text-align:center;">DocenteIA • Documento pedagógico válido para registro de classe</div>
       </div>`;
     const mount = (html) => {
       const c = document.createElement('div');
@@ -1303,7 +1303,7 @@ window.exportGraphReportToPDF = async function({ svgEl, report } = {}) {
       const pgW = pdf.internal.pageSize.getWidth();
       const pgH = pdf.internal.pageSize.getHeight();
       pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7); pdf.setTextColor(148, 163, 184);
-      pdf.text('EduPlan AI • Grafo Cognitivo BNCC', 10, pgH - 7);
+      pdf.text('DocenteIA • Grafo Cognitivo BNCC', 10, pgH - 7);
       pdf.text(`Página ${i} de ${total}`, pgW - 10, pgH - 7, { align: 'right' });
     }
     pdf.save(filename);

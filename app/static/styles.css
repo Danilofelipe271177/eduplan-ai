@@ -5250,6 +5250,13 @@ button.btn-conector-computacao[aria-expanded="true"] {
    Segue o mesmo princípio: valor exato em px no CSS, não utilitário Tailwind. */
 .modal-w-planejar-aula { max-width: 48rem; }
 
+/* Cabeçalho do modal Planejar Aula: mesmo degradê azul claro dos modais
+   do Caderno/Material de Apoio (PRs #21-#23), título escuro no claro. */
+.planejar-modal-head {
+  background: linear-gradient(135deg, var(--brand-primary-subtle, #c6d6ec) 0%, var(--surface-container-low, #f0f1f1) 100%);
+}
+.dark .planejar-modal-head { background: linear-gradient(135deg, #0a2a66 0%, #242628 100%); }
+
 .sup-modal-panel { padding: 0; overflow: hidden; }
 
 /* ── Tokens semânticos do modal (v2) ──
