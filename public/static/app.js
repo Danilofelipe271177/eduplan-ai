@@ -675,6 +675,7 @@ function App() {
     const u = window.DocenteConta ? window.DocenteConta.usuarioGuardado() : null;
     return u ? u.nome || u.email : '';
   });
+  const [authUsuario, setAuthUsuario] = useState(() => window.DocenteConta ? window.DocenteConta.usuarioGuardado() : null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loginTelaInicial, setLoginTelaInicial] = useState('entrar');
   // Boas-vindas da primeira abertura: sem sessão e sem ter dispensado.
@@ -762,6 +763,101 @@ function App() {
       return INITIAL_JOURNAL_ENTRIES;
     }
   });
+
+  // === Banco Sheets (Fase 2): sincronização isolada por professor ===
+  // Logado: planos/turmas/diário vêm da ponte e toda mudança grava
+  // nela (fila offline se cair). Visitante: tudo local, como antes.
+  const [syncEstado, setSyncEstado] = useState({
+    fase: 'visitante',
+    pendentes: 0,
+    mensagem: ''
+  });
+  const motorSyncRef = useRef(null);
+  if (!motorSyncRef.current && window.DocenteBanco) {
+    motorSyncRef.current = window.DocenteBanco.criarMotor({
+      aoMudarEstado: setSyncEstado
+    });
+  }
+  const syncAtivoRef = useRef(''); // usuario_id com sync ligado
+  const syncBaselineRef = useRef(null); // foto sincronizada p/ diff
+  const dadosAtuaisRef = useRef({});
+  dadosAtuaisRef.current = {
+    planos: savedPlans,
+    turmas: classesList,
+    diario: journalEntries
+  };
+
+  // Item de exemplo (seed) inalterado não é importado para a conta.
+  const semSeedInalterado = (itens, seeds) => {
+    const porId = {};
+    (seeds || []).forEach(s => {
+      porId[s.id] = s;
+    });
+    const canon = o => {
+      const c = Object.assign({}, o);
+      delete c.data;
+      delete c.date;
+      return JSON.stringify(c);
+    };
+    return (itens || []).filter(item => {
+      if (!item || !item.id || isDeleted(item.id)) return false;
+      const seed = porId[item.id];
+      return !seed || canon(seed) !== canon(item);
+    });
+  };
+  const iniciarSync = usuario => {
+    const motor = motorSyncRef.current;
+    if (!motor || !usuario || !usuario.id) return;
+    syncAtivoRef.current = String(usuario.id);
+    syncBaselineRef.current = null;
+    // Só importa o local se ele for do visitante ou do próprio
+    // professor — nunca o de outro professor neste aparelho.
+    const dono = window.DocenteBanco.donoLocal();
+    const podeImportar = dono === 'visitante' || dono === String(usuario.id);
+    const atuais = dadosAtuaisRef.current;
+    const locais = podeImportar ? {
+      planos: semSeedInalterado(atuais.planos, INITIAL_RECENT_PLANS),
+      turmas: semSeedInalterado(atuais.turmas, INITIAL_CLASSES),
+      diario: semSeedInalterado(atuais.diario, INITIAL_JOURNAL_ENTRIES)
+    } : {
+      planos: [],
+      turmas: [],
+      diario: []
+    };
+    motor.iniciar(usuario, locais).then(resultado => {
+      if (syncAtivoRef.current !== String(usuario.id)) return;
+      syncBaselineRef.current = resultado;
+      window.DocenteBanco.marcarDonoLocal(String(usuario.id));
+      setSavedPlans(resultado.planos);
+      setClassesList(resultado.turmas);
+      setJournalEntries(resultado.diario);
+      setActivePlanView(atual => atual && resultado.planos.some(p => p.id === atual.id) ? atual : resultado.planos[0] || null);
+    }).catch(() => {/* estado de erro já emitido; fila guarda edições */});
+  };
+  useEffect(() => {
+    if (authUsuario && authUsuario.id && syncAtivoRef.current !== String(authUsuario.id)) {
+      iniciarSync(authUsuario);
+    }
+  }, [authUsuario]);
+
+  // Toda mudança logado vira operação na fila (debounce no motor).
+  useEffect(() => {
+    const motor = motorSyncRef.current;
+    const base = syncBaselineRef.current;
+    if (!motor || !syncAtivoRef.current || !base) return;
+    motor.registrar('planos', base.planos, savedPlans);
+    motor.registrar('turmas', base.turmas, classesList);
+    motor.registrar('diario', base.diario, journalEntries);
+    syncBaselineRef.current = {
+      planos: savedPlans,
+      turmas: classesList,
+      diario: journalEntries
+    };
+  }, [savedPlans, classesList, journalEntries]);
+  const tentarSyncNovamente = () => {
+    if (!authUsuario) return;
+    if (!syncBaselineRef.current) iniciarSync(authUsuario);else if (motorSyncRef.current) motorSyncRef.current.tentarNovamente();
+  };
   const [secondBrainTab, setSecondBrainTab] = useState('turmas');
   const [isNewClassModalOpen, setIsNewClassModalOpen] = useState(false);
   const [isNewJournalModalOpen, setIsNewJournalModalOpen] = useState(false);
@@ -953,6 +1049,7 @@ function App() {
     let isMounted = true;
     (async () => {
       try {
+        if (window.DocenteConta && window.DocenteConta.tokenGuardado()) return;
         const dbPlans = await EduPlanDB.getAll('plans');
         if (!isMounted) return;
         const validDbPlans = (dbPlans || []).filter(p => !isDeleted(p.id));
@@ -1009,6 +1106,7 @@ function App() {
     let isMounted = true;
     (async () => {
       try {
+        if (window.DocenteConta && window.DocenteConta.tokenGuardado()) return;
         const dbClasses = await EduPlanDB.getAll('classes');
         if (!isMounted) return;
         if (dbClasses && Array.isArray(dbClasses) && dbClasses.length > 0) {
@@ -1405,14 +1503,25 @@ function App() {
   const handleLogout = () => {
     if (window.DocenteConta) window.DocenteConta.sair();
     if (window.EduAuth) window.EduAuth.logout();
+    syncAtivoRef.current = '';
+    syncBaselineRef.current = null;
+    if (motorSyncRef.current) motorSyncRef.current.parar();
+    if (window.DocenteBanco) window.DocenteBanco.marcarDonoLocal('visitante');
+    setAuthUsuario(null);
     setAuthUser('');
-    showNotification('Sessão encerrada.');
+    setSavedPlans(INITIAL_RECENT_PLANS);
+    setClassesList(INITIAL_CLASSES);
+    setJournalEntries(INITIAL_JOURNAL_ENTRIES);
+    setActivePlanView(INITIAL_RECENT_PLANS[0] || null);
+    showNotification('Sessão encerrada. Seus dados ficam salvos na sua conta.');
   };
   useEffect(() => {
     let cancelled = false;
     if (window.DocenteConta) {
       window.DocenteConta.restaurarSessao().then(u => {
-        if (!cancelled) setAuthUser(u ? u.nome || u.email : '');
+        if (cancelled) return;
+        setAuthUser(u ? u.nome || u.email : '');
+        setAuthUsuario(u || null);
       });
     }
     const onUnauthorized = () => {
@@ -1598,7 +1707,7 @@ function App() {
     });
     showNotification(`Enviando ${file.name}...`);
     try {
-      const token = window.EduAuth?.getToken?.() || '';
+      const token = window.DocenteConta && window.DocenteConta.tokenGuardado() || window.EduAuth?.getToken?.() || '';
       // 1) Upload multipart -> 202 queued com job_id
       const uploadResp = await window.UploadApi.upload(file, {
         token,
@@ -1688,7 +1797,7 @@ function App() {
     }
   };
   const handleRemoveRagDoc = async () => {
-    const token = window.EduAuth?.getToken?.() || '';
+    const token = window.DocenteConta && window.DocenteConta.tokenGuardado() || window.EduAuth?.getToken?.() || '';
     if (ragDocId && token) {
       try {
         await window.UploadApi.removeMaterial(token, ragDocId);
@@ -2884,7 +2993,18 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden"
   }, /*#__PURE__*/React.createElement(window.Toast, {
     toastMessage: toastMessage
-  }), /*#__PURE__*/React.createElement(window.Sidebar, {
+  }), authUsuario && syncEstado.fase !== 'visitante' && /*#__PURE__*/React.createElement("div", {
+    role: "status",
+    "aria-live": "polite",
+    className: "fixed bottom-24 md:bottom-4 right-3 z-50 inline-flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: `w-2 h-2 rounded-full ${syncEstado.fase === 'erro' ? 'bg-red-500' : syncEstado.fase === 'salvo' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`
+  }), /*#__PURE__*/React.createElement("span", null, syncEstado.fase === 'carregando' && 'Carregando seus dados…', syncEstado.fase === 'salvando' && 'Salvando na sua conta…', syncEstado.fase === 'pendente' && 'Salvando na sua conta…', syncEstado.fase === 'salvo' && 'Salvo na sua conta', syncEstado.fase === 'erro' && 'Não foi possível sincronizar'), syncEstado.fase === 'erro' && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: tentarSyncNovamente,
+    className: "text-primary font-bold cursor-pointer hover:underline"
+  }, "Tentar de novo")), /*#__PURE__*/React.createElement(window.Sidebar, {
     currentView: currentView,
     setCurrentView: setCurrentView,
     savedPlans: savedPlans,
@@ -3235,7 +3355,10 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     isLoginModalOpen: isLoginModalOpen,
     setIsLoginModalOpen: setIsLoginModalOpen,
     telaInicial: loginTelaInicial,
-    onLoginSuccess: u => setAuthUser(u ? u.nome || u.email || '' : ''),
+    onLoginSuccess: u => {
+      setAuthUser(u ? u.nome || u.email || '' : '');
+      setAuthUsuario(u || null);
+    },
     showNotification: showNotification
   }), /*#__PURE__*/React.createElement(window.EditFieldModal, {
     editFieldModal: editFieldModal,
