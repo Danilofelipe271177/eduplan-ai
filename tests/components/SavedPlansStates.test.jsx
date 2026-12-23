@@ -406,14 +406,14 @@ describe('SavedPlans — resumo expansível dentro do card (Task 3)', () => {
     expect(resumo.className).toContain('overflow-y-auto');
     expect(resumo).toHaveTextContent(LONG_RESUMO);
     // card mantém altura fixa — sem reflow da página
-    expect(card.className).toContain('h-[276px]');
+    expect(card.className).toContain('h-[248px]');
     expect(card.className).toContain('overflow-hidden');
 
     fireEvent.click(menos);
     const mais = within(card).getByRole('button', { name: 'ver mais' });
     expect(mais).toHaveAttribute('aria-expanded', 'false');
     expect(card.querySelector('#plan-resumo-e1').className).toContain('line-clamp-2');
-    expect(card.className).toContain('h-[276px]');
+    expect(card.className).toContain('h-[248px]');
   });
 
   test('card sem visao_geral não mostra botão ver mais/ver menos nem placeholder', () => {
@@ -422,7 +422,7 @@ describe('SavedPlans — resumo expansível dentro do card (Task 3)', () => {
     expect(within(card).queryByRole('button', { name: /ver mais|ver menos/ })).toBeNull();
     // Referência: sem bloco vazio no meio; rodapé ancorado + altura fixa
     expect(card.querySelector('p[aria-hidden="true"]')).toBeNull();
-    expect(card.className).toContain('h-[276px]');
+    expect(card.className).toContain('h-[248px]');
   });
 
   test('teclado Tab+Enter alterna a expansão; PDF/opções mantêm stopPropagation', async () => {
