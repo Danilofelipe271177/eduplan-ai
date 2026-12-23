@@ -8,7 +8,7 @@
 // asset fora do precache) recebia `offlineFallback()` — um documento HTML com
 // status 200 — e o browser entregava esse HTML ao <script>; o Babel entao
 // quebrava com "Unexpected token '<'" e o app inteiro nao subia.
-const CACHE_NAME = 'docenteia-pwa-beecb1e89bcc';
+const CACHE_NAME = 'docenteia-pwa-33e92e5b0eea';
 const BNCC_DATA_CACHE = 'eduplan-bncc-data-v2';
 
 // Assets fundamentais para funcionamento offline do App Shell
@@ -143,7 +143,7 @@ function serviceUnavailable() {
 }
 
 function offlineFallback() {
-  return new Response('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Offline</title></head><body style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:Open Sans,sans-serif;margin:0;background:#ffffff"><div style="text-align:center;padding:24px"><h1 style="font-size:1.5rem;color:#0f1419">Sem conexão</h1><p style="color:#536471;margin-top:8px">Verifique sua rede e tente novamente.</p><br><button onclick="location.reload()" style="padding:12px 24px;background:#0f766e;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:1rem">Tentar novamente</button></div></body></html>', {
+  return new Response('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Offline</title></head><body style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:Open Sans,sans-serif;margin:0;background:#ffffff"><div style="text-align:center;padding:24px"><h1 style="font-size:1.5rem;color:#0f1419">Sem conexão</h1><p style="color:#536471;margin-top:8px">Verifique sua rede e tente novamente.</p><br><button onclick="location.reload()" style="padding:12px 24px;background:#0866ff;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:1rem">Tentar novamente</button></div></body></html>', {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8' }
   });
@@ -206,7 +206,7 @@ self.addEventListener('controllerchange', () => {
     bottom: 24px;
     left: 50%;
     transform: translateX(-50%);
-    background: #0f766e;
+    background: #0866ff;
     color: #fff;
     padding: 12px 24px;
     border-radius: 8px;

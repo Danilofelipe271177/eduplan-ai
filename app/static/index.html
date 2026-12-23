@@ -6,8 +6,8 @@
   <title>DocenteIA - Planos de Aula Inteligentes & BNCC</title>
   
   <!-- PWA & Mobile Web App Meta Tags -->
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="manifest.json?v=2">
+  <meta name="theme-color" content="#0866ff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -236,11 +236,11 @@
                 if (worker.state === 'installed' && navigator.serviceWorker.controller) {
                   const bar = document.createElement('div');
                   bar.setAttribute('role', 'status');
-                  bar.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#0f766e;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-family:inherit';
+                  bar.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#0866ff;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-family:inherit';
                   bar.innerHTML = '<span>Nova versao disponivel.</span>';
                   const btn = document.createElement('button');
                   btn.textContent = 'Atualizar';
-                  btn.style.cssText = 'background:#fff;color:#0f766e;border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer';
+                  btn.style.cssText = 'background:#fff;color:#0866ff;border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer';
                   btn.onclick = () => window.location.reload();
                   bar.appendChild(btn);
                   document.body.appendChild(bar);
