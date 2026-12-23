@@ -204,7 +204,7 @@ window.AiSettingsModal = function AiSettingsModal({
           if (!cancelled) setFactoryStatus({
             supported: false,
             available: 'no',
-            message: err && err.message || 'Motor EduPlan indisponível.'
+            message: err && err.message || 'Motor DocenteIA indisponível.'
           });
         }
       }
@@ -432,7 +432,7 @@ window.AiSettingsModal = function AiSettingsModal({
     className: "flex items-start justify-between gap-3 pt-1 border-t border-border"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-muted-foreground"
-  }, "Motor EduPlan AI"), /*#__PURE__*/React.createElement("span", {
+  }, "Motor DocenteIA"), /*#__PURE__*/React.createElement("span", {
     className: "font-mono font-bold text-foreground text-right"
   }, factoryStatus.provider ? `${factoryStatus.provider} — ` : '', availabilityLabel(factoryStatus.available)))), /*#__PURE__*/React.createElement("div", {
     className: "bg-accent/50 border border-border rounded-2xl p-3.5 space-y-1.5"

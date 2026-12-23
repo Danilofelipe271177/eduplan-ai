@@ -173,7 +173,7 @@ window.SkillDetailModal = function SkillDetailModal({
     "aria-hidden": "true",
     className: "app-icon text-[16px]",
     "data-icon": "target"
-  }), /*#__PURE__*/React.createElement("span", null, "Objetivos de Aprendizagem ", activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO') ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)')), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("span", null, "Objetivos de Aprendizagem ", activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO') ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)' : '(BNCC / MEC)')), /*#__PURE__*/React.createElement("div", {
     className: "text-foreground text-xs space-y-1.5 whitespace-pre-line leading-relaxed"
   }, activeSkillModal.mapa_foco?.objetivos_aprendizagem || ''), activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' && /*#__PURE__*/React.createElement("p", {
     className: "text-[10px] text-muted-foreground italic"
@@ -185,7 +185,7 @@ window.SkillDetailModal = function SkillDetailModal({
     "aria-hidden": "true",
     className: "app-icon text-[16px]",
     "data-icon": "lightbulb"
-  }), /*#__PURE__*/React.createElement("span", null, "Coment\xE1rios Pedag\xF3gicos Oficiais ", activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar EduPlan — padrão Mapa de Foco)' : '(BNCC / MEC)')), /*#__PURE__*/React.createElement("p", {
+  }), /*#__PURE__*/React.createElement("span", null, "Coment\xE1rios Pedag\xF3gicos Oficiais ", activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)' : '(BNCC / MEC)')), /*#__PURE__*/React.createElement("p", {
     className: "text-muted-foreground text-xs text-justify leading-relaxed"
   }, activeSkillModal.mapa_foco?.comentarios || ''), activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' && /*#__PURE__*/React.createElement("p", {
     className: "text-[10px] text-muted-foreground italic"

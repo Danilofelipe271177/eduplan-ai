@@ -238,7 +238,7 @@ window.BackupModal = function BackupModal({
     type: "button",
     disabled: isProcessingBackup,
     onClick: () => handleImportBackupJSON(backupPreviewData.rawContent, backupImportMode),
-    className: "px-6 py-2.5 rounded-full bg-[#00b87a] hover:brightness-95 text-white font-bold text-xs transition flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+    className: "px-6 py-2.5 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-xs transition flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
   }, isProcessingBackup ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon text-[16px] animate-spin",

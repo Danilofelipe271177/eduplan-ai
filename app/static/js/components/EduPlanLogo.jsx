@@ -42,7 +42,7 @@ window.EduPlanLogo = function EduPlanLogo({
       <div className="relative flex-shrink-0">
         <img
           src="static/app-logo.png"
-          alt="EduPlan AI"
+          alt="DocenteIA"
           className={`${cfg.box} object-contain transition-transform duration-150 group-hover:scale-105`}
         />
       </div>
@@ -51,10 +51,10 @@ window.EduPlanLogo = function EduPlanLogo({
         <div className="flex flex-col leading-none">
           <div className="flex items-center gap-1.5">
             <span className={`${cfg.title} font-extrabold tracking-tight text-foreground transition-colors group-hover:text-primary`}>
-              EduPlan
+              Docente
             </span>
             <span className={`font-bold ${cfg.badge} bg-primary text-primary-foreground rounded-md uppercase tracking-wider`}>
-              AI
+              IA
             </span>
           </div>
 

@@ -173,7 +173,7 @@ window.AiSettingsModal = function AiSettingsModal({
           const avail = await factory.checkAvailability();
           if (!cancelled) setFactoryStatus(avail || null);
         } catch (err) {
-          if (!cancelled) setFactoryStatus({ supported: false, available: 'no', message: (err && err.message) || 'Motor EduPlan indisponível.' });
+          if (!cancelled) setFactoryStatus({ supported: false, available: 'no', message: (err && err.message) || 'Motor DocenteIA indisponível.' });
         }
       }
     })();
@@ -416,7 +416,7 @@ window.AiSettingsModal = function AiSettingsModal({
             )}
             {factoryStatus && (
               <div className="flex items-start justify-between gap-3 pt-1 border-t border-border">
-                <span className="text-muted-foreground">Motor EduPlan AI</span>
+                <span className="text-muted-foreground">Motor DocenteIA</span>
                 <span className="font-mono font-bold text-foreground text-right">
                   {factoryStatus.provider ? `${factoryStatus.provider} — ` : ''}{availabilityLabel(factoryStatus.available)}
                 </span>

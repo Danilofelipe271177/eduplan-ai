@@ -49,7 +49,7 @@ window.SharePlanModal = function SharePlanModal({
                 const text = `📚 *Plano de Aula - DocenteIA*\n\n*Tema:* ${sharePlanModal.tema}\n*Disciplina:* ${sharePlanModal.disciplina}\n*Série:* ${sharePlanModal.serie}\n*Duração:* ${sharePlanModal.duracao}\n\nGerado com IA e alinhado à BNCC no DocenteIA!`;
                 window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
               }}
-              className="w-full py-3 px-4 rounded-full bg-[#00b87a] hover:brightness-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+              className="w-full py-3 px-4 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
             >
               <span aria-hidden="true" className="app-icon text-[18px]" data-icon="chat-circle" />
               <span>Enviar no WhatsApp</span>
@@ -62,7 +62,7 @@ window.SharePlanModal = function SharePlanModal({
                 showNotification('Texto completo do plano copiado para a área de transferência!');
                 setSharePlanModal(null);
               }}
-              className="w-full py-3 px-4 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+              className="w-full py-3 px-4 rounded-full border border-border bg-card hover:bg-muted text-foreground font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
             >
               <span aria-hidden="true" className="app-icon text-[18px]" data-icon="copy" />
               <span>Copiar Texto Completo</span>
