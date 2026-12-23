@@ -53,9 +53,9 @@ function FilterChip({
   }, [ariaLabel, label, count, disabled]);
   const baseClasses = `
     inline-flex items-center gap-1.5 max-w-full
-    px-2.5 py-1
+    px-3 py-1
     rounded-full
-    text-xs font-semibold
+    text-[13px] font-semibold
     transition-all duration-200
     border
     cursor-pointer
@@ -63,7 +63,7 @@ function FilterChip({
     focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2
     ${disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}
   `;
-  const stateClasses = selected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : disabled ? 'bg-muted text-muted-foreground border-border' : isCheckbox && colors.bg ? `${colors.bg} ${colors.text} ${colors.border} hover:shadow-sm` : 'bg-transparent text-foreground border border-border hover:bg-muted hover:shadow-sm';
+  const stateClasses = selected ? 'bg-primary text-primary-foreground border-primary shadow-xs' : disabled ? 'bg-muted text-muted-foreground border-border' : 'bg-transparent text-foreground border-border hover:border-primary/40 hover:bg-primary/5';
   const chipHeight = 'h-9 min-h-[36px]';
   return /*#__PURE__*/React.createElement("button", {
     id: chipId,
@@ -78,7 +78,7 @@ function FilterChip({
     type: "button"
   }, icon && /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: `material-symbols-outlined text-[14px] ${selected ? 'text-primary-foreground' : disabled ? 'text-muted-foreground' : isCheckbox && colors.bg ? colors.text : 'text-muted-foreground'}`
+    className: `material-symbols-outlined text-[14px] ${selected ? 'text-primary-foreground' : disabled ? 'text-muted-foreground' : 'text-muted-foreground'}`
   }, icon), /*#__PURE__*/React.createElement("span", {
     className: "whitespace-normal break-words text-left leading-tight"
   }, label), count > 0 && /*#__PURE__*/React.createElement("span", {

@@ -52,13 +52,15 @@ describe('FilterChip', () => {
       expect(chip).toHaveClass('min-h-[36px]');
     });
 
-    test('renders with default state (unselected) using subject colors', () => {
+    // Filtros modernos (2026-12-22): chip neutro, sem arco-íris pastel da
+    // disciplina — acento azul só no selecionado/hover.
+    test('renders with default state (unselected) neutral, no subject colors', () => {
       renderChip({ selected: false });
       const chip = screen.getByRole('checkbox');
-      expect(chip).toHaveClass('bg-blue-50');
-      expect(chip).toHaveClass('text-blue-700');
-      expect(chip).toHaveClass('border-blue-200');
-      expect(chip).toHaveClass('hover:shadow-sm');
+      expect(chip).toHaveClass('bg-transparent');
+      expect(chip).toHaveClass('text-foreground');
+      expect(chip).toHaveClass('border-border');
+      expect(chip).not.toHaveClass('bg-blue-50');
     });
 
     test('renders without subject colors when color prop not provided', () => {
@@ -111,11 +113,11 @@ describe('FilterChip', () => {
       expect(icon).toBeInTheDocument();
     });
 
-    test('applies subject colors from color prop', () => {
+    test('ignores subject color palette, keeps neutral chip', () => {
       renderChip({ color: { bg: 'bg-blue-50', text: 'text-blue-700', icon: 'calculate' } });
       const chip = screen.getByRole('checkbox');
-      expect(chip).toHaveClass('bg-blue-50');
-      expect(chip).toHaveClass('text-blue-700');
+      expect(chip).toHaveClass('bg-transparent');
+      expect(chip).not.toHaveClass('bg-blue-50');
     });
   });
 
@@ -223,17 +225,18 @@ describe('FilterChip', () => {
   });
 
   describe('Hover States', () => {
-    test('has hover classes for unselected checkbox with subject colors', () => {
+    test('has blue hover classes for unselected checkbox', () => {
       renderChip({ selected: false });
       const chip = screen.getByRole('checkbox');
-      expect(chip).toHaveClass('hover:shadow-sm');
+      expect(chip).toHaveClass('hover:border-primary/40');
+      expect(chip).toHaveClass('hover:bg-primary/5');
     });
 
-    test('has hover classes for unselected checkbox without subject colors', () => {
+    test('has blue hover classes for unselected checkbox without subject colors', () => {
       renderChip({ selected: false, color: {} });
       const chip = screen.getByRole('checkbox');
-      expect(chip).toHaveClass('hover:bg-muted');
-      expect(chip).toHaveClass('hover:shadow-sm');
+      expect(chip).toHaveClass('hover:border-primary/40');
+      expect(chip).toHaveClass('hover:bg-primary/5');
     });
 
     test('selected state does not have hover scale', () => {

@@ -48,11 +48,11 @@ describe('FilterPanel compacto', () => {
     expect(root).not.toHaveClass('w-full');
   });
 
-  test('popover: padding enxuto (p-3) e sem seções duplicadas', () => {
+  test('popover: padding do acabamento moderno (p-4) e sem seções duplicadas', () => {
     const { container } = render(
       <FilterPopover id="saved-plans-filter-popover" isOpen onClose={() => {}} {...sidebarProps} />
     );
-    expect(container.firstChild).toHaveClass('p-3');
+    expect(container.firstChild).toHaveClass('p-4');
     expect(screen.queryByText('Disciplinas')).not.toBeInTheDocument();
     expect(screen.queryByText('Ordenação')).not.toBeInTheDocument();
     expect(screen.getByText('Turmas')).toBeInTheDocument();

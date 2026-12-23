@@ -690,13 +690,74 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       totalPlans: savedPlans.length,
       variant: isDesktop ? 'compact' : 'default'
     }) : null;
+
+    // Ordenação integrada à barra de ferramentas (filtros modernos): um único
+    // controle, mesma altura/raio da busca e do botão Filtros. No legado o
+    // menu continua no cabeçalho da grade (renderListContent).
+    const sortMenu = typeof window !== 'undefined' && window.Dropdown ? /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center shrink-0"
+    }, /*#__PURE__*/React.createElement("label", {
+      htmlFor: "sort-select",
+      className: "sr-only"
+    }, "Ordenado por"), /*#__PURE__*/React.createElement(window.Dropdown, {
+      open: isSortMenuOpen,
+      onToggle: () => setIsSortMenuOpen(!isSortMenuOpen),
+      onClose: () => setIsSortMenuOpen(false),
+      menuLabel: "Ordenar planos",
+      menuClassName: "absolute z-50 right-0 top-full mt-2 w-52 bg-popover border border-border rounded-2xl shadow-xl overflow-hidden p-1.5",
+      renderTrigger: ({
+        ref: triggerRef,
+        expanded,
+        toggle
+      }) => /*#__PURE__*/React.createElement("button", {
+        ref: triggerRef,
+        type: "button",
+        id: "sort-select",
+        "aria-haspopup": "listbox",
+        "aria-expanded": expanded,
+        "aria-label": "Ordenar planos",
+        onClick: toggle,
+        className: `inline-flex items-center gap-2 h-12 px-3.5 rounded-xl border text-[13px] font-bold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${expanded ? 'bg-primary/10 border-primary/40 text-blue-700 ring-2 ring-ring' : 'bg-card border-border text-foreground hover:border-primary/40 hover:bg-primary/5'}`
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "app-icon text-[16px] text-blue-700",
+        "data-icon": sortOptionOf(sort).icon
+      }), /*#__PURE__*/React.createElement("span", {
+        className: "hidden xl:inline font-medium text-muted-foreground"
+      }, "Ordenado por"), /*#__PURE__*/React.createElement("span", {
+        className: "whitespace-nowrap"
+      }, sortOptionOf(sort).label), /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: `app-icon text-[18px] text-muted-foreground transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`,
+        "data-icon": "caret-down"
+      }))
+    }, SORT_OPTIONS.map(opt => {
+      const isSelected = sort === opt.key;
+      return /*#__PURE__*/React.createElement("button", {
+        key: opt.key,
+        type: "button",
+        role: "option",
+        "aria-selected": isSelected,
+        onClick: () => {
+          setSort(opt.key);
+          setIsSortMenuOpen(false);
+        },
+        className: `w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-[13px] transition-colors cursor-pointer ${isSelected ? 'bg-primary/10 text-blue-700 font-bold' : 'text-foreground hover:bg-muted'}`
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: "w-5 shrink-0 flex items-center"
+      }, isSelected && /*#__PURE__*/React.createElement("span", {
+        className: "app-icon text-[18px]",
+        "data-icon": "check"
+      })), /*#__PURE__*/React.createElement("span", null, opt.label));
+    }))) : null;
     const searchBar = /*#__PURE__*/React.createElement("div", {
-      className: "relative shadow-md focus-within:ring-2 focus-within:ring-primary/20",
+      className: "relative",
       onFocus: NEW_FILTERS_ENABLED ? handleSearchFocus : undefined
     }, /*#__PURE__*/React.createElement("div", {
-      className: "flex items-stretch gap-2"
+      className: "flex flex-wrap items-stretch gap-2"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "flex-1 min-w-0"
+      className: "flex-1 min-w-[240px]"
     }, /*#__PURE__*/React.createElement(UnifiedSearchBar, {
       value: search,
       onChange: setSearch,
@@ -724,7 +785,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         }
       },
       onSkillSelect: skill => actions.addRecentSearch(skill)
-    })), NEW_FILTERS_ENABLED && /*#__PURE__*/React.createElement("button", {
+    })), NEW_FILTERS_ENABLED && sortMenu, NEW_FILTERS_ENABLED && /*#__PURE__*/React.createElement("button", {
       id: "saved-plans-filter-trigger",
       type: "button",
       "data-filter-trigger": "",
@@ -732,7 +793,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       "aria-controls": isDesktop ? 'saved-plans-filter-popover' : 'saved-plans-filter-sheet',
       "aria-label": isFiltering ? `Filtros, ${activeFilterCount} ativos` : 'Filtros',
       onClick: isDesktop ? handleToggleFilters : () => setIsSheetOpen(true),
-      className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer min-h-[44px] min-w-[44px] border ${isDesktop && isPopoverOpen ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'bg-transparent text-foreground border-border hover:bg-muted'}`
+      className: `inline-flex items-center gap-2 h-12 px-4 rounded-xl text-[13px] font-bold transition-all duration-200 cursor-pointer min-w-[44px] border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isDesktop && isPopoverOpen ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/40 hover:bg-primary/5'}`
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
       className: "app-icon text-[16px]",
@@ -745,15 +806,17 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       "aria-hidden": "true",
       className: "app-icon text-[14px]",
       "data-icon": isDesktop && isPopoverOpen ? 'expand_less' : 'expand_more'
-    }))), NEW_FILTERS_ENABLED && uniqueDisciplinas.length > 0 && /*#__PURE__*/React.createElement("div", {
-      className: "flex items-center gap-1.5 mt-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+    }))), NEW_FILTERS_ENABLED && /*#__PURE__*/React.createElement("div", {
+      className: "mt-3 pt-3 border-t border-border/70 flex flex-wrap items-center gap-x-4 gap-y-2"
+    }, uniqueDisciplinas.length > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-border/70 bg-muted/60 p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
       role: "group",
       "aria-label": "Filtrar por disciplina"
     }, /*#__PURE__*/React.createElement("button", {
       type: "button",
       "aria-pressed": disciplines.length === 0,
       onClick: () => disciplines.slice().forEach(d => toggleDiscipline(d)),
-      className: `shrink-0 inline-flex items-center h-8 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${disciplines.length === 0 ? 'bg-primary text-primary-foreground border-primary' : 'bg-transparent text-foreground border-border hover:bg-muted'}`
+      className: `shrink-0 inline-flex items-center h-8 px-3.5 rounded-full text-[13px] font-semibold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${disciplines.length === 0 ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-card'}`
     }, "Todas"), uniqueDisciplinas.map(disc => {
       const ativa = disciplines.some(d => d.toLowerCase() === disc.toLowerCase());
       const cores = getSubjectColors(disc);
@@ -763,9 +826,20 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         "aria-pressed": ativa,
         "aria-label": `Disciplina ${disc}`,
         onClick: () => toggleDiscipline(disc),
-        className: `shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${ativa ? 'bg-primary text-primary-foreground border-primary' : `${cores.bg || ''} ${cores.text || 'text-foreground'} ${cores.border_light || cores.border || 'border-border'} hover:shadow-sm`}`
-      }, disc);
-    })), NEW_FILTERS_ENABLED && FilterPopover && isDesktop && /*#__PURE__*/React.createElement(FilterPopover, _extends({
+        className: `shrink-0 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[13px] font-semibold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${ativa ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-card'}`
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": "true",
+        className: `w-1.5 h-1.5 rounded-full shrink-0 ${ativa ? 'bg-primary-foreground/80' : cores.dot || 'bg-primary'}`
+      }), disc);
+    })), /*#__PURE__*/React.createElement("p", {
+      className: "ml-auto text-xs text-muted-foreground whitespace-nowrap",
+      "aria-live": "polite",
+      "aria-atomic": "true"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-semibold text-foreground"
+    }, "Planos Encontrados"), ' ', /*#__PURE__*/React.createElement("span", {
+      className: "inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary/10 text-blue-700 text-[11px] font-bold align-middle"
+    }, filteredSavedPlans.length), filteredSavedPlans.length !== savedPlans.length && /*#__PURE__*/React.createElement("span", null, " de ", savedPlans.length))), NEW_FILTERS_ENABLED && FilterPopover && isDesktop && /*#__PURE__*/React.createElement(FilterPopover, _extends({
       id: "saved-plans-filter-popover",
       isOpen: isPopoverOpen,
       onClose: handleCloseFilters,
@@ -848,10 +922,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           "data-icon": "plus"
         }), /*#__PURE__*/React.createElement("span", null, "Criar novo plano"))));
       }
-      const sortAtual = sortOptionOf(sort);
       return /*#__PURE__*/React.createElement("div", {
         className: "w-full min-w-0 space-y-4"
-      }, /*#__PURE__*/React.createElement("div", {
+      }, !NEW_FILTERS_ENABLED && /*#__PURE__*/React.createElement("div", {
         className: "flex flex-wrap items-center justify-between gap-3 w-full min-w-0",
         "aria-live": "polite",
         "aria-atomic": "true"
@@ -861,57 +934,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         className: "ml-2 text-xs font-semibold text-muted-foreground"
       }, filteredSavedPlans.length)), /*#__PURE__*/React.createElement("div", {
         className: "flex items-center gap-1 flex-wrap"
-      }, /*#__PURE__*/React.createElement("label", {
-        htmlFor: "sort-select",
-        className: "text-xs font-semibold text-muted-foreground whitespace-nowrap"
-      }, "Ordenado por"), typeof window !== 'undefined' && window.Dropdown && /*#__PURE__*/React.createElement(window.Dropdown, {
-        open: isSortMenuOpen,
-        onToggle: () => setIsSortMenuOpen(!isSortMenuOpen),
-        onClose: () => setIsSortMenuOpen(false),
-        menuLabel: "Ordenar planos",
-        menuClassName: "absolute z-50 right-0 top-full mt-1.5 w-52 bg-card border border-border rounded-xl shadow-lg overflow-hidden p-1.5",
-        renderTrigger: ({
-          ref: triggerRef,
-          expanded,
-          toggle
-        }) => /*#__PURE__*/React.createElement("button", {
-          ref: triggerRef,
-          type: "button",
-          id: "sort-select",
-          "aria-haspopup": "listbox",
-          "aria-expanded": expanded,
-          "aria-label": "Ordenar planos",
-          onClick: toggle,
-          className: `inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border bg-card text-xs font-bold transition-colors cursor-pointer ${expanded ? 'bg-primary/10 text-blue-700 ring-2 ring-ring' : 'text-blue-700 hover:bg-primary/10'}`
-        }, /*#__PURE__*/React.createElement("span", {
-          "aria-hidden": "true",
-          className: "app-icon text-[16px]",
-          "data-icon": sortAtual.icon
-        }), /*#__PURE__*/React.createElement("span", null, sortAtual.label), /*#__PURE__*/React.createElement("span", {
-          "aria-hidden": "true",
-          className: `app-icon text-[18px] transition-transform duration-200 ${expanded ? 'rotate-180 text-primary' : ''}`,
-          "data-icon": "caret-down"
-        }))
-      }, SORT_OPTIONS.map(opt => {
-        const isSelected = sort === opt.key;
-        return /*#__PURE__*/React.createElement("button", {
-          key: opt.key,
-          type: "button",
-          role: "option",
-          "aria-selected": isSelected,
-          onClick: () => {
-            setSort(opt.key);
-            setIsSortMenuOpen(false);
-          },
-          className: `w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-[13px] transition-colors cursor-pointer ${isSelected ? 'bg-primary/10 text-blue-700 font-bold' : 'text-foreground hover:bg-muted'}`
-        }, /*#__PURE__*/React.createElement("span", {
-          "aria-hidden": "true",
-          className: "w-5 shrink-0 flex items-center"
-        }, isSelected && /*#__PURE__*/React.createElement("span", {
-          className: "app-icon text-[18px]",
-          "data-icon": "check"
-        })), /*#__PURE__*/React.createElement("span", null, opt.label));
-      })))), listRenderer, /*#__PURE__*/React.createElement("div", {
+      }, sortMenu)), listRenderer, /*#__PURE__*/React.createElement("div", {
         className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border"
       }, /*#__PURE__*/React.createElement("span", {
         role: "status",
@@ -1061,11 +1084,11 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     React.createElement("div", {
       className: "w-full min-w-0"
     }, /*#__PURE__*/React.createElement("main", {
-      className: "w-full min-w-0 flex-1 lg:min-w-0"
+      className: "w-full min-w-0 flex-1 lg:min-w-0 space-y-4"
     }, (isMobile || isTablet) && savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
-      className: "bg-card rounded-xl border border-border p-3 shadow-xs space-y-2 w-full min-w-0 lg:hidden"
+      className: "bg-card rounded-2xl border border-border p-3 sm:p-4 shadow-sm w-full min-w-0 lg:hidden"
     }, searchBar, activeFiltersBar), !isMobile && !isTablet && savedPlans.length > 0 && /*#__PURE__*/React.createElement("div", {
-      className: "bg-card rounded-xl border border-border p-3 shadow-xs space-y-2 w-full min-w-0"
+      className: "bg-card rounded-2xl border border-border p-3 sm:p-4 shadow-sm w-full min-w-0"
     }, searchBar), listContent)) :
     /*#__PURE__*/
     /* ── DOM LEGADO (flag OFF — bloco existente pré-modernização) ── */
