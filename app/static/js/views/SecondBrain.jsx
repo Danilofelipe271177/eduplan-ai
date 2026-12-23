@@ -1,3 +1,24 @@
+// Pura e testável: capa do caderno pela disciplina (mesma paleta de
+// getSubjectColors nos cards de Meus Planos), não mais rotativa por índice.
+window.nbSubjectCoverClass = function nbSubjectCoverClass(subject) {
+  const d = (subject || '').toLowerCase();
+  if (d.includes('matemática') || d.includes('matematica')) return 'nb-subj-matematica';
+  if (d.includes('ciência') || d.includes('ciencia') || d.includes('biologia')) return 'nb-subj-ciencias';
+  if (d.includes('história') || d.includes('historia')) return 'nb-subj-historia';
+  if (d.includes('geografia')) return 'nb-subj-geografia';
+  if (d.includes('português') || d.includes('portugues') || d.includes('linguagem')) return 'nb-subj-portugues';
+  if (d.includes('artes') || d.includes('arte')) return 'nb-subj-arte';
+  if (d.includes('educação física') || d.includes('educacao fisica')) return 'nb-subj-edfisica';
+  if (d.includes('física') || d.includes('fisica')) return 'nb-subj-fisica';
+  if (d.includes('química') || d.includes('quimica')) return 'nb-subj-quimica';
+  if (d.includes('inglês') || d.includes('ingles') || d.includes('espanhol')) return 'nb-subj-idiomas';
+  if (d.includes('religioso') || d.includes('religião')) return 'nb-subj-religioso';
+  if (d.includes('filosofia')) return 'nb-subj-filosofia';
+  if (d.includes('sociologia')) return 'nb-subj-sociologia';
+  if (d.includes('literatura') || d.includes('redação') || d.includes('redacao')) return 'nb-subj-literatura';
+  if (d.includes('computação') || d.includes('tecnologia') || d.includes('pensamento')) return 'nb-subj-computacao';
+  return 'nb-subj-default';
+};
 // Pura e testável (Task 3): construção de nós/arestas + filtro do grafo. Cópia mecânica do bloco do modal.
 // Constantes de resfriamento da física do grafo (escopo do arquivo, sem export):
 // ~160 ticks ≈ 2,7s de assentamento — resfriamento lento para a repulsão espalhar os nós.
@@ -1182,7 +1203,7 @@ window.SecondBrain = function SecondBrain(props) {
                           tabIndex={0}
                           onClick={() => openGraph(cls)}
                           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openGraph(cls))}
-                          className={`nb-card nb-card--capa nb-cover-${(i % 6) + 1} notebook-spiral nb-card--graph-hover`}
+                          className={`nb-card nb-card--capa ${window.nbSubjectCoverClass(cls.subject)} notebook-spiral nb-card--graph-hover`}
                           style={{ '--index': i, '--i': i }}
                           aria-label={`Caderno ${cls.name} — ${cls.subject}`}
                         >
@@ -1408,10 +1429,10 @@ window.SecondBrain = function SecondBrain(props) {
 
                         return classesList.map((cls, i) => {
                           const stats = getStatsByDimension(cls);
-                          const coverN = (i % 6) + 1;
+                          const coverCls = window.nbSubjectCoverClass(cls.subject);
 
                           return (
-                            <div key={cls.id} className={`nb-page nb-stagger nb-cover-${coverN}`} data-cover={coverN} data-subject={cls.subject || ''} style={{ '--index': i }}>
+                            <div key={cls.id} className={`nb-page nb-stagger ${coverCls}`} data-subject={cls.subject || ''} style={{ '--index': i }}>
                               <div className="nb-page__ruler" aria-hidden="true" />
                               <div className="nb-page__body">
 
