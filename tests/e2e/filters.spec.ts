@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 // ────────────────────────────────────────────────────────────────────────────
-// Task 9 — A11y audit (axe-core, WCAG 2.1 AA) + 7 critical E2E flows for the
+// Task 9 — A11y audit (axe-core, WCAG 2.1 AA) + 8 critical E2E flows for the
 // modernized "Meus Planos de Aula" filters.
 //
 // Entry point: o build de produção (public/, gerado por
@@ -35,8 +35,10 @@ const planCards = (page: Page) => planList(page).getByRole('listitem');
 const activeFiltersBar = (page: Page) =>
   page.getByRole('region', { name: 'Filtros ativos' });
 
+// UI compacta: disciplinas são chips inline (botões aria-pressed) na linha
+// "Filtrar por disciplina", fora do painel — não mais checkboxes no painel.
 const disciplineChip = (page: Page, discipline: string) =>
-  page.getByRole('checkbox', { name: new RegExp(`^Disciplina ${discipline}`) }).first();
+  page.getByRole('button', { name: `Disciplina ${discipline}`, exact: true });
 
 const suggestionsList = (page: Page) => page.locator('#search-suggestions');
 
@@ -45,12 +47,16 @@ const savePresetButton = (page: Page) =>
 
 const presetDialog = (page: Page) => page.getByRole('dialog', { name: 'Salvar predefinição' });
 
+// UI compacta: o painel (popover desktop / bottom sheet mobile) contém só
+// Turmas + Período (+ predefinições); disciplinas ficam nos chips inline e
+// a ordenação no menu "Ordenar planos" (#sort-select).
 // Desktop (≥1024px): botão explícito "Filtros" abre o FilterPopover
 // in-flow (role=dialog, aria-label="Filtros de planos de aula",
 // id="saved-plans-filter-popover"); foco na busca NÃO abre o painel
 // (decisão de UX da UI atual: não cobrir o grid ao digitar).
-// Mobile/Tablet (<1024px): foco/clique na busca abre a bottom sheet
-// (MobileFilterSheet, id="saved-plans-filter-sheet").
+// Mobile/Tablet (<1024px): o mesmo botão "Filtros" abre a bottom sheet
+// (MobileFilterSheet, id="saved-plans-filter-sheet") e o foco/clique na
+// busca também abre.
 // Seleciona por aria-label + visibilidade.
 const filterPanel = (page: Page) => {
   return page.locator('[aria-label="Filtros de planos de aula"]').filter({ visible: true });
@@ -86,26 +92,16 @@ const filtersTrigger = (page: Page) =>
   page.getByRole('button', { name: /^Filtros(, \d+ ativos)?$/ });
 
 /**
- * Abre o painel de filtros pelo gatilho real de cada breakpoint:
- * - Desktop (≥1024px): botão "Filtros" ao lado da busca (popover in-flow).
- * - Mobile/Tablet (<1024px): foco/clique na busca (bottom sheet).
+ * Abre o painel de filtros pelo botão "Filtros" ao lado da busca, presente
+ * em todos os breakpoints na UI compacta (popover no desktop, bottom sheet
+ * no mobile/tablet). O foco na busca também abre a sheet no mobile — esse
+ * comportamento é afirmado explicitamente no fluxo 7, não aqui.
  */
 async function openFilterPanel(page: Page) {
   const panel = filterPanel(page);
   // Se já há painel visível, retorna (idempotente)
   if ((await panel.count()) > 0) return panel;
-  if (isDesktopView(page)) {
-    await filtersTrigger(page).click();
-  } else {
-    // Se a busca já está focada, clique não dispara onFocus de novo; e logo
-    // após fechar a sheet há janela anti-reabertura de 500ms no app.
-    for (let attempt = 0; attempt < 3 && (await panel.count()) === 0; attempt++) {
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await searchInput(page).click();
-      await panel.waitFor({ state: 'visible', timeout: 1_000 }).catch(() => {});
-      if ((await panel.count()) === 0) await page.waitForTimeout(600);
-    }
-  }
+  await filtersTrigger(page).click();
   await expect(panel).toBeVisible({ timeout: 5_000 });
   return panel;
 }
@@ -200,8 +196,13 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   });
 
   test('FilterPanel has 0 violations', async ({ page }) => {
-    await openFilterPanel(page);
-    await expect(disciplineChip(page, 'Geografia')).toBeVisible();
+    const panel = await openFilterPanel(page);
+    // Painel compacto: só Turmas + Período (disciplinas nos chips inline,
+    // ordenação no menu) — as seções antigas não existem mais no painel.
+    await expect(panel.getByRole('checkbox', { name: /^Turma / }).first()).toBeVisible();
+    await expect(panel.getByRole('radio', { name: /^Período / }).first()).toBeVisible();
+    await expect(panel.getByRole('checkbox', { name: /^Disciplina / })).toHaveCount(0);
+    await expect(panel.getByRole('radio', { name: /^Ordenar por / })).toHaveCount(0);
     // Desktop: popover (role=dialog), Mobile: sheet (role=dialog)
     const panelLocator = isDesktopView(page)
       ? '[aria-label="Filtros de planos de aula"]'
@@ -209,18 +210,25 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
     await auditPage(page, 'FilterPanel', [panelLocator]);
   });
 
+  test('DisciplineChips + SortMenu have 0 violations', async ({ page }) => {
+    await expect(disciplineChip(page, 'Geografia')).toBeVisible();
+    await auditPage(page, 'DisciplineChips', ['[aria-label="Filtrar por disciplina"]']);
+    // Ordenação mora no menu "Ordenar planos" ao lado de "Planos Encontrados"
+    await page.locator('#sort-select').click();
+    await expect(page.getByRole('option', { name: 'A-Z' })).toBeVisible();
+    await auditPage(page, 'SortMenu', ['#sort-select', '[role="listbox"]']);
+    await page.keyboard.press('Escape');
+  });
+
   test('ActiveFiltersBar has 0 violations', async ({ page }) => {
-    test.skip(isMobileView(page), 'ActiveFiltersBar is only rendered on desktop/tablet layouts');
-    await openFilterPanel(page);
+    // Disciplina é selecionada no chip inline, fora do painel.
     await disciplineChip(page, 'Geografia').click();
+    await expect(disciplineChip(page, 'Geografia')).toHaveAttribute('aria-pressed', 'true');
     if (isDesktopView(page)) {
-      // Desktop: popover NÃO fecha ao selecionar chip
-      // Não fazemos expect(filterPanel(page)).toBeHidden()
-    } else {
-      // Tablet: sheet fecha (comportamento anterior do drawer)
-      await page.keyboard.press('Escape');
-      await expect(filterPanel(page)).toBeHidden();
+      // Desktop: a barra de filtros ativos vive dentro do popover.
+      await openFilterPanel(page);
     }
+    // Mobile/Tablet: a barra fica no card da busca, fora da sheet.
     await expect(activeFiltersBar(page)).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Remover filtro Disciplina: Geografia' })
@@ -263,7 +271,7 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   });
 });
 
-// ── 7 critical E2E flows ──────────────────────────────────────────────────
+// ── 8 critical E2E flows ──────────────────────────────────────────────────
 
 test.describe('E2E Critical Flows', () => {
   test.beforeEach(async ({ page }) => {
@@ -272,7 +280,7 @@ test.describe('E2E Critical Flows', () => {
 
   test('1. Search & discipline filter: type in search -> list filters -> select discipline chip -> results filter', async ({ page }) => {
     // No caminho moderno não há dropdown de sugestões (suggestions vazias em
-    // SavedPlans): digitar filtra a lista direto; disciplina é pelo chip do painel.
+    // SavedPlans): digitar filtra a lista direto; disciplina é pelo chip inline.
     const initialCount = await planCards(page).count();
     expect(initialCount, 'seeded plans expected in the virtualized list').toBeGreaterThan(1);
 
@@ -296,18 +304,22 @@ test.describe('E2E Critical Flows', () => {
     await expect(searchInput(page)).toHaveValue('');
     await expect.poll(async () => planCards(page).count()).toBe(initialCount);
 
-    const panel = await openFilterPanel(page);
-    const geo = panel.getByRole('checkbox', { name: /^Disciplina Geografia/ });
+    // Disciplina pelo chip inline (fora do painel, aria-pressed)
+    const geo = disciplineChip(page, 'Geografia');
     await geo.click();
-    await expect(geo).toHaveAttribute('aria-checked', 'true');
+    await expect(geo).toHaveAttribute('aria-pressed', 'true');
+    await expect(filtersTrigger(page)).toHaveAccessibleName('Filtros, 1 ativos');
+
+    // Barra de filtros ativos: dentro do popover (desktop) ou no card da
+    // busca (mobile/tablet, visível sem abrir a sheet)
+    if (isDesktopView(page)) await openFilterPanel(page);
     await expect(activeFiltersBar(page)).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Remover filtro Disciplina: Geografia' })
     ).toBeVisible();
-
-    if (!isDesktopView(page)) {
-      await panel.getByRole('button', { name: 'Fechar filtros' }).click();
-      await expect(panel).toBeHidden();
+    if (isDesktopView(page)) {
+      await page.keyboard.press('Escape');
+      await expect(filterPanel(page)).toBeHidden();
     }
     await expect
       .poll(async () => planCards(page).count(), {
@@ -319,15 +331,13 @@ test.describe('E2E Critical Flows', () => {
   });
 
   test('2. Multi-select + URL persistence: select 2 disciplines -> URL updates -> reload keeps state', async ({ page }) => {
-    test.skip(isMobileView(page), 'multi-select fica no painel de filtros');
-
-    await openFilterPanel(page);
+    // Chips inline: multi-seleção funciona em todos os breakpoints, sem painel.
     const geo = disciplineChip(page, 'Geografia');
     const cien = disciplineChip(page, 'Ciências');
     await geo.click({ modifiers: ['ControlOrMeta'] });
     await cien.click({ modifiers: ['ControlOrMeta'] });
-    await expect(geo).toHaveAttribute('aria-checked', 'true');
-    await expect(cien).toHaveAttribute('aria-checked', 'true');
+    await expect(geo).toHaveAttribute('aria-pressed', 'true');
+    await expect(cien).toHaveAttribute('aria-pressed', 'true');
 
     await expect
       .poll(() => new URL(page.url()).searchParams.get('disc') ?? '', {
@@ -338,40 +348,43 @@ test.describe('E2E Critical Flows', () => {
 
     await page.goto(page.url());
     await openSavedPlans(page, { freshLoad: false });
-    await openFilterPanel(page); // o reload desmonta o painel — reabre para afirmar o estado
 
     await expect(geo, 'discipline selection must survive a reload (URL -> state)').toHaveAttribute(
-      'aria-checked',
+      'aria-pressed',
       'true'
     );
-    await expect(cien).toHaveAttribute('aria-checked', 'true');
+    await expect(cien).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('3. Preset save/load: configure filters -> save preset -> load preset -> state restored', async ({ page }) => {
-    test.skip(isMobileView(page), 'preset save/load fica no painel de filtros');
-
-    await openFilterPanel(page);
     const geo = disciplineChip(page, 'Geografia');
     await geo.click();
-    await expect(geo).toHaveAttribute('aria-checked', 'true');
+    await expect(geo).toHaveAttribute('aria-pressed', 'true');
 
+    // Salvar/carregar predefinição fica no painel (popover/sheet);
+    // savePresetViaUI abre o painel e o fecha ao terminar.
     await savePresetViaUI(page, 'Preset E2E Task 9');
+    await openFilterPanel(page);
     await expect(
       page.getByRole('button', { name: 'Carregar predefinição Preset E2E Task 9' }).first(),
       'saved preset must be listed with a load action'
     ).toBeVisible();
 
-    // Desktop: painel inline NÃO fecha ao salvar preset — não precisamos fechar
-    // Mobile/Tablet: sheet fecha via savePresetViaUI (Escape)
-
-    await activeFiltersBar(page).getByRole('button', { name: 'Limpar todos os filtros' }).click();
-
-    await openFilterPanel(page);
-    await expect(geo).toHaveAttribute('aria-checked', 'false');
+    if (isDesktopView(page)) {
+      // Desktop: barra de filtros ativos dentro do popover aberto
+      await activeFiltersBar(page).getByRole('button', { name: 'Limpar todos os filtros' }).click();
+    } else {
+      // Mobile/Tablet: barra fora da sheet — fecha a sheet para alcançar
+      await page.keyboard.press('Escape');
+      await expect(filterPanel(page)).toBeHidden();
+      await activeFiltersBar(page).getByRole('button', { name: 'Limpar todos os filtros' }).click();
+      await openFilterPanel(page);
+    }
+    await expect(geo).toHaveAttribute('aria-pressed', 'false');
 
     await page.getByRole('button', { name: 'Carregar predefinição Preset E2E Task 9' }).first().click();
     await expect(geo, 'loading the preset must restore the saved discipline selection').toHaveAttribute(
-      'aria-checked',
+      'aria-pressed',
       'true'
     );
   });
@@ -382,10 +395,11 @@ test.describe('E2E Critical Flows', () => {
     const before = await planCards(page).count();
     expect(before).toBeGreaterThan(1);
 
+    // Sheet compacta: Turmas + Período (disciplina é chip inline, fora dela)
     const sheet = await openFilterPanel(page);
-    const geo = sheet.getByRole('checkbox', { name: /^Disciplina Geografia/ });
-    await geo.click();
-    await expect(geo).toHaveAttribute('aria-checked', 'true');
+    const turma = sheet.getByRole('checkbox', { name: /^Turma 8º Ano A/ });
+    await turma.click();
+    await expect(turma).toHaveAttribute('aria-checked', 'true');
 
     await sheet.getByRole('button', { name: 'Fechar filtros' }).click();
     await expect(sheet).toBeHidden();
@@ -396,7 +410,7 @@ test.describe('E2E Critical Flows', () => {
         timeout: 5_000,
       })
       .toBeLessThan(before);
-    await expect(planCards(page).first()).toContainText('Geografia');
+    await expect(planCards(page).first()).toContainText('8º Ano A');
   });
 
   test('5. Keyboard navigation: "/" focuses search, Tab navigates, Alt+1 loads preset', async ({ page }) => {
@@ -477,16 +491,26 @@ test.describe('E2E Critical Flows', () => {
       await expect(filterPanel(page)).toBeHidden();
     }
 
-    // ── Mobile/Tablet (<1024px): foco na busca abre a sheet ─────────────
+    // ── Mobile/Tablet (<1024px): botão "Filtros" e foco na busca abrem ──
     if (!isDesktopView(page)) {
-      await expect(filtersTrigger(page)).toHaveCount(0);
-      await searchInput(page).click();
+      // UI compacta: o botão "Filtros" existe também no mobile e abre a sheet
+      await expect(filtersTrigger(page)).toHaveCount(1);
+      await filtersTrigger(page).click();
       const sheet = filterPanel(page);
+      await expect(sheet).toBeVisible();
+      await expect(page.locator('#saved-plans-filter-sheet')).toBeVisible();
+      await sheet.getByRole('button', { name: 'Fechar filtros' }).click();
+      await expect(sheet).toBeHidden();
+
+      // Foco/clique na busca também abre a sheet (após a janela anti-reabertura)
+      await page.waitForTimeout(600);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await searchInput(page).click();
       await expect(sheet).toBeVisible();
       await sheet.getByRole('button', { name: 'Fechar filtros' }).click();
       await expect(sheet).toBeHidden();
 
-      // "Limpar busca" continua clicável (sem gatilho para sobrepor)
+      // "Limpar busca" continua clicável (gatilho ao lado não sobrepõe)
       await searchInput(page).fill('História');
       if ((await filterPanel(page).count()) > 0) {
         await page.keyboard.press('Escape');
@@ -519,8 +543,29 @@ test.describe('E2E Critical Flows', () => {
     await filtersTrigger(page).click();
     await expect(page.locator('#saved-plans-filter-popover')).toBeVisible({ timeout: 5_000 });
 
-    // Voltar para mobile fecha o popover; sheet só abre no foco da busca
+    // Voltar para mobile fecha o popover; sheet não reabre sozinha
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(filterPanel(page)).toBeHidden({ timeout: 5_000 });
+  });
+
+  test('8. Sort menu: ordenação no menu "Ordenar planos" -> seleção reflete na URL e no gatilho', async ({ page }) => {
+    const sortTrigger = page.locator('#sort-select');
+    await expect(sortTrigger).toContainText('Mais recentes');
+    await sortTrigger.click();
+    const az = page.getByRole('option', { name: 'A-Z' });
+    await expect(az).toBeVisible();
+    await expect(az).toHaveAttribute('aria-selected', 'false');
+    await az.click();
+    await expect(sortTrigger).toContainText('A-Z');
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('sort') ?? '', {
+        message: 'sort selection must be reflected in the URL (useURLSync)',
+        timeout: 5_000,
+      })
+      .toBe('az');
+    // Reabre: a opção escolhida vem marcada
+    await sortTrigger.click();
+    await expect(page.getByRole('option', { name: 'A-Z' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
   });
 });
