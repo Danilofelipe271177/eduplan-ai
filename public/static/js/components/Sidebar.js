@@ -51,6 +51,7 @@ window.Sidebar = function Sidebar({
   authUser,
   onLoginClick,
   onLogout,
+  onProfileClick,
   syncEstado,
   onSyncRetry,
   chromeAiStatus,
@@ -247,13 +248,19 @@ window.Sidebar = function Sidebar({
     onToggle: () => setIsDarkMode(prev => !prev)
   }), authUser ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "sidebar-user-row"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onProfileClick,
+    title: "Ver meu perfil",
+    "aria-label": 'Ver perfil de ' + authUser,
+    className: "flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon text-[22px] text-muted-foreground shrink-0",
     "data-icon": "user-circle"
   }), /*#__PURE__*/React.createElement("span", {
     className: "flex-1 min-w-0 truncate text-sm font-semibold text-foreground"
-  }, authUser), /*#__PURE__*/React.createElement("button", {
+  }, authUser)), /*#__PURE__*/React.createElement("button", {
     onClick: onLogout,
     title: "Encerrar sess\xE3o",
     className: "shrink-0 text-xs font-bold text-primary hover:opacity-75 cursor-pointer transition-opacity"

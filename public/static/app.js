@@ -685,6 +685,8 @@ function App() {
   const [authUsuario, setAuthUsuario] = useState(() => window.DocenteConta ? window.DocenteConta.usuarioGuardado() : null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loginTelaInicial, setLoginTelaInicial] = useState('entrar');
+  const [loginEmailInicial, setLoginEmailInicial] = useState('');
+  const [isPerfilModalOpen, setIsPerfilModalOpen] = useState(false);
   // Boas-vindas da primeira abertura: sem sessão e sem ter dispensado.
   const [mostrarBoasVindas, setMostrarBoasVindas] = useState(() => {
     if (!window.BoasVindas) return false;
@@ -699,8 +701,9 @@ function App() {
     if (window.BoasVindas) window.BoasVindas.marcarVista();
     setMostrarBoasVindas(false);
   };
-  const abrirConta = tela => {
-    setLoginTelaInicial(tela === 'cadastrar' ? 'cadastrar' : 'entrar');
+  const abrirConta = (tela, email) => {
+    setLoginTelaInicial(['cadastrar', 'recuperar'].indexOf(tela) !== -1 ? tela : 'entrar');
+    setLoginEmailInicial(email || '');
     setIsLoginModalOpen(true);
   };
   const [activePlanView, setActivePlanView] = useState(() => {
@@ -3023,6 +3026,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     authUser: authUser,
     onLoginClick: () => abrirConta('entrar'),
     onLogout: handleLogout,
+    onProfileClick: () => setIsPerfilModalOpen(true),
     syncEstado: authUsuario ? syncEstado : null,
     onSyncRetry: tentarSyncNovamente,
     chromeAiStatus: chromeAiStatus,
@@ -3059,9 +3063,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     className: "app-icon text-[13px]",
     "data-icon": "device-mobile"
   }), /*#__PURE__*/React.createElement("span", null, "Instalar")), /*#__PURE__*/React.createElement("button", {
-    onClick: () => authUser ? handleLogout() : abrirConta('entrar'),
-    title: authUser ? 'Sair de ' + authUser : 'Entrar',
-    "aria-label": authUser ? 'Sair de ' + authUser : 'Entrar',
+    onClick: () => authUser ? setIsPerfilModalOpen(true) : abrirConta('entrar'),
+    title: authUser ? 'Ver perfil de ' + authUser : 'Entrar',
+    "aria-label": authUser ? 'Ver perfil de ' + authUser : 'Entrar',
     className: `p-2 rounded-full transition-colors cursor-pointer ${authUser ? 'text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
@@ -3376,10 +3380,24 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       fecharBoasVindas();
       setCurrentView('explorer');
     }
+  }), window.PerfilModal && /*#__PURE__*/React.createElement(window.PerfilModal, {
+    isOpen: isPerfilModalOpen,
+    onClose: () => setIsPerfilModalOpen(false),
+    usuario: authUsuario,
+    syncEstado: authUsuario ? syncEstado : null,
+    onTrocarSenha: () => {
+      setIsPerfilModalOpen(false);
+      abrirConta('recuperar', authUsuario ? authUsuario.email : '');
+    },
+    onLogout: () => {
+      setIsPerfilModalOpen(false);
+      handleLogout();
+    }
   }), /*#__PURE__*/React.createElement(window.LoginModal, {
     isLoginModalOpen: isLoginModalOpen,
     setIsLoginModalOpen: setIsLoginModalOpen,
     telaInicial: loginTelaInicial,
+    emailInicial: loginEmailInicial,
     onLoginSuccess: u => {
       setAuthUser(u ? u.nome || u.email || '' : '');
       setAuthUsuario(u || null);

@@ -47,6 +47,7 @@ window.Sidebar = function Sidebar({
   authUser,
   onLoginClick,
   onLogout,
+  onProfileClick,
   syncEstado,
   onSyncRetry,
   chromeAiStatus,
@@ -257,8 +258,16 @@ window.Sidebar = function Sidebar({
           {authUser ? (
             <div>
               <div className="sidebar-user-row">
-                <span aria-hidden="true" className="app-icon text-[22px] text-muted-foreground shrink-0" data-icon="user-circle" />
-                <span className="flex-1 min-w-0 truncate text-sm font-semibold text-foreground">{authUser}</span>
+                <button
+                  type="button"
+                  onClick={onProfileClick}
+                  title="Ver meu perfil"
+                  aria-label={'Ver perfil de ' + authUser}
+                  className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <span aria-hidden="true" className="app-icon text-[22px] text-muted-foreground shrink-0" data-icon="user-circle" />
+                  <span className="flex-1 min-w-0 truncate text-sm font-semibold text-foreground">{authUser}</span>
+                </button>
                 <button
                   onClick={onLogout}
                   title="Encerrar sessão"

@@ -12,7 +12,8 @@ window.LoginModal = function LoginModal({
   setIsLoginModalOpen,
   onLoginSuccess,
   showNotification,
-  telaInicial
+  telaInicial,
+  emailInicial
 }) {
   const [tela, setTela] = React.useState('entrar');
   const [nome, setNome] = React.useState('');
@@ -26,13 +27,14 @@ window.LoginModal = function LoginModal({
   const [reenvioEm, setReenvioEm] = React.useState(0);
   React.useEffect(() => {
     if (!isLoginModalOpen) return;
-    setTela(telaInicial === 'cadastrar' ? 'cadastrar' : 'entrar');
+    setTela(['cadastrar', 'recuperar'].indexOf(telaInicial) !== -1 ? telaInicial : 'entrar');
+    if (emailInicial) setEmail(emailInicial);
     setError('');
     setAviso('');
     setSenha('');
     setSenha2('');
     setCodigo('');
-  }, [isLoginModalOpen, telaInicial]);
+  }, [isLoginModalOpen, telaInicial, emailInicial]);
   React.useEffect(() => {
     if (reenvioEm <= 0) return;
     const t = setTimeout(() => setReenvioEm(reenvioEm - 1), 1000);
