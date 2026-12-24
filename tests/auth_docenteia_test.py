@@ -4,13 +4,12 @@
 O segredo é o mesmo das Script Properties (SEGREDO_SESSAO), via env
 DOCENTEIA_SESSAO_SECRET. Sem ele, o token da conta não vale aqui.
 """
+import asyncio
 import base64
 import hashlib
 import hmac
 import json
 import time
-
-import asyncio
 
 from app.core import auth
 

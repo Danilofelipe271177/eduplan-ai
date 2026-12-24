@@ -13,8 +13,13 @@ dos demais dados em ATTRIBUTION.md.
 from __future__ import annotations
 
 import csv
+import logging
 import os
 import re
+from typing import Any
+
+logger = logging.getLogger("bncc-mcp")
+
 try:
     from mcp.server.fastmcp import FastMCP
     mcp = FastMCP("bncc")
@@ -42,7 +47,7 @@ RN_JSON = os.path.join(DATA_DIR, "diretrizes_rn.json")
 RN_INEDITAS_JSON = os.path.join(DATA_DIR, "diretrizes_rn_ineditas.json")
 
 # Importa a função de normalização compartilhada
-from app.core.text_utils import normalize_text as _norm
+from app.core.text_utils import normalize_text as _norm  # noqa: E402 -- após constantes de caminho
 
 # Mapa componente (normalizado) -> área BNCC (normalizada) para filtro cruzado
 _AREA_CROSS_MAP = {
@@ -63,14 +68,12 @@ _AREA_CROSS_MAP = {
     "matematica": "matematica e suas tecnologias",
 }
 
-from bncc_mcp.source_guard import (
-    permalink_for,
-    citation_for,
-    verify_bncc_codes,
-    build_official_source_block,
+from bncc_mcp.source_guard import (  # noqa: E402 -- após mapa de áreas
     EXTERNAL_PROMPT_GUARD,
+    citation_for,
+    permalink_for,
+    verify_bncc_codes,
 )
-
 
 # ----------------------------------------------------------------------------
 # Mapa de Foco — garantia de proveniência (compat)
@@ -142,8 +145,8 @@ def _load() -> dict[str, dict[str, Any]]:
                     if cod:
                         registros[cod] = rec
             loaded_from_json = len(registros) >= 1700
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("catálogo JSON ilegível; tentando próxima fonte: %s", exc)
 
     # 2. Fallback de carregamento direto dos CSVs (se JSON nao disponivel)
     if not loaded_from_json:
@@ -413,11 +416,11 @@ def bncc_busca_semantica(texto: str, etapa: str = "", componente: str = "",
                          ano: str = "", apenas_em_foco: bool = False,
                          limite: int = 20, min_score: float = 0.05) -> dict:
     """Busca semântica curricular com indexação vetorial TF-IDF n-grams e cosseno.
-    
+
     Suporta expansão de temas transversais (sustentabilidade, letramento digital,
     educação financeira, fake news, pensamento computacional, etc.) e priorização
     instantânea de códigos BNCC.
-    
+
     Args:
         texto: consulta semântica, tema pedagógico ou código BNCC.
         etapa: 'Ensino Fundamental', 'Educação Infantil', 'Ensino Médio'.
@@ -514,10 +517,10 @@ def bncc_extrair_documento_pdf(caminho_arquivo: str) -> dict:
 @mcp.tool()
 def bncc_extrair_pdf(caminho_ou_texto: str, limite_caracteres: int = 8000) -> dict:
     """Extrai conteúdo e tabelas de um documento PDF para Markdown com alta fidelidade.
-    
+
     Utiliza arquitetura Adapter/Strategy com OpenDataLoader PDF (para detecção avançada
     e conversão de tabelas em Markdown) e fallback transparente para pypdf/PyPDF2.
-    
+
     Args:
         caminho_ou_texto: Caminho do arquivo PDF no sistema ou string de dados.
         limite_caracteres: Limite de caracteres para extração RAG (padrão: 8000).

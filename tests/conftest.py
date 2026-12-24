@@ -4,6 +4,7 @@ Fixtures compartilhadas para todos os testes do projeto.
 """
 import pytest
 from fastapi.testclient import TestClient
+
 from app.web_server import app
 from bncc_mcp.server import REGISTROS
 
@@ -17,7 +18,7 @@ def client():
 @pytest.fixture(scope="session")
 def sample_skill():
     """Uma habilidade BNCC de exemplo para testes."""
-    return list(REGISTROS.values())[0] if REGISTROS else {
+    return next(iter(REGISTROS.values())) if REGISTROS else {
         "codigo": "EF09MA01",
         "habilidade": "Habilidade de teste",
         "componente": "Matematica",

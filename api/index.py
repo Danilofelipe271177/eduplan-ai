@@ -7,4 +7,6 @@ root_dir = os.path.abspath(os.path.join(current_dir, ".."))
 if root_dir not in sys.path:
     sys.path.insert(0, root_dir)
 
-from app.web_server import app
+
+# Entrypoint da Vercel: o re-export de `app` e o contrato da plataforma.
+from app.web_server import app  # noqa: E402, F401

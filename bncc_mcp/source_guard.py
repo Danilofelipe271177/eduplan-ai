@@ -13,7 +13,7 @@ Uso:
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Any
+from typing import Any, Dict, List
 
 # EI/EF: 2 letras + 2 dígitos + 2 letras + 2 dígitos, ex EF06MA01, EI02EO03, EF69LP01, EF15AR01
 _EF_EI_RE = r"[A-Z]{2}\d{2}[A-Z]{2}\d{2}"

@@ -110,7 +110,7 @@ SEMANTIC_THESAURUS: Dict[str, List[str]] = {
         "povos indigenas", "cultura afro-brasileira", "quilombola", "matriz africana",
         "diversidade cultural", "patrimonio cultural", "tradicao", "identidade", "pluralidade"
     ],
-    
+
     # Conceitos Curriculares Específicos
     "alfabetizacao": [
         "alfabetizacao", "consciencia fonologica", "decodificacao", "letramento",
@@ -227,7 +227,7 @@ def expand_query_semantics(query: str) -> Tuple[str, List[str]]:
     """
     norm_q = normalize_text(query)
     added_terms: Set[str] = set()
-    
+
     # Varre o thesaurus em busca de conceitos correlacionados usando limites de palavra (\b)
     for key, related in SEMANTIC_THESAURUS.items():
         norm_key = normalize_text(key)
@@ -239,7 +239,7 @@ def expand_query_semantics(query: str) -> Tuple[str, List[str]]:
                 if len(norm_r) >= 3 and re.search(rf"\b{re.escape(norm_r)}\b", norm_q):
                     matched = True
                     break
-        
+
         if matched:
             for rel in related:
                 norm_rel = normalize_text(rel)
@@ -252,7 +252,7 @@ def expand_query_semantics(query: str) -> Tuple[str, List[str]]:
     expanded_text = norm_q
     if selected_expansions:
         expanded_text = f"{norm_q} {' '.join(selected_expansions)}"
-    
+
     return expanded_text, selected_expansions
 
 
@@ -266,13 +266,13 @@ class BNCCSemanticEngine:
         self.idf: Dict[str, float] = {}
         self.total_docs: int = 0
         self.is_indexed: bool = False
-        
+
         if self.records:
             self.index_records(self.records)
 
     def index_records(self, records: Dict[str, Dict[str, Any]]) -> None:
         """Constrói o índice vetorial TF-IDF com n-grams a partir dos registros da BNCC."""
-        t0 = time.perf_counter()
+
         self.records = records
         self.total_docs = len(records)
         if self.total_docs == 0:
@@ -393,11 +393,11 @@ class BNCCSemanticEngine:
     ) -> Dict[str, Any]:
         """
         Executa busca semântica híbrida com enriquecimento pedagógico e priorização de código BNCC.
-        
+
         Retorna dicionário estruturado contendo pontuações, tipo de correspondência e estatísticas.
         """
         t0 = time.perf_counter()
-        
+
         if not query or not query.strip():
             return {
                 "query": query,
@@ -414,13 +414,13 @@ class BNCCSemanticEngine:
         # 1. Detecção de Código BNCC Exato ou Prefixo
         exact_code_matches = set()
         prefix_code_matches = set()
-        
+
         # Procura códigos exatos (ex: EF06MA01, EM13LGG101, RN-COMP01)
         code_found = RE_BNCC_CODE.findall(raw_query.upper())
         if code_found:
             for c in code_found:
                 exact_code_matches.add(c.upper())
-                
+
         # Procura se a query inteira é um código sem formatação ou com hífen
         clean_upper = raw_query.upper().replace(" ", "").replace("_", "-")
         if clean_upper in self.records:
@@ -461,7 +461,7 @@ class BNCCSemanticEngine:
                     for term, dw in doc_vec.items():
                         if term in query_vec:
                             dot_prod += query_vec[term] * dw
-                
+
                 raw_cosine = dot_prod / (q_norm * d_norm) if (q_norm * d_norm) > 0 else 0.0
 
             # Normalização de score base cosseno [0.0 - 0.85]

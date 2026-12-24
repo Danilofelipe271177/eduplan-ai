@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from bncc_mcp.rag_index import get_rag_index  # noqa: E402
+from bncc_mcp.rag_index import get_rag_index
 
 
 def main() -> None:

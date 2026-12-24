@@ -3,29 +3,31 @@
 Rotas de Currículo, Habilidades e Busca Semântica BNCC.
 """
 from typing import Optional
-from fastapi import APIRouter, Response, Query, HTTPException, Depends
-from bncc_mcp.server import REGISTROS, ensure_mapa_foco_fonte, fonte_oficial_for
-from bncc_mcp.semantic_search import expand_query_semantics
-from bncc_mcp.source_guard import (
-    permalink_for,
-    citation_for,
-    verify_bncc_codes,
-    EXTERNAL_PROMPT_GUARD,
-)
-from app.core.text_utils import normalize_text, _norm
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+
 from app.core.rate_limiter import rate_limit
+from app.core.text_utils import _norm, normalize_text
+from bncc_mcp.semantic_search import expand_query_semantics
+from bncc_mcp.server import REGISTROS, ensure_mapa_foco_fonte, fonte_oficial_for
+from bncc_mcp.source_guard import (
+    EXTERNAL_PROMPT_GUARD,
+    citation_for,
+    permalink_for,
+    verify_bncc_codes,
+)
 
 router = APIRouter(tags=["Currículo & BNCC"])
 
 
-def _score_and_rank_items(query_str: str, items: list, expanded_data: tuple = None) -> list:
+def _score_and_rank_items(query_str: str, items: list, expanded_data: tuple | None = None) -> list:
     """Score items by semantic match and rank by score."""
     if not query_str:
         return items
-    
+
     if expanded_data is None:
         expanded_data = _get_expanded(query_str)
-    
+
     scored = []
     for r in items:
         score = _calc_semantic_match(query_str, r, expanded_data)
@@ -94,8 +96,8 @@ def _filtra_custom(items, etapa=None, componente=None, ano=None, apenas_foco=Fal
     return res
 
 
-import threading
-import time
+import threading  # noqa: E402 -- cache semântico definido após as rotas de leitura
+import time  # noqa: E402
 
 _semantic_cache: dict = {}
 _SEMANTIC_CACHE_TTL = 3600  # 1h
@@ -119,7 +121,7 @@ def _get_expanded(query: str):
     return expanded
 
 
-def _calc_semantic_match(query: str, skill: dict, expanded_data: tuple = None) -> float:
+def _calc_semantic_match(query: str, skill: dict, expanded_data: tuple | None = None) -> float:
     q_norm = normalize_text(query)
     raw_terms = [t for t in q_norm.split() if len(t) > 2]
     if not raw_terms:
@@ -133,7 +135,7 @@ def _calc_semantic_match(query: str, skill: dict, expanded_data: tuple = None) -
 
     if expanded_data is None:
         expanded_data = _get_expanded(query)
-    expanded_str, expanded_terms = expanded_data
+    _expanded_str, expanded_terms = expanded_data
     hab_norm = normalize_text(skill.get("habilidade", ""))
     obj_norm = normalize_text(skill.get("objeto_conhecimento", ""))
     und_norm = normalize_text(skill.get("unidade_tematica", "") or skill.get("eixo", ""))
@@ -258,9 +260,9 @@ def get_skills(
     page_size: Optional[int] = Query(None, ge=1, le=100)
 ):
     response.headers["Cache-Control"] = "public, max-age=1800, s-maxage=86400, stale-while-revalidate=86400"
-    
+
     effective_limit = page_size if page_size is not None else limit
-    
+
     items = list(REGISTROS.values())
     filtered = _filtra_custom(items, etapa=etapa, componente=componente, ano=ano, apenas_foco=foco)
     if apenas_bncc:
@@ -278,7 +280,7 @@ def get_skills(
     start = (page - 1) * effective_limit
     end = start + effective_limit
     paginated = filtered[start:end]
-    
+
     if not q:
         # EDU-10: sem busca nao ha relevancia; copia sem mutar REGISTROS.
         paginated = [dict(item, semantic_score=None, semanticMatch=None)

@@ -11,11 +11,13 @@ as MESMAS funções do DOCX (app.services.plan_fields), garantindo paridade tota
 entre os dois formatos de impressão.
 """
 import io
+import logging
 import re
 from typing import Any, Dict, List, Optional
+from xml.sax.saxutils import escape as _xml_escape
 
 from reportlab.lib.colors import HexColor, white
-from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT, TA_RIGHT
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
@@ -28,7 +30,6 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
-from xml.sax.saxutils import escape as _xml_escape
 
 from app.services.plan_fields import (
     as_list,
@@ -38,6 +39,8 @@ from app.services.plan_fields import (
     plan_skills,
     resolve_serie_componente,
 )
+
+logger = logging.getLogger("eduplan-ai.pdf")
 
 # ── Tokens de design (mesma família visual do app: indigo/escuro + slate) ─────
 PAGE_W, PAGE_H = A4
@@ -195,8 +198,8 @@ class _Bookmark(Flowable):
         self.canv.bookmarkPage(self.key)
         try:
             self.canv.addOutlineEntry(self.title, self.key, level=self.level, closed=False)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("entrada de sumário do PDF falhou; seguindo sem ela: %s", exc)
 
 
 # ── Canvas com rodapé "Página X de Y" + cabeçalho nas páginas seguintes ─────
@@ -433,14 +436,14 @@ def _section_text(title: str, text: Any, key: str) -> list:
     body = _para(text, S['body'])
     if not body:
         return []
-    return _heading(title, key=key) + [body]
+    return [*_heading(title, key=key), body]
 
 
 def _bullets_section(title: str, items: list, key: str) -> list:
     paragraphs = [p for p in (_bullet(item) for item in items) if p]
     if not paragraphs:
         return []
-    return _heading(title, key=key) + [_card(paragraphs, bg=SLATE_BG)]
+    return [*_heading(title, key=key), _card(paragraphs, bg=SLATE_BG)]
 
 
 def _skills_section(skills: list) -> list:
@@ -659,7 +662,7 @@ def _avaliacao_section(avaliacao: Dict[str, Any]) -> list:
             inner.append(Spacer(1, 3 * mm))
     if resposta:
         inner.append(Paragraph(
-            f'<font color="#4338CA"><b>Resposta Exemplar Esperada</b></font>',
+            '<font color="#4338CA"><b>Resposta Exemplar Esperada</b></font>',
             S['label']))
         inner.append(Spacer(1, 2 * mm))
         resp_p = _para(resposta, S['assess'])
@@ -667,7 +670,7 @@ def _avaliacao_section(avaliacao: Dict[str, Any]) -> list:
             inner.append(_card([resp_p], bg=white, border=BORDER, width=CONTENT_W - 20))
 
     box = _card(inner, bg=PRIMARY_SOFT, border=HexColor('#C7D2FE'), bar=PRIMARY)
-    return _heading('Avalia\u00e7\u00e3o / Ticket de Sa\u00edda', key='avaliacao') + [box]
+    return [*_heading('Avalia\u00e7\u00e3o / Ticket de Sa\u00edda', key='avaliacao'), box]
 
 
 def _rubric_section(rubrica: Any) -> list:
@@ -721,7 +724,8 @@ def _rubric_section(rubrica: Any) -> list:
         ('RIGHTPADDING', (0, 0), (-1, -1), 5),
         ('TOPPADDING', (0, 0), (-1, -1), 5),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
-    ] + spans
+        *spans,
+    ]
     tbl.setStyle(TableStyle(style))
 
     titulo = _clean(rubrica.get('titulo')).strip()

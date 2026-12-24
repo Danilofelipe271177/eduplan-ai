@@ -4,7 +4,9 @@
 Gera dataset de fine-tuning a partir do corpus de PDFs do Currículo RN.
 Formato Alpaca: {instruction, input, output}
 """
-import json, os, re
+import json
+import os
+import re
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -17,8 +19,8 @@ used_sources = set()
 
 for filename, text in corpus.items():
     fname = os.path.splitext(filename)[0]
-    
-    def get_instruction(f):
+
+    def get_instruction(f, fname=fname):
         if 'Ensino Fundamental' in fname:
             return 'Explique a habilidade RN para o Ensino Fundamental'
         elif 'Ensino Médio' in fname:
@@ -28,15 +30,15 @@ for filename, text in corpus.items():
         elif 'Referencial' in fname:
             return 'Descreva o Referencial Curricular do Ensino Médio'
         return 'Resuma o conteúdo do documento curricular'
-    
+
     instruction = get_instruction(filename)
-    
+
     # Dividir em sentenças e pegar a cada 20ª
     sentences = re.split(r'[.!?]+', text)
     sentences = [s.strip() for s in sentences if len(s.strip()) > 50]
-    
+
     count = 0
-    for i, sent in enumerate(sentences[::20]):
+    for _i, sent in enumerate(sentences[::20]):
         if count >= 15:
             break
         if len(sent) > 100:

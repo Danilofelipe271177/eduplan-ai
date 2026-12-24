@@ -28,7 +28,7 @@ logger = logging.getLogger("eduplan-ai.auth")
 TOKEN_TTL_SECONDS = 12 * 3600
 AUTH_SCHEME = HTTPBearer(auto_error=False)
 
-DEV_DEFAULT_SECRET = "dev-only-insecure-secret-change-me"
+DEV_DEFAULT_SECRET = "dev-only-insecure-secret-change-me"  # noqa: S105 -- default de dev; produção recusa boot com ele (fail-closed)
 
 _dev_secret_warned = False
 

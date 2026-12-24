@@ -89,7 +89,7 @@ def _mf(skill):
 
 
 def _linhas(texto):
-    return [l.strip() for l in str(texto or "").split("\n") if l.strip()]
+    return [linha.strip() for linha in str(texto or "").split("\n") if linha.strip()]
 
 
 def _is_rn(skill):
@@ -137,7 +137,7 @@ def checar(skill):
 # ----------------------------------------------------------------------------
 
 def sortear(regs, seed=SEED_PADRAO):
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311 -- amostragem de QA reproduzível por seed
     reuna = [s for s in regs if _mf(s).get("fonte") == "reuna"]
     compl = [s for s in regs if _mf(s).get("fonte") == "eduplan_complementar"]
     if len(reuna) < N_POR_LOTE or len(compl) < N_POR_LOTE:
@@ -153,7 +153,7 @@ def sortear(regs, seed=SEED_PADRAO):
         usados.add(cod)
 
     pool_rn = [s for s in regs if _is_rn(s) and str(s.get("codigo")) not in usados]
-    for rotulo, pred, cota in ESTRATOS_RN:
+    for _rotulo, pred, cota in ESTRATOS_RN:
         elegiveis = [s for s in pool_rn
                      if pred(s) and str(s.get("codigo")) not in usados]
         rng.shuffle(elegiveis)
@@ -238,7 +238,7 @@ def executar(seed=SEED_PADRAO, full=False):
             print("  - %s: %s | %s | %s" % (cod, ",".join(falhas), det, fonte))
     if preservados:
         print("\nDESVIOS PRESERVADOS (textos Reúna originais, não alteráveis):")
-        for fonte, cod, falhas, det in preservados:
+        for _fonte, cod, falhas, det in preservados:
             print("  - %s: %s | %s" % (cod, ",".join(falhas), det))
         print("  (política: textos do Mapa de Foco Reúna são preservados sem")
         print("   alteração — ATTRIBUTION.md; nenhum texto foi modificado.)")

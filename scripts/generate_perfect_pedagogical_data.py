@@ -333,18 +333,18 @@ def get_expert_pedagogical_profile(skill):
 
     # Para os demais códigos, geramos uma formulação 100% sob medida a partir da gramática profunda e conteúdo
     doc_fonte = 'Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)' if is_rn else 'Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)'
-    
+
     # Extrair ação principal
     action_verb = hab.split()[0] if hab else 'Desenvolver'
-    
+
     # Montar objetivos articulados com os verbos de Bloom
     obj1 = f'{action_verb.capitalize()} a competência de {hab[len(action_verb):].strip().rstrip(".")}.'
     obj2 = f'Mobilizar conceitos estruturantes de {eixo.lower()} aplicando-os na resolução de situações-problema em {ano if ano else etapa}.'
     obj3 = 'Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.'
     obj4 = f'Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do {doc_fonte}.'
-    
+
     objetivos_list = [obj1, obj2, obj3, obj4]
-    
+
     comentarios_text = (
         f'A habilidade {codigo} ({eixo} - {ano if ano else etapa}) tem como foco pedagógico central {hab.lower().rstrip(".")}. '
         f'O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa '
@@ -352,7 +352,7 @@ def get_expert_pedagogical_profile(skill):
         f'Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, '
         f'a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do {doc_fonte}.'
     )
-    
+
     return {
         'objetivos_aprendizagem': '\n'.join(['• ' + o for o in objetivos_list]),
         'comentarios': comentarios_text

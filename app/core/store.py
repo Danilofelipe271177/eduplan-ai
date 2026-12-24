@@ -17,12 +17,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import sqlite3
 import threading
 import time
 from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger("eduplan-ai.store")
 
 # ----------------------------------------------------------------------------
 # Paths
@@ -47,7 +50,7 @@ def get_data_dir() -> str:
         os.remove(probe)
         return base
     except OSError:
-        fallback = os.path.join("/tmp", "eduplan-data")
+        fallback = os.path.join("/tmp", "eduplan-data")  # noqa: S108 -- fallback serverless (Vercel), sem dado sensível
         os.makedirs(fallback, exist_ok=True)
         return fallback
 
@@ -352,8 +355,8 @@ def get_plan(plan_id: str) -> Optional[Dict[str, Any]]:
             out = dict(row)
             try:
                 out["data"] = json.loads(out.get("data") or "{}")
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("plano %s com data ilegível; devolvendo linha crua: %s", exc)
             return out
         finally:
             conn.close()
