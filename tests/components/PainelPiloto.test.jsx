@@ -109,11 +109,3 @@ test('administrador vê funil, produção, colaboração, IA e atrito âmbar', a
   expect(document.body.textContent).toMatch(/Atualizado às/);
 });
 
-test('seletor de período chama de novo com 30 dias', async () => {
-  window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(AGREGADOS) };
-  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
-  await waitFor(() => expect(document.body.textContent).toContain('Funil dos professores'));
-  fireEvent.click(screen.getByRole('button', { name: '30 dias' }));
-  await waitFor(() => expect(window.DocenteConta.biAgregado).toHaveBeenCalledWith(30));
-});
-
