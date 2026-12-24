@@ -7826,3 +7826,234 @@ button, [role="button"], input, textarea, select {
 @media (max-width: 640px) {
   .docente-paged-barra-titulo span { max-width: 60vw; }
 }
+
+/* ============================================================
+   PAINEL DO PILOTO (BI) v2 — glassmorphism escuro
+   Exceção visual pedida por Danilo (2026-12-24), só na tela
+   do administrador: fundo escuro com brilhos, cartões de
+   vidro e moldura (sidebar/barra superior/nav mobile) em
+   vidro ao entrar no painel. O restante do app não muda.
+   Fallback sem backdrop-filter: fundo semitransparente mais
+   sólido, mantendo o contraste do texto.
+   ============================================================ */
+.bi-glass-ativo {
+  background:
+    radial-gradient(900px 520px at 12% -10%, rgba(8,102,255,.38), transparent 60%),
+    radial-gradient(760px 480px at 88% 0%, rgba(34,211,238,.20), transparent 58%),
+    radial-gradient(820px 620px at 55% 115%, rgba(139,92,246,.22), transparent 62%),
+    linear-gradient(160deg,#071226 0%,#040914 55%,#060d1f 100%);
+  background-attachment: fixed;
+  color: #f4f8ff;
+}
+.bi-glass-ativo .sidebar-app,
+.bi-glass-ativo .topbar-mobile-app,
+.bi-glass-ativo .mobile-nav-app {
+  background: linear-gradient(160deg, rgba(16,32,58,.82), rgba(8,16,32,.78));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(160,200,255,.18);
+  color: #f4f8ff;
+}
+.bi-glass-ativo .sidebar-app .sidebar-section-label { color: #8299b8; }
+.bi-glass-ativo .sidebar-app .sidebar-nav-item { color: #a9bcd6; }
+.bi-glass-ativo .sidebar-app .sidebar-nav-item:not(.active):hover {
+  background: rgba(255,255,255,.07); color: #ffffff;
+}
+.bi-glass-ativo .sidebar-app .sidebar-nav-item.active {
+  color: #ffffff;
+  background: linear-gradient(120deg, rgba(8,102,255,.5), rgba(34,211,238,.28));
+  border: 1px solid rgba(130,200,255,.45);
+  box-shadow: 0 8px 22px rgba(8,102,255,.35), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.bi-glass-ativo .sidebar-app .sidebar-badge.active {
+  color: #04101f;
+  background: linear-gradient(120deg,#7dd3fc,#2ee6a8);
+}
+.bi-glass-ativo .sidebar-app .text-muted-foreground,
+.bi-glass-ativo .topbar-mobile-app .text-muted-foreground,
+.bi-glass-ativo .mobile-nav-app .text-muted-foreground { color: #a9bcd6; }
+.bi-glass-ativo .sidebar-app .text-foreground,
+.bi-glass-ativo .topbar-mobile-app .text-foreground { color: #f4f8ff; }
+.bi-glass-ativo .sidebar-app .border-border,
+.bi-glass-ativo .topbar-mobile-app.border-border,
+.bi-glass-ativo .mobile-nav-app.border-border { border-color: rgba(160,200,255,.18); }
+.bi-glass-ativo .mobile-nav-app button { color: #a9bcd6; }
+.bi-glass-ativo .mobile-nav-app button[aria-current="page"] { color: #7dd3fc; }
+
+.painel-bi { color: #f4f8ff; min-height: 100%; }
+.painel-bi__conteudo { padding: 18px 14px 30px; max-width: 1280px; margin: 0 auto; }
+@media (min-width: 768px) { .painel-bi__conteudo { padding: 22px 24px 34px; } }
+.painel-bi__cabeca { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.painel-bi__titulo {
+  font-size: 26px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15;
+  text-shadow: 0 2px 18px rgba(47,139,255,.45);
+}
+.painel-bi__selo {
+  font-size: 12px; font-weight: 650; color: #cfe6ff; padding: 5px 12px;
+  border-radius: 999px; background: rgba(47,139,255,.16);
+  border: 1px solid rgba(120,190,255,.4); white-space: nowrap;
+}
+.painel-bi__descricao { width: 100%; color: #a9bcd6; font-size: 13.5px; margin-top: -4px; }
+.painel-bi__periodo {
+  margin-left: auto; display: flex; gap: 2px; padding: 4px; border-radius: 999px;
+  background: linear-gradient(150deg, rgba(255,255,255,.09), rgba(255,255,255,.055) 55%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(160,200,255,.18);
+  box-shadow: 0 18px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.painel-bi__periodo button {
+  border: 0; background: transparent; padding: 7px 16px; border-radius: 999px;
+  font: inherit; font-size: 13px; font-weight: 650; color: #a9bcd6; cursor: pointer;
+}
+.painel-bi__periodo button:hover { color: #ffffff; }
+.painel-bi__periodo button.ativo {
+  color: #ffffff; background: linear-gradient(120deg,#0866ff,#1f9dff);
+  box-shadow: 0 6px 18px rgba(8,102,255,.55), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.painel-bi__periodo button:focus-visible,
+.painel-bi__tentar:focus-visible { outline: 3px solid rgba(125,211,252,.8); outline-offset: 2px; }
+.painel-bi__secao { margin-top: 18px; }
+.painel-bi__rotulo {
+  font-size: 12.5px; letter-spacing: .09em; text-transform: uppercase;
+  color: #8299b8; font-weight: 750; margin-bottom: 10px;
+}
+.painel-bi__rotulo--respiro { margin-top: 18px; }
+.painel-bi__cartao {
+  position: relative; overflow: hidden; padding: 18px; border-radius: 20px;
+  background: linear-gradient(150deg, rgba(255,255,255,.09), rgba(255,255,255,.055) 55%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(160,200,255,.18);
+  box-shadow: 0 18px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.painel-bi__cartao::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(190,225,255,.65), transparent);
+}
+.painel-bi__funil { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+@media (min-width: 1024px) { .painel-bi__funil { grid-template-columns: repeat(4,1fr); } }
+.painel-bi__cartao--funil::after {
+  content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%;
+  right: -70px; top: -80px; pointer-events: none;
+  background: radial-gradient(circle, var(--bi-glow, rgba(47,139,255,.4)), transparent 70%);
+}
+.painel-bi__icone {
+  width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+  margin-bottom: 12px; background: rgba(255,255,255,.08);
+  border: 1px solid rgba(160,200,255,.18);
+}
+.painel-bi__icone svg {
+  width: 19px; height: 19px; stroke: var(--bi-cor,#7dd3fc); fill: none;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.painel-bi__numero {
+  font-size: 42px; font-weight: 820; line-height: 1; letter-spacing: -.02em;
+  text-shadow: 0 4px 24px rgba(47,139,255,.35);
+}
+.painel-bi__nome { font-weight: 700; font-size: 14.5px; margin-top: 7px; }
+.painel-bi__detalhe { color: #a9bcd6; font-size: 12.5px; margin-top: 3px; }
+.painel-bi__taxa {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 11px;
+  font-size: 12px; font-weight: 750; color: #7bf0c4;
+  background: rgba(46,230,168,.13); border: 1px solid rgba(46,230,168,.4);
+  border-radius: 999px; padding: 3px 10px;
+}
+.painel-bi__mini {
+  margin-top: 14px; height: 5px; border-radius: 999px;
+  background: rgba(255,255,255,.09); overflow: hidden;
+}
+.painel-bi__mini i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg,#0866ff,#22d3ee);
+  box-shadow: 0 0 10px rgba(34,211,238,.7);
+}
+.painel-bi__anel { position: absolute; right: 16px; top: 16px; width: 52px; height: 52px; }
+.painel-bi__anel circle { fill: none; stroke-width: 5; }
+.painel-bi__anel-fundo { stroke: rgba(255,255,255,.12); }
+.painel-bi__anel-valor {
+  stroke: #2ee6a8; stroke-linecap: round;
+  transform: rotate(-90deg); transform-origin: center;
+  filter: drop-shadow(0 0 6px rgba(46,230,168,.8));
+}
+.painel-bi__grade { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .painel-bi__grade { grid-template-columns: 1fr 1fr; }
+  .painel-bi__atrito { grid-column: span 2; }
+}
+@media (min-width: 1280px) { .painel-bi__grade { grid-template-columns: 1.35fr 1fr 1fr; } }
+.painel-bi__coluna { display: grid; gap: 12px; }
+.painel-bi__linhas { display: grid; gap: 11px; margin-top: 2px; }
+.painel-bi__linhas--respiro { margin-top: 14px; }
+.painel-bi__linha {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 10px; font-size: 14px;
+}
+.painel-bi__linha span { color: #a9bcd6; }
+.painel-bi__linha b { font-size: 16px; font-weight: 760; }
+.painel-bi__grande { font-size: 34px; font-weight: 820; letter-spacing: -.02em; line-height: 1.1; }
+.painel-bi__grande-rotulo { color: #a9bcd6; font-size: 12.5px; margin-top: 2px; }
+.painel-bi__barra-disc {
+  display: grid; grid-template-columns: 104px 1fr 24px;
+  align-items: center; gap: 10px; font-size: 13.5px;
+}
+.painel-bi__barra-disc > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.painel-bi__trilha {
+  background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.06);
+  border-radius: 999px; height: 11px; overflow: hidden;
+}
+.painel-bi__preenche { height: 100%; border-radius: 999px; box-shadow: 0 0 12px rgba(34,211,238,.45); }
+.painel-bi__atrito {
+  border-color: rgba(251,191,36,.4);
+  background: linear-gradient(150deg, rgba(251,191,36,.14), rgba(251,191,36,.045) 55%);
+}
+.painel-bi__atrito .painel-bi__rotulo { color: #ffd98a; }
+.painel-bi__alerta {
+  display: flex; gap: 14px; align-items: center; border-radius: 16px;
+  padding: 14px; margin-bottom: 14px;
+  background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35);
+}
+.painel-bi__alerta-numero {
+  font-size: 36px; font-weight: 820; line-height: 1; color: #fbbf24;
+  text-shadow: 0 4px 22px rgba(251,191,36,.4);
+}
+.painel-bi__alerta p { font-size: 13px; color: #ffe9bb; line-height: 1.45; }
+.painel-bi__aviso {
+  margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  padding: 12px 16px; border-radius: 16px; font-size: 14px; color: #ffe9bb;
+  background: linear-gradient(150deg, rgba(251,191,36,.16), rgba(251,191,36,.06) 55%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(251,191,36,.4);
+}
+.painel-bi__tentar {
+  border: 0; background: transparent; font: inherit; font-weight: 750;
+  color: #7dd3fc; cursor: pointer; padding: 0;
+}
+.painel-bi__aviso-nota { font-size: 12px; color: #a9bcd6; }
+.painel-bi__estado { margin-top: 24px; font-size: 14px; color: #a9bcd6; }
+.painel-bi__vazio { margin-top: 16px; }
+.painel-bi__vazio-titulo { font-weight: 750; font-size: 15px; }
+.painel-bi__atualizando { opacity: .6; }
+.painel-bi__rodape { color: #8299b8; font-size: 12.5px; margin-top: 18px; line-height: 1.6; }
+@media (max-width: 680px) {
+  .painel-bi__titulo { font-size: 22px; }
+  .painel-bi__periodo { margin-left: 0; }
+  .painel-bi__numero { font-size: 34px; }
+  .painel-bi__anel { display: none; }
+  .painel-bi__cartao { padding: 15px; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .painel-bi__cartao, .painel-bi__periodo, .painel-bi__aviso,
+  .bi-glass-ativo .sidebar-app,
+  .bi-glass-ativo .topbar-mobile-app,
+  .bi-glass-ativo .mobile-nav-app {
+    background: linear-gradient(150deg, rgba(20,38,66,.94), rgba(11,22,42,.94));
+  }
+  .painel-bi__atrito {
+    background: linear-gradient(150deg, rgba(66,48,14,.94), rgba(42,32,10,.94));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .painel-bi__periodo button { transition: none; }
+}

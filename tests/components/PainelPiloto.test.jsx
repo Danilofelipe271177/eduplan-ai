@@ -157,3 +157,16 @@ test('sem cliente da conta, erro genérico com tentar de novo', async () => {
   render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
   await waitFor(() => expect(document.body.textContent).toContain('Não consegui atualizar os números agora.'));
 });
+
+test('glassmorphism v2: tela usa tema de vidro e atrito zero é calmo', async () => {
+  const dados = JSON.parse(JSON.stringify(AGREGADOS));
+  dados.atrito.pendentes_mais_48h = 0;
+  window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(dados) };
+  const { container } = render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  await waitFor(() => expect(document.body.textContent).toContain('Funil dos professores'));
+  expect(container.querySelector('main.painel-bi')).not.toBeNull();
+  expect(container.querySelectorAll('.painel-bi__cartao--funil')).toHaveLength(4);
+  expect(container.querySelectorAll('.painel-bi__anel')).toHaveLength(2);
+  expect(document.body.textContent).toContain('nenhum cadastro pendente');
+  expect(document.body.textContent).not.toContain('provável código preso no spam');
+});

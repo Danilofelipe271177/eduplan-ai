@@ -2396,8 +2396,10 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   // RENDER
   // ============================================================
 
+  // Painel do piloto (BI): tema glassmorphism escuro só nesta tela,
+  // aprovado por Danilo em 2026-12-24; resto do app intacto.
   return (
-    <div className="flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden">
+    <div className={`flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden${currentView === 'painel_piloto' && String((authUsuario && authUsuario.papel) || '').toLowerCase() === 'administrador' ? ' bi-glass-ativo' : ''}`}>
       {/* Toast Notification */}
       <window.Toast toastMessage={toastMessage} />
 
@@ -2429,7 +2431,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       <div className="flex-1 flex flex-col min-h-screen w-full min-w-0 max-w-full overflow-x-hidden md:ml-64 pb-36 md:pb-8">
 
         {/* TOP BAR MOBILE PWA NATIVA */}
-          <header className="md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex flex-col shadow-xs">
+          <header className="topbar-mobile-app md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex flex-col shadow-xs">
             <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentView('explorer')}>
               <img src="/icons/icon-192.png" alt="EduPlan AI" className="w-8 h-8 rounded-lg shadow-xs object-cover" />
