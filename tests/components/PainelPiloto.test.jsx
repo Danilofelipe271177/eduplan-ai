@@ -92,7 +92,7 @@ test('professor forçando a tela não busca nem recebe dado', () => {
   const biAgregado = jest.fn();
   window.DocenteConta = { biAgregado };
   render(React.createElement(window.PainelPiloto, { authPapel: 'professor' }));
-  expect(screen.getByText(/só para a administração do piloto/)).toBeInTheDocument();
+  expect(screen.getByText('Esta área é só para a administração do piloto.')).toBeInTheDocument();
   expect(biAgregado).not.toHaveBeenCalled();
 });
 
@@ -140,7 +140,7 @@ test('sessão expirada pede novo login, sem mostrar número', async () => {
   erro.codigo = 'sessao_invalida';
   window.DocenteConta = { biAgregado: jest.fn().mockRejectedValue(erro) };
   render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
-  expect(await screen.findByText(/Sua sessão expirou/)).toBeInTheDocument();
+  expect(await screen.findByText('Sua sessão expirou. Entre novamente para ver o painel.')).toBeInTheDocument();
   expect(screen.queryByText('Cadastrados')).not.toBeInTheDocument();
 });
 
