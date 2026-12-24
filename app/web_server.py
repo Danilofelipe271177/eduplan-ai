@@ -2,26 +2,26 @@
 """
 DocenteIA & BNCC Explorer — Entrypoint Principal do Backend FastAPI Modularizado.
 """
-import os
 import logging
+import os
 import time
-import traceback
 import uuid
+
 from fastapi import FastAPI, Request
-from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import FileResponse
 
 from app.core.rate_limiter import RateLimitMiddleware
-from app.routes.curriculum import router as curriculum_router
 from app.routes.ai import router as ai_router
 from app.routes.auth import router as auth_router
+from app.routes.contact import router as contact_router
+from app.routes.curriculum import router as curriculum_router
 from app.routes.documents import router as documents_router
 from app.routes.export import router as export_router
 from app.routes.pedagogical import router as pedagogical_router
-from app.routes.contact import router as contact_router
 from app.routes.rag import router as rag_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -29,7 +29,7 @@ logger = logging.getLogger("eduplan-ai")
 
 START_TIME = time.monotonic()
 
-from app.core.environment import is_production as _is_production_env
+from app.core.environment import is_production as _is_production_env  # noqa: E402 -- após logging/START_TIME
 
 # EDU-19: documentacao interativa fechada em producao.
 app = FastAPI(

@@ -3,10 +3,10 @@
 Módulo de Circuit Breaker com Memória de Curto Prazo (TTL).
 Evita latência cumulativa e timeouts em cascata quando um provedor de IA está instável ou indisponível.
 """
-import time
 import logging
+import time
 from enum import Enum
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger("eduplan-ai.circuit-breaker")
 

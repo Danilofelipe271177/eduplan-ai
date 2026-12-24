@@ -4,24 +4,20 @@ Serviço de Exportação DOCX Nativo OpenXML Profissional (python-docx).
 Gera arquivos Microsoft Word (.docx) diagramados com cabeçalho oficial, tabelas e caixas temáticas.
 """
 import io
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
+
 from docx import Document
-from docx.shared import Pt, RGBColor, Cm
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
+from docx.shared import Cm, Pt, RGBColor
 
-from app.services.plan_fields import (
-    COMPONENTE_NEUTRO as _COMPONENTE_NEUTRO,
-    as_list as _as_list,
-    audit_line_skills as _audit_line_skills,
-    derive_componente as _derive_componente,
-    normalize_rubrica as _normalize_rubrica,
-    plan_skills as _plan_skills,
-    resolve_serie_componente as _resolve_serie_componente,
-    skill_codes as _skill_codes,
-)
+from app.services.plan_fields import as_list as _as_list
+from app.services.plan_fields import audit_line_skills as _audit_line_skills
+from app.services.plan_fields import derive_componente as _derive_componente
+from app.services.plan_fields import normalize_rubrica as _normalize_rubrica
+from app.services.plan_fields import resolve_serie_componente as _resolve_serie_componente
 
 
 def _set_cell_bg(cell, hex_color: str):
@@ -101,14 +97,14 @@ def _render_rubric_table(doc, rubrica: dict, heading_color: str = '4C1D95'):
     rubric_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     rubric_tbl.style = 'Table Grid'
     hdr_cells = rubric_tbl.rows[0].cells
-    
+
     headers = [
         ('Em Desenvolvimento', 'FEE2E2', 'B91C1C'),
         ('Básico', 'FEF9C3', 'A16207'),
         ('Proficiente', 'DCFCE7', '15803D'),
         ('Avançado', 'DBEAFE', '1D4ED8')
     ]
-    
+
     for i, (title_text, bg_color, text_color) in enumerate(headers):
         _set_cell_bg(hdr_cells[i], bg_color)
         _set_cell_margins(hdr_cells[i], top=100, bottom=100, left=100, right=100)
@@ -117,7 +113,7 @@ def _render_rubric_table(doc, rubrica: dict, heading_color: str = '4C1D95'):
         r = p.add_run(title_text)
         r.font.bold = True
         r.font.color.rgb = RGBColor.from_string(text_color)
-    
+
     criterios = rubrica.get('criterios', [])
     if not criterios:
         row = rubric_tbl.add_row().cells
@@ -138,7 +134,7 @@ def _render_rubric_table(doc, rubrica: dict, heading_color: str = '4C1D95'):
                 _set_cell_bg(row_name[0], 'F1F5F9')
                 p = row_name[0].paragraphs[0]
                 p.add_run(f"Critério: {name}").font.bold = True
-            
+
             row = rubric_tbl.add_row().cells
             row[0].text = str(crit.get('em_desenvolvimento', ''))
             row[1].text = str(crit.get('basico', ''))
@@ -164,12 +160,12 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     duracao = plan_data.get('duration') or plan_data.get('duracao') or '2 Aulas (100 min)'
     metodologia = plan_data.get('methodology') or 'Investigativa / Problematizadora'
     visao_geral = plan_data.get('visao_geral') or ''
-    objetivos = plan_data.get('objetivos') or []
+    _objetivos = plan_data.get('objetivos') or []  # extraído; seção ainda não renderizada no DOCX
     habilidades = plan_data.get('skills') or plan_data.get('habilidades') or []
-    materiais = plan_data.get('materiais_necessarios') or []
+    _materiais = plan_data.get('materiais_necessarios') or []  # extraído; seção ainda não renderizada no DOCX
     recursos = plan_data.get('recursos_digitais') or []
-    preparacao = plan_data.get('preparacao_necessaria') or []
-    equivocos = plan_data.get('equivocos_comuns') or []
+    _preparacao = plan_data.get('preparacao_necessaria') or []  # extraído; seção ainda não renderizada no DOCX
+    _equivocos = plan_data.get('equivocos_comuns') or []  # extraído; seção ainda não renderizada no DOCX
     atividades = plan_data.get('atividades') or []
     avaliacao = plan_data.get('avaliacao') or {}
 
@@ -238,15 +234,15 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
             _set_cell_bg(row_cells[1], 'FFFFFF')
             _set_cell_margins(row_cells[0], top=100, bottom=100, left=120, right=120)
             _set_cell_margins(row_cells[1], top=100, bottom=100, left=120, right=120)
-            
+
             c_code = h.get('codigo') or h.get('código') or 'BNCC'
             c_desc = h.get('habilidade') or h.get('descricao') or ''
-            
+
             r_c = row_cells[0].paragraphs[0].add_run(c_code)
             r_c.font.bold = True
             r_c.font.size = Pt(9.5)
             r_c.font.color.rgb = RGBColor(67, 56, 202)
-            
+
             r_d = row_cells[1].paragraphs[0].add_run(c_desc)
             r_d.font.size = Pt(9.5)
 
@@ -345,13 +341,13 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
         _add_section_heading(doc, 'Instrumento Avaliativo & Ticket de Saída')
         t_av = avaliacao.get('tarefa') or ''
         r_av = avaliacao.get('resposta_exemplar') or ''
-        
+
         if t_av:
             p_t = doc.add_paragraph()
             r_th = p_t.add_run('Questão Formativa (Ticket de Saída): ')
             r_th.font.bold = True
             p_t.add_run(t_av)
-            
+
         if r_av:
             p_r = doc.add_paragraph()
             r_rh = p_r.add_run('Resposta Exemplar Esperada: ')
@@ -466,7 +462,7 @@ def generate_student_worksheet_docx(plan_data: Dict[str, Any]) -> io.BytesIO:
     # Self-evaluation section
     doc.add_paragraph()
     _add_section_heading(doc, 'Autoavaliação', hex_color='14532D')
-    
+
     objetivos = plan_data.get('objetivos') or ["entender o conteúdo abordado", "aplicar os conceitos na prática"]
     for obj in objetivos:
         p_obj = doc.add_paragraph()
@@ -512,7 +508,7 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
     _add_section_heading(doc, 'Orientações Gerais', hex_color='4C1D95')
     visao_geral = plan_data.get('visao_geral') or 'Este documento contém diretrizes para a condução das atividades.'
     doc.add_paragraph(visao_geral)
-    
+
     materiais = plan_data.get('materiais_necessarios') or []
     if materiais:
         p_mat = doc.add_paragraph()
@@ -584,7 +580,7 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
                 _set_cell_margins(cell, top=100, bottom=100, left=100, right=100)
                 if cell.paragraphs and cell.paragraphs[0].runs:
                     cell.paragraphs[0].runs[0].font.size = Pt(9.5)
-        
+
         doc.add_paragraph()
 
     # Commented Answers
@@ -598,7 +594,7 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
         _set_cell_bg(c_gab, 'F5F3FF')
         _set_cell_borders(c_gab, left=('single', '18', '7C3AED'))
         _set_cell_margins(c_gab, top=100, bottom=100, left=140, right=140)
-        
+
         if t_av:
             p1 = c_gab.paragraphs[0]
             p1.add_run("Questão: ").font.bold = True
@@ -616,7 +612,7 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
     rubrica = rubric_data or avaliacao.get('rubrica')
     if rubrica:
         _render_rubric_table(doc, rubrica, heading_color='4C1D95')
-        
+
         doc.add_paragraph()
 
     # Intervention suggestions

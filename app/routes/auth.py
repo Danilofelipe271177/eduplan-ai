@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """Rotas de autenticação (login JWT)."""
 import logging
-from typing import Dict, Any
+from typing import Any, Dict
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from app.core.auth import authenticate, auth_configured, create_token, require_auth
+
+from app.core.auth import auth_configured, authenticate, create_token, require_auth
 from app.core.rate_limiter import rate_limit
 
 logger = logging.getLogger("eduplan-ai.routes")

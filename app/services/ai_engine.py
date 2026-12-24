@@ -5,28 +5,28 @@ Motor Pedagógico e Orquestrador Universal de IA com Circuit Breakers e Semantic
 Versão consolidada - eliminação de código duplicado.
 Todas as funções públicas são async. Use run_sync() para chamadas síncronas.
 """
-import os
-import re
+import asyncio
 import json
 import logging
-import asyncio
+import os
+import re
 import unicodedata
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
 
 import httpx
 
 from app.core.circuit_breaker import circuit_registry
-from app.core.url_validator import get_safe_ollama_url, SSRFError
+from app.core.url_validator import SSRFError, get_safe_ollama_url
+from app.services.recursos_catalog import (
+    build_prompt_block,
+    resolve_ids,
+    select_recursos,
+)
 from bncc_mcp.pdf_loader import extract_relevant_rag_context
 from bncc_mcp.source_guard import (
     SOURCE_GUARD_INSTRUCTION,
     build_official_source_block,
     validate_plan_text,
-)
-from app.services.recursos_catalog import (
-    build_prompt_block,
-    resolve_ids,
-    select_recursos,
 )
 
 logger = logging.getLogger("eduplan-ai.ai-engine")
@@ -49,17 +49,17 @@ def _sanitize_rag_input(text: str, max_chars: int = 10000) -> str:
     """Sanitiza input de RAG/custom instructions para prevenir prompt injection."""
     if not text:
         return ""
-    
+
     sanitized = text
-    
+
     for pattern in _INJECTION_PATTERNS:
         sanitized = re.sub(pattern, "[CONTEUDO REMOVIDO - PADRAO NAO PERMITIDO]", sanitized)
-    
+
     sanitized = sanitized.strip()
-    
+
     if len(sanitized) > max_chars:
         sanitized = sanitized[:max_chars] + "\n[CONTEUDO TRUNCADO]"
-    
+
     return sanitized
 
 
@@ -84,7 +84,7 @@ def _build_rubrica_reference_block() -> str:
 
     dims = rubrica.get("dimensions", {})
     block_parts = []
-    for dim_key, dim_data in dims.items():
+    for _dim_key, dim_data in dims.items():
         name = dim_data.get("name", "")
         weight = dim_data.get("weight", 0)
         desc = dim_data.get("description", "")
@@ -207,8 +207,8 @@ async def _get_http_client() -> httpx.AsyncClient:
     if _http_client is not None and _http_client_loop_id != current_loop_id:
         try:
             await _http_client.aclose()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("fechar cliente HTTP antigo falhou; seguindo: %s", exc)
         _http_client = None
 
     if _http_client is None or _http_client.is_closed:
@@ -333,13 +333,13 @@ async def _retry_with_backoff(coro_factory, max_retries=3, base_delay=1.0, max_d
             last_exception = e
             if attempt < max_retries - 1:
                 delay = min(base_delay * (2 ** attempt), max_delay)
-                jitter = random.uniform(0, delay * 0.3)
+                jitter = random.uniform(0, delay * 0.3)  # noqa: S311 -- jitter de retry, não criptográfico
                 wait = delay + jitter
                 logger.warning(f"[Retry] Tentativa {attempt + 1}/{max_retries} falhou: {type(e).__name__}: {e}. Retry em {wait:.1f}s...")
                 await asyncio.sleep(wait)
             else:
                 logger.warning(f"[Retry] Todas as {max_retries} tentativas falharam: {type(e).__name__}: {e}")
-        except Exception as e:
+        except Exception:
             raise
     raise last_exception
 
@@ -460,7 +460,7 @@ def run_sync(coro):
                 return future.result(timeout=200)
             except concurrent.futures.TimeoutError:
                 logger.error("[run_sync] Timeout ao aguardar resposta da IA (200s excedidos)")
-                raise TimeoutError("Tempo limite excedido ao aguardar resposta do provedor de IA")
+                raise TimeoutError("Tempo limite excedido ao aguardar resposta do provedor de IA") from None
     else:
         return asyncio.run(coro)
 
@@ -500,8 +500,8 @@ def _parse_plan_json(raw: str) -> Optional[dict]:
         if match:
             try:
                 return json.loads(match.group())
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("JSON da resposta da IA ilegível; tentando próximo formato: %s", exc)
     return None
 
 
@@ -518,7 +518,6 @@ def _build_fallback_plan(
 ) -> dict:
     """Gera plano de aula fallback determinístico quando IA falha."""
     all_habilidades_bncc = [f"{s.get('codigo', 'N/A')}: {s.get('habilidade', '')}" for s in skills_data]
-    primary_code = skills_data[0].get("codigo", "N/A") if skills_data else "N/A"
     # Recursos digitais: seleção determinística do catálogo (nunca URLs escritas).
     recursos_digitais = select_recursos(
         disciplina=component,
@@ -537,7 +536,7 @@ def _build_fallback_plan(
             "habilidades_bncc": all_habilidades_bncc,
             "objetivos_aprendizagem": [
                 f"Compreender os conceitos base de {knowledge_obj}.",
-                f"Analisar aplicações práticas na sociedade."
+                "Analisar aplicações práticas na sociedade."
             ],
             "questoes_essenciais": [
                 f"Qual o impacto de {knowledge_obj} no cotidiano?"
@@ -908,8 +907,8 @@ def _post_process_plan(ai_generated: dict, skills_data: list,
                 if c not in cleaned and c in _REG2:
                     cleaned.append(c)
             ai_generated["habilidades_bncc_selecionadas"] = cleaned
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("limpeza de habilidades selecionadas falhou; mantendo original: %s", exc)
 
     if alignment_report["alignment_score"] < 50:
         ai_generated["_alignment_warnings"] = alignment_report["warnings"]
@@ -991,7 +990,7 @@ def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, durati
             f"Eixo/UT: {s.get('unidade_tematica') or s.get('eixo','')}, "
             f"Objeto: {s.get('objeto_conhecimento','')})"
         )
-        if 'conhecimento_previo' in s and s['conhecimento_previo']:
+        if s.get('conhecimento_previo'):
             conhecimentos_previos.add(s['conhecimento_previo'])
 
     skills_block = "\n".join(skill_lines)
@@ -1346,7 +1345,7 @@ async def _generate_learning_objectives_async(
 Retorne um JSON no formato:
 {{"objectives": ["- Compreender...", "- Analisar...", "- Elaborar..."]}}"""
 
-    raw_response, engine = await _aexecute_universal_ai(
+    raw_response, _engine = await _aexecute_universal_ai(
         prompt=prompt,
         system=system_prompt,
         temperature=0.6,
@@ -1360,15 +1359,15 @@ Retorne um JSON no formato:
                 return [f"- {o.lstrip('-• ')}" for o in data["objectives"] if isinstance(o, str) and o.strip()]
             elif isinstance(data, list):
                 return [f"- {o.lstrip('-• ')}" for o in data if isinstance(o, str) and o.strip()]
-        
-        lines = [l.strip() for l in raw_response.split('\n') if l.strip().startswith(('-', '•', '1.', '2.', '3.'))]
+
+        lines = [linha.strip() for linha in raw_response.split('\n') if linha.strip().startswith(('-', '•', '1.', '2.', '3.'))]
         if lines:
-            return [f"- {l.lstrip('-•123456789. ')}" for l in lines if l.strip()]
+            return [f"- {linha.lstrip('-•123456789. ')}" for linha in lines if linha.strip()]
 
     return [
         f"- Identificar os conceitos e características fundamentais de {theme or obj_conhecimento}, contextualizando sua importância curricular.",
         f"- Analisar criticamente as causas, impactos e aplicações práticas de {theme or obj_conhecimento} através da investigação.",
-        f"- Elaborar sínteses colaborativas e propostas reflexivas alinhadas às competências da BNCC."
+        "- Elaborar sínteses colaborativas e propostas reflexivas alinhadas às competências da BNCC."
     ]
 
 
@@ -1566,8 +1565,8 @@ Reescreva o campo acima aplicando a instrução do professor. Mantenha o context
                     if isinstance(v, str) and v.strip():
                         cleaned = v.strip()
                         break
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("extração de texto da resposta falhou; tentando próximo formato: %s", exc)
         for marker in ['```json', '```JSON', '```', '---']:
             cleaned = cleaned.replace(marker, '').strip()
         return {

@@ -2,19 +2,22 @@
 """
 Rotas de Exportação (.docx) e Gestão de Planos Salvos.
 """
-from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, Response, HTTPException, Depends
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
+
+from app.core.auth import require_auth
+from app.core.rate_limiter import rate_limit
+from app.core.store import list_plans as store_list_plans
+from app.core.store import save_plan as store_save_plan
 from app.services.docx_generator import (
     generate_docx_plan,
+    generate_material_docx,
     generate_student_worksheet_docx,
     generate_teacher_guide_docx,
-    generate_material_docx
 )
 from app.services.pdf_generator import generate_pdf_plan
-from app.core.rate_limiter import rate_limit
-from app.core.auth import require_auth
-from app.core.store import list_plans as store_list_plans, save_plan as store_save_plan
 
 router = APIRouter(tags=["Exportação & Planos"])
 
@@ -148,7 +151,7 @@ def export_docx(plan: ExportPlanRequest):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}")
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}") from None
 
 @router.post("/api/export/pdf", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def export_pdf(plan: ExportPlanRequest):
@@ -163,7 +166,7 @@ def export_pdf(plan: ExportPlanRequest):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar PDF: {e}")
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar PDF: {e}") from None
 
 
 @router.post("/api/export/docx/student-worksheet", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
@@ -178,7 +181,7 @@ def export_student_worksheet(plan: ExportPlanRequest):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}")
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}") from None
 
 @router.post("/api/export/docx/teacher-guide", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def export_teacher_guide(data: TeacherGuideRequest):
@@ -193,7 +196,7 @@ def export_teacher_guide(data: TeacherGuideRequest):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}")
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}") from None
 
 @router.post("/api/export/material-docx", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def export_material_docx(body: MaterialDocxRequest):
@@ -215,9 +218,9 @@ def export_material_docx(body: MaterialDocxRequest):
     except HTTPException:
         raise
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=f"Payload inválido: {e}")
+        raise HTTPException(status_code=400, detail=f"Payload inválido: {e}") from None
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}")
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}") from None
 
 class SavePlanRequest(BaseModel):
     """Plano a persistir no backend, vinculado ao owner autenticado (EDU-03)."""
@@ -241,7 +244,7 @@ def save_plan(body: SavePlanRequest, user: str = Depends(require_auth)):
     try:
         store_save_plan(plan_id, owner, payload)
     except PermissionError:
-        raise HTTPException(status_code=403, detail="Plano pertence a outro usuário")
+        raise HTTPException(status_code=403, detail="Plano pertence a outro usuário") from None
     return {"status": "success", "plan": {"id": plan_id, "owner": owner, "data": payload}}
 
 

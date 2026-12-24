@@ -39,6 +39,9 @@ com Babel no navegador). Em produção, sirva sempre o build.
 
 ```bash
 .venv/bin/pytest -q        # Python
+pip install ruff==0.17.8   # lint Python (versão fixada, config no pyproject.toml)
+ruff check .               # erros reais, imports, bugbear e segurança básica
+ruff format <arquivos>     # formata só o que você alterou (rodada completa pendente)
 npx jest --coverage        # frontend (thresholds no package.json)
 npx playwright test        # E2E + a11y
 ```

@@ -5,27 +5,27 @@ PDF com OpenDataLoader e conversão em Markdown.
 """
 
 from .pdf_loader import (
+    HeuristicMarkdownFormatter,
+    OpenDataLoaderStrategy,
     PDFExtractionResult,
     PDFLoaderStrategy,
-    OpenDataLoaderStrategy,
     PyPDFStrategy,
-    HeuristicMarkdownFormatter,
     ResilientPDFLoader,
-    load_pdf,
     extract_text_and_tables,
     get_available_strategies,
+    load_pdf,
 )
 
 __version__ = "0.2.0"
 
 __all__ = [
+    "HeuristicMarkdownFormatter",
+    "OpenDataLoaderStrategy",
     "PDFExtractionResult",
     "PDFLoaderStrategy",
-    "OpenDataLoaderStrategy",
     "PyPDFStrategy",
-    "HeuristicMarkdownFormatter",
     "ResilientPDFLoader",
-    "load_pdf",
     "extract_text_and_tables",
     "get_available_strategies",
+    "load_pdf",
 ]

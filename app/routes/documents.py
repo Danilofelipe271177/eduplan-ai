@@ -2,22 +2,27 @@
 """
 Rotas de Documentos, Upload e Extração Estruturada de PDF (RAG).
 """
+import logging
+import re
 import time
 import uuid
-import re
 from collections import OrderedDict
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
-from bncc_mcp.pdf_loader import PDFDocumentLoader
-from app.core.rate_limiter import rate_limit
+
 from app.core.auth import require_auth
+from app.core.rate_limiter import rate_limit
+from app.core.store import delete_document as delete_persisted_document
+from app.core.store import get_document as get_persisted_document
 from app.core.store import (
-    save_document,
-    get_document as get_persisted_document,
-    delete_document as delete_persisted_document,
     purge_expired_documents,
+    save_document,
 )
+from bncc_mcp.pdf_loader import PDFDocumentLoader
+
+logger = logging.getLogger("eduplan-ai.documents")
 
 router = APIRouter(tags=["Documentos & RAG"])
 
@@ -107,14 +112,14 @@ def _extract_xlsx_markdown(content_bytes: bytes, filename: str = "planilha.xlsx"
     try:
         import openpyxl
     except ImportError:
-        raise HTTPException(status_code=400, detail="Planilha .xlsx não suportada neste ambiente (openpyxl ausente)")
+        raise HTTPException(status_code=400, detail="Planilha .xlsx não suportada neste ambiente (openpyxl ausente)") from None
     try:
         import io as _io
         wb = openpyxl.load_workbook(_io.BytesIO(content_bytes), read_only=True, data_only=True)
         ws = wb.active
         rows = list(ws.iter_rows(values_only=True))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Planilha inválida ou ilegível: {e}")
+        raise HTTPException(status_code=400, detail=f"Planilha inválida ou ilegível: {e}") from None
     # Limitar para não estourar contexto RAG
     rows = [r for r in rows if any(c not in (None, "") for c in r)][:201]
     md_lines: list[str] = []
@@ -228,15 +233,15 @@ async def upload_document(
             {"section": c.section_title, "page": c.page_number, "content": c.content}
             for c in _chunks[:200]
         ]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("índice RAG do documento falhou; upload segue: %s", exc)
 
     # Fase 2: persiste também no SQLite (L2); TTLDict segue como L1.
     # Best-effort: falha de disco nunca quebra o upload.
     try:
         save_document(doc_id, owner or "anonymous", filename, extracted.get("text", ""))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("persistência SQLite do documento falhou (best-effort): %s", exc)
 
     return {
         "status": "success",
@@ -297,8 +302,8 @@ def delete_document(doc_id: str, owner: str = Depends(require_auth)):
         removed = True
     try:
         removed = delete_persisted_document(doc_id, owner) or removed
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("remoção persistida do documento falhou; seguindo: %s", exc)
     if not removed:
         raise HTTPException(status_code=404, detail="Documento não encontrado")
     return {"status": "success", "deleted": doc_id}

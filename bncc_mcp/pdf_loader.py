@@ -13,7 +13,7 @@ import io
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union, BinaryIO
+from typing import Any, BinaryIO, Dict, List, Optional, Union
 
 
 class PDFExtractionResult:
@@ -276,8 +276,8 @@ class PyPDFStrategy(PDFLoaderStrategy):
                 formatted_lines = []
                 table_buffer = []
 
-                for l in lines:
-                    cols = [c.strip() for c in re.split(r" {2,}|\t", l.strip()) if c.strip()]
+                for linha in lines:
+                    cols = [c.strip() for c in re.split(r" {2,}|\t", linha.strip()) if c.strip()]
                     if len(cols) >= 2:
                         table_buffer.append(cols)
                     else:
@@ -289,7 +289,7 @@ class PyPDFStrategy(PDFLoaderStrategy):
                         elif table_buffer:
                             formatted_lines.append(" | ".join(table_buffer[0]))
                         table_buffer = []
-                        formatted_lines.append(l)
+                        formatted_lines.append(linha)
 
                 if len(table_buffer) >= 2:
                     extracted_tables.append(table_buffer)
@@ -358,7 +358,7 @@ class ResilientPDFLoader:
             if not extracted:
                 words = re.findall(r"[A-Za-z0-9À-ÿ,.:;!?\-]{3,}", raw_text)
                 extracted = [" ".join(words[:500])]
-            
+
             clean_text = HeuristicMarkdownFormatter.clean_and_format("\n".join(extracted))
             md_text = f"## Conteúdo Extraído (Fallback)\n\n{clean_text}"
             return PDFExtractionResult(
@@ -521,17 +521,17 @@ def get_available_strategies() -> List[str]:
     """Lista as bibliotecas de processamento de PDF disponíveis no ambiente."""
     available = []
     try:
-        import pdfplumber
+        import pdfplumber  # noqa: F401 -- sonda de disponibilidade
         available.append("pdfplumber")
     except ImportError:
         pass
     try:
-        import pypdf
+        import pypdf  # noqa: F401 -- sonda de disponibilidade
         available.append("pypdf")
     except ImportError:
         pass
     try:
-        import PyPDF2
+        import PyPDF2  # noqa: F401 -- sonda de disponibilidade
         available.append("PyPDF2")
     except ImportError:
         pass
@@ -617,7 +617,7 @@ class SemanticChunker:
             header = lines[:2] if len(lines) >= 2 else lines[:1]
             body = lines[2:] if len(lines) >= 2 else []
             buf: List[str] = list(header)
-            buf_len = sum(len(l) for l in buf)
+            buf_len = sum(len(linha) for linha in buf)
             for ln in body:
                 if buf_len + len(ln) + 1 > ceiling and buf_len > 0:
                     chunks.append(
@@ -630,8 +630,8 @@ class SemanticChunker:
                         )
                     )
                     chunk_idx += 1
-                    buf = list(header) + [ln]
-                    buf_len = sum(len(l) for l in buf)
+                    buf = [*header, ln]
+                    buf_len = sum(len(linha) for linha in buf)
                 else:
                     buf.append(ln)
                     buf_len += len(ln) + 1
@@ -665,7 +665,7 @@ class SemanticChunker:
 
         chunks: List[SemanticChunk] = []
         lines = markdown_text.splitlines()
-        
+
         current_section = "Introdução"
         current_page = 1
         current_buffer: List[str] = []
@@ -718,7 +718,7 @@ class SemanticChunker:
 
             current_buffer.append(line)
 
-            current_len = sum(len(l) for l in current_buffer)
+            current_len = sum(len(linha) for linha in current_buffer)
             if current_len >= self.max_chunk_size and not in_table:
                 flush_buffer()
             elif current_len >= self.target_chunk_size and not in_table:
@@ -764,7 +764,7 @@ class SemanticChunker:
         query_codes = {m.group(0).lower() for m in code_pat.finditer(query_or_terms)}
 
         raw_scores: List[float] = []
-        for chunk, (text_lower, title_lower) in zip(chunks, lowered):
+        for chunk, (text_lower, title_lower) in zip(chunks, lowered, strict=True):
             score = 0.0
             for t in terms:
                 tf = text_lower.count(t)
@@ -781,7 +781,7 @@ class SemanticChunker:
 
         lo, hi = min(raw_scores), max(raw_scores)
         if hi > lo:
-            for chunk, raw in zip(chunks, raw_scores):
+            for chunk, raw in zip(chunks, raw_scores, strict=True):
                 chunk.score = (raw - lo) / (hi - lo)
         else:
             fill = 1.0 if hi > 0 else 0.0

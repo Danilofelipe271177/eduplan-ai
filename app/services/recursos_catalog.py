@@ -44,7 +44,7 @@ _STOPWORDS = {
     "em", "entre", "essa", "esse", "esta", "este", "estao", "fazer", "mais",
     "na", "nas", "no", "nos", "numa", "num", "o", "os", "para", "pela",
     "pelo", "por", "que", "qual", "quando", "quem", "sem", "ser", "sob",
-    "sobre", "sua", "seu", "os", "ao", "as", "um", "uma", "tema", "aula",
+    "sobre", "sua", "seu", "ao", "um", "uma", "tema", "aula",
     "plano", "estudo", "conteudo", "aprender", "estudar", "aluno", "alunos",
     "professor", "professora", "sala", "estudantes", "aprendizagem",
 }
@@ -254,7 +254,7 @@ def _score_recurso(recurso: Dict[str, Any], *, disciplina_norm: str,
 def _hash_desempate(disciplina: Any, serie: Any, tema: Any, item_id: str) -> str:
     """SHA-1 estável do desempate: mesma consulta -> mesma ordem; consulta diferente, outra ordem."""
     chave = f"{disciplina or ''}|{serie or ''}|{tema or ''}|{item_id}"
-    return hashlib.sha1(chave.encode("utf-8")).hexdigest()
+    return hashlib.sha1(chave.encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 # Grupos de tipo exigidos no mix (nome -> tipos do catálogo que os satisfazem).

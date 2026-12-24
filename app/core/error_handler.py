@@ -5,9 +5,8 @@ Centraliza o pattern try/except usado em todas as rotas, garantindo
 respostas de erro consistentes e reduzindo código duplicado.
 """
 import logging
-from fastapi import HTTPException, Request
-from fastapi.responses import JSONResponse
-from starlette.responses import Response
+
+from fastapi import HTTPException
 
 logger = logging.getLogger("eduplan-ai.error-handler")
 
@@ -50,12 +49,12 @@ def handle_route_errors(
             except Exception as e:
                 logger.log(
                     getattr(logging, log_level.upper(), logging.error),
-                    f"[RouteError] {func.__name__}: {type(e).__name__}: {str(e)}",
+                    f"[RouteError] {func.__name__}: {type(e).__name__}: {e!s}",
                     exc_info=True,
                 )
                 raise HTTPException(
                     status_code=status_code,
-                    detail={"status": "error", "message": f"{detail_prefix}: {str(e)}"},
-                )
+                    detail={"status": "error", "message": f"{detail_prefix}: {e!s}"},
+                ) from None
         return wrapper
     return decorator

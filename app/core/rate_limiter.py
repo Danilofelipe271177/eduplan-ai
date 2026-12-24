@@ -3,12 +3,13 @@
 Módulo de Rate Limiting (Controle de Taxa de Requisições)
 Implementa algoritmo Sliding Window em memória com suporte a proxies e headers RFC.
 """
+import logging
 import os
 import time
-import logging
 from collections import defaultdict
-from typing import Callable, Optional
-from fastapi import Request, HTTPException, status
+from typing import Callable
+
+from fastapi import HTTPException, Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse, Response
 
@@ -41,28 +42,27 @@ class SlidingWindowRateLimiter:
 
     def is_allowed(self, key: str, limit: int, window: int) -> tuple[bool, int, int, int]:
         now = time.time()
-        
+
         # Prevenção de memory leak: limpa chaves antigas se o dicionário crescer muito
         if len(self._records) > 5000:
             cutoff_global = now - window
             keys_to_delete = [k for k, v in self._records.items() if not v or v[-1] <= cutoff_global]
             for k in keys_to_delete:
                 del self._records[k]
-                
+
         cutoff = now - window
         timestamps = [t for t in self._records[key] if t > cutoff]
         self._records[key] = timestamps
         count = len(timestamps)
-        remaining = max(0, limit - count)
         reset_seconds = int(window - (now - timestamps[0])) if timestamps else window
-        
+
         if count == 0:
             if key in self._records:
                 del self._records[key]
-                
+
         if count >= limit:
             return False, 0, limit, max(1, reset_seconds)
-            
+
         self._records[key].append(now)
         return True, max(0, limit - (count + 1)), limit, max(1, reset_seconds)
 

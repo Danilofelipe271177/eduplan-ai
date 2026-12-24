@@ -6,8 +6,8 @@ os.environ.setdefault("EDUPLAN_ENV", "test")
 
 from fastapi.testclient import TestClient
 
-from app.web_server import app
 from app.core.privacy import minimize_personal_data
+from app.web_server import app
 from bncc_mcp.server import REGISTROS, ensure_mapa_foco_fonte, fonte_oficial_for
 
 client = TestClient(app, raise_server_exceptions=False)
@@ -71,9 +71,10 @@ def test_skill_forjada_nao_vira_fonte():
 
 
 def test_modelos_com_teto_de_campo():
-    from app.routes.ai import GeneratePlanRequest
     import pytest
     from pydantic import ValidationError
+
+    from app.routes.ai import GeneratePlanRequest
     with pytest.raises(ValidationError):
         GeneratePlanRequest(classroom_description="x" * 2001)
     # chave enviada por cliente antigo é ignorada, não quebra

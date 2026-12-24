@@ -102,7 +102,7 @@ def _banda(skill):
     else:
         nums = [int(n) for n in re.findall(r"\d+", ano)]
     if nums:
-        return "EF1" if max(nums) <= 5 else "EF2" if min(nums) >= 6 else "EF2"
+        return "EF1" if max(nums) <= 5 else "EF2"
     for k in ("EF01", "EF02", "EF03", "EF04", "EF05", "1º", "2º", "3º", "4º", "5º"):
         if k in ano or k in cod:
             return "EF1"
@@ -589,7 +589,7 @@ def main():
     # Snapshot PRÉ-enriquecimento (para backup + auditoria dos textos Reúna).
     pre_hashes = {str(s.get("codigo") or ""): _hash_mf(s)
                   for s in regs if _preserved(s)}
-    pre_rn_hashes = {str(s.get("codigo") or ""): _hash_mf(s)
+    _pre_rn_hashes = {str(s.get("codigo") or ""): _hash_mf(s)
                      for s in rn_regs if _preserved(s)}
 
     def cobertura(lst):

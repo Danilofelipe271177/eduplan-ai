@@ -82,8 +82,8 @@ def load_golden(path: str = GOLDEN_PATH) -> list[dict]:
 
 def baseline_search_fn(query: str, limit: int = 5) -> list[dict]:
     """Backend baseline: BNCCSemanticEngine (TF-IDF em memória)."""
-    from bncc_mcp.semantic_search import get_semantic_engine
     from app.core.text_utils import normalize_text
+    from bncc_mcp.semantic_search import get_semantic_engine
 
     engine = get_semantic_engine()
     res = engine.search(query, limit=limit)
@@ -116,8 +116,8 @@ def corpus_search_fn(query: str, limit: int = 5) -> list[dict]:
                  rn-ef, rn-computacao, rn-em) — evita classify_doc falhar
                  no caso rn-em (doc_id "rn-em" não tem marcador de EM no código).
     """
-    from bncc_mcp.rag_index import get_rag_index
     from app.core.text_utils import normalize_text
+    from bncc_mcp.rag_index import get_rag_index
 
     index = get_rag_index()
     results, _expanded, _ms = index.search(query, top_k=limit)
@@ -148,8 +148,8 @@ def fused_search_fn(query: str, limit: int = 5, skill_hint: str = "") -> list[di
     Usa RagIndex.search_fused(query, skill_hint) para refletir o uso real
     (ai_engine envia códigos + instruções). Mantém o mesmo contrato do eval.
     """
-    from bncc_mcp.rag_index import get_rag_index
     from app.core.text_utils import normalize_text
+    from bncc_mcp.rag_index import get_rag_index
 
     index = get_rag_index()
     results, _expanded, _ms, _inf = index.search_fused(
@@ -255,14 +255,14 @@ def run_eval(search_fn=None, k: int = 5, out_md: str = "docs/rag-evals/eval_rag_
     }
 
     by_cat: dict[str, dict] = {}
-    for p, g in zip(per_item, golden):
+    for p, g in zip(per_item, golden, strict=True):
         c = g["expected_doc"]
         by_cat.setdefault(c, {"n": 0, "cat_hit": 0, "kw_hit": 0, "mrr": 0.0})
         by_cat[c]["n"] += 1
         by_cat[c]["cat_hit"] += 1 if p["cat_hit_at_5"] else 0
         by_cat[c]["kw_hit"] += 1 if p["kw_hit_at_5"] else 0
         by_cat[c]["mrr"] += p["mrr"]
-    for c, v in by_cat.items():
+    for _c, v in by_cat.items():
         v["cat_hit_at_5"] = round(v["cat_hit"] / v["n"], 4)
         v["kw_hit_at_5"] = round(v["kw_hit"] / v["n"], 4)
         v["mrr"] = round(v["mrr"] / v["n"], 4)

@@ -1,19 +1,19 @@
 import json
 import os
 
+
 def generate_pedagogical_data(skill):
     codigo = skill.get('codigo', '')
     etapa = skill.get('etapa', '')
     ano = skill.get('ano_ou_faixa', '')
     eixo = skill.get('eixo') or skill.get('unidade_tematica') or 'Pensamento Computacional'
     hab = skill.get('habilidade', '')
-    objeto = skill.get('objeto_conhecimento', '')
     tag = skill.get('tag', '')
     is_rn = tag == 'Diretrizes do RN' or 'RN' in codigo
-    
+
     # 1. OBJETIVOS DE APRENDIZAGEM
     objetivos = []
-    
+
     if 'Educação Infantil' in etapa or 'EI' in codigo:
         objetivos = [
             f'Reconhecer e vivenciar os princípios básicos de {eixo.lower()} por meio de brincadeiras e experiências sensoriais.',
@@ -77,7 +77,7 @@ def generate_pedagogical_data(skill):
             'Aplicar metodologias ágeis e colaborativas no desenvolvimento de projetos tecnológicos integrados.',
             'Exercer liderança e cidadania digital transformadora voltada para inovação e desenvolvimento social.'
         ]
-        
+
     # Adicionar o desdobramento direto da habilidade como primeiro objetivo
     if hab:
         hab_clean = hab.strip().rstrip('.')
@@ -90,10 +90,10 @@ def generate_pedagogical_data(skill):
 
     # Formatar bullets
     obj_formatted = '\n'.join(['• ' + o.lstrip('• ') for o in objetivos])
-    
+
     # 2. COMENTÁRIOS PEDAGÓGICOS OFICIAIS
     contexto_doc = 'Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)' if is_rn else 'Complemento da BNCC Computação (Resolução CNE/CP nº 1/2022)'
-    
+
     comentarios = (
         f'Para o desenvolvimento desta habilidade ({codigo}), inserida no eixo {eixo} ({etapa}), '
         f'é fundamental proporcionar experiências práticas e contextualizadas aos estudantes. '
@@ -103,7 +103,7 @@ def generate_pedagogical_data(skill):
         f'A avaliação formativa deve priorizar o processo de raciocínio, a capacidade de depuração de erros e a autonomia do estudante, '
         f'em total conformidade com as orientações do {contexto_doc}.'
     )
-    
+
     return {
         'objetivos_aprendizagem': obj_formatted,
         'comentarios': comentarios

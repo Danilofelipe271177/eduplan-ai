@@ -112,7 +112,7 @@ def submit_contact(payload: ContactIn):
         raise HTTPException(
             status_code=503,
             detail="Não foi possível registrar sua mensagem agora. Tente novamente em instantes.",
-        )
+        ) from None
     # Log sem nome/mensagem (dado pessoal fica só na tabela contacts).
     logger.info(
         "Contato recebido protocol=%s email=%s assunto=%s page=%s msg_len=%d",

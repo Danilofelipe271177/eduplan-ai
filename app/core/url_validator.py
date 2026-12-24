@@ -4,11 +4,11 @@ Módulo de validação de URLs para prevenir SSRF (Server-Side Request Forgery).
 Protege contra: URL encoding, IPv6 mapped, decimal/octal IPs, null bytes, DNS rebinding.
 """
 import ipaddress
-import socket
-import re
-from urllib.parse import urlparse, unquote
-from typing import Optional, List, Tuple
 import logging
+import re
+import socket
+from typing import List, Optional
+from urllib.parse import unquote, urlparse
 
 from app.core.environment import is_production
 
@@ -37,7 +37,7 @@ LOOPBACK_RANGES = [
 BLOCKED_HOSTNAMES = [
     "localhost",
     "127.0.0.1",
-    "0.0.0.0",
+    "0.0.0.0",  # noqa: S104 -- entrada da blocklist SSRF, não bind
     "metadata.google.internal",  # GCP metadata
     "instance-data",             # AWS metadata
     "169.254.169.254",           # AWS/GCP metadata IP
@@ -249,21 +249,21 @@ def _check_ip_blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, allow_l
 def validate_url_security(url: str, allow_localhost: bool = False) -> bool:
     """
     Valida se uma URL é segura para requisições HTTP.
-    
+
     Protege contra:
     - URL encoding bypass (%31%36%39%2e...)
     - IPv6 mapped addresses (::ffff:169.254.169.254)
     - Decimal/octal/hex IPs (2852039166, 0251.0251.0251.0251, 0x7f000001)
     - Null byte injection (169.254.169.254%00.evil.com)
     - DNS rebinding (TOCTOU)
-    
+
     Args:
         url: URL a ser validada
         allow_localhost: Se True, permite localhost (apenas para desenvolvimento)
-    
+
     Returns:
         True se a URL é segura
-    
+
     Raises:
         SSRFError: Se a URL não for segura
     """
@@ -285,7 +285,7 @@ def validate_url_security(url: str, allow_localhost: bool = False) -> bool:
     try:
         parsed = urlparse(url)
     except Exception as e:
-        raise SSRFError(f"URL inválida: {e}")
+        raise SSRFError(f"URL inválida: {e}") from e
 
     # 4. Verificar protocolo
     if parsed.scheme not in ("http", "https"):
@@ -321,7 +321,7 @@ def validate_url_security(url: str, allow_localhost: bool = False) -> bool:
     try:
         # Primeiro tentar parse como IP (sem DNS)
         infos = socket.getaddrinfo(hostname, None, socket.AF_UNSPEC, socket.SOCK_STREAM)
-        for family, _, _, _, sockaddr in infos:
+        for _family, _, _, _, sockaddr in infos:
             ip_str = sockaddr[0]
             try:
                 ip = ipaddress.ip_address(ip_str)
@@ -336,7 +336,7 @@ def validate_url_security(url: str, allow_localhost: bool = False) -> bool:
         _record_blocked("dns-fail-closed", f"{hostname} ({e})")
         raise SSRFError(
             f"Não foi possível resolver o hostname com segurança: {hostname} — bloqueado (fail-closed)"
-        )
+        ) from e
 
     return True
 
@@ -344,12 +344,12 @@ def validate_url_security(url: str, allow_localhost: bool = False) -> bool:
 def sanitize_ollama_url(url: Optional[str], default_url: str, allow_client_url: bool = False) -> str:
     """
     Valida e sanitiza a URL do Ollama.
-    
+
     Args:
         url: URL fornecida pelo cliente (opcional)
         default_url: URL padrão do servidor
         allow_client_url: Se True, permite URL do cliente (NÃO recomendado em produção)
-    
+
     Returns:
         URL validada e segura
     """

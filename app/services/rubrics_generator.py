@@ -1,6 +1,11 @@
 import json
 import logging
-from app.services.ai_engine import _execute_universal_ai, _parse_plan_json, _build_rubrica_reference_block
+
+from app.services.ai_engine import (
+    _build_rubrica_reference_block,
+    _execute_universal_ai,
+    _parse_plan_json,
+)
 
 logger = logging.getLogger(__name__)
 

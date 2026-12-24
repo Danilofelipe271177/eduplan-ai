@@ -1,8 +1,9 @@
+import glob
 import json
 import os
-import glob
 import re
 import sys
+
 import pypdf
 
 sys.stdout.reconfigure(encoding='utf-8')
@@ -21,19 +22,19 @@ def extract_pdf_knowledge(pdf_path=None):
     pdf_path = pdf_files[0]
     print(f"Lendo PDF oficial: {pdf_path}")
     reader = pypdf.PdfReader(pdf_path)
-    
+
     # Mapeamento de código para texto bruto das páginas
     skill_pages = {}
     code_regex = re.compile(r'\((EI\d+CO\d+|EF\d+CO\d+[A-Z]*|EM\d+CO\d+[A-Z]*|RN-COMP-\d+)\)')
-    
-    for idx, page in enumerate(reader.pages):
+
+    for _idx, page in enumerate(reader.pages):
         text = page.extract_text() or ''
         matches = code_regex.findall(text)
         for code in set(matches):
             if code not in skill_pages:
                 skill_pages[code] = []
             skill_pages[code].append(text)
-            
+
     print(f"Mapeadas {len(skill_pages)} habilidades com páginas dedicadas no PDF!")
     return skill_pages
 
@@ -44,16 +45,15 @@ def build_unique_pedagogical_profile(skill, pdf_texts):
     ano = skill.get('ano_ou_faixa', '').strip()
     eixo = skill.get('eixo') or skill.get('unidade_tematica') or 'Pensamento Computacional'
     hab = skill.get('habilidade', '').strip()
-    objeto = skill.get('objeto_conhecimento', '').strip()
     tag = skill.get('tag', '')
     is_rn = tag == 'Diretrizes do RN' or 'RN' in codigo
-    
+
     # 1. OBJETIVOS DE APRENDIZAGEM DEDICADOS E PROGRESSIVOS
     # Analisamos o conteúdo intrínseco da habilidade para gerar objetivos personalizados
     objetivos = []
-    
+
     hab_lower = hab.lower()
-    
+
     # Objetivos específicos baseados na habilidade
     if 'padrão' in hab_lower or 'padrões' in hab_lower or 'repetição' in hab_lower:
         objetivos = [
@@ -162,29 +162,29 @@ def build_unique_pedagogical_profile(skill, pdf_texts):
             'Colaborar com a turma na troca de estratégias, teste de hipóteses e criação de soluções autônomas.',
             'Relacionar os conteúdos computacionais trabalhados com práticas e desafios reais da comunidade escolar.'
         ]
-        
+
     obj_formatted = '\n'.join(['• ' + o.lstrip('• ') for o in objetivos])
-    
+
     # 2. COMENTÁRIOS PEDAGÓGICOS OFICIAIS PROFUNDOS E EXCLUSIVOS
     # Extraímos informações do PDF se disponível
     pdf_snippets = []
     if codigo in pdf_texts:
         for raw_page in pdf_texts[codigo]:
             # Limpar e pegar parágrafos explicativos
-            lines = [l.strip() for l in raw_page.split('\n') if l.strip()]
-            for l in lines:
-                if any(kw in l.lower() for kw in ['plugada:', 'desplugada:', 'explicação', 'sugestões didáticas', 'exemplo']):
-                    pdf_snippets.append(l)
-    
+            lines = [linha.strip() for linha in raw_page.split('\n') if linha.strip()]
+            for linha in lines:
+                if any(kw in linha.lower() for kw in ['plugada:', 'desplugada:', 'explicação', 'sugestões didáticas', 'exemplo']):
+                    pdf_snippets.append(linha)
+
     # Construção do Comentário Pedagógico Oficial rico e específico
     doc_fonte = 'Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN)' if is_rn else 'Complemento da BNCC Computação (Parecer CNE/CP nº 2/2022)'
-    
+
     comentarios = (
         f'A habilidade {codigo} ({eixo} - {ano if ano else etapa}) tem como foco pedagógico {hab_lower.rstrip(".")}. '
         f'No processo de ensino-aprendizagem, é essencial que o professor articule atividades práticas e contextualizadas, '
         f'permitindo que os estudantes experimentem os conceitos de forma progressiva. '
     )
-    
+
     # Inserir recomendações metodológicas detalhadas
     if 'Educação Infantil' in etapa or 'EI' in codigo:
         comentarios += (
@@ -216,7 +216,7 @@ def build_unique_pedagogical_profile(skill, pdf_texts):
             f'tecnológicas para desafios reais de sua comunidade ou itinerários formativos. A avaliação deve priorizar a arquitetura do projeto, a consistência lógica, '
             f'a argumentação ética e o trabalho em equipe sob as diretrizes do {doc_fonte}.'
         )
-        
+
     return {
         'objetivos_aprendizagem': obj_formatted,
         'comentarios': comentarios

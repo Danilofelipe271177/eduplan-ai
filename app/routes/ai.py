@@ -2,27 +2,27 @@
 """
 Rotas de Inteligencia Artificial e Planejamento Pedagogico.
 """
+import logging
 import os
 import uuid
-import logging
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
-from fastapi import APIRouter, HTTPException, Depends, Header
-from bncc_mcp.server import REGISTROS
-from app.core.rate_limiter import rate_limit
+
 from app.core.auth import require_auth
 from app.core.circuit_breaker import circuit_registry
-from app.core.url_validator import get_safe_ollama_url, validate_url_security, SSRFError
+from app.core.rate_limiter import rate_limit
+from app.core.url_validator import SSRFError, get_safe_ollama_url
 from app.services.ai_engine import (
-    _aexecute_universal_ai,
-    _generate_pedagogical_lesson_plan_async,
-    _generate_learning_objectives_async,
-    _refine_single_field_async,
+    DEFAULT_OLLAMA_MODEL,
     _component_matches,
-    DEFAULT_OLLAMA_URL,
-    DEFAULT_OLLAMA_MODEL
+    _generate_learning_objectives_async,
+    _generate_pedagogical_lesson_plan_async,
+    _refine_single_field_async,
 )
 from app.services.material_engine import generate_material_async
+from bncc_mcp.server import REGISTROS
 
 router = APIRouter(prefix="/api/ai", tags=["Inteligência Artificial"])
 
@@ -132,16 +132,16 @@ async def test_connection(req: TestConnectionRequest):
     try:
         ollama_url = req.ollama_url or os.environ.get("OLLAMA_URL", "http://localhost:11434")
         ollama_model = req.ollama_model or os.environ.get("OLLAMA_MODEL", "gemma3:4b")
-        
+
         results = {}
-        
+
         # Testar apenas Ollama (provedores cloud desabilitados)
         try:
             import httpx
-            
+
             # Validar URL do Ollama para prevenir SSRF
             target_url = get_safe_ollama_url(ollama_url)
-            
+
             async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(f"{target_url}/api/tags")
                 ollama_result = {"available": resp.status_code == 200, "url": target_url}
@@ -152,21 +152,21 @@ async def test_connection(req: TestConnectionRequest):
                         model_names = [m.get("name", "") for m in models]
                         ollama_result["model_available"] = any(ollama_model in name for name in model_names)
                         ollama_result["available_models"] = model_names[:10]
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        logger.debug("sonda do Ollama falhou; seguindo sem o resultado: %s", exc)
                 results["ollama"] = ollama_result
         except SSRFError as e:
             logger.warning(f"[SSRF] test-connection bloqueado: {e}")
-            results["ollama"] = {"available": False, "error": f"URL bloqueada por segurança: {str(e)}"}
+            results["ollama"] = {"available": False, "error": f"URL bloqueada por segurança: {e!s}"}
         except Exception as e:
             results["ollama"] = {"available": False, "error": str(e)}
-        
+
         # Provedores cloud server-side: reportar disponibilidade sem expor chaves
         for _name, _env in (("gemini", "GEMINI_API_KEY"), ("groq", "GROQ_API_KEY")):
             _has_key = bool(os.environ.get(_env))
             results[_name] = {"available": _has_key, "server_managed": True,
                               **({} if _has_key else {"reason": f"{_env} não configurado no servidor"})}
-        
+
         return {
             "success": True,
             "provider": req.provider or "auto",
@@ -174,7 +174,7 @@ async def test_connection(req: TestConnectionRequest):
             "results": results
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao testar conexão: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao testar conexão: {e!s}") from None
 
 
 @router.get("/circuit-breakers", dependencies=[Depends(rate_limit(60, 60)), Depends(require_auth)])
@@ -188,9 +188,10 @@ def get_circuit_breaker_status():
 @router.get("/ollama-diagnostic", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
 async def ollama_diagnostic():
     """Diagnóstico completo da conexão Ollama local."""
-    import httpx
     import time
-    
+
+    import httpx
+
     ollama_url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
     ollama_model = os.environ.get("OLLAMA_MODEL", "gemma3:4b")
 
@@ -215,23 +216,23 @@ async def ollama_diagnostic():
         "model_exists": {"status": "fail", "model": ollama_model, "error": None},
         "generation": {"status": "fail", "response": None, "latency_ms": 0, "error": None}
     }
-    
+
     # Teste 1: Conectividade (usa URL sanitizada anti-SSRF)
     try:
         start = time.time()
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(f"{target_url}/api/tags")
         latency = int((time.time() - start) * 1000)
-        
+
         if resp.status_code == 200:
             results["connectivity"] = {"status": "pass", "latency_ms": latency, "error": None}
             tags_data = resp.json()
             models = tags_data.get("models", [])
-            
+
             # Teste 2: Lista de modelos
             model_names = [m.get("name", "") for m in models]
             results["model_list"] = {"status": "pass", "models_count": len(model_names), "models": model_names[:15], "error": None}
-            
+
             # Teste 3: Modelo existe
             model_found = any(ollama_model in name for name in model_names)
             results["model_exists"] = {"status": "pass" if model_found else "fail", "model": ollama_model, "error": None if model_found else f"Modelo '{ollama_model}' nao encontrado. Disponiveis: {', '.join(model_names[:5])}"}
@@ -241,7 +242,7 @@ async def ollama_diagnostic():
         results["connectivity"] = {"status": "fail", "latency_ms": 0, "error": "Ollama nao esta rodando. Execute: ollama serve"}
     except Exception as e:
         results["connectivity"] = {"status": "fail", "latency_ms": 0, "error": str(e)}
-    
+
     # Teste 4: Geração de resposta
     if results["connectivity"]["status"] == "pass" and results["model_exists"]["status"] == "pass":
         try:
@@ -258,7 +259,7 @@ async def ollama_diagnostic():
                     headers={"Content-Type": "application/json"}
                 )
             latency = int((time.time() - start) * 1000)
-            
+
             if gen_resp.status_code == 200:
                 gen_data = gen_resp.json()
                 response_text = gen_data.get("response", "").strip()
@@ -270,12 +271,12 @@ async def ollama_diagnostic():
                 results["generation"] = {"status": "fail", "response": None, "latency_ms": latency, "error": f"HTTP {gen_resp.status_code}"}
         except Exception as e:
             results["generation"] = {"status": "fail", "response": None, "latency_ms": 0, "error": str(e)}
-    
+
     # Status geral
     all_pass = all(r["status"] == "pass" for r in results.values())
     some_pass = any(r["status"] == "pass" for r in results.values())
     overall = "healthy" if all_pass else ("degraded" if some_pass else "unhealthy")
-    
+
     return {
         "status": "success",
         "overall": overall,
@@ -313,7 +314,7 @@ async def generate_objectives(req: GenerateObjectivesRequest, user: str = Depend
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar objetivos: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar objetivos: {e!s}") from None
 
 
 @router.post("/generate-lesson-plan", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
@@ -410,7 +411,7 @@ async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(req
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar plano de aula: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar plano de aula: {e!s}") from None
 
 
 @router.post("/refine-lesson-plan", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
@@ -471,7 +472,7 @@ def refine_lesson_plan(req: RefinePlanRequest):
 
         return {"status": "success", "plan": plan}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao refinar plano: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao refinar plano: {e!s}") from None
 
 
 class RefineFieldRequest(BaseModel):
@@ -539,4 +540,4 @@ async def generate_material(req: GenerateMaterialRequest, user: str = Depends(re
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar material: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar material: {e!s}") from None

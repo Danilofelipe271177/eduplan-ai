@@ -7,10 +7,9 @@ e presentation (slides). Cada gerador monta system+prompt específicos em PT-BR,
 chama o orquestrador universal `_aexecute_universal_ai` e aplica fallback
 determinístico com conteúdo real derivado da skill BNCC quando a IA falha.
 """
-import os
-import re
 import json
 import logging
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.services.ai_engine import _aexecute_universal_ai, _sanitize_rag_input
@@ -108,16 +107,16 @@ def _parse_material_json(raw: str) -> Optional[dict]:
         parsed = json.loads(text)
         if isinstance(parsed, dict):
             return parsed
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("JSON do material ilegível; tentando próximo formato: %s", exc)
     try:
         match = re.search(r"\{[\s\S]*\}", text)
         if match:
             parsed = json.loads(match.group())
             if isinstance(parsed, dict):
                 return parsed
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("JSON embutido do material ilegível; devolvendo None: %s", exc)
     return None
 
 
@@ -144,7 +143,7 @@ def _fallback_base(theme: str, education_level: str, skills_data: Any,
 
 def _fallback_exercises(theme: str, education_level: str, skills_data: Any,
                         bloom_level: str, num_questions: int, num_options: int = 4) -> dict:
-    code, base_theme, bloom_name, componente, habilidade, unidade, objeto = _fallback_base(theme, education_level, skills_data, bloom_level, "")
+    code, base_theme, bloom_name, componente, habilidade, unidade, _objeto = _fallback_base(theme, education_level, skills_data, bloom_level, "")
     num_options = _safe_int(num_options, 4, 4, 5)
     questions = []
     answer_key = []
@@ -225,7 +224,7 @@ def _fallback_summary(theme: str, education_level: str, skills_data: Any,
 
 def _fallback_lesson_script(theme: str, education_level: str, skills_data: Any,
                             bloom_level: str, duration: str, methodology: str) -> dict:
-    code, base_theme, bloom_name, componente, habilidade, unidade, objeto = _fallback_base(theme, education_level, skills_data, bloom_level, "")
+    code, base_theme, bloom_name, componente, habilidade, unidade, _objeto = _fallback_base(theme, education_level, skills_data, bloom_level, "")
     return {
         "type": "lesson_plan",
         "title": f"Roteiro de aula: {base_theme} ({code})",
@@ -289,7 +288,7 @@ def _fallback_presentation(theme: str, education_level: str, skills_data: Any,
         f"Aprofundamento: {objeto or base_theme}",
         f"Discussão guiada sobre {base_theme}",
         f"Síntese e conexões com {componente}",
-        f"Exemplos do cotidiano",
+        "Exemplos do cotidiano",
         f"Desafio {bloom_name.lower()}",
     ]
     for i in range(2, num_slides):
@@ -603,7 +602,7 @@ async def generate_material_async(material_type: str = "exercises", skills_data:
     custom_prompt = (custom_prompt or kwargs.pop("custom_prompt", "") or "").strip()
     if custom_prompt:
         custom_prompt = _sanitize_rag_input(str(custom_prompt), max_chars=2000)
-    if "custom_instructions" in kwargs and kwargs["custom_instructions"]:
+    if kwargs.get("custom_instructions"):
         kwargs["custom_instructions"] = _sanitize_rag_input(str(kwargs["custom_instructions"]), max_chars=2000)
     num_options = _safe_int(num_options if num_options else kwargs.pop("num_options", 4), 4, 4, 5)
     num_questions = _safe_int(num_questions, 5, 1, 20)

@@ -41,3 +41,55 @@ bncc-mcp = "bncc_mcp.server:main"
 [tool.hatch.build.targets.wheel]
 packages = ["bncc_mcp"]
 artifacts = ["bncc_mcp/data/*.csv"]
+
+# ---------------------------------------------------------------------------
+# Ruff — lint Python (adotado em 2026-12-23, versão fixada).
+# Local:  pip install ruff==0.17.8 && ruff check . && ruff format <arquivos alterados>
+# CI: passo "Lint Python (Ruff)" no job validation (.github/workflows/ci.yml).
+# A formatação completa (ruff format .) reformaria 59 arquivos (~6,9 mil linhas
+# de diff); fica para rodada dedicada. Até lá o formatador vale para código
+# novo/alterado e o CI cobra o lint, não o format --check.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+required-version = "==0.17.8"
+target-version = "py310"
+line-length = 100
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle: erros reais de estilo/estrutura
+    "F",    # pyflakes: imports/variáveis mortos, nomes indefinidos
+    "W",    # pycodestyle warnings (espaço em branco)
+    "I",    # isort: ordem de imports
+    "B",    # bugbear: armadilhas prováveis de bug
+    "S",    # bandit: segurança básica
+    "RUF",  # regras próprias do Ruff
+]
+ignore = [
+    # 690 linhas acima de 100 colunas preexistentes; o teto guia código novo
+    # via formatador e a regra entra junto da rodada de reformatação.
+    "E501",
+    # Travessão/en-dash tipográfico em texto pedagógico em português é
+    # intencional, não caractere ambíguo acidental.
+    "RUF001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# assert é o mecanismo de verificação do pytest.
+"tests/**" = ["S101"]
+# Scripts offline rodados pelo mantenedor; subprocess sempre em lista de
+# argv, sem shell e sem entrada de usuário.
+# Scripts offline do mantenedor: subprocess em lista de argv sem shell e
+# assert como checagem de sanidade de QA/validação (não roda em produção).
+"scripts/**" = ["S101", "S603"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "bncc_mcp"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Idioma do FastAPI: Depends/File em default de parâmetro é o desenho da API.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "Depends", "File"]
+
+[tool.ruff.format]
+quote-style = "double"

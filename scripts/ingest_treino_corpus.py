@@ -73,7 +73,7 @@ def main() -> int:
     for _s in (sys.stdout, sys.stderr):
         try:
             _s.reconfigure(encoding="utf-8", errors="replace")
-        except Exception:
+        except Exception:  # noqa: S110 -- reconfigure de encoding, best-effort
             pass
 
     # Lazy import: mantem CLI rapido e erro claro

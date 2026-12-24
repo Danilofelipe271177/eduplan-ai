@@ -1,14 +1,16 @@
-from typing import Dict, Any, Optional, List
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from fastapi import APIRouter, HTTPException, Depends
-from bncc_mcp.server import REGISTROS
-from app.core.rate_limiter import rate_limit
+
 from app.core.auth import require_auth
+from app.core.rate_limiter import rate_limit
 from app.services.rubrics_generator import (
     generate_analytical_rubric,
     generate_student_worksheet,
-    generate_teacher_guide
+    generate_teacher_guide,
 )
+from bncc_mcp.server import REGISTROS
 
 router = APIRouter(tags=["Pedagogical AI"])
 
@@ -51,7 +53,7 @@ def api_generate_rubric(req: GenerateRubricRequest):
             provider=req.provider
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from None
 
 
 @router.post("/api/ai/generate-student-worksheet", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
@@ -62,7 +64,7 @@ def api_generate_student_worksheet(req: GenerateStudentWorksheetRequest):
             provider=req.provider
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from None
 
 
 @router.post("/api/ai/generate-teacher-guide", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
@@ -74,7 +76,7 @@ def api_generate_teacher_guide(req: GenerateTeacherGuideRequest):
             provider=req.provider
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from None
 
 
 @router.get("/api/curriculum/prerequisites/{codigo}", dependencies=[Depends(rate_limit(30, 60))])
