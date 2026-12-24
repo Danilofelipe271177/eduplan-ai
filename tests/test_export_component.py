@@ -202,3 +202,93 @@ def test_rota_export_docx_deriva_componente_da_skill(client, clean_rate_limiter)
     assert f"Série/Componente: 7º Ano - {COMPONENTE_CIENCIAS}" in texto
     assert f"Habilidades: {CI} — {COMPONENTE_CIENCIAS}" in texto
     assert HISTORIA not in texto
+
+
+# ============================================================================
+# 7. Secoes do plano no DOCX (objetivos/materiais/preparacao/equivocos)
+# ============================================================================
+
+def _plano_completo() -> dict:
+    return _plano(
+        visao_geral="Contexto da aula de calor.",
+        objetivos=["Explicar a propagacao do calor por conducao."],
+        materiais_necessarios=["Termometro", "Recipientes com agua"],
+        preparacao_necessaria=["Aquecer a agua antes da aula."],
+        equivocos_comuns=[{
+            "equivoco": "Calor e temperatura sao a mesma coisa.",
+            "onde_abordar": "Atividade 1",
+            "estrategias": "Comparar medidas em corpos diferentes.",
+        }],
+        atividades=[{"titulo": "Experimento", "descricao": "Medir temperaturas."}],
+        avaliacao={"tarefa": "Explique a conducao.", "resposta_exemplar": "Resposta."},
+    )
+
+
+def test_docx_renderiza_objetivos_materiais_preparacao_equivocos():
+    texto = _texto_docx(generate_docx_plan(_plano_completo()))
+
+    for trecho in (
+        "MATERIAIS NECESSÁRIOS", "Termometro", "Recipientes com agua",
+        "PREPARAÇÃO PRÉVIA", "Aquecer a agua antes da aula.",
+        "EQUÍVOCOS COMUNS & ESTRATÉGIAS PEDAGÓGICAS",
+        "Calor e temperatura sao a mesma coisa.",
+        "(abordar em: Atividade 1)",
+        "Estratégia: Comparar medidas em corpos diferentes.",
+        "OBJETIVOS DE APRENDIZAGEM",
+        "Explicar a propagacao do calor por conducao.",
+    ):
+        assert trecho in texto, trecho
+
+
+def test_docx_secoes_na_ordem_da_impressao_paginada():
+    texto = _texto_docx(generate_docx_plan(_plano_completo()))
+
+    ordem = [
+        "HABILIDADES CURRICULARES MOBILIZADAS",
+        "MATERIAIS NECESSÁRIOS",
+        "PREPARAÇÃO PRÉVIA",
+        "EQUÍVOCOS COMUNS",
+        "OBJETIVOS DE APRENDIZAGEM",
+        "MOMENTOS PEDAGÓGICOS",
+        "INSTRUMENTO AVALIATIVO",
+    ]
+    posicoes = [texto.index(titulo) for titulo in ordem]
+    assert posicoes == sorted(posicoes)
+
+
+def test_docx_sem_campos_nao_mostra_secao_vazia():
+    texto = _texto_docx(generate_docx_plan(_plano()))
+
+    for titulo in ("MATERIAIS NECESSÁRIOS", "PREPARAÇÃO PRÉVIA",
+                   "EQUÍVOCOS COMUNS", "OBJETIVOS DE APRENDIZAGEM"):
+        assert titulo not in texto
+
+
+def test_docx_campos_vazios_ou_invalidos_nao_quebram():
+    texto = _texto_docx(generate_docx_plan(_plano(
+        objetivos=["", None],
+        materiais_necessarios="",
+        preparacao_necessaria=[{}],
+        equivocos_comuns=[{}, ""],
+    )))
+
+    for titulo in ("MATERIAIS NECESSÁRIOS", "PREPARAÇÃO PRÉVIA",
+                   "EQUÍVOCOS COMUNS", "OBJETIVOS DE APRENDIZAGEM"):
+        assert titulo not in texto
+
+
+def test_docx_aceita_aliases_e_shape_estagios():
+    texto = _texto_docx(generate_docx_plan(_plano(
+        estagio_1_resultados_desejados={
+            "objetivos_aprendizagem": ["Objetivo do estagio 1."],
+        },
+        estagio_3_plano_aprendizagem={
+            "materiais_necessarios": ["Material do estagio 3."],
+            "preparacao_necessaria": ["Preparacao do estagio 3."],
+            "equivocos_comuns": ["Equivoco do estagio 3."],
+        },
+    )))
+
+    for trecho in ("Objetivo do estagio 1.", "Material do estagio 3.",
+                   "Preparacao do estagio 3.", "Equivoco do estagio 3."):
+        assert trecho in texto, trecho
