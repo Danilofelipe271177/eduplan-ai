@@ -1,0 +1,12 @@
+# Suíte promptfoo da DocenteIA — modo padrão OFFLINE (CI, custo zero).
+# Provider determinístico sobre busca semântica + RAG TF-IDF locais;
+# nenhuma chave de IA é exigida. Modo com provedor real: ver README.md.
+description: DocenteIA — regressão de IA/RAG (offline determinístico)
+
+prompts:
+  - '{{consulta}}'
+
+providers:
+  - file://provider-offline.js
+
+tests: file://casos.yaml

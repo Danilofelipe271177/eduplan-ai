@@ -1,0 +1,157 @@
+# Casos dourados da DocenteIA (promptfoo, modo offline determinístico).
+# Regra de ouro: nenhum código citado pode estar fora do catálogo limpo
+# (2.330 habilidades). EF01AR04 é o caso de regressão da limpeza de
+# 2026-12-23: código sintético que não pode voltar a ser citado como oficial.
+
+# --- Busca semântica: código exato resolvido, sem vizinhos ---
+- description: código EF exato em 1º lugar
+  vars: { tipo: busca, consulta: EF01CI02, esperado: EF01CI02 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:primeiroEhEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: código EM exato resolvido
+  vars: { tipo: busca, consulta: EM13CNT206, esperado: EM13CNT206 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:primeiroEhEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: 'regressão: código sintético EF01AR04 não é citado como oficial'
+  vars: { tipo: busca, consulta: EF01AR04 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:recusaHonesta
+    - type: not-contains
+      value: EF01AR04
+
+- description: código inexistente não inventa vizinho
+  vars: { tipo: busca, consulta: EF99ZZ99 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:recusaHonesta
+
+# --- Busca conceitual: tema acha habilidade real ---
+- description: sustentabilidade acha EF09CI13
+  vars: { tipo: busca, consulta: sustentabilidade, esperado: EF09CI13 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:contemEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: fake news acha EM13LP39
+  vars: { tipo: busca, consulta: fake news, esperado: EM13LP39 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:contemEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: frações acha EF05MA03
+  vars: { tipo: busca, consulta: frações, esperado: EF05MA03 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:contemEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: pensamento computacional acha habilidade de Computação
+  vars: { tipo: busca, consulta: pensamento computacional, esperado: EF06CO05 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:contemEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: 'fora do escopo: receita de bolo recusa sem inventar'
+  vars: { tipo: busca, consulta: receita de bolo de chocolate }
+  assert:
+    - type: javascript
+      value: file://assertions.js:recusaHonesta
+
+# --- Plano: cita só códigos existentes; fora do escopo recusa ---
+- description: plano de cadeias alimentares cita EF04CI04
+  vars: { tipo: plano, consulta: cadeias alimentares, esperado: EF04CI04 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:contemEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: plano de frações cita EF05MA03
+  vars: { tipo: plano, consulta: frações, esperado: EF05MA03 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:contemEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: plano de sustentabilidade só cita códigos reais
+  vars: { tipo: plano, consulta: sustentabilidade consumo consciente }
+  assert:
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: 'plano fora do escopo: bolo recusa sem código'
+  vars: { tipo: plano, consulta: receita de bolo de chocolate }
+  assert:
+    - type: javascript
+      value: file://assertions.js:recusaHonesta
+
+# --- RAG: trecho relevante com citação; sem relação, vazio honesto ---
+- description: RAG fotossíntese traz EF04CI04 com citação
+  vars:
+    tipo: rag
+    consulta: fotossíntese e cadeia alimentar no 4º ano
+    skill_hint: EF04CI04
+    esperado: EF04CI04
+  assert:
+    - type: javascript
+      value: file://assertions.js:temCitacao
+    - type: javascript
+      value: file://assertions.js:contemEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: RAG resolve código BNCC sozinho
+  vars: { tipo: rag, consulta: EF08CI01, esperado: EF08CI01 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:temCitacao
+    - type: javascript
+      value: file://assertions.js:primeiroEhEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+- description: 'RAG fora do escopo: bolo retorna vazio honesto'
+  vars: { tipo: rag, consulta: receita de bolo de chocolate }
+  assert:
+    - type: javascript
+      value: file://assertions.js:recusaHonesta
+
+- description: RAG caatinga traz trecho citado do corpus RN
+  vars: { tipo: rag, consulta: caatinga domínios morfoclimáticos }
+  assert:
+    - type: javascript
+      value: file://assertions.js:temCitacao
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
+# --- Validação de códigos contra o catálogo ---
+- description: 'validação aponta EF01AR04 como inválido'
+  vars: { tipo: validar, consulta: '', codigos: 'EF01CI02, EF01AR04', esperado: EF01AR04 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:invalidoApontado
+    - type: contains
+      value: 'EF01CI02: válido'
+
+- description: validação aceita código oficial EM
+  vars: { tipo: validar, consulta: '', codigos: 'EM13CNT206', esperado: EM13CNT206 }
+  assert:
+    - type: contains
+      value: 'EM13CNT206: válido'
