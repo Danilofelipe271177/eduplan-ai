@@ -29,6 +29,19 @@ test('CSS do cartão existe nos dois espelhos, com foco e mobile', () => {
     expect(css).toContain('.sb-brain-card {');
     expect(css).toContain('.sb-brain-card:focus-visible');
     expect(css).toContain('.sb-brain-card--ativo');
-    expect(css).toContain('linear-gradient(135deg, #064fc4, #0866ff 58%, #00a3ff)');
+    expect(css).toContain('linear-gradient(120deg, #0a5cff, #0aa2ff)');
+  });
+});
+
+test('cartão compacto de 76px em faixa horizontal (aprovado)', () => {
+  const sb = read('app/static/js/views/SecondBrain.jsx');
+  expect(sb).toContain('sb-brain-card__textos');
+  expect(sb).toContain('width="48" height="48"');
+  ['app/static/styles.css', 'public/static/styles.css'].forEach((rel) => {
+    const css = read(rel);
+    expect(css).toContain('height: 76px');
+    expect(css).toContain('.sb-brain-card__textos');
+    expect(css).toContain('@media (max-width: 560px)');
+    expect(css).toContain('height: 72px');
   });
 });
