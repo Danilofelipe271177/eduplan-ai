@@ -46,6 +46,7 @@ window.Sidebar = function Sidebar({
   setIsDarkMode,
   setIsAiSettingsModalOpen,
   authUser,
+  authPapel,
   onLoginClick,
   onLogout,
   onProfileClick,
@@ -224,6 +225,30 @@ window.Sidebar = function Sidebar({
 
             </nav>
           </div>
+
+          {/* SEÇÃO: Administração — só papel administrador.
+              Esconder é usabilidade; a trava real é a ponte,
+              que recusa bi_agregado sem esse papel. */}
+          {String(authPapel || '').toLowerCase() === 'administrador' && (
+            <div>
+              <p className="sidebar-section-label">Administração</p>
+              <nav className="flex flex-col gap-0.5" aria-label="Administração">
+                <button
+                  onClick={() => setCurrentView('painel_piloto')}
+                  aria-current={currentView === 'painel_piloto' ? 'page' : undefined}
+                  className={navItemClass(currentView === 'painel_piloto')}
+                >
+                  <span
+                    className="app-icon text-[20px] shrink-0 transition-none"
+                    style={{ fontVariationSettings: currentView === 'painel_piloto' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                    aria-hidden="true"
+                   data-icon="chart-bar" />
+                  <span className="text-left leading-tight flex-1">Painel do piloto</span>
+                  <span className={`sidebar-badge ${currentView === 'painel_piloto' ? 'active' : 'inactive'}`}>BI</span>
+                </button>
+              </nav>
+            </div>
+          )}
 
           {/* SEÇÃO: Status da IA */}
           <div>

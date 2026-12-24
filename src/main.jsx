@@ -100,6 +100,7 @@ const BABEL_FILES = [
   '/static/js/views/EditPlan.jsx',
   '/static/js/views/LessonPlan.jsx',
   '/static/js/views/SavedPlans.jsx',
+  '/static/js/views/PainelPiloto.jsx',
   '/static/app.jsx',
 ];
 
