@@ -33,6 +33,7 @@ function PlanOptionsModal({
   const options = [
     { label: 'Visualizar Plano', icon: 'visibility', action: onViewDetail },
     ...(podeEditar ? [{ label: 'Editar Plano', icon: 'edit', action: onEdit }] : []),
+    { label: 'Imprimir (prévia A4)', icon: 'printer', action: (plano) => window.DocenteImpressao && window.DocenteImpressao.abrirPrevia(plano) },
     { label: 'Baixar PDF', icon: 'picture_as_pdf', action: onExportPDF },
     ...(ehDono && onCompartilharProfessores
       ? [{ label: 'Compartilhar com professores', icon: 'users', action: onCompartilharProfessores }]

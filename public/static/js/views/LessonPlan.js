@@ -154,6 +154,20 @@ window.LessonPlan = function LessonPlan({
       "aria-hidden": "true"
     }), /*#__PURE__*/React.createElement("button", {
       type: "button",
+      onClick: () => window.DocenteImpressao && window.DocenteImpressao.abrirPrevia(activePlanView, {
+        professor: authUsuario && authUsuario.nome,
+        pool: allLocalSkills
+      }),
+      className: "plan-btn plan-btn--ghost",
+      "data-plan-action": "imprimir-paginado",
+      "aria-label": "Imprimir",
+      title: "Pr\xE9via paginada A4 para imprimir ou salvar em PDF"
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "app-icon text-[16px]",
+      "data-icon": "printer"
+    }), /*#__PURE__*/React.createElement("span", null, "Imprimir")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
       onClick: exportPlanToA4PDF,
       className: "plan-btn plan-btn--ghost",
       "aria-label": "PDF",
