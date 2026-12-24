@@ -34,7 +34,7 @@ _DESC_MAX_CHARS = 110
 
 _HEADER = (
     "### RECURSOS DIGITAIS DISPONÍVEIS (catálogo oficial verificado)\n"
-    'Selecione de 3 a 8 IDs em "recursos_digitais_ids" '
+    'Selecione de 0 a 8 IDs em "recursos_digitais_ids", somente os realmente pertinentes (use [] se nenhum servir) '
     "(NUNCA invente URLs; use APENAS estes IDs):\n"
 )
 

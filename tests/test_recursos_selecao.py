@@ -229,9 +229,9 @@ def test_prompts_de_plano_incluem_bloco_e_campo_de_ids():
         assert "### RECURSOS DIGITAIS DISPONÍVEIS" in prompt
         assert '"recursos_digitais_ids": ["id1", "id2", "id3"]' in prompt
         assert "NUNCA escreva URLs" in prompt
-        assert "selecione entre 3 e 8 IDs" in prompt
+        assert "de 0 a 8 IDs" in prompt
         assert "OBRIGATÓRIO" in prompt
-        assert "use [] apenas se o bloco não existir" in prompt
+        assert "use [] em vez de forçar recomendação fraca" in prompt or "use []" in prompt
         assert '"recursos_digitais_ids" é opcional' not in prompt
 
 
@@ -523,11 +523,11 @@ def test_select_recursos_deterministico_e_varia_entre_consultas():
     assert set(primeira) == set(outra), "a variação muda só a ordem, não o conjunto"
 
 
-def test_header_do_bloco_pede_de_3_a_8_ids():
+def test_header_do_bloco_pede_de_0_a_8_ids():
     block = build_prompt_block("Matemática", SERIE, [MAT], "", max_chars=4500,
                                max_items=16)
 
-    assert "Selecione de 3 a 8 IDs" in block
+    assert "Selecione de 0 a 8 IDs" in block
     assert "0 a 5" not in block
     assert "NUNCA invente URLs" in block
     assert "APENAS estes IDs" in block
