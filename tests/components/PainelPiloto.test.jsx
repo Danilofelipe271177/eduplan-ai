@@ -134,3 +134,28 @@ test('erro da ponte mostra aviso com tentar de novo, sem número inventado', asy
   expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
   expect(screen.queryByText('Cadastrados')).not.toBeInTheDocument();
 });
+
+test('sessão expirada pede novo login, sem mostrar número', async () => {
+  const erro = new Error('expirou');
+  erro.codigo = 'sessao_invalida';
+  window.DocenteConta = { biAgregado: jest.fn().mockRejectedValue(erro) };
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  expect(await screen.findByText(/Sua sessão expirou/)).toBeInTheDocument();
+  expect(screen.queryByText('Cadastrados')).not.toBeInTheDocument();
+});
+
+test('sem pendentes >48h e sem disciplinas, atrito fica neutro', async () => {
+  const dados = JSON.parse(JSON.stringify(AGREGADOS));
+  dados.atrito.pendentes_mais_48h = 0;
+  dados.producao.planos_por_disciplina_periodo = {};
+  window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(dados) };
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  expect(await screen.findByText('Nenhum plano no período.')).toBeInTheDocument();
+  expect(screen.queryByText(/há mais de 48h/)).not.toBeInTheDocument();
+});
+
+test('sem cliente da conta, erro genérico com tentar de novo', async () => {
+  delete window.DocenteConta;
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  expect(await screen.findByText('Não consegui atualizar os números agora.')).toBeInTheDocument();
+});
