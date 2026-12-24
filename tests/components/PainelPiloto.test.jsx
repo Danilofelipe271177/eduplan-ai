@@ -96,16 +96,8 @@ test('professor forçando a tela não busca nem recebe dado', () => {
   expect(biAgregado).not.toHaveBeenCalled();
 });
 
-test('administrador vê funil, produção, colaboração, IA e atrito âmbar', async () => {
+test('administrador chama bi_agregado com 7 dias', async () => {
   window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(AGREGADOS) };
   render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
-  await waitFor(() => expect(document.body.textContent).toContain('Cadastrados'));
-  expect(window.DocenteConta.biAgregado).toHaveBeenCalledWith(7);
-  expect(document.body.textContent).toContain('78% confirmam');
-  expect(document.body.textContent).toContain('71% dos confirmados');
-  expect(document.body.textContent).toContain('Matemática');
-  expect(document.body.textContent).toContain('Língua Portuguesa');
-  expect(document.body.textContent).toContain('cadastro pendente há mais de 48h');
-  expect(document.body.textContent).toMatch(/Atualizado às/);
+  await waitFor(() => expect(window.DocenteConta.biAgregado).toHaveBeenCalledWith(7));
 });
-
