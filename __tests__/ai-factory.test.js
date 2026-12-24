@@ -308,4 +308,40 @@ describe('ai-factory.js', () => {
       expect(downloads[0].percent).toBe(45);
     });
   });
+
+  describe('medição de uso de IA do piloto', () => {
+    function factoryComProvedor(nome, resultado) {
+      const factory = new AIFactory({ provider: 'auto' });
+      factory._resolveProviders = async () => [{
+        name: nome,
+        instance: { generateLessonPlan: async () => resultado }
+      }];
+      return factory;
+    }
+
+    afterEach(() => { delete window.DocenteConta; });
+
+    test('sucesso Nano registra uso uma vez', async () => {
+      window.DocenteConta = { registrarUsoIa: jest.fn() };
+      const plano = { title: 'Plano', ai_engine: 'Gemini Nano (Local)' };
+      const factory = factoryComProvedor('chrome', plano);
+      await expect(factory.generateLessonPlan({})).resolves.toBe(plano);
+      expect(window.DocenteConta.registrarUsoIa).toHaveBeenCalledTimes(1);
+      expect(window.DocenteConta.registrarUsoIa).toHaveBeenCalledWith(plano);
+    });
+
+    test('fallback local determinístico não registra', async () => {
+      window.DocenteConta = { registrarUsoIa: jest.fn() };
+      const factory = factoryComProvedor('local', { title: 'Plano', fallback: true });
+      await factory.generateLessonPlan({});
+      expect(window.DocenteConta.registrarUsoIa).not.toHaveBeenCalled();
+    });
+
+    test('falha do registro não quebra a geração', async () => {
+      window.DocenteConta = { registrarUsoIa: jest.fn(() => { throw new Error('ponte fora'); }) };
+      const plano = { title: 'Plano', ai_engine: 'Gemini Nano (Local)' };
+      const factory = factoryComProvedor('chrome', plano);
+      await expect(factory.generateLessonPlan({})).resolves.toBe(plano);
+    });
+  });
 });

@@ -170,3 +170,11 @@ test('glassmorphism v2: tela usa tema de vidro e atrito zero é calmo', async ()
   expect(document.body.textContent).toContain('nenhum cadastro pendente');
   expect(document.body.textContent).not.toContain('provável código preso no spam');
 });
+
+test('rótulo de escopo: somente professores, administrador fora dos números', async () => {
+  window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(AGREGADOS) };
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  await waitFor(() => expect(document.body.textContent).toContain('Funil dos professores'));
+  expect(document.body.textContent).toContain('somente professores');
+  expect(document.body.textContent).toContain('administrador não entra nestes números');
+});

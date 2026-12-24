@@ -504,6 +504,18 @@ const normalizeSupportMaterialResponse = (raw, engineFallback) => {
 
 window.EduPlanSupportMaterial = { normalize: normalizeSupportMaterialResponse, hasContent: temConteudoMaterial };
 
+// Medição de uso de IA do piloto (ponte v4): registra só sucesso
+// real do backend. O caminho Nano/factory registra na AIFactory,
+// então aqui não há contagem dupla. Fire-and-forget: falha do
+// registro nunca quebra nem atrasa a geração.
+const registrarUsoIaBackend = (resultado, engine) => {
+  try {
+    if (window.DocenteConta && typeof window.DocenteConta.registrarUsoIa === 'function') {
+      window.DocenteConta.registrarUsoIa(resultado, engine);
+    }
+  } catch (e) { /* medição nunca quebra a geração */ }
+};
+
 function App() {
   // Views: 'explorer' | 'novo_plano' (fluxo interno) | 'lesson_plan' (fluxo interno) | 'saved_plans' | 'edit_plan' (fluxo interno) | 'second_brain'
   const [currentView, setCurrentView] = useState('explorer');
@@ -1603,7 +1615,7 @@ function App() {
       if (resp.ok) {
         const data = await resp.json();
         const objs = toObjectiveLines(data.objectives || []);
-        if (objs.length > 0) { setSugestedObjectives(objs.join('\n')); setObjectivesApproved(true); if (data.ai_engine) setAiActiveEngineName(data.ai_engine); showNotification('Objetivos pedagogicos gerados com IA com sucesso!'); }
+        if (objs.length > 0) { registrarUsoIaBackend(data, data.ai_engine); setSugestedObjectives(objs.join('\n')); setObjectivesApproved(true); if (data.ai_engine) setAiActiveEngineName(data.ai_engine); showNotification('Objetivos pedagogicos gerados com IA com sucesso!'); }
         else { throw new Error('Nenhum objetivo retornado.'); }
       } else { throw new Error('Falha no endpoint de objetivos'); }
     } catch (e) {
@@ -1664,6 +1676,7 @@ function App() {
         if (response.ok) {
           const data = await response.json();
           planData = data.plan || {};
+          registrarUsoIaBackend(data, data.ai_engine);
           if (data.ai_engine) {
             usedEngine = data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('groq') ? 'Groq Cloud' : (data.ai_engine.includes('ollama') ? 'Ollama Local' : 'Motor Especialista BNCC'));
           }
@@ -2163,6 +2176,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         }
         const resposta = await api.generateMaterial(Object.assign({}, payload, { provider: 'auto' }));
         data = normalizeSupportMaterialResponse(resposta, nanoPendente ? 'nuvem' : 'Nuvem');
+        if (data && temConteudoMaterial(data)) registrarUsoIaBackend(data, data.ai_engine);
         engine = data.ai_engine || 'nuvem';
       }
 
@@ -2376,7 +2390,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         })
       });
       const data = await res.json();
-      if (data.status === 'success' && data.refined_value) { setEditFieldModal(prev => ({ ...prev, fieldValue: data.refined_value })); showNotification('Campo refinado com IA com sucesso!'); }
+      if (data.status === 'success' && data.refined_value) { registrarUsoIaBackend(data, data.ai_engine); setEditFieldModal(prev => ({ ...prev, fieldValue: data.refined_value })); showNotification('Campo refinado com IA com sucesso!'); }
       else { showNotification('Nao foi possivel refinar. Tente novamente.'); }
     } catch (err) { console.error('Erro ao refinar campo:', err); showNotification('Erro de conexao com o motor de IA.'); }
     finally { setIsAiRefining(false); setAiRefineModal(false); setAiRefineInstruction(''); }

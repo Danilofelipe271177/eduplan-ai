@@ -238,6 +238,64 @@
       });
     },
 
+    // ---- Uso de IA (ponte v4): medição agregada do piloto ----
+    // Só sucesso real de geração conta: fallback determinístico,
+    // contingência, recusa fora de escopo, erro e template não
+    // registram. O registro é fire-and-forget: nunca quebra nem
+    // atrasa a geração, e ponte antiga (ação desconhecida) é
+    // tolerada em silêncio. Só o token vai na chamada — nenhum
+    // prompt, texto ou dado pessoal.
+    ehGeracaoRealIa: function (resultado, engine) {
+      function engineEhFallback(e) {
+        var t = String(e || '').toLowerCase();
+        if (!t) return false;
+        if (t.indexOf('nano') !== -1 || t.indexOf('chrome') !== -1) return false;
+        return t.indexOf('fallback') !== -1 ||
+          t.indexOf('deterministic') !== -1 ||
+          t.indexOf('determinístico') !== -1 ||
+          t.indexOf('deterministico') !== -1 ||
+          t.indexOf('conting') !== -1 ||
+          t.indexOf('template') !== -1 ||
+          t.indexOf('motor especialista') !== -1;
+      }
+      function objetoEhFallback(o) {
+        if (!o || typeof o !== 'object') return false;
+        if (o.erro === 'fora_de_escopo' || o.status === 'error' || o.status === 'erro') return true;
+        if (o._contingencia === true || o.contingencia === true || o.fallback === true) return true;
+        if (o.metadata && o.metadata.fallback === true) return true;
+        if (engineEhFallback(o.ai_engine) || engineEhFallback(o.engine)) return true;
+        return objetoEhFallback(o.plan) || objetoEhFallback(o.material);
+      }
+      if (engineEhFallback(engine)) return false;
+      if (Array.isArray(resultado)) {
+        if (!resultado.length) return false;
+        return !resultado.some(function (linha) {
+          return typeof linha === 'string' &&
+            (linha.indexOf('contingência') !== -1 || linha.indexOf('contingencia') !== -1);
+        });
+      }
+      if (!resultado || typeof resultado !== 'object') return false;
+      if (Array.isArray(resultado.objectives)) {
+        return resultado.objectives.length > 0 &&
+          !resultado.objectives.some(function (linha) {
+            return typeof linha === 'string' &&
+              (linha.indexOf('contingência') !== -1 || linha.indexOf('contingencia') !== -1);
+          }) && !objetoEhFallback(resultado);
+      }
+      return !objetoEhFallback(resultado);
+    },
+    registrarUsoIa: function (resultado, engine) {
+      try {
+        if (!this.ehGeracaoRealIa(resultado, engine)) return false;
+        var token = tokenGuardado();
+        if (!token) return false;
+        chamar('registrar_uso_ia', { token: token }).catch(function () { /* medição nunca quebra a geração */ });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+
     // ---- BI do piloto (ponte v3): agregados, só administrador ----
     // A ponte recusa sem papel administrador; aqui é só o transporte
     // com o token da sessão aberta. Resposta sem dado pessoal.
