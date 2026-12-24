@@ -22,8 +22,9 @@ npm run test:ia
 - No CI roda como passo do job `frontend` (`.github/workflows/ci.yml`),
   sem criar check novo e sem segredo.
 - O promptfoo **não** é devDependency: o script usa
-  `npx -y promptfoo@0.128.0` (versão fixada), baixado a cada execução —
-  `package-lock.json` fica intacto.
+  `npx -y promptfoo@0.121.20` (versão fixada), baixado a cada execução —
+  `package-lock.json` fica intacto. O pin é 0.121.20 porque 0.122+
+  exige Node >=22.22 e o CI roda Node 20 (falha vista na PR #44).
 
 ## Modo com provedor real (manual/agendado, nunca no CI padrão)
 
@@ -32,7 +33,7 @@ no seu ambiente — nunca commite a chave nem a coloque no CI padrão:
 
 ```bash
 export OPENAI_API_KEY=...   # ou a chave do provedor em uso
-npx -y promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.yaml \
+npx -y promptfoo@0.121.20 eval -c evals/promptfoo/promptfooconfig.yaml \
   --providers openai:gpt-4o-mini --no-cache
 ```
 
