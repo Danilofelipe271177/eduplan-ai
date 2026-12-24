@@ -148,6 +148,12 @@
     deps = deps || {};
     var conta = deps.conta || window.DocenteConta;
     var storage = deps.storage || window.localStorage;
+    // Outbox no IndexedDB (Dexie) quando disponível; sem ele, a fila
+    // segue no localStorage como antes. estaOnline injetável p/ teste.
+    var filaStore = deps.filaStore || null;
+    var estaOnline = deps.estaOnline || function () {
+      return typeof navigator === 'undefined' || navigator.onLine !== false;
+    };
     var debounceMs = deps.debounceMs != null ? deps.debounceMs : DEBOUNCE_MS;
     var aoMudarEstado = deps.aoMudarEstado || function () {};
 
@@ -162,16 +168,38 @@
       aoMudarEstado(clone(estado));
     }
     function chaveFila() { return FILA_PREFIXO + usuarioId; }
+    var guardandoFila = Promise.resolve();
     function guardarFila() {
       if (!usuarioId) return;
+      var donoFila = usuarioId;
+      var foto = clone(fila);
+      if (filaStore) {
+        // Escrita serializada: fechar o navegador logo após editar
+        // não pode gravar uma foto velha por cima da nova.
+        guardandoFila = guardandoFila.then(function () {
+          return filaStore.guardarFila(donoFila, foto);
+        }).then(function (ok) {
+          if (!ok) {
+            try { storage.setItem(FILA_PREFIXO + donoFila, JSON.stringify(foto)); } catch (e) {}
+          }
+        }).catch(function () {});
+        return;
+      }
       try { storage.setItem(chaveFila(), JSON.stringify(fila)); } catch (e) {}
     }
-    function carregarFila() {
+    function carregarFilaLocal() {
       try {
         var bruto = storage.getItem(chaveFila());
         fila = bruto ? JSON.parse(bruto) : [];
         if (!Array.isArray(fila)) fila = [];
       } catch (e) { fila = []; }
+    }
+    function carregarFila() {
+      if (!filaStore) { carregarFilaLocal(); return Promise.resolve(); }
+      return filaStore.lerFila(usuarioId, chaveFila()).then(function (operacoes) {
+        if (Array.isArray(operacoes)) fila = operacoes;
+        else carregarFilaLocal(); // IndexedDB indisponível: fonte antiga
+      }).catch(function () { carregarFilaLocal(); });
     }
 
     // Enfileira coalescendo por entidade+id: a última intenção vence
@@ -189,6 +217,7 @@
     }
     function agendar() {
       if (!usuarioId || !fila.length) return;
+      if (!estaOnline()) { emitir('offline'); return; }
       emitir(processando ? 'salvando' : 'pendente');
       if (timer) clearTimeout(timer);
       timer = setTimeout(processar, debounceMs);
@@ -196,6 +225,7 @@
 
     function processar() {
       if (processando || !usuarioId || !fila.length) return Promise.resolve();
+      if (!estaOnline()) { emitir('offline'); return Promise.resolve(); }
       processando = true;
       emitir('salvando');
       var op = fila[0];
@@ -212,7 +242,8 @@
       }).catch(function (e) {
         processando = false;
         guardarFila();
-        emitir('erro', (e && e.message) || 'Não foi possível sincronizar.');
+        if (!estaOnline()) emitir('offline');
+        else emitir('erro', (e && e.message) || 'Não foi possível sincronizar.');
         // Fila fica guardada: tentar de novo é manual ou no próximo
         // login/edição — sem loop martelando a ponte.
       });
@@ -226,9 +257,10 @@
       iniciar: function (usuario, locais) {
         usuarioId = usuario && usuario.id ? String(usuario.id) : '';
         if (!usuarioId) return Promise.reject(new Error('Sessão sem usuário.'));
-        carregarFila();
         emitir('carregando');
-        return conta.listarTudo().then(function (data) {
+        return carregarFila().then(function () {
+          return conta.listarTudo();
+        }).then(function (data) {
           var resultado = {};
           var operacoes = [];
           ENTIDADES.forEach(function (entidade) {
@@ -254,7 +286,10 @@
           else emitir('salvo');
           return resultado;
         }).catch(function (e) {
-          emitir('erro', (e && e.message) || 'Não foi possível carregar seus dados.');
+          // Offline na abertura: o cache local (IndexedDB) é a tela;
+          // a fila guardada drena quando a conexão voltar.
+          if (!estaOnline()) emitir('offline');
+          else emitir('erro', (e && e.message) || 'Não foi possível carregar seus dados.');
           throw e;
         });
       },
