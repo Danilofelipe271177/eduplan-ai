@@ -1,8 +1,8 @@
 // Provider offline/determinístico da suíte promptfoo da DocenteIA.
 //
 // Não chama nenhum provedor de IA e não exige chave: exercita as funções
-// locais reais que fundamentam a IA — busca semântica do Explorador
-// (app/static/js/utils/semantic-search.js sobre o catálogo limpo de 2.330
+// locais reais que fundamentam a IA — busca híbrida do Explorador
+// (app/static/js/utils/orama-search.js sobre o catálogo limpo de 2.330
 // habilidades) e RAG TF-IDF do corpus oficial (bncc_mcp/rag_index.py, via
 // ponte Python persistente). É a rede de segurança que roda no CI a custo
 // zero; o modo com provedor real é manual (ver README.md desta pasta).
@@ -26,22 +26,18 @@ global.window = global;
 require(path.join(ROOT, 'app/static/js/constants/concepts.js'));
 require(path.join(ROOT, 'app/static/js/utils/formatters.js'));
 require(path.join(ROOT, 'app/static/js/utils/semantic-search.js'));
+require(path.join(ROOT, 'app/static/js/vendor/orama.bundle.js'));
+require(path.join(ROOT, 'app/static/js/utils/orama-search.js'));
 
 const skills = JSON.parse(
   fs.readFileSync(path.join(ROOT, 'app/static/bncc_all_skills.json'), 'utf8')
 );
 const catalogo = new Map(skills.map(s => [String(s.codigo).toUpperCase(), s]));
 
-function buscar(consulta, limite = 10) {
-  const scored = [];
-  for (const item of skills) {
-    const r = window.calculateSemanticSimilarity(consulta, item);
-    if (r.isMatch) scored.push({ item, score: r.score, percent: r.percent });
-  }
-  scored.sort(
-    (a, b) => b.score - a.score || String(a.item.codigo).localeCompare(String(b.item.codigo))
-  );
-  return scored.slice(0, limite);
+// Busca híbrida real do Explorador (Orama BM25 + grafo de conceitos).
+async function buscar(consulta, limite = 10) {
+  const res = await window.searchSkillsHybrid(consulta, skills);
+  return res.slice(0, limite);
 }
 
 // --- Ponte RAG: processo Python persistente (índice carrega uma vez) ---
@@ -93,7 +89,7 @@ class ProviderOffline {
     const consulta = String(vars.consulta || prompt || '').trim();
 
     if (tipo === 'busca') {
-      const res = buscar(consulta);
+      const res = await buscar(consulta);
       if (!res.length) return { output: RECUSA };
       return {
         output: res
@@ -103,7 +99,7 @@ class ProviderOffline {
     }
 
     if (tipo === 'plano') {
-      const res = buscar(consulta, 3);
+      const res = await buscar(consulta, 3);
       if (!res.length) return { output: RECUSA };
       const linhas = res.map(
         r => `- ${r.item.codigo} (${r.item.componente}, ${r.item.etapa}): ${r.item.habilidade}`

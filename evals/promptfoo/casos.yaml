@@ -82,6 +82,14 @@
     - type: javascript
       value: file://assertions.js:codigosExistentes
 
+- description: 'consulta longa de plano casa: fotossíntese e cadeia alimentar 4º ano'
+  vars: { tipo: plano, consulta: 'fotossíntese e cadeia alimentar 4º ano ciências', esperado: EF04CI04 }
+  assert:
+    - type: javascript
+      value: file://assertions.js:contemEsperado
+    - type: javascript
+      value: file://assertions.js:codigosExistentes
+
 - description: plano de frações cita EF05MA03
   vars: { tipo: plano, consulta: frações, esperado: EF05MA03 }
   assert:

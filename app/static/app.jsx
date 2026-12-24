@@ -1145,16 +1145,13 @@ function App() {
       }
       const queryTrim = (filters.q || '').trim();
       if (queryTrim) {
-        const scoredItems = [];
-        for (const item of res) {
-          const semRes = window.calculateSemanticSimilarity(queryTrim, item);
-          if (semRes.isMatch) { scoredItems.push({ ...item, semantic_score: semRes.score, semanticMatch: semRes.percent }); }
-        }
-        // Sem fallback por substring: termo fora do domínio retorna zero
-        // e a UI mostra o estado vazio. Teto de resultados conceituais
-        // mantém a busca em dezenas, como a API /api/semantic-search.
-        scoredItems.sort((a, b) => { if (b.semantic_score !== a.semantic_score) return b.semantic_score - a.semantic_score; return (a.codigo || '').localeCompare(b.codigo || ''); });
-        res = scoredItems.slice(0, window.SEMANTIC_RESULT_LIMIT || 120);
+        // Busca híbrida Orama (BM25 + stemming PT + grafo de conceitos),
+        // com os filtros já aplicados como conjunto permitido. Sem
+        // fallback por substring: termo fora do domínio retorna zero e
+        // a UI mostra o estado vazio. Se o Orama não carregar, o motor
+        // anterior assume (ver utils/orama-search.js).
+        const hybrid = await window.searchSkillsHybrid(queryTrim, allLocalSkills, res);
+        res = hybrid.map(r => ({ ...r.item, semantic_score: r.score, semanticMatch: r.percent }));
         const endTime = (typeof performance !== 'undefined') ? performance.now() : Date.now();
         setSemanticLatencyMs(Math.max(1, Math.round(endTime - startTime)));
       } else {
