@@ -5,6 +5,7 @@
 window.PageHero = function PageHero({
   badgeIcon,
   badge,
+  badgeNode,
   title,
   titleId,
   subtitle,
@@ -37,6 +38,7 @@ window.PageHero = function PageHero({
       <window.PlanPageHeader
         icon={badgeIcon}
         badge={badge}
+        badgeNode={badgeNode}
         title={title}
         titleId={titleId}
         subtitle={subtitle}

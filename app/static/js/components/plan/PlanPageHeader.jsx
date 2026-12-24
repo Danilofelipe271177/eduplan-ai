@@ -12,6 +12,7 @@ window.PlanPageHeader = function PlanPageHeader({
   badge = null,
   badgeSealIcon = null,
   badgeClassName = null,
+  badgeNode = null,
   actions = null,
   onBack = null,
   variant = 'page',
@@ -48,7 +49,7 @@ window.PlanPageHeader = function PlanPageHeader({
             {subtitle && <p className="plan-header__sub">{subtitle}</p>}
           </div>
         </div>
-        {badge && (
+        {badgeNode ? badgeNode : badge && (
           // `badgeSealIcon` (não `badgeIcon`): no `PageHero` — que delega
           // para este componente — `badgeIcon` já significa o ícone leading
           // do tile de 36px. Aqui a prop é o selo DENTRO do chip.

@@ -1163,7 +1163,27 @@ window.SecondBrain = function SecondBrain(props) {
             {/* Header Banner Stitch Azul Gradiente Luminous */}
             <window.PageHero
               badgeIcon="psychology_alt"
-              badge="Segundo Cérebro & Memória Cognitiva Docente"
+              badgeNode={(
+                <button
+                  type="button"
+                  className={`sb-brain-card${secondBrainTab === 'turmas' ? ' sb-brain-card--ativo' : ''}`}
+                  aria-current={secondBrainTab === 'turmas' ? 'page' : undefined}
+                  onClick={() => {
+                    setSecondBrainTab('turmas');
+                    if (typeof document !== 'undefined') {
+                      requestAnimationFrame(() => {
+                        const el = document.getElementById('sb-panel-turmas');
+                        if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                      });
+                    }
+                  }}
+                >
+                  <svg className="sb-brain-card__grafo" width="96" height="82" viewBox="0 0 96 82" fill="none" aria-hidden="true"><path d="M18 22 48 12l28 20M18 22l16 34 30-6 12-18M34 56l22 14 20-20" stroke="rgba(255,255,255,.65)" strokeWidth="1.6"/><circle cx="18" cy="22" r="5" fill="#fff"/><circle cx="48" cy="12" r="4" fill="#bfe3ff"/><circle cx="76" cy="32" r="6" fill="#fff"/><circle cx="34" cy="56" r="4.5" fill="#bfe3ff"/><circle cx="64" cy="50" r="5" fill="#fff"/><circle cx="56" cy="70" r="3.6" fill="#bfe3ff"/></svg>
+                  <span className="sb-brain-card__titulo">Segundo Cérebro</span>
+                  <span className="sb-brain-card__sub">Memória cognitiva docente</span>
+                  <span className="sb-brain-card__abrir">Abrir grafo <span aria-hidden="true" className="app-icon" data-icon="arrow-right" /></span>
+                </button>
+              )}
               title="Caderno Pedagógico & Memória de Turmas"
               titleId="second-brain-title"
               subtitle="Centralize o perfil de cada turma, registre diários de bordo pós-aula e acompanhe a cobertura curricular da BNCC sem amnésia pedagógica."
