@@ -150,7 +150,7 @@ window.Sidebar = function Sidebar({
     `sidebar-nav-item${active ? ' active' : ''}`;
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-64 hidden md:flex flex-col justify-between px-3 py-4 z-40 bg-sidebar border-r border-sidebar-border select-none">
+    <aside className="sidebar-app fixed left-0 top-0 h-full w-64 hidden md:flex flex-col justify-between px-3 py-4 z-40 bg-sidebar border-r border-sidebar-border select-none">
       <div className="flex flex-col h-full justify-between overflow-y-auto">
         <div className="flex flex-col gap-3">
 

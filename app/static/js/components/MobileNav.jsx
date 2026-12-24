@@ -11,7 +11,7 @@ window.MobileNav = function MobileNav({
     }`;
 
   return (
-    <nav aria-label="Navegação principal" className="fixed bottom-0 left-0 w-full bg-background border-t border-border pb-[env(safe-area-inset-bottom)] z-50 md:hidden print:hidden">
+    <nav aria-label="Navegação principal" className="mobile-nav-app fixed bottom-0 left-0 w-full bg-background border-t border-border pb-[env(safe-area-inset-bottom)] z-50 md:hidden print:hidden">
       <div className="flex justify-around items-center h-16 px-4 relative">
 
         <button
