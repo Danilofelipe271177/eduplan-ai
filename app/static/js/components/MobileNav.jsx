@@ -2,7 +2,8 @@
 window.MobileNav = function MobileNav({
   currentView,
   setCurrentView,
-  savedPlans
+  savedPlans,
+  authPapel
 }) {
   const tab = (active) =>
     `flex flex-col items-center justify-center w-20 h-full min-w-[64px] transition-colors ${
@@ -56,6 +57,22 @@ window.MobileNav = function MobileNav({
             </span>
           )}
         </button>
+
+        {/* Painel do piloto: só administrador, como na sidebar */}
+        {String(authPapel || '').toLowerCase() === 'administrador' && (
+          <button
+            onClick={() => setCurrentView('painel_piloto')}
+            aria-current={currentView === 'painel_piloto' ? 'page' : undefined}
+            className={tab(currentView === 'painel_piloto')}
+          >
+            <span
+              aria-hidden="true"
+              className="app-icon text-[24px]"
+              style={{ fontVariationSettings: currentView === 'painel_piloto' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+             data-icon="chart-bar" />
+            <span className="text-[11px] font-semibold mt-0.5">Piloto</span>
+          </button>
+        )}
       </div>
     </nav>
   );

@@ -38,6 +38,7 @@
       bloqueado_temporariamente: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
       sessao_invalida: 'Sua sessão expirou. Entre novamente.',
       sem_permissao: 'Você não tem permissão para fazer isso neste plano.',
+      nao_autorizado: 'Esta área é só para a administração do piloto.',
       nao_encontrado: 'Plano não encontrado ou sem acesso.',
       nivel_invalido: 'Escolha um nível de acesso válido.',
       // Ponte antiga (antes do compartilhamento): degrada com explicação,
@@ -235,6 +236,16 @@
       return chamar('excluir_comentario', {
         token: tokenGuardado(), comentario_id: String(comentarioId || '')
       });
+    },
+
+    // ---- BI do piloto (ponte v3): agregados, só administrador ----
+    // A ponte recusa sem papel administrador; aqui é só o transporte
+    // com o token da sessão aberta. Resposta sem dado pessoal.
+    biAgregado: function (dias) {
+      var d = Math.round(Number(dias) || 7);
+      if (d < 1) d = 1;
+      if (d > 90) d = 90;
+      return chamar('bi_agregado', { token: tokenGuardado(), dias: d });
     }
   };
 })();

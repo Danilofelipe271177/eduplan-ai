@@ -2414,6 +2414,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
           setIsDarkMode={setIsDarkMode}
           setIsAiSettingsModalOpen={setIsAiSettingsModalOpen}
           authUser={authUser}
+          authPapel={authUsuario ? authUsuario.papel : ''}
           onLoginClick={() => abrirConta('entrar')}
           onLogout={handleLogout}
           onProfileClick={() => setIsPerfilModalOpen(true)}
@@ -2585,6 +2586,13 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
           </SavedPlansErrorBoundary>
         )}
 
+        {/* TELA: PAINEL DO PILOTO (BI) — só administrador.
+            Professor comum não vê o item; se forçar a vista,
+            a tela não busca dado e a ponte recusa mesmo assim. */}
+        {currentView === 'painel_piloto' && window.PainelPiloto && (
+          <window.PainelPiloto authPapel={authUsuario ? authUsuario.papel : ''} />
+        )}
+
         {/* RAG Preview Modal */}
         {isRagPreviewOpen && ragDocText && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
@@ -2728,7 +2736,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       />
 
       {/* MOBILE NAVIGATION — 3 abas */}
-      <window.MobileNav currentView={currentView} setCurrentView={setCurrentView} savedPlans={savedPlans} />
+      <window.MobileNav currentView={currentView} setCurrentView={setCurrentView} savedPlans={savedPlans} authPapel={authUsuario ? authUsuario.papel : ''} />
     </div>
   );
 }
