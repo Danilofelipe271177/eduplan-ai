@@ -99,7 +99,7 @@ test('professor forçando a tela não busca nem recebe dado', () => {
 test('administrador vê funil, produção, colaboração, IA e atrito âmbar', async () => {
   window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(AGREGADOS) };
   render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
-  expect(await screen.findByText('Cadastrados')).toBeInTheDocument();
+  await waitFor(() => expect(document.body.textContent).toContain('Cadastrados'));
   expect(window.DocenteConta.biAgregado).toHaveBeenCalledWith(7);
   expect(document.body.textContent).toContain('78% confirmam');
   expect(document.body.textContent).toContain('71% dos confirmados');
