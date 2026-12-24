@@ -96,8 +96,66 @@ test('professor forçando a tela não busca nem recebe dado', () => {
   expect(biAgregado).not.toHaveBeenCalled();
 });
 
-test('administrador chama bi_agregado com 7 dias', async () => {
+test('administrador vê funil, produção, colaboração, IA e atrito âmbar', async () => {
   window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(AGREGADOS) };
   render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
   await waitFor(() => expect(document.body.textContent).toContain('Funil dos professores'));
+  expect(window.DocenteConta.biAgregado).toHaveBeenCalledWith(7);
+  expect(document.body.textContent).toContain('78% confirmam');
+  expect(document.body.textContent).toContain('71% dos confirmados');
+  expect(document.body.textContent).toContain('Matemática');
+  expect(document.body.textContent).toContain('Língua Portuguesa');
+  expect(screen.getByText('cadastro pendente há mais de 48h')).toBeInTheDocument();
+  expect(document.body.textContent).toMatch(/Atualizado às/);
+});
+
+test('seletor de período chama de novo com 30 dias', async () => {
+  window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(AGREGADOS) };
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  await waitFor(() => expect(document.body.textContent).toContain('Funil dos professores'));
+  fireEvent.click(screen.getByRole('button', { name: '30 dias' }));
+  await waitFor(() => expect(window.DocenteConta.biAgregado).toHaveBeenCalledWith(30));
+});
+
+test('piloto sem dados mostra estado vazio honesto, sem cartões zerados', async () => {
+  const vazio = JSON.parse(JSON.stringify(AGREGADOS));
+  vazio.funil.cadastrados = 0;
+  window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(vazio) };
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  await waitFor(() => expect(document.body.textContent).toContain('O piloto ainda não começou'));
+  expect(document.body.textContent).not.toContain('Funil dos professores');
+});
+
+test('erro da ponte mostra aviso com tentar de novo, sem número inventado', async () => {
+  const erro = new Error('sem conexão');
+  window.DocenteConta = { biAgregado: jest.fn().mockRejectedValue(erro) };
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  await waitFor(() => expect(document.body.textContent).toContain('Não consegui atualizar os números agora.'));
+  expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  expect(document.body.textContent).not.toContain('Funil dos professores');
+});
+
+test('sessão expirada pede novo login, sem mostrar número', async () => {
+  const erro = new Error('expirou');
+  erro.codigo = 'sessao_invalida';
+  window.DocenteConta = { biAgregado: jest.fn().mockRejectedValue(erro) };
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  expect(await screen.findByText('Sua sessão expirou. Entre novamente para ver o painel.')).toBeInTheDocument();
+  expect(document.body.textContent).not.toContain('Funil dos professores');
+});
+
+test('sem pendentes >48h e sem disciplinas, atrito fica neutro', async () => {
+  const dados = JSON.parse(JSON.stringify(AGREGADOS));
+  dados.atrito.pendentes_mais_48h = 0;
+  dados.producao.planos_por_disciplina_periodo = {};
+  window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(dados) };
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  await waitFor(() => expect(document.body.textContent).toContain('Nenhum plano no período.'));
+  expect(document.body.textContent).not.toContain('há mais de 48h');
+});
+
+test('sem cliente da conta, erro genérico com tentar de novo', async () => {
+  delete window.DocenteConta;
+  render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
+  await waitFor(() => expect(document.body.textContent).toContain('Não consegui atualizar os números agora.'));
 });
