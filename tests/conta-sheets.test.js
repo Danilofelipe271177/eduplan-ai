@@ -120,3 +120,47 @@ test('biAgregado sem papel administrador vira erro genérico', async () => {
     codigo: 'nao_autorizado'
   });
 });
+
+describe('registrarUsoIa (medição do piloto, ponte v4)', () => {
+  test('sucesso real registra uma vez, só com ação e token', async () => {
+    const conta = carregarConta();
+    localStorage.setItem('docenteia_conta_token', 'tok-prof');
+    global.fetch.mockReturnValue(respostaJson({ ok: true, registrado: true }));
+    expect(conta.registrarUsoIa({ status: 'success', ai_engine: 'Gemini Nano (Local)' })).toBe(true);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({
+      acao: 'registrar_uso_ia', token: 'tok-prof'
+    });
+  });
+
+  test('fallback, contingência, recusa e erro não registram', () => {
+    const conta = carregarConta();
+    localStorage.setItem('docenteia_conta_token', 'tok-prof');
+    global.fetch.mockReturnValue(respostaJson({ ok: true }));
+    expect(conta.registrarUsoIa({ fallback: true, ai_engine: 'Fallback Pedagógico Local' })).toBe(false);
+    expect(conta.registrarUsoIa({ ai_engine: 'fallback/deterministic_bncc', plan: {} })).toBe(false);
+    expect(conta.registrarUsoIa({ ai_engine: 'gemini', plan: { _contingencia: true } })).toBe(false);
+    expect(conta.registrarUsoIa({ erro: 'fora_de_escopo', motivo: 'tema fora' })).toBe(false);
+    expect(conta.registrarUsoIa({ status: 'error', refined_value: 'x', ai_engine: 'fallback' })).toBe(false);
+    expect(conta.registrarUsoIa({ objectives: ['- ⚠ Objetivos de contingência (a IA não respondeu)'] })).toBe(false);
+    expect(conta.registrarUsoIa(null)).toBe(false);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  test('deslogado não registra', () => {
+    const conta = carregarConta();
+    global.fetch.mockReturnValue(respostaJson({ ok: true }));
+    expect(conta.registrarUsoIa({ status: 'success', ai_engine: 'gemini' })).toBe(false);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  test('falha do registro (ponte antiga/rede) não quebra nem lança', async () => {
+    const conta = carregarConta();
+    localStorage.setItem('docenteia_conta_token', 'tok-prof');
+    global.fetch.mockReturnValue(respostaJson({ ok: false, erro: 'acao_desconhecida', mensagem: '' }));
+    expect(() => conta.registrarUsoIa({ status: 'success', ai_engine: 'gemini' })).not.toThrow();
+    global.fetch.mockRejectedValue(new Error('offline'));
+    expect(conta.registrarUsoIa({ status: 'success', ai_engine: 'gemini' })).toBe(true);
+    await new Promise((r) => setTimeout(r, 0));
+  });
+});

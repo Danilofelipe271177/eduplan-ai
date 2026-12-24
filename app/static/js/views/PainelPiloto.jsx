@@ -1,6 +1,6 @@
 // ============================================================
 // PAINEL DO PILOTO (BI) — só administrador
-// Lê os agregados do endpoint bi_agregado da ponte v3 com o
+// Lê os agregados do endpoint bi_agregado da ponte v4 com o
 // token da sessão aberta. Só contagens e distribuições do
 // grupo: nenhum nome, e-mail ou conteúdo de plano. Professor
 // comum não vê o item na sidebar e, se forçar a tela, não
@@ -169,7 +169,7 @@ window.PainelPiloto = function PainelPiloto({ authPapel }) {
             ))}
           </nav>
           <p className="painel-bi__descricao">
-            Como os professores do piloto estão avançando — só números do grupo, sem nome nem conteúdo de plano.
+            Como os professores do piloto estão avançando — somente professores: a conta do administrador não entra nestes números, sem nome nem conteúdo de plano.
           </p>
         </div>
 
@@ -201,7 +201,7 @@ window.PainelPiloto = function PainelPiloto({ authPapel }) {
           <div className="painel-bi__cartao painel-bi__vazio">
             <p className="painel-bi__vazio-titulo">O piloto ainda não começou</p>
             <p className="painel-bi__detalhe">
-              Assim que os primeiros professores se cadastrarem, o funil aparece aqui.
+              Assim que os primeiros professores se cadastrarem, o funil aparece aqui. Somente professores entram nestes números — a sua conta de administrador fica fora.
             </p>
           </div>
         )}

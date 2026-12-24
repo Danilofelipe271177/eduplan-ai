@@ -19,6 +19,9 @@ const TELEMETRY_STORAGE_KEY = 'eduplan_ai_telemetry';
 const TELEMETRY_MAX_SAMPLES = 100; // bound do histórico em memória
 const TELEMETRY_WINDOW = 20; // janela deslizante de p50/p95 e persistência
 const VALID_PREFERENCES = ['auto', 'chrome', AIProviderName.LOCAL, AIProviderName.CLOUD];
+// Métodos que contam como geração de IA na medição do piloto.
+// uploadContext não gera conteúdo: fica fora.
+const METODOS_GERACAO_IA = ['generateObjectives', 'generateLessonPlan', 'generateMaterial', 'refineField'];
 
 // ── Helpers de medição (adição pura de métricas, sem mudança de comportamento) ---
 
@@ -330,6 +333,18 @@ export class AIFactory {
           throw new Error(`Provedor ${entry.name} não implementa ${method}().`);
         }
         const result = await entry.instance[method](params);
+        // Medição do piloto: só sucesso real de IA (chrome/cloud).
+        // O provedor local é fallback determinístico e nunca conta;
+        // contingência/recusa no resultado são filtradas na conta.
+        // Fire-and-forget: falha do registro não quebra a geração.
+        if (entry.name !== AIProviderName.LOCAL && METODOS_GERACAO_IA.indexOf(method) !== -1) {
+          try {
+            const conta = typeof window !== 'undefined' ? window.DocenteConta : null;
+            if (conta && typeof conta.registrarUsoIa === 'function') {
+              conta.registrarUsoIa(result);
+            }
+          } catch (e) { /* medição nunca quebra a geração */ }
+        }
         await this._finishProviderChoice(entry.name, entry.instance, { persist: options.persist !== false });
         this.recordSessionResult({
           method,
