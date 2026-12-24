@@ -13,6 +13,11 @@
 //             sem resultado, recusa honesta (não inventa habilidade)
 //   rag     — trechos do corpus oficial com citação (doc/página)
 //   validar — confere uma lista de códigos contra o catálogo
+//   geracao — gerador real (plano/objetivos/material/rubrica/ficha/
+//             roteiro_professor/validar_codigos) com provedor falso que
+//             captura system/prompt/temperatura e devolve a resposta
+//             controlada do caso (geracao_bridge.py). A saída é o envelope
+//             JSON {capturas, resultado} que as asserções de geração leem.
 'use strict';
 
 const fs = require('fs');
@@ -40,39 +45,43 @@ async function buscar(consulta, limite = 10) {
   return res.slice(0, limite);
 }
 
-// --- Ponte RAG: processo Python persistente (índice carrega uma vez) ---
-let ragProc = null;
-let ragBuffer = '';
-const ragWaiters = [];
-
-function ragQuery(payload) {
-  if (!ragProc) {
-    const python = process.env.DOCENTEIA_PYTHON || 'python3';
-    ragProc = spawn(python, [path.join(__dirname, 'rag_bridge.py')], {
-      cwd: ROOT,
-      stdio: ['pipe', 'pipe', 'inherit'],
-    });
-    ragProc.stdout.setEncoding('utf8');
-    ragProc.stdout.on('data', chunk => {
-      ragBuffer += chunk;
-      let idx;
-      while ((idx = ragBuffer.indexOf('\n')) >= 0) {
-        const line = ragBuffer.slice(0, idx);
-        ragBuffer = ragBuffer.slice(idx + 1);
-        const waiter = ragWaiters.shift();
-        if (waiter) {
-          try { waiter.resolve(JSON.parse(line)); }
-          catch (e) { waiter.reject(e); }
+// --- Pontes Python persistentes (carregam uma vez, 1 JSON por linha) ---
+function criarPonte(script) {
+  let proc = null;
+  let buffer = '';
+  const waiters = [];
+  return function query(payload) {
+    if (!proc) {
+      const python = process.env.DOCENTEIA_PYTHON || 'python3';
+      proc = spawn(python, [path.join(__dirname, script)], {
+        cwd: ROOT,
+        stdio: ['pipe', 'pipe', 'inherit'],
+      });
+      proc.stdout.setEncoding('utf8');
+      proc.stdout.on('data', chunk => {
+        buffer += chunk;
+        let idx;
+        while ((idx = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 1);
+          const waiter = waiters.shift();
+          if (waiter) {
+            try { waiter.resolve(JSON.parse(line)); }
+            catch (e) { waiter.reject(e); }
+          }
         }
-      }
+      });
+      proc.on('exit', () => { proc = null; });
+    }
+    return new Promise((resolve, reject) => {
+      waiters.push({ resolve, reject });
+      proc.stdin.write(JSON.stringify(payload) + '\n');
     });
-    ragProc.on('exit', () => { ragProc = null; });
-  }
-  return new Promise((resolve, reject) => {
-    ragWaiters.push({ resolve, reject });
-    ragProc.stdin.write(JSON.stringify(payload) + '\n');
-  });
+  };
 }
+
+const ragQuery = criarPonte('rag_bridge.py');
+const geracaoQuery = criarPonte('geracao_bridge.py');
 
 const RECUSA =
   'Não encontrei habilidade correspondente no catálogo BNCC/RN para essa consulta. ' +
@@ -143,6 +152,20 @@ class ProviderOffline {
           : `${c}: INVÁLIDO — não existe no catálogo`
       );
       return { output: linhas.join('\n') };
+    }
+
+    if (tipo === 'geracao') {
+      // respostas mora dentro de entrada: var de topo em lista faria o
+      // promptfoo expandir o caso em um teste por item da lista.
+      const entrada = { ...(vars.entrada || {}) };
+      const respostas = entrada.respostas || vars.respostas || [];
+      delete entrada.respostas;
+      const envelope = await geracaoQuery({
+        gerador: vars.gerador,
+        entrada,
+        respostas,
+      });
+      return { output: JSON.stringify(envelope) };
     }
 
     return { error: `tipo de caso desconhecido: ${tipo}` };

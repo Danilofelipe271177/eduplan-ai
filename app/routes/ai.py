@@ -410,6 +410,10 @@ async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(req
         return response
     except HTTPException:
         raise
+    except ValueError as e:
+        if str(e).startswith("fora_de_escopo"):
+            raise HTTPException(status_code=422, detail=str(e)) from None
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar plano de aula: {e!s}") from None
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao gerar plano de aula: {e!s}") from None
 

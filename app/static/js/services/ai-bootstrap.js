@@ -25,7 +25,7 @@ async function loadModules() {
     // Os módulos alterados levam ?v= para furar o cache de 1h dos .js (só .jsx/html
     // são no-store no vercel.json). Nunca use ?v=fresh: módulo ES é indexado pela URL
     // completa, então o mesmo arquivo com versões diferentes vira DUAS instâncias.
-    import('./chrome-ai-provider.js?v=7.8'),
+    import('./chrome-ai-provider.js?v=7.9'),
     import('./local-ai.js'),
     import('./cloud-ai.js'),
     import('./ai-factory.js?v=7.8'),
@@ -52,7 +52,7 @@ async function loadModules() {
 
 async function detectAndSetPreference(factory) {
   try {
-    const { ChromeAIProvider } = await import('./chrome-ai-provider.js?v=7.8');
+    const { ChromeAIProvider } = await import('./chrome-ai-provider.js?v=7.9');
     const chromeProvider = new ChromeAIProvider();
     const caps = await chromeProvider.checkAvailability();
     if (caps && caps.supported && caps.available !== 'no') {

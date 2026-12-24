@@ -1638,7 +1638,7 @@ function App() {
         skill_codes: basket, target_grade: novoPlanoForm.serie,
         duration: `${novoPlanoForm.duracao} minutos`, methodology: novoPlanoForm.metodologia,
         bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabel,
-        custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Todas as atividades, objetivos e avaliação devem priorizar esse nível cognitivo.`,
+        custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Objetivos e ticket de saída nesse nível cognitivo; atividades progridem até ele (sondagem pode ficar abaixo).`,
         classroom_description: turmaDescricao, curated_objectives: sugestedObjectives,
         document_id: ragDocId || null, document_text: ragDocText || null, material_id: ragDocId || null, filename: ragDocName || null,
         provider: aiSettings.provider || 'auto', ai_provider: aiSettings.provider || 'auto',
