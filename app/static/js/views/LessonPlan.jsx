@@ -23,6 +23,176 @@ const supDescricaoMaterial = (material) => (
   (window.suporteDescricaoMaterial && window.suporteDescricaoMaterial(material)) || ''
 );
 
+// Menu "Exportar" do cabeçalho do plano (prévia aprovada por Danilo em
+// 2026-12-24): agrupa Imprimir A4, PDF, DOCX e Google Docs num botão
+// azul primário, chamando exatamente as mesmas funções de antes.
+// Acessível: clique fora e Esc fecham, setas/Home/End navegam e o
+// foco volta ao botão ao fechar pelo teclado ou ao escolher um item.
+window.MenuExportarPlano = function MenuExportarPlano({
+  onImprimir, onBaixarPdf, onBaixarDocx, onGoogleDocs,
+}) {
+  const [aberto, setAberto] = React.useState(false);
+  const raizRef = React.useRef(null);
+  const botaoRef = React.useRef(null);
+  const itensRef = React.useRef([]);
+  const itens = [
+    {
+      id: 'imprimir', rotulo: 'Imprimir A4',
+      descricao: 'Prévia paginada, pronta para a impressora',
+      icone: 'printer', tom: 'azul', acao: onImprimir,
+      dataAction: 'imprimir-paginado',
+    },
+    {
+      id: 'pdf', rotulo: 'Baixar PDF',
+      descricao: 'Arquivo pronto para enviar no WhatsApp ou e-mail',
+      icone: 'file-text', tom: 'vermelho', acao: onBaixarPdf,
+    },
+    {
+      id: 'docx', rotulo: 'Baixar DOCX',
+      descricao: 'Editável no Word ou LibreOffice da escola',
+      icone: 'download', tom: 'documento', acao: onBaixarDocx,
+      dataAction: 'download-docx',
+    },
+    {
+      id: 'google-docs', rotulo: 'Google Docs',
+      descricao: 'Abre uma cópia editável na sua conta Google',
+      icone: 'google-logo', tom: 'verde', acao: onGoogleDocs,
+      dataAction: 'google-docs',
+    },
+  ];
+
+  const fechar = (devolverFoco) => {
+    setAberto(false);
+    if (devolverFoco && botaoRef.current) botaoRef.current.focus();
+  };
+  const abrir = (focoIndice) => {
+    setAberto(true);
+    if (typeof focoIndice === 'number') {
+      // Espera o menu montar para focar o item pedido.
+      setTimeout(() => {
+        const item = itensRef.current[focoIndice];
+        if (item) item.focus();
+      }, 0);
+    }
+  };
+
+  React.useEffect(() => {
+    if (!aberto) return undefined;
+    const aoClicarFora = (evento) => {
+      if (raizRef.current && !raizRef.current.contains(evento.target)) {
+        setAberto(false);
+      }
+    };
+    document.addEventListener('mousedown', aoClicarFora);
+    document.addEventListener('touchstart', aoClicarFora);
+    return () => {
+      document.removeEventListener('mousedown', aoClicarFora);
+      document.removeEventListener('touchstart', aoClicarFora);
+    };
+  }, [aberto]);
+
+  const aoTeclarBotao = (evento) => {
+    if (evento.key === 'ArrowDown') {
+      evento.preventDefault();
+      abrir(0);
+    } else if (evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      abrir(itens.length - 1);
+    } else if (evento.key === 'Escape' && aberto) {
+      evento.preventDefault();
+      fechar(true);
+    }
+  };
+
+  const aoTeclarMenu = (evento) => {
+    const atual = itensRef.current.indexOf(document.activeElement);
+    if (evento.key === 'Escape') {
+      evento.preventDefault();
+      fechar(true);
+    } else if (evento.key === 'ArrowDown') {
+      evento.preventDefault();
+      const proximo = itensRef.current[(atual + 1) % itens.length];
+      if (proximo) proximo.focus();
+    } else if (evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      const anterior = itensRef.current[(atual - 1 + itens.length) % itens.length];
+      if (anterior) anterior.focus();
+    } else if (evento.key === 'Home') {
+      evento.preventDefault();
+      if (itensRef.current[0]) itensRef.current[0].focus();
+    } else if (evento.key === 'End') {
+      evento.preventDefault();
+      const ultimo = itensRef.current[itens.length - 1];
+      if (ultimo) ultimo.focus();
+    } else if (evento.key === 'Tab') {
+      fechar(false);
+    }
+  };
+
+  const escolher = (item) => {
+    fechar(true);
+    if (typeof item.acao === 'function') item.acao();
+  };
+
+  return (
+    <div className="plan-exportar" ref={raizRef}>
+      <button
+        type="button"
+        ref={botaoRef}
+        onClick={() => (aberto ? fechar(false) : abrir())}
+        onKeyDown={aoTeclarBotao}
+        className="plan-btn plan-btn--primary plan-exportar__botao"
+        aria-haspopup="menu"
+        aria-expanded={aberto}
+        aria-controls="menu-exportar-plano"
+        aria-label="Exportar"
+        title="Exportar plano"
+      >
+        <span aria-hidden="true" className="app-icon text-[16px]" data-icon="download" />
+        <span>Exportar</span>
+        <span
+          aria-hidden="true"
+          className={`app-icon plan-exportar__seta${aberto ? ' plan-exportar__seta--aberta' : ''}`}
+          data-icon="caret-down"
+        />
+      </button>
+      {aberto && (
+        <div
+          className="plan-exportar__menu"
+          id="menu-exportar-plano"
+          role="menu"
+          aria-label="Exportar plano"
+          onKeyDown={aoTeclarMenu}
+        >
+          {itens.map((item, indice) => (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              ref={(elemento) => { itensRef.current[indice] = elemento; }}
+              className="plan-exportar__item"
+              data-plan-action={item.dataAction}
+              aria-label={item.rotulo}
+              onClick={() => escolher(item)}
+            >
+              <span
+                aria-hidden="true"
+                className={`plan-exportar__icone plan-exportar__icone--${item.tom}`}
+              >
+                <span aria-hidden="true" className="app-icon" data-icon={item.icone} />
+              </span>
+              <span className="plan-exportar__texto">
+                <strong>{item.rotulo}</strong>
+                <span>{item.descricao}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 window.LessonPlan = function LessonPlan({
   setCurrentView, activePlanView, normalizePlanData, allLocalSkills,
   exportStudentWorksheetDocx, exportTeacherGuideDocx, exportPlanToA4PDF,
@@ -111,7 +281,7 @@ window.LessonPlan = function LessonPlan({
         badgeClassName="plan-pill--bncc"
         onBack={() => setCurrentView('saved_plans')}
         actions={
-          <window.PlanActions>
+          <window.PlanActions className="plan-actions--plano">
             {/* Botão Ficha do Aluno */}
             <button
               type="button"
@@ -141,60 +311,21 @@ window.LessonPlan = function LessonPlan({
                 (spec Stitch MCP). Estrutural — aria-hidden. */}
             <span className="plan-actions__divider" aria-hidden="true" />
 
-            {/* Exportação PDF, Google Docs e DOCX.
-                Ordem (ruling R3): Docs é o caminho primário (abre docs.new e
-                entrega o HTML do plano pela T2), e o download .docx continua
-                visível ao lado — não vai para menu. No mobile a faixa do
-                PlanPageHeader rola na horizontal (styles.css: base nowrap +
-                overflow-x:auto em <=640px), então 6 pílulas não quebram linha. */}
-            <button
-              type="button"
-              onClick={() => window.DocenteImpressao && window.DocenteImpressao.abrirPrevia(activePlanView, { professor: authUsuario && authUsuario.nome, pool: allLocalSkills })}
-              className="plan-btn plan-btn--ghost"
-              data-plan-action="imprimir-paginado"
-              aria-label="Imprimir"
-              title="Prévia paginada A4 para imprimir ou salvar em PDF"
-            >
-              <span aria-hidden="true" className="app-icon text-[16px]" data-icon="printer" />
-              <span>Imprimir</span>
-            </button>
-            <button
-              type="button"
-              onClick={exportPlanToA4PDF}
-              className="plan-btn plan-btn--ghost"
-              aria-label="PDF"
-              title="Baixar PDF A4"
-            >
-              <span aria-hidden="true" className="app-icon text-[16px]" data-icon="file-text" />
-              <span>PDF</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => window.openPlanInGoogleDocs(activePlanView, allLocalSkills)}
-              className="plan-btn plan-btn--ghost"
-              data-plan-action="google-docs"
-              aria-label="Google Docs"
-              title="Abrir plano completo no Google Docs"
-            >
-              <span aria-hidden="true" className="app-icon text-[16px]" data-icon="google-logo" />
-              <span>Google Docs</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => exportPlanToDocx(activePlanView, allLocalSkills)}
-              className="plan-btn plan-btn--ghost"
-              data-plan-action="download-docx"
-              aria-label="Baixar DOCX"
-              title="Baixar arquivo .docx"
-            >
-              <span aria-hidden="true" className="app-icon text-[16px]" data-icon="download" />
-              <span>DOCX</span>
-            </button>
+            {/* Menu Exportar (prévia aprovada em 2026-12-24): Imprimir
+                A4, PDF, DOCX e Google Docs agrupados, chamando as
+                mesmas funções de antes. Ficha Aluno e Roteiro Prof.
+                seguem visíveis — são materiais de aula. */}
+            <window.MenuExportarPlano
+              onImprimir={() => window.DocenteImpressao && window.DocenteImpressao.abrirPrevia(activePlanView, { professor: authUsuario && authUsuario.nome, pool: allLocalSkills })}
+              onBaixarPdf={exportPlanToA4PDF}
+              onBaixarDocx={() => exportPlanToDocx(activePlanView, allLocalSkills)}
+              onGoogleDocs={() => window.openPlanInGoogleDocs(activePlanView, allLocalSkills)}
+            />
             {ehDonoPlano && authUsuario && onCompartilharProfessores && (
               <button
                 type="button"
                 onClick={() => onCompartilharProfessores(activePlanView)}
-                className="plan-btn plan-btn--ghost"
+                className="plan-btn plan-btn--ghost plan-btn--apos-exportar"
                 aria-label="Compartilhar com professores"
                 title="Compartilhar com professores (visualizar, comentar ou editar)"
               >
@@ -206,7 +337,7 @@ window.LessonPlan = function LessonPlan({
               <button
                 type="button"
                 onClick={() => handleOpenEditPlan(activePlanView)}
-                className="plan-btn plan-btn--ghost plan-btn--icon"
+                className="plan-btn plan-btn--ghost plan-btn--icon plan-btn--apos-exportar"
                 aria-label="Editar"
                 title="Editar Plano"
               >

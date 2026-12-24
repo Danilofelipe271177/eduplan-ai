@@ -7,8 +7,9 @@ window.PlanActions = function PlanActions({
   children,
   align = 'end',
   sticky = false,
+  className: extraClassName = '',
 }) {
-  const className = `plan-actions plan-actions--${align}${sticky ? ' plan-actions--sticky' : ''}`;
+  const className = `plan-actions plan-actions--${align}${sticky ? ' plan-actions--sticky' : ''}${extraClassName ? ` ${extraClassName}` : ''}`;
 
   return (
     <div className={className}>
