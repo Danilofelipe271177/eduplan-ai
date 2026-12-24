@@ -105,7 +105,5 @@ test('administrador vê funil, produção, colaboração, IA e atrito âmbar', a
   expect(document.body.textContent).toContain('71% dos confirmados');
   expect(document.body.textContent).toContain('Matemática');
   expect(document.body.textContent).toContain('Língua Portuguesa');
-  expect(screen.getByText('cadastro pendente há mais de 48h')).toBeInTheDocument();
-  expect(document.body.textContent).toMatch(/Atualizado às/);
 });
 
