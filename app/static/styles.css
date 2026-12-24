@@ -6679,6 +6679,89 @@ select.plan-field-input { padding-right: 36px; cursor: pointer; }
   background: var(--plan-hairline);
 }
 
+/* ── Menu Exportar do cabeçalho do plano (prévia aprovada 2026-12-24) ──
+   Agrupa Imprimir A4, PDF, DOCX e Google Docs num botão azul primário.
+   Só apresentação: os itens chamam as mesmas funções de antes. */
+.plan-exportar { position: relative; display: inline-flex; }
+.plan-exportar__botao .plan-exportar__seta {
+  font-size: 13px; transition: transform 0.18s ease;
+}
+.plan-exportar__botao .plan-exportar__seta--aberta { transform: rotate(180deg); }
+.plan-exportar__menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+  width: 300px; max-width: calc(100vw - 32px);
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; box-shadow: 0 16px 40px rgba(16, 42, 90, 0.16);
+  padding: 6px;
+}
+.plan-exportar__item {
+  display: flex; gap: 11px; align-items: flex-start;
+  width: 100%; text-align: left; border: 0; background: none;
+  font-family: var(--font-body); padding: 10px 11px;
+  border-radius: 10px; cursor: pointer; color: var(--foreground);
+}
+.plan-exportar__item:hover,
+.plan-exportar__item:focus-visible {
+  background: var(--plan-surface-whisper); outline: none;
+}
+.plan-exportar__icone {
+  width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px;
+  display: grid; place-items: center;
+}
+.plan-exportar__icone .app-icon { font-size: 17px; }
+.plan-exportar__icone--azul { background: #e8f1ff; color: #0866ff; }
+.plan-exportar__icone--vermelho { background: #fdecec; color: #d92d20; }
+.plan-exportar__icone--documento { background: #e7f0fe; color: #1a56db; }
+.plan-exportar__icone--verde { background: #e6f6ec; color: #12805c; }
+.plan-exportar__texto strong {
+  display: block; font-size: 14px; font-weight: 700; line-height: 1.3;
+}
+.plan-exportar__texto span {
+  display: block; font-size: 12.5px; color: var(--muted-foreground);
+  margin-top: 1px; line-height: 1.4;
+}
+.dark .plan-exportar__menu {
+  background: var(--card); border-color: var(--border);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-exportar__botao .plan-exportar__seta { transition: none; }
+}
+/* Celular: cabeçalho do plano sem rolagem horizontal. Ficha Aluno e
+   Roteiro Prof. lado a lado, Exportar em largura total abaixo; o menu
+   abre alinhado à esquerda para não sair da tela. */
+@media (max-width: 640px) {
+  .plan-header__inner:has(.plan-actions--plano) {
+    flex-wrap: wrap; row-gap: 8px;
+  }
+  .plan-header__inner:has(.plan-actions--plano) .plan-header__main {
+    flex: 1 1 auto; min-width: 0;
+  }
+  .plan-header__actions:has(.plan-actions--plano) {
+    flex: 1 1 100%; overflow-x: visible; padding-bottom: 0;
+  }
+  .plan-actions--plano {
+    flex-wrap: wrap; width: 100%;
+  }
+  .plan-actions--plano > .plan-btn {
+    flex: 1 1 0; justify-content: center; padding: 0 8px;
+  }
+  .plan-actions--plano .plan-actions__divider { display: none; }
+  .plan-actions--plano .plan-exportar {
+    flex: 1 1 100%; order: 3;
+  }
+  .plan-actions--plano .plan-exportar__botao {
+    width: 100%; justify-content: center;
+  }
+  .plan-actions--plano .plan-exportar__menu {
+    left: 0; right: auto; width: min(300px, calc(100vw - 48px));
+  }
+  .plan-actions--plano > .plan-btn--apos-exportar { order: 4; }
+  .plan-actions--plano > .plan-btn--icon {
+    flex: 0 0 44px; margin-left: 0;
+  }
+}
+
 /* NOTE: Plan Kit print styles moved to pdf-design.css */
 
 /* ── Variantes dark do kit (Onda D — Q1, §5.3) ── */
