@@ -785,10 +785,38 @@ function App() {
   const motorSyncRef = useRef(null);
   if (!motorSyncRef.current && window.DocenteBanco) {
     motorSyncRef.current = window.DocenteBanco.criarMotor({
-      aoMudarEstado: setSyncEstado
+      aoMudarEstado: setSyncEstado,
+      filaStore: window.DocenteArmazenamento ? window.DocenteArmazenamento.padrao() : null
     });
   }
+  // Cache local no IndexedDB (Dexie), chaveado pelo dono. Até a
+  // migração/leitura inicial terminar, a persistência segue no
+  // localStorage como antes — nada é sobrescrito às cegas.
+  const cacheLocalRef = useRef({
+    pronto: false,
+    idb: false
+  });
+  // Dono do cache que a tela está mostrando agora. Persistir usa
+  // este dono — nunca o da sessão recém-trocada com dados antigos.
+  const donoCacheRef = useRef(null);
+  const CHAVES_CACHE_LOCAL = {
+    planos: 'eduplan_saved_plans_v2',
+    turmas: 'eduplan_classes_v1',
+    diario: 'eduplan_journal_entries'
+  };
+  const persistirCacheLocal = (entidade, itens) => {
+    const estadoCache = cacheLocalRef.current;
+    if (estadoCache.pronto && estadoCache.idb && window.DocenteArmazenamento && window.DocenteBanco) {
+      window.DocenteArmazenamento.padrao().salvarCache(donoCacheRef.current || window.DocenteBanco.donoLocal(), entidade, itens);
+    } else {
+      try {
+        localStorage.setItem(CHAVES_CACHE_LOCAL[entidade], JSON.stringify(itens));
+      } catch (e) {}
+    }
+  };
   const syncAtivoRef = useRef(''); // usuario_id com sync ligado
+  const authUsuarioRef = useRef(null);
+  authUsuarioRef.current = authUsuario;
   const syncBaselineRef = useRef(null); // foto sincronizada p/ diff
   const dadosAtuaisRef = useRef({});
   dadosAtuaisRef.current = {
@@ -838,11 +866,24 @@ function App() {
       if (syncAtivoRef.current !== String(usuario.id)) return;
       syncBaselineRef.current = resultado;
       window.DocenteBanco.marcarDonoLocal(String(usuario.id));
+      donoCacheRef.current = String(usuario.id);
       setSavedPlans(resultado.planos);
       setClassesList(resultado.turmas);
       setJournalEntries(resultado.diario);
       setActivePlanView(atual => atual && resultado.planos.some(p => p.id === atual.id) ? atual : resultado.planos[0] || null);
-    }).catch(() => {/* estado de erro já emitido; fila guarda edições */});
+    }).catch(() => {
+      // Ponte fora do ar (offline na abertura): a tela vem do cache
+      // local deste professor no IndexedDB, nunca do anterior.
+      if (!window.DocenteArmazenamento || syncBaselineRef.current) return;
+      const loja = window.DocenteArmazenamento.padrao();
+      Promise.all([loja.lerCache(String(usuario.id), 'planos'), loja.lerCache(String(usuario.id), 'turmas'), loja.lerCache(String(usuario.id), 'diario')]).then(([planos, turmas, diario]) => {
+        if (syncAtivoRef.current !== String(usuario.id) || syncBaselineRef.current) return;
+        donoCacheRef.current = String(usuario.id);
+        if (Array.isArray(planos)) setSavedPlans(planos.filter(pl => !isDeleted(pl.id)));
+        if (Array.isArray(turmas)) setClassesList(turmas);
+        if (Array.isArray(diario)) setJournalEntries(diario);
+      }).catch(() => {});
+    });
   };
   useEffect(() => {
     if (authUsuario && authUsuario.id && syncAtivoRef.current !== String(authUsuario.id)) {
@@ -1022,6 +1063,13 @@ function App() {
     const handleOnline = () => {
       setIsOnline(true);
       showNotification('Conexao restabelecida! Voce esta online.');
+      // Fila offline drena ao reconectar; sem foto sincronizada,
+      // tenta carregar da ponte de novo.
+      if (syncAtivoRef.current && !syncBaselineRef.current && authUsuarioRef.current) {
+        iniciarSync(authUsuarioRef.current);
+      } else if (motorSyncRef.current) {
+        motorSyncRef.current.tentarNovamente();
+      }
     };
     const handleOffline = () => {
       setIsOnline(false);
@@ -1054,26 +1102,57 @@ function App() {
     }
   }, [isDarkMode]);
 
-  // Inicializacao assincrona do IndexedDB para Planos
+  // Migração localStorage -> IndexedDB (Dexie) + leitura do cache
+  // do dono atual. Logado, a ponte manda quando responde; o cache
+  // só entra se a sincronização ainda não trouxe a foto (offline).
   useEffect(() => {
     let isMounted = true;
     (async () => {
       try {
-        if (window.DocenteConta && window.DocenteConta.tokenGuardado()) return;
-        const dbPlans = await EduPlanDB.getAll('plans');
-        if (!isMounted) return;
-        const validDbPlans = (dbPlans || []).filter(p => !isDeleted(p.id));
-        if (validDbPlans.length > 0) {
-          const dbIds = new Set(validDbPlans.map(p => p.id));
-          const missingDefaults = INITIAL_RECENT_PLANS.filter(p => !dbIds.has(p.id) && !isDeleted(p.id));
-          const finalPlans = [...missingDefaults, ...validDbPlans].filter(p => !isDeleted(p.id));
-          setSavedPlans(finalPlans);
-          EduPlanDB.putBulk('plans', finalPlans);
-        } else {
-          EduPlanDB.putBulk('plans', savedPlans);
+        if (!window.DocenteArmazenamento || !window.DocenteBanco) {
+          cacheLocalRef.current = {
+            pronto: true,
+            idb: false
+          };
+          return;
         }
+        const loja = window.DocenteArmazenamento.padrao();
+        const dono = window.DocenteBanco.donoLocal();
+        donoCacheRef.current = dono;
+        const migracao = await loja.migrar(dono, CHAVES_CACHE_LOCAL);
+        if (!isMounted) return;
+        if (!migracao.disponivel) {
+          cacheLocalRef.current = {
+            pronto: true,
+            idb: false
+          };
+          return;
+        }
+        const [planos, turmas, diario] = await Promise.all([loja.lerCache(dono, 'planos'), loja.lerCache(dono, 'turmas'), loja.lerCache(dono, 'diario')]);
+        if (!isMounted) return;
+        cacheLocalRef.current = {
+          pronto: true,
+          idb: true
+        };
+        if (syncBaselineRef.current) return; // ponte já respondeu
+        if (Array.isArray(planos) && planos.length > 0) {
+          const validos = planos.filter(pl => !isDeleted(pl.id));
+          if (dono === 'visitante') {
+            const ids = new Set(validos.map(pl => pl.id));
+            const faltantes = INITIAL_RECENT_PLANS.filter(pl => !ids.has(pl.id) && !isDeleted(pl.id));
+            setSavedPlans([...faltantes, ...validos]);
+          } else {
+            setSavedPlans(validos);
+          }
+        }
+        if (Array.isArray(turmas) && turmas.length > 0) setClassesList(turmas);
+        if (Array.isArray(diario) && diario.length > 0) setJournalEntries(diario);
       } catch (err) {
-        console.warn('[EduPlanDB] Erro ao sincronizar planos com IndexedDB:', err);
+        cacheLocalRef.current = {
+          pronto: true,
+          idb: false
+        };
+        console.warn('[DocenteArmazenamento] Cache local indisponível, seguindo no localStorage:', err);
       }
     })();
     return () => {
@@ -1081,12 +1160,10 @@ function App() {
     };
   }, []);
 
-  // Persistencia continua no IndexedDB e LocalStorage para Planos
+  // Persistencia continua do cache local (IndexedDB por dono,
+  // localStorage só como reserva sem IndexedDB)
   useEffect(() => {
-    try {
-      EduPlanDB.putBulk('plans', savedPlans);
-      localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(savedPlans));
-    } catch (e) {}
+    persistirCacheLocal('planos', savedPlans);
   }, [savedPlans]);
 
   // Sincroniza activePlanView com a lista salva — se o plano ativo foi excluído,
@@ -1111,47 +1188,12 @@ function App() {
 
   // Click outside + Escape dos dropdowns: tratados pelo componente Dropdown (FASE 3)
 
-  // Inicializacao assincrona do IndexedDB para Segundo Cerebro
-  useEffect(() => {
-    let isMounted = true;
-    (async () => {
-      try {
-        if (window.DocenteConta && window.DocenteConta.tokenGuardado()) return;
-        const dbClasses = await EduPlanDB.getAll('classes');
-        if (!isMounted) return;
-        if (dbClasses && Array.isArray(dbClasses) && dbClasses.length > 0) {
-          setClassesList(dbClasses);
-        } else {
-          EduPlanDB.putBulk('classes', classesList);
-        }
-        const dbJournals = await EduPlanDB.getAll('journal_entries');
-        if (!isMounted) return;
-        if (dbJournals && Array.isArray(dbJournals) && dbJournals.length > 0) {
-          setJournalEntries(dbJournals);
-        } else {
-          EduPlanDB.putBulk('journal_entries', journalEntries);
-        }
-      } catch (err) {
-        console.warn('[EduPlanDB] Erro ao carregar Segundo Cerebro do IndexedDB:', err);
-      }
-    })();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   // Persistencia continua Segundo Cerebro
   useEffect(() => {
-    try {
-      EduPlanDB.putBulk('classes', classesList);
-      localStorage.setItem('eduplan_classes_v1', JSON.stringify(classesList));
-    } catch (e) {}
+    persistirCacheLocal('turmas', classesList);
   }, [classesList]);
   useEffect(() => {
-    try {
-      EduPlanDB.putBulk('journal_entries', journalEntries);
-      localStorage.setItem('eduplan_journal_entries', JSON.stringify(journalEntries));
-    } catch (e) {}
+    persistirCacheLocal('diario', journalEntries);
   }, [journalEntries]);
 
   // Persistencia de Notas do Grafo
@@ -1508,7 +1550,14 @@ function App() {
     syncAtivoRef.current = '';
     syncBaselineRef.current = null;
     if (motorSyncRef.current) motorSyncRef.current.parar();
+    // Aparelho compartilhado: cache do professor que saiu não fica
+    // para o próximo. A fila pendente dele fica guardada sob o
+    // usuario_id (outbox), invisível e drenável no próximo login.
+    if (window.DocenteArmazenamento && window.DocenteBanco) {
+      window.DocenteArmazenamento.padrao().limparCacheDono(window.DocenteBanco.donoLocal());
+    }
     if (window.DocenteBanco) window.DocenteBanco.marcarDonoLocal('visitante');
+    donoCacheRef.current = 'visitante';
     setAuthUsuario(null);
     setAuthUser('');
     setSavedPlans(INITIAL_RECENT_PLANS);
@@ -2381,15 +2430,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       let addedCount = 0;
       let updatedCount = 0;
       if (mode === 'replace') {
-        // Clear IndexedDB plans store before replacing, para evitar IDs órfãos
-        try {
-          await EduPlanDB.clear('plans');
-        } catch (_) {}
         finalPlans = validPlans;
         addedCount = validPlans.length;
-        try {
-          localStorage.setItem('eduplan_saved_plans_v2', JSON.stringify(finalPlans));
-        } catch (e) {}
         setSavedPlans(finalPlans);
         if (finalPlans.length > 0) {
           setActivePlanView(finalPlans[0]);

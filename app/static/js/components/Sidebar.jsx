@@ -12,13 +12,14 @@ window.SyncStatusIndicator = function SyncStatusIndicator({ syncEstado, onRetry,
   const fase = syncEstado && syncEstado.fase;
   const rotulos = {
     carregando: 'Carregando seus dados…',
-    salvando: 'Salvando na sua conta…',
-    pendente: 'Salvando na sua conta…',
+    salvando: 'Sincronizando com sua conta…',
+    pendente: 'Salvo neste aparelho…',
+    offline: 'Sem conexão — salvo neste aparelho',
     salvo: 'Salvo na sua conta',
     erro: 'Não foi possível sincronizar'
   };
   if (!fase || !rotulos[fase]) return null;
-  const dotEstado = fase === 'erro' ? 'is-erro' : fase === 'salvo' ? 'is-salvo' : 'is-ativo';
+  const dotEstado = fase === 'erro' || fase === 'offline' ? 'is-erro' : fase === 'salvo' ? 'is-salvo' : 'is-ativo';
   return (
     <div
       role="status"

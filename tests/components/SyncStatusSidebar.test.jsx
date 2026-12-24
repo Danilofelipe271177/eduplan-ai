@@ -26,8 +26,9 @@ function renderIndicador(syncEstado, variant, onRetry) {
 
 test.each([
   ['carregando', 'Carregando seus dados…'],
-  ['salvando', 'Salvando na sua conta…'],
-  ['pendente', 'Salvando na sua conta…'],
+  ['salvando', 'Sincronizando com sua conta…'],
+  ['pendente', 'Salvo neste aparelho…'],
+  ['offline', 'Sem conexão — salvo neste aparelho'],
   ['salvo', 'Salvo na sua conta'],
   ['erro', 'Não foi possível sincronizar']
 ])('estado %s mostra "%s" como status acessível', (fase, rotulo) => {

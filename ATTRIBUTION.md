@@ -111,3 +111,12 @@ Ao usar ou citar este projeto, mantenha o crédito:
 > autorização. Habilidades de Computação: complemento à BNCC (CNE/MEC),
 > transcrição de computacional.com.br — Prof. Christian Brackmann / IFFAR,
 > sob licença CC BY-NC-SA 4.0.
+
+## Bibliotecas vendorizadas no frontend
+
+- **Dexie.js 4.0.11** (`app/static/js/vendor/dexie.min.js`) — wrapper de
+  IndexedDB para o cache local e a fila de sincronização offline.
+  Licença Apache-2.0. Fonte: https://github.com/dexie/Dexie.js
+- **Orama 3.1.18** (`app/static/js/vendor/orama.bundle.js`) — busca
+  híbrida do Explorador. Licença Apache-2.0.
+  Fonte: https://github.com/oramasearch/orama
