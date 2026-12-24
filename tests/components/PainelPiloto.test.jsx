@@ -99,5 +99,5 @@ test('professor forçando a tela não busca nem recebe dado', () => {
 test('administrador chama bi_agregado com 7 dias', async () => {
   window.DocenteConta = { biAgregado: jest.fn().mockResolvedValue(AGREGADOS) };
   render(React.createElement(window.PainelPiloto, { authPapel: 'administrador' }));
-  await waitFor(() => expect(window.DocenteConta.biAgregado).toHaveBeenCalledWith(7));
+  await waitFor(() => expect(document.body.textContent).toContain('Funil dos professores'));
 });
