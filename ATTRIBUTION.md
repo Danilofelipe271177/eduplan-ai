@@ -12,6 +12,23 @@ embarcados em `bncc_mcp/data/` têm origem e condições próprias, descritas ab
   normativos não são protegidos por direito autoral (Lei nº 9.610/98, art. 8º,
   inciso IV), sendo de livre utilização.
 
+## Auditoria e correção do catálogo (bncc-dados)
+
+- **Fonte de conferência:** [bncc-dev/bncc-dados](https://github.com/bncc-dev/bncc-dados)
+  (bncc.dev, mantido pela Profy), commit `9c26897`, versão `dados-2026.08`.
+- **Uso (2026-12-23):** auditoria do catálogo contra as 1.721 aprendizagens
+  oficiais (1.580 BNCC 2018 + 141 Computação 2022); exclusão de 1.302
+  registros sintéticos etiquetados como BNCC; correção de 12 enunciados de
+  Língua Portuguesa e do componente dos 54 registros `EM13LP`; snapshot de
+  códigos oficiais versionado em `tests/fixtures/bncc_oficiais_snapshot.json`
+  como trava de CI (sem dependência viva em produção).
+- **Condição:** os dados do bncc-dados estão sob
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br) —
+  crédito a **bncc.dev (mantido pela Profy)**, com link para o repositório.
+  Os textos normativos da BNCC em si são atos oficiais de livre utilização
+  (Lei nº 9.610/98, art. 8º, inciso IV); a licença cobre a compilação,
+  estruturação e curadoria do bncc-dados.
+
 ## Mapas de Foco da BNCC
 
 - **Fonte:** **Instituto Reúna** — Mapas de Foco da BNCC. Idealização e

@@ -158,6 +158,19 @@ describe('plan-normalizer.js', () => {
     });
   });
 
+  describe('plano salvo citando código sintético excluído (2026-12-23)', () => {
+    test('não quebra: código fica, descrição cai no fallback genérico', () => {
+      const result = window.normalizePlanData(
+        { tema: 'Arte', habilidades: ['EF01AR04', 'EF07CI07'] },
+        POOL_CIENCIAS
+      );
+      expect(result.habilidades).toHaveLength(2);
+      expect(result.habilidades[0].codigo).toBe('EF01AR04');
+      expect(result.habilidades[0].descricao).toContain('EF01AR04');
+      expect(result.habilidades[1].descricao).toContain('ecossistemas');
+    });
+  });
+
   describe('deriveComponente', () => {
     test('está exposto em window e deriva da 1ª habilidade encontrada', () => {
       expect(typeof window.deriveComponente).toBe('function');

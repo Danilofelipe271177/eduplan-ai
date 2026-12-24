@@ -10,8 +10,8 @@
 {"expected_doc": "bncc-geral", "expected_keywords": ["lugares de vivência", "mapas", "localização"], "id": "g10", "query": "lugares de vivência mapas e localização geográfica no 1º ano", "skill_hint": "EF01GE01"}
 {"expected_doc": "rn-ef", "expected_keywords": ["morfoclimáticos", "caatinga", "potiguares"], "id": "r01", "query": "domínios morfoclimáticos potiguares caatinga e litoral", "skill_hint": "RN-GEO-08"}
 {"expected_doc": "rn-ef", "expected_keywords": ["ocupação territorial", "socioespacial", "rio grande do norte"], "id": "r02", "query": "ocupação territorial e formação socioespacial do Rio Grande do Norte", "skill_hint": "RN-HIST-08"}
-{"expected_doc": "rn-ef", "expected_keywords": ["frações", "decimais", "operações"], "id": "r03", "query": "operações com frações e decimais no 6º ano referencial potiguar", "skill_hint": "EF06MA30-6ANO"}
-{"expected_doc": "rn-ef", "expected_keywords": ["decimais", "leitura e escrita", "números"], "id": "r04", "query": "números decimais leitura escrita e comparação no 5º ano potiguar", "skill_hint": "EF05MA26"}
+{"expected_doc": "rn-ef", "expected_keywords": ["frações", "decimais", "operações"], "id": "r03", "query": "operações com frações e decimais no 6º ano referencial potiguar", "skill_hint": "EF06MA08"}
+{"expected_doc": "rn-ef", "expected_keywords": ["decimais", "leitura e escrita", "números"], "id": "r04", "query": "números decimais leitura escrita e comparação no 5º ano potiguar", "skill_hint": "EF05MA02"}
 {"expected_doc": "rn-ef", "expected_keywords": ["história local", "patrimônio", "comunidade"], "id": "r05", "query": "história local da comunidade patrimônio e memória no Rio Grande do Norte", "skill_hint": "RN-HIST-08"}
 {"expected_doc": "rn-em", "expected_keywords": ["teias alimentares", "matéria e energia", "ecossistemas"], "id": "r06", "query": "teias alimentares fluxos de matéria e energia nos ecossistemas do RN", "skill_hint": "RNCNBIO004"}
 {"expected_doc": "rn-em", "expected_keywords": ["mito", "lógos", "grécia antiga"], "id": "r07", "query": "filosofia passagem do mito ao lógos na grécia antiga ensino médio", "skill_hint": "RNCHFIL002"}

@@ -74,10 +74,37 @@
     return norm((cls && (cls.grade || cls.name)) || '').indexOf('medio') !== -1;
   }
 
+  // Anos do EF cobertos pelo registro: ano único ('07'), bloco BNCC
+  // ('12', '15', '35', '67', '89', '69' = faixa inteira, ex. EF69AR*
+  // vale do 6º ao 9º), faixa textual RN/Computação ('6º ao 9º Ano',
+  // '6-9 (Anos Finais)') ou, sem ano_ou_faixa, o bloco do próprio código.
+  // Sem expandir o bloco, Arte/Educação Física/LP de bloco sumiam do
+  // denominador (mascarado até 2026-12-23 pelos sintéticos por ano).
+  function anosDaFaixa(skill) {
+    var faixa = String((skill && skill.ano_ou_faixa) || '').trim();
+    var m = faixa.match(/^(\d)(\d)$/);
+    if (!m) m = faixa.match(/^(\d)\s*-\s*(\d)\b/);
+    if (!m) m = faixa.match(/^(\d)º ao (\d)º/);
+    if (m) {
+      var a = Number(m[1]);
+      var b = Number(m[2]);
+      if (a === 0) return [b];
+      var anos = [];
+      for (var i = a; i <= b; i++) anos.push(i);
+      return anos;
+    }
+    m = faixa.match(/^(\d)º Ano$/);
+    if (m) return [Number(m[1])];
+    m = String((skill && skill.codigo) || '').toUpperCase().match(/^EF(\d)(\d)/);
+    if (m) return anosDaFaixa({ ano_ou_faixa: m[1] + m[2] });
+    return [];
+  }
+
   function matchesYear(skill, cls, year) {
     if (isHighSchool(cls)) return norm(skill.etapa) === 'ensino medio';
     if (!year) return false;
-    return String(skill.ano_ou_faixa || '') === year;
+    if (norm(skill.etapa) !== 'ensino fundamental') return false;
+    return anosDaFaixa(skill).indexOf(Number(year)) !== -1;
   }
 
   /**

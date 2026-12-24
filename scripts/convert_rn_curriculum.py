@@ -20,6 +20,15 @@ Regras (plano aprovado):
 Uso:
     python scripts/convert_rn_curriculum.py            # regenera (idempotente)
     python scripts/convert_rn_curriculum.py --dry-run  # só valida, não grava
+
+⚠️ HISTÓRICO / NÃO RODAR (2026-12-23): a planilha do EF importada por este
+script continha 1.302 registros sintéticos (variantes -ANO e códigos
+inventados com textos de molde, sem fonte na BNCC nem no Currículo
+Potiguar), excluídos do catálogo por decisão do Danilo. Rodar este script
+reintroduziria os sintéticos com tag BNCC. A trava de CI
+tests/catalogo_bncc_oficial_test.py falha se isso acontecer. Para uma
+futura importação do Currículo Potiguar, partir do documento oficial
+(SEEC/RN), nunca da planilha de trabalho.
 """
 from __future__ import annotations
 
@@ -62,7 +71,8 @@ CAMPOS_OFICIAIS = (
     "componente",
 )
 
-# expectativas do plano (D1: 925 variantes / catálogo 3.632)
+# expectativas HISTÓRICAS do plano (D1: 925 variantes / catálogo 3.632,
+# incluindo os 1.302 sintéticos excluídos em 2026-12-23 — não usar)
 ESPERADO = {
     "total": 3632,
     "variantes": 925,
@@ -231,6 +241,10 @@ def build_variant(row: dict, base: dict, ano: str) -> dict:
 # transformação
 # --------------------------------------------------------------------------- #
 def main() -> int:
+    if "--forcar-historico" not in sys.argv:
+        print(__doc__.split("⚠️")[1].strip())
+        print("\nAbortado. Use --forcar-historico apenas para reproduzir o estado antigo.")
+        return 2
     dry_run = "--dry-run" in sys.argv
     oficial = load_oficial()
     ef_rows = load_ef_rows()

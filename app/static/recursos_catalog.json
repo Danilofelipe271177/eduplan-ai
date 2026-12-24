@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-09-30",
+  "updated_at": "2026-12-23",
   "recursos": [
     {
       "id": "yt-matematica-fracoes-introducao",
@@ -1983,7 +1983,6 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF09CI22",
         "EF07CI01",
         "EF08CI03"
       ],
@@ -2155,9 +2154,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF09CI03",
-        "EF09CI23",
-        "EF09CI24"
+        "EF09CI03"
       ],
       "tags": [
         "átomo",
@@ -2181,7 +2178,6 @@
       ],
       "habilidades": [
         "EF09CI03",
-        "EF09CI23",
         "EF06CI04"
       ],
       "tags": [
@@ -2629,7 +2625,6 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF09CI19",
         "EF09CI14",
         "EF09CI15"
       ],
@@ -2653,7 +2648,6 @@
         "anos_finais"
       ],
       "habilidades": [
-        "EF09CI20",
         "EF09CI14",
         "EF09CI17"
       ],
@@ -2678,7 +2672,6 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF09CI20",
         "EF07CI13",
         "EF07CI12"
       ],
@@ -2703,7 +2696,6 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF09CI21",
         "EF07CI15",
         "EF07CI16"
       ],
@@ -2728,7 +2720,6 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF09CI24",
         "EF09CI14",
         "EF09CI16"
       ],
@@ -2752,7 +2743,6 @@
         "anos_finais"
       ],
       "habilidades": [
-        "EF09CI22",
         "EF08CI12",
         "EF09CI15"
       ],
@@ -3188,8 +3178,7 @@
       ],
       "habilidades": [
         "EF09HI28",
-        "EF09HI10",
-        "EF09GE19"
+        "EF09HI10"
       ],
       "tags": [
         "guerra-fria",
@@ -3549,7 +3538,6 @@
       ],
       "habilidades": [
         "EF09GE05",
-        "EF09GE19",
         "EF08GE12"
       ],
       "tags": [
@@ -3879,7 +3867,10 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS101",
+        "EM13CHS103"
+      ],
       "tags": [
         "senso-comum",
         "criticidade",
@@ -3899,7 +3890,9 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS102"
+      ],
       "tags": [
         "platao",
         "alegoria",
@@ -3919,7 +3912,9 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS501"
+      ],
       "tags": [
         "aristoteles",
         "virtude",
@@ -3939,7 +3934,9 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS504"
+      ],
       "tags": [
         "kant",
         "deontologia",
@@ -3959,7 +3956,9 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS103"
+      ],
       "tags": [
         "referencia",
         "pesquisa",
@@ -3979,7 +3978,9 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS605"
+      ],
       "tags": [
         "debate",
         "argumentacao",
@@ -3999,7 +4000,10 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS501",
+        "EM13CHS504"
+      ],
       "tags": [
         "dilema",
         "debate",
@@ -4019,7 +4023,9 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS401"
+      ],
       "tags": [
         "socializacao",
         "instituicoes",
@@ -4039,7 +4045,10 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS502",
+        "EM13CHS402"
+      ],
       "tags": [
         "desigualdade",
         "estratificacao",
@@ -4059,7 +4068,9 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS402"
+      ],
       "tags": [
         "idh",
         "mapas",
@@ -4079,7 +4090,9 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS401"
+      ],
       "tags": [
         "mural",
         "colaborativo",
@@ -4099,7 +4112,10 @@
       "serie_faixa": [
         "ensino_medio"
       ],
-      "habilidades": [],
+      "habilidades": [
+        "EM13CHS606",
+        "EM13CHS502"
+      ],
       "tags": [
         "desigualdade",
         "campo",
@@ -4121,8 +4137,7 @@
       ],
       "habilidades": [
         "EF06ER07",
-        "EF06ER06",
-        "EF06ER08"
+        "EF06ER06"
       ],
       "tags": [
         "festas",
@@ -4195,7 +4210,6 @@
       ],
       "habilidades": [
         "EF06ER06",
-        "EF06ER08",
         "EF06ER05"
       ],
       "tags": [
@@ -5093,9 +5107,9 @@
         "anos_finais"
       ],
       "habilidades": [
-        "EF08LP17",
-        "EF08LP18",
-        "EF08LP19"
+        "EF67LP38",
+        "EF89LP37",
+        "EF69LP48"
       ],
       "tags": [
         "figuras de linguagem",
@@ -6012,9 +6026,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF09MA06",
-        "EF08MA31",
-        "EF09MA26"
+        "EF09MA06"
       ],
       "tags": [
         "funcao-afim",
@@ -6211,9 +6223,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF69AR01",
-        "EF09AR08",
-        "EF07AR09"
+        "EF69AR01"
       ],
       "tags": [
         "abaporu",
@@ -6236,9 +6246,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF69AR02",
-        "EF09AR04",
-        "EF07AR05"
+        "EF69AR02"
       ],
       "tags": [
         "arte-moderna",
@@ -6260,9 +6268,8 @@
         "anos_finais"
       ],
       "habilidades": [
-        "EF67AR01",
-        "EF07AR12",
-        "EF07AR13"
+        "EF69AR01",
+        "EF69AR02"
       ],
       "tags": [
         "modernismo",
@@ -6335,9 +6342,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF69AR35",
-        "EF08AR10",
-        "EF09AR06"
+        "EF69AR35"
       ],
       "tags": [
         "quiz",
@@ -6359,9 +6364,8 @@
         "anos_finais"
       ],
       "habilidades": [
-        "EF67AR01",
-        "EF07AR06",
-        "EF07AR11"
+        "EF69AR34",
+        "EF69AR01"
       ],
       "tags": [
         "wordwall",
@@ -6384,9 +6388,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF69AR35",
-        "EF08AR11",
-        "EF09AR19"
+        "EF69AR35"
       ],
       "tags": [
         "acervo",
@@ -6409,9 +6411,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF69AR34",
-        "EF09AR22",
-        "EF09AR16"
+        "EF69AR34"
       ],
       "tags": [
         "acervo",
@@ -6435,9 +6435,7 @@
       ],
       "habilidades": [
         "EF69AR01",
-        "EF69AR33",
-        "EF09AR11",
-        "EF07AR10"
+        "EF69AR33"
       ],
       "tags": [
         "tarsila",
@@ -6460,9 +6458,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF69AR34",
-        "EF08AR08",
-        "EF09AR20"
+        "EF69AR34"
       ],
       "tags": [
         "museu",
@@ -6510,9 +6506,7 @@
       ],
       "habilidades": [
         "EF67EF08",
-        "EF89EF10",
-        "EF08EF07",
-        "EF08EF11"
+        "EF89EF10"
       ],
       "tags": [
         "aquecimento",
@@ -6535,9 +6529,7 @@
       ],
       "habilidades": [
         "EF12EF01",
-        "EF12EF03",
-        "EF01EF05",
-        "EF02EF07"
+        "EF12EF03"
       ],
       "tags": [
         "jogos-cooperativos",
@@ -6559,9 +6551,7 @@
         "anos_finais"
       ],
       "habilidades": [
-        "EF67EF09",
-        "EF06EF08",
-        "EF06EF10"
+        "EF67EF09"
       ],
       "tags": [
         "jogos-cooperativos",
@@ -6585,9 +6575,7 @@
       ],
       "habilidades": [
         "EF12EF01",
-        "EF67EF09",
-        "EF05EF06",
-        "EF02EF08"
+        "EF67EF09"
       ],
       "tags": [
         "jogos-cooperativos",
@@ -6610,9 +6598,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF89EF04",
-        "EF08EF04",
-        "EF06EF05"
+        "EF89EF04"
       ],
       "tags": [
         "quiz",
@@ -6634,9 +6620,7 @@
         "anos_finais"
       ],
       "habilidades": [
-        "EF67EF08",
-        "EF08EF05",
-        "EF06EF07"
+        "EF67EF08"
       ],
       "tags": [
         "wordwall",
@@ -6682,9 +6666,7 @@
         "anos_finais"
       ],
       "habilidades": [
-        "EF67EF09",
-        "EF07EF04",
-        "EF06EF06"
+        "EF67EF09"
       ],
       "tags": [
         "planos-de-aula",
@@ -6707,9 +6689,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF89EF07",
-        "EF08EF06",
-        "EF08EF09"
+        "EF89EF07"
       ],
       "tags": [
         "treinamento",
@@ -6732,9 +6712,7 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF67EF09",
-        "EF09EF11",
-        "EF09EF05"
+        "EF67EF09"
       ],
       "tags": [
         "paradesportos",
@@ -6757,9 +6735,8 @@
         "ensino_medio"
       ],
       "habilidades": [
-        "EF09EF08",
-        "EF09EF12",
-        "EF09EF09"
+        "EF67EF09",
+        "EF89EF14"
       ],
       "tags": [
         "inclusao",

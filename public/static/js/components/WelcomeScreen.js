@@ -9,7 +9,7 @@
 // dispensado antes. Não prende o usuário — "Explorar sem
 // conta" segue para o Explorador e a escolha fica lembrada;
 // o caminho de volta é o botão Entrar do app. Logado nunca vê.
-// Números conferidos no acervo: 3.632 habilidades no total,
+// Números conferidos no acervo: 2.330 habilidades no total,
 // 609 próprias das Diretrizes do RN, 141 do Complemento
 // BNCC Computação.
 // ============================================================
@@ -56,7 +56,7 @@
     texto: 'Atividades, dever de casa e avaliações gerados a partir do seu plano, prontos para usar.'
   }];
   var NUMEROS = [{
-    valor: '3.632',
+    valor: '2.330',
     rotulo: 'habilidades no acervo'
   }, {
     valor: '609',

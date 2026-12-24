@@ -186,7 +186,9 @@ def _load() -> dict[str, dict[str, Any]]:
                 registros[cod] = {
                     "codigo": cod,
                     "etapa": "Ensino Médio",
-                    "componente": "",
+                    # EM13LP* é o componente Língua Portuguesa da área de
+                    # Linguagens (54 registros); demais EM são por área.
+                    "componente": "Língua Portuguesa" if cod.startswith("EM13LP") else "",
                     "area": r.get("area", "").strip(),
                     "ano_ou_faixa": "",
                     "unidade_tematica": "",

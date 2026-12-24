@@ -340,7 +340,7 @@ def semantic_search(
         cands = [r for r in cands if "CO" in r.get("codigo", "") or r.get("componente") == "Computação"]
     if apenas_rn_comp:
         # Diretrizes RN = tag RN* (609 proprias); diretriz_rn e a camada
-        # sobreposta (1.942) e nao define origem.
+        # sobreposta (640) e nao define origem.
         cands = [r for r in cands if str(r.get("tag") or "").startswith("RN") or r.get("tag") == "Diretrizes do RN"]
 
     query_str = (q or "").strip()

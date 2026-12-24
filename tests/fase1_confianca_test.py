@@ -17,10 +17,10 @@ def test_stats_quebra_por_fonte_rotulada():
     data = client.get("/api/stats").json()
     fontes = data["fontes"]
     assert fontes["bncc"] + fontes["bncc_computacao"] + fontes["rn"] + fontes["outras"] == data["total_habilidades"]
-    assert fontes["bncc"] == 2882
+    assert fontes["bncc"] == 1580
     assert fontes["bncc_computacao"] == 141
     assert fontes["rn"] == 609
-    assert data["total_camada_rn"] == 1942
+    assert data["total_camada_rn"] == 640
     mf = data["mapa_foco"]["fontes_texto"]
     assert mf["nao_informada"] == 33  # antes inferidos como reuna
     assert data["mapa_foco"]["em_foco"] == 410

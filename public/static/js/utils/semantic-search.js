@@ -73,7 +73,7 @@ function semanticCodeKey(code) {
   return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-// Código exato, variante direta (EF01CI02-1ANO) ou prefixo digitado.
+// Código exato, sufixo direto (ex.: RN) ou prefixo digitado.
 // Sem fuzzy para vizinhos: EF01CI02 não traz EF01CI01.
 window.fuzzyMatchCodigo = function fuzzyMatchCodigo(query, code) {
   if (!window.isSemanticCodeQuery(query) || !code) return false;
@@ -118,7 +118,7 @@ window.calculateSemanticSimilarity = function calculateSemanticSimilarity(rawQue
       if (c === v) return { score: 1, percent: 100, isMatch: true, matchType: 'exact_code' };
     }
     for (const v of variants) {
-      // Variante direta: mesmo código-base com sufixo (-1ANO, RN...).
+      // Sufixo direto: mesmo código-base com sufixo (RN etc.).
       if (c.startsWith(v) && c.length > v.length) {
         const extra = c.length - v.length;
         const score = extra <= 4 ? 0.96 : 0.9;

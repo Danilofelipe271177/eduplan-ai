@@ -33,7 +33,7 @@ test('tela apresenta proposta, números reais e as três ações', () => {
 
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/planejada com o currículo da rede/i);
-  expect(screen.getByText('3.632')).toBeInTheDocument();
+  expect(screen.getByText('2.330')).toBeInTheDocument();
   expect(screen.getByText('609')).toBeInTheDocument();
   expect(screen.getByText('141')).toBeInTheDocument();
   expect(screen.getByText(/@educar\.rn\.gov\.br/)).toBeInTheDocument();
