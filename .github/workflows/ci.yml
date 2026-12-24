@@ -76,5 +76,9 @@ jobs:
           python -c "import yaml; [yaml.safe_load(open(f)) for f in ['.github/workflows/ci.yml', '.github/workflows/fly-deploy.yml']]; print('YAML OK')"
       - name: Compile check (py_compile)
         run: python -m py_compile app/web_server.py
+      - name: Lint Python (Ruff, versão fixada)
+        run: |
+          pip install ruff==0.17.8
+          ruff check .
       - name: Docker build
         run: docker build -t eduplan-ci:dry-run .
