@@ -97,3 +97,26 @@ test('cadastrar/confirmar/redefinir montam as ações da ponte', async () => {
   expect(acoes).toEqual(['cadastrar', 'confirmar', 'redefinir']);
   expect(conta.tokenGuardado()).toBe('tok-9');
 });
+
+test('biAgregado posta ação com token e limita dias a 1–90', async () => {
+  const conta = carregarConta();
+  localStorage.setItem('docenteia_conta_token', 'tok-admin');
+  global.fetch.mockReturnValue(respostaJson({ ok: true, funil: { cadastrados: 0 } }));
+  await conta.biAgregado(7);
+  expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({
+    acao: 'bi_agregado', token: 'tok-admin', dias: 7
+  });
+  await conta.biAgregado(999);
+  expect(JSON.parse(global.fetch.mock.calls[1][1].body).dias).toBe(90);
+  await conta.biAgregado(0);
+  expect(JSON.parse(global.fetch.mock.calls[2][1].body).dias).toBe(7);
+});
+
+test('biAgregado sem papel administrador vira erro genérico', async () => {
+  const conta = carregarConta();
+  global.fetch.mockReturnValue(respostaJson({ ok: false, erro: 'nao_autorizado', mensagem: '' }));
+  await expect(conta.biAgregado(7)).rejects.toMatchObject({
+    message: 'Esta área é só para a administração do piloto.',
+    codigo: 'nao_autorizado'
+  });
+});
