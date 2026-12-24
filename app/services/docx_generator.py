@@ -89,6 +89,101 @@ def _setup_docx_a4(doc, font_size: float = 10.5):
     normal_style.paragraph_format.space_after = Pt(4)
 
 
+# Campos aninhados do shape "estágios" (motor pedagógico), mesmos fallbacks
+# do PDF (pdf_generator._ESTAGIO_FIELDS): DOCX e PDF leem o mesmo plano.
+_ESTAGIO_FIELDS = {
+    'objetivos': ('estagio_1_resultados_desejados', 'objetivos_aprendizagem'),
+    'materiais_necessarios': ('estagio_3_plano_aprendizagem', 'materiais_necessarios'),
+    'preparacao_necessaria': ('estagio_3_plano_aprendizagem', 'preparacao_necessaria'),
+    'equivocos_comuns': ('estagio_3_plano_aprendizagem', 'equivocos_comuns'),
+}
+
+
+def _plan_field_list(plan_data: Dict[str, Any], key: str, aliases: tuple = ()) -> list:
+    """Lista do plano (chave canônica, aliases ou shape 'estágios'); [] sem dado."""
+    for campo in (key, *aliases):
+        items = _as_list(plan_data.get(campo))
+        if items:
+            return items
+    pair = _ESTAGIO_FIELDS.get(key)
+    if pair:
+        container = plan_data.get(pair[0])
+        if isinstance(container, dict):
+            return _as_list(container.get(pair[1]))
+    return []
+
+
+def _item_text(item: Any) -> str:
+    """Texto de um item de lista (string ou dict com texto/descrição)."""
+    if isinstance(item, dict):
+        for campo in ('texto', 'descricao', 'objetivo', 'material', 'item', 'nome', 'titulo'):
+            valor = str(item.get(campo) or '').strip()
+            if valor:
+                return valor
+        return ''
+    return str(item or '').strip()
+
+
+def _add_bullets_section(doc, title: str, items: list):
+    """Seção com bullets (materiais/preparação/objetivos); só aparece com dado."""
+    textos = [t for t in (_item_text(i) for i in items) if t]
+    if not textos:
+        return
+    _add_section_heading(doc, title)
+    for texto in textos:
+        p = doc.add_paragraph(style='List Bullet')
+        p.paragraph_format.space_after = Pt(2)
+        run = p.add_run(texto)
+        run.font.size = Pt(10)
+
+
+def _add_equivocos_section(doc, equivocos: list):
+    """Equívocos comuns em caixas âmbar, como na impressão paginada/PDF."""
+    cards = []
+    for eq in equivocos:
+        if isinstance(eq, dict):
+            titulo = str(eq.get('equivoco') or eq.get('erro') or eq.get('descricao') or '').strip()
+            onde = str(eq.get('onde_abordar') or '').strip()
+            estrategias = str(
+                eq.get('estrategias') or eq.get('intervencao') or eq.get('orientacao') or ''
+            ).strip()
+        else:
+            titulo, onde, estrategias = str(eq or '').strip(), '', ''
+        if titulo or estrategias:
+            cards.append((titulo, onde, estrategias))
+    if not cards:
+        return
+    _add_section_heading(doc, 'Equívocos Comuns & Estratégias Pedagógicas', hex_color='B45309')
+    for titulo, onde, estrategias in cards:
+        tbl = doc.add_table(rows=1, cols=1)
+        cell = tbl.rows[0].cells[0]
+        cell.width = Cm(17.0)
+        _set_cell_bg(cell, 'FFFBEB')
+        _set_cell_borders(cell, left=('single', '18', 'F59E0B'))
+        _set_cell_margins(cell, top=80, bottom=80, left=140, right=140)
+        p = cell.paragraphs[0]
+        p.paragraph_format.space_after = Pt(1)
+        if titulo:
+            run = p.add_run(titulo)
+            run.font.bold = True
+            run.font.size = Pt(9.5)
+            run.font.color.rgb = RGBColor(146, 64, 14)
+        if onde:
+            run_onde = p.add_run(f' (abordar em: {onde})')
+            run_onde.font.size = Pt(9)
+            run_onde.font.color.rgb = RGBColor(180, 83, 9)
+        if estrategias:
+            p_est = cell.add_paragraph() if titulo else p
+            p_est.paragraph_format.space_after = Pt(1)
+            run_label = p_est.add_run('Estratégia: ')
+            run_label.font.bold = True
+            run_label.font.size = Pt(9.5)
+            run_label.font.color.rgb = RGBColor(146, 64, 14)
+            run_est = p_est.add_run(estrategias)
+            run_est.font.size = Pt(9.5)
+        doc.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
 def _render_rubric_table(doc, rubrica: dict, heading_color: str = '4C1D95'):
     """Renderiza tabela de rubrica analítica no documento."""
     rubrica = _normalize_rubrica(rubrica or {})
@@ -160,12 +255,12 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     duracao = plan_data.get('duration') or plan_data.get('duracao') or '2 Aulas (100 min)'
     metodologia = plan_data.get('methodology') or 'Investigativa / Problematizadora'
     visao_geral = plan_data.get('visao_geral') or ''
-    _objetivos = plan_data.get('objetivos') or []  # extraído; seção ainda não renderizada no DOCX
+    objetivos = _plan_field_list(plan_data, 'objetivos', aliases=('objetivos_aprendizagem',))
     habilidades = plan_data.get('skills') or plan_data.get('habilidades') or []
-    _materiais = plan_data.get('materiais_necessarios') or []  # extraído; seção ainda não renderizada no DOCX
+    materiais = _plan_field_list(plan_data, 'materiais_necessarios', aliases=('materiais',))
     recursos = plan_data.get('recursos_digitais') or []
-    _preparacao = plan_data.get('preparacao_necessaria') or []  # extraído; seção ainda não renderizada no DOCX
-    _equivocos = plan_data.get('equivocos_comuns') or []  # extraído; seção ainda não renderizada no DOCX
+    preparacao = _plan_field_list(plan_data, 'preparacao_necessaria', aliases=('preparacao',))
+    equivocos = _plan_field_list(plan_data, 'equivocos_comuns', aliases=('equivocos',))
     atividades = plan_data.get('atividades') or []
     avaliacao = plan_data.get('avaliacao') or {}
 
@@ -246,6 +341,10 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
             r_d = row_cells[1].paragraphs[0].add_run(c_desc)
             r_d.font.size = Pt(9.5)
 
+    # Ordem espelhada da impressão paginada/PDF: Materiais → Recursos →
+    # Preparação → Equívocos → Objetivos → Sequência Didática.
+    _add_bullets_section(doc, 'Materiais Necessários', materiais)
+
     if recursos:
         _add_section_heading(doc, 'Recursos Digitais & Sugestões')
         for r in recursos:
@@ -299,6 +398,10 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
                 r_dal.font.color.rgb = RGBColor(6, 95, 70)
                 r_dat = p_da.add_run(dica_aluno)
                 r_dat.font.size = Pt(9)
+
+    _add_bullets_section(doc, 'Preparação Prévia', preparacao)
+    _add_equivocos_section(doc, equivocos)
+    _add_bullets_section(doc, 'Objetivos de Aprendizagem', objetivos)
 
     if atividades:
         _add_section_heading(doc, 'Momentos Pedagógicos & Sequência Didática')
@@ -509,7 +612,8 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
     visao_geral = plan_data.get('visao_geral') or 'Este documento contém diretrizes para a condução das atividades.'
     doc.add_paragraph(visao_geral)
 
-    materiais = plan_data.get('materiais_necessarios') or []
+    materiais = [t for t in (_item_text(m) for m in _as_list(
+        plan_data.get('materiais_necessarios'))) if t]
     if materiais:
         p_mat = doc.add_paragraph()
         p_mat.add_run("Materiais Necessários: ").font.bold = True
@@ -623,10 +727,14 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
             if not isinstance(eq, dict):
                 eq = {'erro': str(eq)}
             erro = eq.get('erro') or eq.get('equivoco') or 'Equívoco conceitual'
-            intervencao = eq.get('intervencao') or eq.get('orientacao') or ''
+            intervencao = (eq.get('intervencao') or eq.get('orientacao')
+                           or eq.get('estrategias') or '')
+            onde = str(eq.get('onde_abordar') or '').strip()
             p = doc.add_paragraph()
             p.add_run("• Erro comum: ").font.bold = True
             p.add_run(erro)
+            if onde:
+                p.add_run(f' (abordar em: {onde})')
             if intervencao:
                 p_int = doc.add_paragraph()
                 p_int.paragraph_format.left_indent = Cm(0.5)
