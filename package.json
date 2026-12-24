@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "build:frontend": "node scripts/build-frontend.mjs"
+    "build:frontend": "node scripts/build-frontend.mjs",
+    "test:ia": "npx -y promptfoo@0.121.20 eval -c evals/promptfoo/promptfooconfig.yaml --no-cache"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

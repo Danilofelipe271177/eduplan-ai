@@ -39,6 +39,13 @@ jobs:
         run: npm run build:frontend
       - name: Run Jest with coverage (thresholds no package.json)
         run: npx jest --coverage
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testes de IA/RAG offline (promptfoo, sem chave)
+        env:
+          PROMPTFOO_DISABLE_TELEMETRY: "1"
+        run: npm run test:ia
 
   e2e:
     runs-on: ubuntu-latest
