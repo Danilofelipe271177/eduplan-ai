@@ -120,3 +120,7 @@ Ao usar ou citar este projeto, mantenha o crédito:
 - **Orama 3.1.18** (`app/static/js/vendor/orama.bundle.js`) — busca
   híbrida do Explorador. Licença Apache-2.0.
   Fonte: https://github.com/oramasearch/orama
+- **Paged.js 0.5.0** (`app/static/js/vendor/paged.min.js`) — paginação
+  CSS Paged Media da prévia de impressão do plano (A4, cabeçalho/rodapé,
+  página X de Y), carregado sob demanda. Licença MIT.
+  Fonte: https://github.com/pagedjs/pagedjs

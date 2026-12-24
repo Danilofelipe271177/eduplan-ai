@@ -149,6 +149,17 @@ window.LessonPlan = function LessonPlan({
                 overflow-x:auto em <=640px), então 6 pílulas não quebram linha. */}
             <button
               type="button"
+              onClick={() => window.DocenteImpressao && window.DocenteImpressao.abrirPrevia(activePlanView, { professor: authUsuario && authUsuario.nome, pool: allLocalSkills })}
+              className="plan-btn plan-btn--ghost"
+              data-plan-action="imprimir-paginado"
+              aria-label="Imprimir"
+              title="Prévia paginada A4 para imprimir ou salvar em PDF"
+            >
+              <span aria-hidden="true" className="app-icon text-[16px]" data-icon="printer" />
+              <span>Imprimir</span>
+            </button>
+            <button
+              type="button"
               onClick={exportPlanToA4PDF}
               className="plan-btn plan-btn--ghost"
               aria-label="PDF"

@@ -39,6 +39,10 @@ function PlanOptionsModal({
     icon: 'edit',
     action: onEdit
   }] : []), {
+    label: 'Imprimir (prévia A4)',
+    icon: 'printer',
+    action: plano => window.DocenteImpressao && window.DocenteImpressao.abrirPrevia(plano)
+  }, {
     label: 'Baixar PDF',
     icon: 'picture_as_pdf',
     action: onExportPDF
