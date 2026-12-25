@@ -106,7 +106,72 @@ describe('seleção dinâmica', () => {
     expect(sel.every((t) => t.transversal)).toBe(true);
   });
 
-  test('Educação Infantil: nenhum tema, seção some', () => {
-    expect(window.selectQuickSuggestions({ etapa: 'Educação Infantil' }, semana)).toEqual([]);
+  test('Educação Infantil: 10 chips só de EI, determinístico', () => {
+    const a = window.selectQuickSuggestions({ etapa: 'Educação Infantil' }, semana);
+    const b = window.selectQuickSuggestions({ etapa: 'Educação Infantil' }, semana);
+    expect(a).toHaveLength(10);
+    expect(a.map((t) => t.id)).toEqual(b.map((t) => t.id));
+    expect(a.every((t) => t.id.indexOf('ei_') === 0)).toBe(true);
+  });
+
+  test('EI com faixa: só temas com retorno real na faixa', () => {
+    const bebes = window.selectQuickSuggestions(
+      { etapa: 'Educação Infantil', ano: 'Bebes (0 a 1a6m)' }, semana);
+    expect(bebes).toHaveLength(10);
+    expect(bebes.every((t) => t.faixas.indexOf('bebes') !== -1)).toBe(true);
+    expect(bebes.map((t) => t.id)).not.toContain('ei_desenho');
+    const pequenas = window.selectQuickSuggestions(
+      { ano: 'Criancas pequenas' }, semana);
+    expect(pequenas).toHaveLength(10);
+    expect(pequenas.every((t) => t.faixas.indexOf('pequenas') !== -1)).toBe(true);
+    expect(pequenas.map((t) => t.id)).not.toContain('ei_cuidado');
+  });
+
+  test('EI: componente não filtra a etapa', () => {
+    const a = window.selectQuickSuggestions({ etapa: 'Educação Infantil' }, semana);
+    const b = window.selectQuickSuggestions(
+      { etapa: 'Educação Infantil', componente: 'Matemática' }, semana);
+    expect(b.map((t) => t.id)).toEqual(a.map((t) => t.id));
+  });
+
+  test('rodízio sem filtro não inclui temas de EI', () => {
+    const sel = window.selectQuickSuggestions({}, semana);
+    expect(sel.every((t) => t.id.indexOf('ei_') !== 0)).toBe(true);
+  });
+});
+
+describe('banco de sugestões da Educação Infantil', () => {
+  const eiBank = window.QUICK_SUGGESTIONS_EI;
+  const faixaLabel = {
+    bebes: 'Bebês (0 a 1a6m)',
+    bem_pequenas: 'Crianças bem pequenas (1a7m a 3a11m)',
+    pequenas: 'Crianças pequenas (4a a 5a11m)'
+  };
+  const eiSkills = skills.filter((s) => String(s.etapa).indexOf('Infantil') !== -1);
+
+  test('catálogo com 104 habilidades de EI e banco com 15 temas', () => {
+    expect(eiSkills).toHaveLength(104);
+    expect(eiBank).toHaveLength(15);
+    expect(new Set(eiBank.map((t) => t.id)).size).toBe(15);
+  });
+
+  test.each(eiBank.map((t) => [t.label, t]))(
+    '%s retorna habilidade real de EI em cada faixa declarada',
+    (_label, tema) => {
+      const hits = eiSkills.filter((s) =>
+        window.calculateSemanticSimilarity(tema.query, s).isMatch);
+      expect(hits.length).toBeGreaterThan(0);
+      for (const faixa of tema.faixas) {
+        const naFaixa = hits.filter((s) => s.ano_ou_faixa === faixaLabel[faixa]);
+        expect(naFaixa.length).toBeGreaterThan(0);
+      }
+    }
+  );
+
+  test('cada faixa fecha a grade de 10 só com tema coerente', () => {
+    for (const faixa of Object.keys(faixaLabel)) {
+      const elegiveis = eiBank.filter((t) => t.faixas.indexOf(faixa) !== -1);
+      expect(elegiveis.length).toBeGreaterThanOrEqual(10);
+    }
   });
 });
