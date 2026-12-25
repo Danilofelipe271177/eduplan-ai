@@ -16,6 +16,10 @@ window.Explorer = function Explorer(props) {
     setNovoPlanoForm
   } = props;
 
+  const quickSuggestions = (typeof window !== 'undefined' && window.selectQuickSuggestions)
+    ? window.selectQuickSuggestions(filters)
+    : (QUICK_PEDAGOGICAL_SUGGESTIONS || []).slice(0, 10);
+
   const handleIncludeAndPlan = (codigo) => {
     const skill = skills.find(s => s.codigo === codigo) || allLocalSkills.find(s => s.codigo === codigo);
     setBasket([codigo]);
@@ -100,14 +104,17 @@ window.Explorer = function Explorer(props) {
                 </div>
               </div>
 
-              {/* Sugestões Rápidas em Duas Linhas (Sem Barra de Rolagem Horizontal) */}
+              {/* Sugestões Rápidas dinâmicas: rodízio semanal sem filtro,
+                  temas coerentes com componente/etapa/ano com filtro.
+                  Recorte sem tema coerente nem transversal: seção some. */}
+              {quickSuggestions.length > 0 && (
               <div className="space-y-1.5 w-full">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                   <span className="app-icon text-[15px] text-amber-500" data-icon="lightbulb" />
                   <span>Sugestões Rápidas:</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 w-full">
-                  {QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
+                  {quickSuggestions.map(chip => {
                     const isSelected = activeQuickChip === chip.id || (filters.q && filters.q.toLowerCase() === chip.query.toLowerCase());
                     return (
                       <button
@@ -124,7 +131,7 @@ window.Explorer = function Explorer(props) {
                           }
                           setCurrentPage(1);
                         }}
-                        className={`quick-chip quick-chip-${chip.id}${isSelected ? ' active' : ''}`}
+                        className={`quick-chip quick-chip-tone-${chip.tone || 0}${isSelected ? ' active' : ''}`}
                         title={chip.label}
                       >
                         <span
@@ -138,6 +145,7 @@ window.Explorer = function Explorer(props) {
                   })}
                 </div>
               </div>
+              )}
 
               {/* 3 Selects Responsivos em Grade */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 w-full min-w-0">

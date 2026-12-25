@@ -15,18 +15,70 @@ window.PEDAGOGICAL_CONCEPT_GRAPH = {
   "poesia": ["rimas", "metrica", "versos", "estrofes", "figuras de linguagem", "sonoridade", "expressao poetica", "literatura", "musicalidade", "leitura expressiva", "estrofe", "poema", "rimar"]
 };
 
+// Banco curado de sugestões rápidas dinâmicas (24 temas). Cada tema declara
+// componente(s), etapa(s) (AI=Anos Iniciais, AF=Anos Finais, EM=Ensino Médio)
+// e termo de busca validado contra o catálogo real em
+// tests/sugestoes-dinamicas.test.js — tema sem habilidade real no recorte
+// declarado faz o teste falhar e sai do banco.
 window.QUICK_PEDAGOGICAL_SUGGESTIONS = [
-  { id: 'sustentabilidade', label: 'Sustentabilidade', query: 'Sustentabilidade', icon: 'forest' },
-  { id: 'fake_news', label: 'Fake News & Mídia', query: 'Fake News', icon: 'verified_user' },
-  { id: 'pensamento_computacional', label: 'Pensamento Computacional', query: 'Pensamento Computacional', icon: 'code_blocks' },
-  { id: 'educacao_financeira', label: 'Educação Financeira', query: 'Educação Financeira', icon: 'savings' },
-  { id: 'fracoes', label: 'Frações & Proporções', query: 'Frações', icon: 'donut_large' },
-  { id: 'ia', label: 'Inteligência Artificial', query: 'Inteligência Artificial', icon: 'psychology' },
-  { id: 'mudancas_climaticas', label: 'Mudanças Climáticas', query: 'Mudanças Climáticas', icon: 'device_thermostat' },
-  { id: 'argumentacao', label: 'Argumentação & Debate', query: 'Argumentação', icon: 'record_voice_over' },
-  { id: 'geometria', label: 'Geometria Espacial', query: 'Geometria', icon: 'view_in_ar' },
-  { id: 'genetica', label: 'Genética & Evolução', query: 'Genética', icon: 'biotech' }
+  { id: 'sustentabilidade', label: 'Sustentabilidade', query: 'Sustentabilidade', icon: 'forest', tone: 0, transversal: true, componentes: ['Ciências', 'Geografia'], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'fake_news', label: 'Fake News & Mídia', query: 'Fake News', icon: 'verified_user', tone: 1, componentes: ['Língua Portuguesa', 'História'], etapas: ['AF', 'EM'] },
+  { id: 'pensamento_computacional', label: 'Pensamento Computacional', query: 'Pensamento Computacional', icon: 'code_blocks', tone: 2, componentes: ['Matemática', 'Computação'], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'educacao_financeira', label: 'Educação Financeira', query: 'Educação Financeira', icon: 'savings', tone: 3, componentes: ['Matemática'], etapas: ['AF', 'EM'] },
+  { id: 'fracoes', label: 'Frações & Proporções', query: 'Frações', icon: 'donut_large', tone: 4, componentes: ['Matemática'], etapas: ['AI', 'AF'] },
+  { id: 'ia', label: 'Inteligência Artificial', query: 'Inteligência Artificial', icon: 'psychology', tone: 5, transversal: true, componentes: ['Computação'], etapas: ['AF', 'EM'] },
+  { id: 'mudancas_climaticas', label: 'Mudanças Climáticas', query: 'Mudanças Climáticas', icon: 'device_thermostat', tone: 6, componentes: ['Ciências', 'Geografia'], etapas: ['AI', 'AF'] },
+  { id: 'argumentacao', label: 'Argumentação & Debate', query: 'Argumentação', icon: 'record_voice_over', tone: 7, componentes: ['Língua Portuguesa'], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'geometria', label: 'Geometria Espacial', query: 'Geometria', icon: 'view_in_ar', tone: 8, componentes: ['Matemática'], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'genetica', label: 'Genética & Evolução', query: 'Genética', icon: 'biotech', tone: 9, componentes: ['Ciências', 'Biologia'], etapas: ['AF', 'EM'] },
+  { id: 'democracia', label: 'Democracia & Cidadania', query: 'Democracia', icon: 'scales', tone: 7, componentes: ['História', 'Geografia'], etapas: ['AF'] },
+  { id: 'inclusao', label: 'Inclusão & Diversidade', query: 'Inclusão', icon: 'users-three', tone: 4, transversal: true, componentes: [], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'probabilidade', label: 'Probabilidade & Chance', query: 'Probabilidade', icon: 'dice-five', tone: 3, componentes: ['Matemática'], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'poesia', label: 'Poesia & Rima', query: 'Poesia', icon: 'feather', tone: 5, componentes: ['Língua Portuguesa', 'Arte'], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'producao_texto', label: 'Produção de Texto', query: 'Produção de Texto', icon: 'note-pencil', tone: 7, componentes: ['Língua Portuguesa'], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'leitura', label: 'Leitura & Interpretação', query: 'Leitura', icon: 'book-open', tone: 0, componentes: ['Língua Portuguesa'], etapas: ['AI', 'AF'] },
+  { id: 'cultura', label: 'Cultura Afro-Brasileira e Indígena', query: 'Cultura Afro-Brasileira', icon: 'globe', tone: 6, componentes: ['História', 'Geografia', 'Arte', 'Língua Portuguesa'], etapas: ['AI', 'AF'] },
+  { id: 'direitos_humanos', label: 'Direitos Humanos', query: 'Direitos Humanos', icon: 'heart', tone: 9, componentes: ['História', 'Geografia'], etapas: ['AF'] },
+  { id: 'saude', label: 'Saúde & Bem-Estar', query: 'Saúde', icon: 'pulse', tone: 1, transversal: true, componentes: ['Ciências', 'Educação Física'], etapas: ['AI', 'AF'] },
+  { id: 'alimentacao', label: 'Alimentação Saudável', query: 'Nutrição', icon: 'carrot', tone: 0, transversal: true, componentes: ['Ciências'], etapas: ['AI'] },
+  { id: 'energia', label: 'Energia & Eletricidade', query: 'Energia', icon: 'lightning', tone: 3, componentes: ['Ciências', 'Física'], etapas: ['AF', 'EM'] },
+  { id: 'agua', label: 'Água & Saneamento', query: 'Água', icon: 'drop', tone: 8, transversal: true, componentes: ['Ciências', 'Geografia'], etapas: ['AI', 'AF', 'EM'] },
+  { id: 'mapas', label: 'Mapas & Território', query: 'Mapas', icon: 'map-trifold', tone: 0, componentes: ['Geografia'], etapas: ['AI', 'AF'] },
+  { id: 'dados_graficos', label: 'Dados & Gráficos', query: 'Gráficos', icon: 'chart-bar', tone: 2, componentes: ['Matemática'], etapas: ['AI', 'AF', 'EM'] }
 ];
+
+// Seleção dinâmica dos 10 chips:
+// - sem filtro: rodízio semanal determinístico (igual para todos, sem
+//   repetir nenhum tema da semana anterior: janela de 10, passo de 10);
+// - com componente/etapa/ano: temas coerentes primeiro, transversais da
+//   etapa completando; recorte sem tema coerente mostra só transversais e,
+//   se nem isso houver, retorna [] e a seção some da tela.
+window.selectQuickSuggestions = function (filters, date) {
+  const bank = window.QUICK_PEDAGOGICAL_SUGGESTIONS || [];
+  const f = filters || {};
+  const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const componente = norm(f.componente);
+  let band = '';
+  const ano = norm(f.ano);
+  const etapa = norm(f.etapa);
+  const anoNum = ano.match(/(\d)/);
+  if (ano.indexOf('serie') !== -1 || etapa === 'ensino medio') band = 'EM';
+  else if (ano.indexOf('bebes') !== -1 || ano.indexOf('criancas') !== -1 || etapa === 'educacao infantil') band = 'EI';
+  else if (anoNum) band = Number(anoNum[1]) <= 5 ? 'AI' : 'AF';
+  const naEtapa = (t) => !band || t.etapas.indexOf(band) !== -1;
+  if (!componente && !band) {
+    const agora = date instanceof Date ? date : new Date();
+    const semana = Math.floor(agora.getTime() / (7 * 24 * 60 * 60 * 1000));
+    const inicio = ((semana * 10) % bank.length + bank.length) % bank.length;
+    const out = [];
+    for (let i = 0; i < Math.min(10, bank.length); i++) out.push(bank[(inicio + i) % bank.length]);
+    return out;
+  }
+  const doComponente = (t) => componente && t.componentes.some((c) => norm(c) === componente);
+  const primarios = bank.filter((t) => naEtapa(t) && (componente ? doComponente(t) : true));
+  const transversais = bank.filter((t) => t.transversal && naEtapa(t) && primarios.indexOf(t) === -1);
+  return primarios.concat(transversais).slice(0, 10);
+};
 
 window.STOPWORDS_PT_SET = new Set([
   'de', 'a', 'o', 'que', 'e', 'do', 'da', 'em', 'um', 'para', 'com', 'nao', 'uma', 'os', 'no',
