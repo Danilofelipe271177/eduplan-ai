@@ -188,6 +188,8 @@ function renderPlans(overrides) {
   return { ...utils, props };
 }
 
+// Lista é o padrão desde 2026-12-25; esta suíte testa os cards/estados.
+beforeEach(() => { window.localStorage.setItem('eduplan:meus-planos-view', 'cards'); });
 afterEach(() => {
   cleanup();
   viewport = 'desktop';

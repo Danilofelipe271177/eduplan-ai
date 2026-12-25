@@ -412,6 +412,177 @@ function PlainPlanListFallback({
   );
 }
 
+
+// ── Lista moderna de planos (prévia aprovada 2026-12-25) ─────────────────
+// Linhas compactas de ~72px agrupadas por data na ordenação por data;
+// cards atuais seguem como opção na alternância Lista/Cards.
+const _planGroupLabel = (plan) => {
+  const dt = _parsePlanDate(plan);
+  if (!dt) return 'Anteriores';
+  const now = new Date();
+  const day = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((today.getTime() - day.getTime()) / 86400000);
+  if (diff <= 0) return 'Hoje';
+  if (diff === 1) return 'Ontem';
+  if (diff <= 7) return 'Últimos 7 dias';
+  return 'Anteriores';
+};
+
+function ModernPlanList({ plans, sort, onViewDetail, onExportPDF, getSubjectColors, onOpenOptions }) {
+  const [expandedIds, setExpandedIds] = useState(() => new Set());
+  const toggleResumo = (id) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+  const agrupar = sort === 'recentes' || sort === 'antigos';
+  const ordemGrupos = sort === 'antigos'
+    ? ['Anteriores', 'Últimos 7 dias', 'Ontem', 'Hoje']
+    : ['Hoje', 'Ontem', 'Últimos 7 dias', 'Anteriores'];
+  const grupos = agrupar
+    ? ordemGrupos
+        .map((rotulo) => ({ rotulo, itens: plans.filter((plan) => _planGroupLabel(plan) === rotulo) }))
+        .filter((g) => g.itens.length > 0)
+    : [{ rotulo: null, itens: plans }];
+
+  const renderRow = (plan) => {
+    const colors = getSubjectColors(plan.disciplina);
+    const matchedClassName = plan.class_name || (plan.turmaDescricao && plan.turmaDescricao.startsWith('Turma: ') ? plan.turmaDescricao.split(' (')[0].replace('Turma: ', '') : null);
+    const bnccCode = plan.habilidades && plan.habilidades[0] && (plan.habilidades[0].codigo || plan.habilidades[0]);
+    const codigo = bnccCode ? (typeof bnccCode === 'object' ? bnccCode.codigo : bnccCode) : null;
+    const isExpanded = expandedIds.has(plan.id);
+    const resumoId = `plan-resumo-lista-${plan.id}`;
+    const compartilhadoComigo = plan._compartilhamento && plan._compartilhamento.nivel !== 'dono';
+    const compartilhadoPorMim = plan._compartilhamento && plan._compartilhamento.nivel === 'dono' && plan._compartilhamento.compartilhadoCom > 0;
+    return (
+      <div key={plan.id} role="listitem" className={`mp-plan${isExpanded ? ' mp-plan--open' : ''}`}>
+        <article aria-labelledby={`plan-title-lista-${plan.id}`} className="mp-row">
+          <span aria-hidden="true" className={`mp-accent ${colors.dot || 'bg-primary'}`} />
+          <span aria-hidden="true" className={`mp-icon text-white bg-gradient-to-br ${colors.gradient || 'from-primary to-primary'}`}>
+            <span aria-hidden="true" className="app-icon text-[22px]" data-icon={colors.icon || 'school'} />
+          </span>
+          <span className="mp-main">
+            <span className="mp-title-line">
+              <button
+                type="button"
+                id={`plan-title-lista-${plan.id}`}
+                title={plan.tema}
+                aria-expanded={isExpanded}
+                aria-controls={resumoId}
+                aria-label={`${isExpanded ? 'Recolher' : 'Expandir'} resumo do plano ${plan.tema}`}
+                onClick={() => toggleResumo(plan.id)}
+                className="mp-title focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {plan.tema}
+              </button>
+              {(compartilhadoComigo || compartilhadoPorMim) && (
+                <span
+                  className="mp-shared"
+                  title={compartilhadoComigo
+                    ? 'Compartilhado por ' + (plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor') + ' · ' + ({ visualizar: 'Pode visualizar', comentar: 'Pode comentar', editar: 'Pode editar' }[plan._compartilhamento.nivel] || plan._compartilhamento.nivel)
+                    : 'Você compartilhou este plano'}
+                >
+                  Compartilhado{compartilhadoPorMim ? ` (${plan._compartilhamento.compartilhadoCom})` : ''}
+                </span>
+              )}
+              <span aria-hidden="true" className="app-icon mp-chev text-[18px]" data-icon="caret-down" />
+            </span>
+            <span className="mp-meta">
+              <span className={`mp-disc ${colors.text}`}>{plan.disciplina || 'Geral'}</span>
+              {plan.serie && <span> · {plan.serie}</span>}
+              {compartilhadoComigo && <span> · De {plan._compartilhamento.donoNome || plan._compartilhamento.donoEmail || 'outro professor'}</span>}
+            </span>
+            <span className="mp-meta-mobile">
+              {[matchedClassName, _formatPlanDate(plan), plan.duracao, plan.habilidades?.length ? `${plan.habilidades.length} hab.` : null, codigo].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+          <span className="mp-cell mp-cell--turma" title={matchedClassName || undefined}>
+            {matchedClassName
+              ? <><span aria-hidden="true" className="app-icon text-[15px]" data-icon="groups" /><span className="mp-truncate">{matchedClassName}</span></>
+              : <span aria-hidden="true">—</span>}
+          </span>
+          <span className="mp-cell mp-cell--data"><time>{_formatPlanDate(plan)}</time></span>
+          <span className="mp-cell mp-cell--dur">
+            <span aria-hidden="true" className="app-icon text-[15px]" data-icon="schedule" />
+            <strong>{plan.duracao || '—'}</strong>
+          </span>
+          <span className="mp-cell mp-cell--hab">
+            {plan.habilidades?.length > 0
+              ? <><span aria-hidden="true" className="app-icon text-[15px]" data-icon="target" /><strong>{plan.habilidades.length} hab.</strong></>
+              : <span aria-hidden="true">—</span>}
+          </span>
+          <span className="mp-cell mp-cell--code">
+            {codigo && <span className={`mp-code ${colors.bg} ${colors.text}`}>{codigo}</span>}
+          </span>
+          <span className="mp-actions">
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onExportPDF(plan); }}
+              className="mp-pdf focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title="Baixar PDF (.pdf)"
+              aria-label={`Baixar PDF do plano ${plan.tema}`}
+            >
+              <span aria-hidden="true" className="app-icon text-[16px]" data-icon="picture_as_pdf" />
+              PDF
+            </button>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onOpenOptions(plan); }}
+              className="mp-menu-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title="Mais opções"
+              aria-label={`Mais opções para ${plan.tema}`}
+              aria-haspopup="dialog"
+            >
+              <span aria-hidden="true" className="app-icon text-[18px]" data-icon="more_vert" />
+            </button>
+          </span>
+        </article>
+        {isExpanded && (
+          <div id={resumoId} className="mp-detail">
+            {plan.visao_geral
+              ? <p className="mp-resumo">{plan.visao_geral}</p>
+              : (plan.habilidades || []).length > 0 && (
+                <p className="mp-resumo">
+                  {(plan.habilidades || []).slice(0, 3).map((h) => (typeof h === 'object' ? h.codigo : h)).filter(Boolean).join(' · ')}
+                  {(() => { const h0 = (plan.habilidades || []).find((h) => h && typeof h === 'object' && h.descricao); return h0 ? ` — ${h0.descricao}` : ''; })()}
+                </p>
+              )}
+            <div className="mp-detail-actions">
+              <button
+                type="button"
+                onClick={() => onViewDetail(plan)}
+                className="mp-open focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`Ver detalhes do plano ${plan.tema}`}
+              >
+                Abrir plano
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="mp-list-wrap">
+      {grupos.map((grupo) => (
+        <section key={grupo.rotulo || 'todos'}>
+          {grupo.rotulo && (
+            <h3 className="mp-group-label">
+              {grupo.rotulo}
+              <span className="mp-group-count">{grupo.itens.length} plano{grupo.itens.length > 1 ? 's' : ''}</span>
+            </h3>
+          )}
+          <div className="mp-list" role="list" aria-label={grupo.rotulo ? `Lista de planos de aula — ${grupo.rotulo}` : 'Lista de planos de aula'}>{grupo.itens.map(renderRow)}</div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function SavedPlansInner(props) {
   const {
     currentView, setCurrentView,
@@ -541,6 +712,18 @@ function SavedPlansInner(props) {
 
   // Modal "Mais opções" dos cards (plan aberto ou null fechado)
   const [optionsPlan, setOptionsPlan] = useState(null);
+
+  // Alternância Lista/Cards: lista é o padrão; preferência lembrada no
+  // aparelho (só o modo de exibição, nenhum dado pessoal novo).
+  const [viewMode, setViewModeState] = useState(() => {
+    try {
+      return window.localStorage.getItem('eduplan:meus-planos-view') === 'cards' ? 'cards' : 'lista';
+    } catch (e) { return 'lista'; }
+  });
+  const setViewMode = useCallback((modo) => {
+    setViewModeState(modo);
+    try { window.localStorage.setItem('eduplan:meus-planos-view', modo); } catch (e) { /* sem persistência */ }
+  }, []);
 
   // Compartilhamento: escopo da lista (todos / meus / compartilhados
   // comigo). Só aparece logado ou quando há plano compartilhado.
@@ -830,6 +1013,29 @@ function SavedPlansInner(props) {
     </div>
   ) : null;
 
+  const viewToggle = (
+    <div className="mp-view-toggle" role="group" aria-label="Modo de exibição dos planos">
+      <button
+        type="button"
+        aria-pressed={viewMode === 'lista'}
+        onClick={() => setViewMode('lista')}
+        className={`mp-view-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring${viewMode === 'lista' ? ' mp-view-btn--ativo' : ''}`}
+      >
+        <span aria-hidden="true" className="app-icon text-[16px]" data-icon="list" />
+        Lista
+      </button>
+      <button
+        type="button"
+        aria-pressed={viewMode === 'cards'}
+        onClick={() => setViewMode('cards')}
+        className={`mp-view-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring${viewMode === 'cards' ? ' mp-view-btn--ativo' : ''}`}
+      >
+        <span aria-hidden="true" className="app-icon text-[16px]" data-icon="squares-four" />
+        Cards
+      </button>
+    </div>
+  );
+
   const searchBar = (
     <div className="relative" onFocus={NEW_FILTERS_ENABLED ? handleSearchFocus : undefined}>
       <div className="flex flex-wrap items-stretch gap-2">
@@ -914,7 +1120,10 @@ function SavedPlansInner(props) {
               })}
             </div>
           )}
-          <p className="ml-auto text-xs text-muted-foreground whitespace-nowrap" aria-live="polite" aria-atomic="true">
+          <span className="ml-auto flex items-center gap-3">
+            {viewToggle}
+          </span>
+          <p className="text-xs text-muted-foreground whitespace-nowrap" aria-live="polite" aria-atomic="true">
             <span className="font-semibold text-foreground">Planos Encontrados</span>{' '}
             <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary/10 text-blue-700 text-[11px] font-bold align-middle">{filteredSavedPlans.length}</span>
             {filteredSavedPlans.length !== savedPlans.length && (
@@ -943,7 +1152,7 @@ function SavedPlansInner(props) {
     </div>
   );
 
-  const listRenderer = NEW_FILTERS_ENABLED
+  const cardsRenderer = NEW_FILTERS_ENABLED
     ? (VirtualizedPlanList
         ? <VirtualizedPlanList
             plans={pagedPlans}
@@ -966,6 +1175,17 @@ function SavedPlansInner(props) {
         getSubjectColors={getSubjectColors}
         onOpenOptions={setOptionsPlan}
       />;
+
+  const listRenderer = viewMode === 'lista'
+    ? <ModernPlanList
+        plans={pagedPlans}
+        sort={sort}
+        onViewDetail={viewPlanDetail}
+        onExportPDF={exportPlanToA4PDF}
+        getSubjectColors={getSubjectColors}
+        onOpenOptions={setOptionsPlan}
+      />
+    : cardsRenderer;
 
 // Render condicional extraído para evitar ternário aninhado no JSX
   const renderListContent = () => {
@@ -1025,7 +1245,8 @@ function SavedPlansInner(props) {
                 {filteredSavedPlans.length}
               </span>
             </h2>
-            <div className="flex items-center gap-1 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
+              {viewToggle}
               {sortMenu}
             </div>
           </div>

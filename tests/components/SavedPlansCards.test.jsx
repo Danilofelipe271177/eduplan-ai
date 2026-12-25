@@ -69,6 +69,8 @@ function renderPlans(overrides) {
   return { ...utils, props };
 }
 
+// Lista é o padrão desde 2026-12-25; esta suíte testa os cards.
+beforeEach(() => { window.localStorage.setItem('eduplan:meus-planos-view', 'cards'); });
 afterEach(cleanup);
 
 describe('SavedPlans — stats bento de carga horária (Task 3)', () => {

@@ -27,8 +27,10 @@ const APP_BOOT_MSG =
 const searchInput = (page: Page) =>
   page.getByPlaceholder('Buscar por tema, disciplina, série ou habilidade...');
 
+// Lista moderna agrupa por data: uma lista por grupo (Hoje/Ontem/...),
+// todas com aria-label começando por "Lista de planos de aula".
 const planList = (page: Page) =>
-  page.getByRole('list', { name: 'Lista de planos de aula' });
+  page.locator('[role="list"][aria-label^="Lista de planos de aula"]');
 
 const planCards = (page: Page) => planList(page).getByRole('listitem');
 
@@ -270,9 +272,9 @@ test.describe('A11y Audit — WCAG 2.1 AA (desktop + mobile)', () => {
   });
 
   test('VirtualizedPlanList has 0 violations', async ({ page }) => {
-    await expect(planList(page)).toBeVisible();
+    await expect(planList(page).first()).toBeVisible();
     expect(await planCards(page).count()).toBeGreaterThan(1);
-    await auditPage(page, 'VirtualizedPlanList', ['[aria-label="Lista de planos de aula"]']);
+    await auditPage(page, 'VirtualizedPlanList', ['[role="list"][aria-label^="Lista de planos de aula"]']);
   });
 });
 
