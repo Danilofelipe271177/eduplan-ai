@@ -47,6 +47,28 @@ window.QUICK_PEDAGOGICAL_SUGGESTIONS = [
   { id: 'dados_graficos', label: 'Dados & Gráficos', query: 'Gráficos', icon: 'chart-bar', tone: 2, componentes: ['Matemática'], etapas: ['AI', 'AF', 'EM'] }
 ];
 
+// Banco de sugestões rápidas da Educação Infantil (15 temas). Componente é
+// vazio na etapa: cada tema declara as faixas etárias em que a busca retorna
+// habilidade real de EI no catálogo, validado em
+// tests/sugestoes-dinamicas.test.js. Temas de EI não entram no rodízio geral.
+window.QUICK_SUGGESTIONS_EI = [
+  { id: 'ei_brincar', label: 'Brincar & Interagir', query: 'brincadeiras', icon: 'puzzle-piece', tone: 0, faixas: ['bebes', 'bem_pequenas', 'pequenas'] },
+  { id: 'ei_corpo', label: 'Corpo & Movimento', query: 'corpo', icon: 'person-simple-run', tone: 1, faixas: ['bebes', 'bem_pequenas', 'pequenas'] },
+  { id: 'ei_historias', label: 'Histórias & Imaginação', query: 'histórias', icon: 'book-open-text', tone: 2, faixas: ['bebes', 'bem_pequenas', 'pequenas'] },
+  { id: 'ei_musica', label: 'Música & Ritmo', query: 'música', icon: 'music-notes', tone: 3, faixas: ['bebes', 'bem_pequenas', 'pequenas'] },
+  { id: 'ei_sons', label: 'Sons & Formas', query: 'sons', icon: 'speaker-high', tone: 4, faixas: ['bebes', 'bem_pequenas', 'pequenas'] },
+  { id: 'ei_cuidado', label: 'Cuidado & Bem-Estar', query: 'cuidado', icon: 'heart', tone: 5, faixas: ['bebes', 'bem_pequenas'] },
+  { id: 'ei_objetos', label: 'Objetos & Materiais', query: 'objetos', icon: 'cube', tone: 6, faixas: ['bebes', 'bem_pequenas', 'pequenas'] },
+  { id: 'ei_escrita', label: 'Leitura, Escrita & Textos', query: 'escrita', icon: 'pencil-line', tone: 7, faixas: ['bebes', 'bem_pequenas', 'pequenas'] },
+  { id: 'ei_danca', label: 'Dança & Gestos', query: 'dança', icon: 'person-arms-spread', tone: 8, faixas: ['bebes', 'pequenas'] },
+  { id: 'ei_interacoes', label: 'Interações & Relações', query: 'interações', icon: 'users-three', tone: 9, faixas: ['bebes', 'bem_pequenas', 'pequenas'] },
+  { id: 'ei_emocoes', label: 'Emoções & Expressão', query: 'emoções', icon: 'smiley', tone: 4, faixas: ['bebes', 'pequenas'] },
+  { id: 'ei_explorar', label: 'Explorar Ambientes', query: 'explorar', icon: 'compass', tone: 0, faixas: ['bebes', 'bem_pequenas'] },
+  { id: 'ei_numeros', label: 'Números & Contagem', query: 'números', icon: 'hash', tone: 2, faixas: ['bem_pequenas', 'pequenas'] },
+  { id: 'ei_natureza', label: 'Natureza & Fenômenos', query: 'natureza', icon: 'leaf', tone: 1, faixas: ['bem_pequenas', 'pequenas'] },
+  { id: 'ei_desenho', label: 'Desenho & Faz de Conta', query: 'desenho', icon: 'palette', tone: 5, faixas: ['pequenas'] }
+];
+
 // Seleção dinâmica dos 10 chips:
 // - sem filtro: rodízio semanal determinístico (igual para todos, sem
 //   repetir nenhum tema da semana anterior: janela de 10, passo de 10);
@@ -66,6 +88,24 @@ window.selectQuickSuggestions = function (filters, date) {
   else if (ano.indexOf('bebes') !== -1 || ano.indexOf('criancas') !== -1 || etapa === 'educacao infantil') band = 'EI';
   else if (anoNum) band = Number(anoNum[1]) <= 5 ? 'AI' : 'AF';
   const naEtapa = (t) => !band || t.etapas.indexOf(band) !== -1;
+  if (band === 'EI') {
+    // Educação Infantil: só temas de EI; faixa escolhida filtra pelos temas
+    // com retorno real nela; componente não filtra a etapa. Rodízio semanal
+    // determinístico entre os elegíveis, igual para todos.
+    let faixa = '';
+    if (ano.indexOf('bem pequenas') !== -1) faixa = 'bem_pequenas';
+    else if (ano.indexOf('bebes') !== -1) faixa = 'bebes';
+    else if (ano.indexOf('criancas pequenas') !== -1) faixa = 'pequenas';
+    const elegiveis = (window.QUICK_SUGGESTIONS_EI || [])
+      .filter((t) => !faixa || t.faixas.indexOf(faixa) !== -1);
+    if (!elegiveis.length) return [];
+    const agoraEI = date instanceof Date ? date : new Date();
+    const semanaEI = Math.floor(agoraEI.getTime() / (7 * 24 * 60 * 60 * 1000));
+    const inicioEI = ((semanaEI * 5) % elegiveis.length + elegiveis.length) % elegiveis.length;
+    const outEI = [];
+    for (let i = 0; i < Math.min(10, elegiveis.length); i++) outEI.push(elegiveis[(inicioEI + i) % elegiveis.length]);
+    return outEI;
+  }
   if (!componente && !band) {
     const agora = date instanceof Date ? date : new Date();
     const semana = Math.floor(agora.getTime() / (7 * 24 * 60 * 60 * 1000));
