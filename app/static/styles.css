@@ -7796,10 +7796,14 @@ button, [role="button"], input, textarea, select {
   display: flex; flex-direction: column;
 }
 .bv-marca { display: flex; align-items: center; gap: 14px; }
-.bv-logo {
-  width: 64px; height: 64px; border-radius: 18px; object-fit: cover;
+.bv-logomarca {
+  width: 248px; max-width: 100%; height: auto; border-radius: 16px;
   box-shadow: 0 10px 24px -8px rgba(0, 30, 80, .55);
-  background: #ffffff;
+  background: #ffffff; padding: 10px 14px; box-sizing: border-box;
+}
+.logomarca-oficial {
+  width: 208px; max-width: 100%; height: auto; border-radius: 12px;
+  background: #ffffff; padding: 6px 10px; box-sizing: border-box;
 }
 .bv-marca-nome { font-size: 24px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; margin: 0; }
 .bv-marca-sub { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .88); margin: 2px 0 0; }
@@ -7871,7 +7875,7 @@ button, [role="button"], input, textarea, select {
   .bv-overlay { padding: 0; align-items: stretch; }
   .bv-card { grid-template-columns: 1fr; border-radius: 0; border: 0; min-height: 100dvh; }
   .bv-hero { padding: 30px 24px 26px; }
-  .bv-logo { width: 54px; height: 54px; border-radius: 15px; }
+  .bv-logomarca { width: 216px; }
   .bv-titulo { margin-top: 26px; font-size: 28px; }
   .bv-numeros { padding-top: 26px; gap: 8px; }
   .bv-numero { padding: 11px 10px 9px; border-radius: 13px; }

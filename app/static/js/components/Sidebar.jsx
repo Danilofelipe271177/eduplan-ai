@@ -158,7 +158,7 @@ window.Sidebar = function Sidebar({
           <div className="sidebar-logo-zone flex justify-center">
             <window.EduPlanLogo
               size="md"
-              variant="icon-only"
+              variant="full"
               subtitle="Área do Professor"
               onClick={() => setCurrentView('explorer')}
             />

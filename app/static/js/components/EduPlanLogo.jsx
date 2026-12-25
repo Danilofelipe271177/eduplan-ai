@@ -1,5 +1,5 @@
 // ============================================================
-// COMPONENTE: Logo Brand Oficial EduPlan AI — estilo Twitter/X
+// COMPONENTE: Logomarca e ícone oficiais DocenteIA (arquivos fornecidos)
 // ============================================================
 window.EduPlanLogo = function EduPlanLogo({
   size = 'md',           // 'sm' | 'md' | 'lg'
@@ -34,6 +34,28 @@ window.EduPlanLogo = function EduPlanLogo({
 
   const cfg = sizeConfig[size] || sizeConfig.md;
 
+  // Logomarca oficial completa (arquivo fornecido, sem redesenho): fundo
+  // branco próprio em placa arredondada, largura abaixo dos 277px nativos.
+  if (variant === 'full') {
+    return (
+      <div
+        onClick={onClick}
+        className={`inline-flex flex-col items-center select-none group ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      >
+        <img
+          src="logomarca-docenteia.png?v=3"
+          alt="DocenteIA — Inovação na sala de aula com o protagonismo docente"
+          width="208"
+          height="71"
+          className="logomarca-oficial transition-transform duration-150 group-hover:scale-[1.02]"
+        />
+        {subtitle && (
+          <span className="text-xs font-medium text-muted-foreground mt-1">{subtitle}</span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       onClick={onClick}
@@ -41,29 +63,13 @@ window.EduPlanLogo = function EduPlanLogo({
     >
       <div className="relative flex-shrink-0">
         <img
-          src="static/app-logo.png"
+          src="icone-ia-256.png?v=3"
           alt="DocenteIA"
           className={`${cfg.box} object-contain transition-transform duration-150 group-hover:scale-105`}
         />
       </div>
-
-      {variant !== 'icon-only' && (
-        <div className="flex flex-col leading-none">
-          <div className="flex items-center gap-1.5">
-            <span className={`${cfg.title} font-extrabold tracking-tight text-foreground transition-colors group-hover:text-primary`}>
-              Docente
-            </span>
-            <span className={`font-bold ${cfg.badge} bg-primary text-primary-foreground rounded-md uppercase tracking-wider`}>
-              IA
-            </span>
-          </div>
-
-          {subtitle && (
-            <span className="text-xs font-medium text-muted-foreground mt-1">
-              {subtitle}
-            </span>
-          )}
-        </div>
+      {subtitle && (
+        <span className="text-xs font-medium text-muted-foreground">{subtitle}</span>
       )}
     </div>
   );

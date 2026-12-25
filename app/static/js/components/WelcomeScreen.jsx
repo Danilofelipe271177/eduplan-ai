@@ -80,11 +80,13 @@
         <div className="bv-card">
           <section className="bv-hero" aria-label="DocenteIA">
             <div className="bv-marca">
-              <img src="app-logo.png" alt="" className="bv-logo" width="72" height="72" />
-              <div>
-                <p className="bv-marca-nome">DocenteIA</p>
-                <p className="bv-marca-sub">Planos de aula inteligentes</p>
-              </div>
+              <img
+                src="logomarca-docenteia.png?v=3"
+                alt="DocenteIA — Inovação na sala de aula com o protagonismo docente"
+                className="bv-logomarca"
+                width="248"
+                height="85"
+              />
             </div>
             <h1 id="bv-titulo" className="bv-titulo">
               Sua próxima aula, planejada com o currículo da rede.

@@ -40,7 +40,7 @@ fs.mkdirSync(OUT_STATIC, { recursive: true });
 let compiled = 0;
 for (const file of walk(SRC)) {
   const rel = path.relative(SRC, file);
-  if (rel === 'index.html' || rel === 'sw.js' || rel.endsWith('.stories.jsx')) continue;
+  if (rel === 'index.html' || rel === 'sw.js' || rel.endsWith('.stories.jsx') || rel.endsWith('.png.b64')) continue;
   if (rel.endsWith('.jsx')) {
     const { code } = transformSync(fs.readFileSync(file, 'utf8'), {
       presets: [['@babel/preset-react', { runtime: 'classic' }]],
@@ -83,10 +83,40 @@ for (const [pkg, file] of [
 for (const name of fs.readdirSync(SRC)) {
   const p = path.join(SRC, name);
   if (fs.statSync(p).isFile() && name !== 'index.html' && name !== 'sw.js'
-      && !name.endsWith('.jsx') && !name.endsWith('.json')) {
+      && !name.endsWith('.jsx') && !name.endsWith('.json') && !name.endsWith('.png.b64')) {
     copyWithDirs(p, path.join(OUT, name));
   }
 }
+
+// Logomarcas/ícones oficiais: os PNGs oficiais vivem como fonte .png.b64
+// (bytes exatos do arquivo fornecido, sem redesenho) e são decodificados
+// aqui para PNG real na raiz pública e em static/, substituindo os antigos.
+for (const name of fs.readdirSync(SRC)) {
+  if (!name.endsWith('.png.b64')) continue;
+  const pngName = name.slice(0, -4);
+  const bytes = Buffer.from(fs.readFileSync(path.join(SRC, name), 'utf8'), 'base64');
+  if (bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+    throw new Error(`Fonte de imagem inválida: ${name}`);
+  }
+  fs.writeFileSync(path.join(OUT, pngName), bytes);
+  fs.writeFileSync(path.join(OUT_STATIC, pngName), bytes);
+}
+// favicon.ico a partir do PNG oficial de 32px (ICO com PNG embutido).
+{
+  const png = Buffer.from(
+    fs.readFileSync(path.join(SRC, 'favicon-32x32.png.b64'), 'utf8'), 'base64');
+  const header = Buffer.alloc(22);
+  header.writeUInt16LE(0, 0); header.writeUInt16LE(1, 2); header.writeUInt16LE(1, 4);
+  header[6] = 32; header[7] = 32; header.writeUInt16LE(1, 10);
+  header.writeUInt16LE(32, 12); header.writeUInt32LE(png.length, 14);
+  header.writeUInt32LE(22, 18);
+  const ico = Buffer.concat([header, png]);
+  for (const dest of [path.join(OUT, 'favicon.ico'), path.join(OUT, 'favicon-docenteia.ico'),
+                      path.join(OUT_STATIC, 'favicon.ico'), path.join(OUT_STATIC, 'favicon-docenteia.ico')]) {
+    fs.writeFileSync(dest, ico);
+  }
+}
+
 copyWithDirs(path.join(SRC, 'manifest.json'), path.join(OUT, 'manifest.json'));
 copyWithDirs(path.join(SRC, 'offline.html'), path.join(OUT, 'offline.html'));
 
