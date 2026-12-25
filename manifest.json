@@ -9,7 +9,11 @@
   "background_color": "#ffffff",
   "theme_color": "#0f766e",
   "lang": "pt-BR",
-  "categories": ["education", "productivity", "utilities"],
+  "categories": [
+    "education",
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "/icon-192-docenteia.png",
@@ -18,22 +22,10 @@
       "purpose": "any"
     },
     {
-      "src": "/icon-maskable-192-docenteia.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon-512-docenteia.png",
-      "sizes": "512x512",
+      "src": "/icone-ia-256.png",
+      "sizes": "256x256",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "/icon-maskable-512-docenteia.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ],
   "shortcuts": [
@@ -42,21 +34,39 @@
       "short_name": "Novo Plano",
       "description": "Criar plano de aula com IA pedagógica",
       "url": "/?view=novo_plano",
-      "icons": [{ "src": "/icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/icon-192-docenteia.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Explorador BNCC",
       "short_name": "Explorar",
       "description": "Pesquisar habilidades da BNCC e Computação",
       "url": "/?view=explorer",
-      "icons": [{ "src": "/icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/icon-192-docenteia.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Meus Planos Salvos",
       "short_name": "Planos",
       "description": "Acessar planos de aula salvos",
       "url": "/?view=saved_plans",
-      "icons": [{ "src": "/icon-192-docenteia.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/icon-192-docenteia.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
