@@ -567,16 +567,16 @@ function ModernPlanList({ plans, sort, onViewDetail, onExportPDF, getSubjectColo
   };
 
   return (
-    <div className="mp-list-wrap" role="list" aria-label="Lista de planos de aula">
+    <div className="mp-list-wrap">
       {grupos.map((grupo) => (
-        <section key={grupo.rotulo || 'todos'} aria-label={grupo.rotulo || undefined}>
+        <section key={grupo.rotulo || 'todos'}>
           {grupo.rotulo && (
             <h3 className="mp-group-label">
               {grupo.rotulo}
               <span className="mp-group-count">{grupo.itens.length} plano{grupo.itens.length > 1 ? 's' : ''}</span>
             </h3>
           )}
-          <div className="mp-list">{grupo.itens.map(renderRow)}</div>
+          <div className="mp-list" role="list" aria-label={grupo.rotulo ? `Lista de planos de aula — ${grupo.rotulo}` : 'Lista de planos de aula'}>{grupo.itens.map(renderRow)}</div>
         </section>
       ))}
     </div>
