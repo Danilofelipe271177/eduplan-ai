@@ -77,6 +77,8 @@ window.useURLSync = function useURLSyncStub() {
 window.FilterContext = { Provider: ({ children }) => children };
 
 // ---- 3. stub mínimo de PageHero ----
+// Lista é o padrão desde 2026-12-25; esta suíte testa ordenação nos cards.
+window.localStorage.setItem('eduplan:meus-planos-view', 'cards');
 window.PageHero = function PageHeroStub(p) {
   return React.createElement('div', null, p.title);
 };
