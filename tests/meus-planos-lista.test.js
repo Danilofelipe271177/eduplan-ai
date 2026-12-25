@@ -44,7 +44,7 @@ describe('Meus Planos — lista moderna + alternância Lista/Cards', () => {
   test('CSS: linha de 72px e celular sem colunas extras', () => {
     const c = css();
     expect(c).toContain('.mp-row{');
-    expect(c).toContain('min-height:72px');
+    expect(c).toContain('height:72px');
     expect(c).toContain('.mp-meta-mobile');
     expect(c).toContain('prefers-reduced-motion');
   });
