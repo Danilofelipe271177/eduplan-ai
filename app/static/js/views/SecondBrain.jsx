@@ -1167,6 +1167,8 @@ window.SecondBrain = function SecondBrain(props) {
                 <button
                   type="button"
                   className={`sb-brain-card${secondBrainTab === 'turmas' ? ' sb-brain-card--ativo' : ''}`}
+                  title="Segundo Cérebro · Memória cognitiva docente"
+                  aria-label="Segundo Cérebro — Memória cognitiva docente. Abrir o grafo na aba Turmas"
                   aria-current={secondBrainTab === 'turmas' ? 'page' : undefined}
                   onClick={() => {
                     setSecondBrainTab('turmas');
@@ -1178,12 +1180,12 @@ window.SecondBrain = function SecondBrain(props) {
                     }
                   }}
                 >
-                  <svg className="sb-brain-card__grafo" width="48" height="48" viewBox="0 0 96 82" fill="none" aria-hidden="true"><path d="M18 22 48 12l28 20M18 22l16 34 30-6 12-18M34 56l22 14 20-20" stroke="rgba(255,255,255,.8)" strokeWidth="3"/><circle cx="18" cy="22" r="6" fill="#fff"/><circle cx="48" cy="12" r="5" fill="#bfe3ff"/><circle cx="76" cy="32" r="7" fill="#fff"/><circle cx="34" cy="56" r="5.5" fill="#bfe3ff"/><circle cx="64" cy="50" r="6" fill="#fff"/><circle cx="56" cy="70" r="4.5" fill="#bfe3ff"/></svg>
+                  <svg className="sb-brain-card__grafo" width="24" height="24" viewBox="0 0 96 82" fill="none" aria-hidden="true"><path d="M18 22 48 12l28 20M18 22l16 34 30-6 12-18M34 56l22 14 20-20" stroke="rgba(255,255,255,.9)" strokeWidth="5"/><circle cx="18" cy="22" r="6" fill="#fff"/><circle cx="48" cy="12" r="5" fill="#bfe3ff"/><circle cx="76" cy="32" r="7" fill="#fff"/><circle cx="34" cy="56" r="5.5" fill="#bfe3ff"/><circle cx="64" cy="50" r="6" fill="#fff"/><circle cx="56" cy="70" r="4.5" fill="#bfe3ff"/></svg>
                   <span className="sb-brain-card__textos">
                     <span className="sb-brain-card__titulo">Segundo Cérebro</span>
                     <span className="sb-brain-card__sub">Memória cognitiva docente</span>
                   </span>
-                  <span className="sb-brain-card__abrir">Abrir grafo <span aria-hidden="true" className="app-icon" data-icon="arrow-right" /></span>
+                  <span aria-hidden="true" className="sb-brain-card__seta app-icon" data-icon="arrow-right" />
                 </button>
               )}
               title="Caderno Pedagógico & Memória de Turmas"

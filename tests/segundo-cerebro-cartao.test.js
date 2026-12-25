@@ -1,6 +1,7 @@
-// Cartão azul "Segundo Cérebro" (proposta B aprovada): substitui o badge
-// em pílula do cabeçalho do Caderno, sem função nova — "Abrir grafo" leva
-// à aba Turmas, onde cada cartão de turma já abre o grafo.
+// "Segundo Cérebro" em tamanho de botão (variante B aprovada): botão
+// inteiro clicável de 44px no cabeçalho do Caderno, sem botão "Abrir
+// grafo" separado e sem função nova — o clique leva à aba Turmas, onde
+// cada cartão de turma já abre o grafo.
 const fs = require('fs');
 const path = require('path');
 
@@ -12,7 +13,10 @@ test('cabeçalho do Caderno usa o cartão, não mais o badge em pílula', () => 
   expect(sb).toContain('sb-brain-card');
   expect(sb).toContain('Segundo Cérebro');
   expect(sb).toContain('Memória cognitiva docente');
-  expect(sb).toContain('Abrir grafo');
+  expect(sb).not.toContain('>Abrir grafo');
+  expect(sb).not.toContain('sb-brain-card__abrir');
+  expect(sb).toContain('aria-label="Segundo Cérebro — Memória cognitiva docente. Abrir o grafo na aba Turmas"');
+  expect(sb).toContain('title="Segundo Cérebro · Memória cognitiva docente"');
   // Mesma navegação existente: aba Turmas (cartões abrem o grafo).
   expect(sb).toContain("setSecondBrainTab('turmas')");
 });
@@ -23,7 +27,7 @@ test('badgeNode atravessa PageHero até o PlanPageHeader', () => {
     .toContain('badgeNode ? badgeNode : badge');
 });
 
-test('CSS do cartão existe nos dois espelhos, com foco e mobile', () => {
+test('CSS do botão existe nos dois espelhos, com foco e mobile', () => {
   ['app/static/styles.css', 'public/static/styles.css'].forEach((rel) => {
     const css = read(rel);
     expect(css).toContain('.sb-brain-card {');
@@ -33,15 +37,16 @@ test('CSS do cartão existe nos dois espelhos, com foco e mobile', () => {
   });
 });
 
-test('cartão compacto de 76px em faixa horizontal (aprovado)', () => {
+test('botão de 44px harmonizado com os vizinhos (variante B aprovada)', () => {
   const sb = read('app/static/js/views/SecondBrain.jsx');
   expect(sb).toContain('sb-brain-card__textos');
-  expect(sb).toContain('width="48" height="48"');
+  expect(sb).toContain('width="24" height="24"');
   ['app/static/styles.css', 'public/static/styles.css'].forEach((rel) => {
     const css = read(rel);
-    expect(css).toContain('height: 76px');
+    expect(css).toContain('height: 44px');
+    expect(css).toContain('border-radius: 12px');
     expect(css).toContain('.sb-brain-card__textos');
-    expect(css).toContain('@media (max-width: 560px)');
-    expect(css).toContain('height: 72px');
+    expect(css).toContain('prefers-reduced-motion');
+    expect(css).not.toContain('.sb-brain-card__abrir');
   });
 });

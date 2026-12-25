@@ -6316,52 +6316,30 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .plan-pill--indisponivel .plan-dot { background: var(--muted-foreground); }
 .plan-pill .app-icon { font-size: 15px; }
 
-/* ── Cartão Segundo Cérebro compacto (76px aprovados) ──
-   Faixa horizontal no cabeçalho do Caderno: mini-grafo à esquerda, título
-   e subtítulo em uma linha cada e ação "Abrir grafo" em pílula à direita,
-   para a aba Turmas, onde cada cartão de turma abre o grafo. */
+/* ── Segundo Cérebro em tamanho de botão (variante B aprovada) ──
+   Botão inteiro clicável de 44px, mesma altura/raio/fonte dos botões
+   vizinhos do cabeçalho, título e subtítulo visíveis e inteiros, sem
+   botão "Abrir grafo" separado. Clique leva à aba Turmas. */
 .sb-brain-card {
-  position: relative; display: flex; align-items: center; gap: 14px;
-  flex: 0 1 430px; min-width: 340px; height: 76px;
-  text-align: left; border: 2px solid #7cc4ff; cursor: pointer; font: inherit; color: #fff;
-  border-radius: 18px; padding: 12px 16px; overflow: hidden;
-  background: radial-gradient(circle at 88% 12%, rgba(0,209,255,.55), transparent 46%),
-    linear-gradient(120deg, #0a5cff, #0aa2ff);
-  box-shadow: 0 10px 24px rgba(8,102,255,.28);
+  position: relative; display: inline-flex; align-items: center; gap: 10px;
+  flex: 0 0 auto; height: 44px; min-height: 44px;
+  text-align: left; border: 1px solid #7cc4ff; cursor: pointer; font: inherit; color: #fff;
+  border-radius: 12px; padding: 0 16px; white-space: nowrap;
+  background: linear-gradient(120deg, #0a5cff, #0aa2ff);
+  box-shadow: 0 6px 16px rgba(8,102,255,.30);
   transition: transform .15s ease, box-shadow .15s ease;
 }
-.sb-brain-card:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(8,102,255,.34); }
-.sb-brain-card:focus-visible { outline: 3px solid rgba(8,102,255,.55); outline-offset: 2px; }
-.sb-brain-card--ativo { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0866ff, 0 10px 24px rgba(8,102,255,.28); }
+.sb-brain-card:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(8,102,255,.34); }
+.sb-brain-card:focus-visible { outline: 3px solid rgba(8,102,255,.45); outline-offset: 2px; }
+.sb-brain-card--ativo { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0866ff, 0 6px 16px rgba(8,102,255,.30); }
 .sb-brain-card__grafo { flex: 0 0 auto; pointer-events: none; }
-.sb-brain-card__textos { flex: 1 1 auto; min-width: 0; }
-.sb-brain-card__titulo {
-  display: block; font-size: 17px; font-weight: 800; line-height: 1.15;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.sb-brain-card__sub {
-  display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.2; opacity: .92;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.sb-brain-card__abrir {
-  display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
-  padding: 7px 14px; border-radius: 999px; white-space: nowrap;
-  background: rgba(255,255,255,.12); border: 1.5px solid rgba(255,255,255,.8);
-  font-size: 13.5px; font-weight: 700;
-}
-.sb-brain-card__abrir .app-icon { font-size: 13px; }
-@media (prefers-reduced-motion: reduce) { .sb-brain-card { transition: none; } }
-@media (max-width: 1180px) {
-  .plan-header__inner:has(> .sb-brain-card) { flex-wrap: wrap; }
-  .plan-header__inner:has(> .sb-brain-card) .sb-brain-card { order: 3; flex: 1 1 100%; min-width: 0; }
-  .plan-header__inner:has(> .sb-brain-card) .plan-header__actions { order: 2; }
-}
+.sb-brain-card__textos { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; line-height: 1.15; }
+.sb-brain-card__titulo { display: block; font-size: 13.5px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.sb-brain-card__sub { display: block; font-size: 10.5px; font-weight: 500; line-height: 1.15; opacity: .92; white-space: nowrap; }
+.sb-brain-card__seta { flex: 0 0 auto; font-size: 13px; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .sb-brain-card { transition: none; } .sb-brain-card:hover { transform: none; } }
 @media (max-width: 560px) {
-  .sb-brain-card { height: 72px; padding: 10px 12px; gap: 10px; border-radius: 16px; }
-  .sb-brain-card__grafo { width: 40px; height: 40px; }
-  .sb-brain-card__titulo { font-size: 15.5px; }
-  .sb-brain-card__sub { font-size: 11px; }
-  .sb-brain-card__abrir { padding: 6px 10px; font-size: 12.5px; }
+  .sb-brain-card { padding: 0 14px; gap: 9px; }
 }
 /* Chip normativo BNCC — NÃO é botão (spec Stitch MCP): soft wash azul +
    borda tonal + selo + mono uppercase. Antes era um pill cinza que se
