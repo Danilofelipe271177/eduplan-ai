@@ -208,11 +208,11 @@ def _sessao_valida_na_ponte(token: str, uid: str) -> bool:
     resultado = True
     try:
         corpo = json.dumps({"acao": "validar_sessao", "token": token}).encode()
-        req = urllib.request.Request(
+        req = urllib.request.Request(  # noqa: S310 - URL validada em _ponte_url
             _ponte_url(), data=corpo,
             headers={"Content-Type": "text/plain;charset=utf-8"}, method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310 - URL validada acima
+        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
             data = json.loads(resp.read().decode("utf-8", "replace"))
         if isinstance(data, dict) and data.get("ok") is True:
             resultado = str(data.get("usuario_id") or "") == uid

@@ -150,7 +150,7 @@ def export_docx(plan: ExportPlanRequest):
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Erro ao gerar DOCX. Tente novamente.") from None
 
 @router.post("/api/export/pdf", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
@@ -165,7 +165,7 @@ def export_pdf(plan: ExportPlanRequest):
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Erro ao gerar PDF. Tente novamente.") from None
 
 
@@ -180,7 +180,7 @@ def export_student_worksheet(plan: ExportPlanRequest):
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Erro ao gerar DOCX. Tente novamente.") from None
 
 @router.post("/api/export/docx/teacher-guide", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
@@ -195,7 +195,7 @@ def export_teacher_guide(data: TeacherGuideRequest):
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Erro ao gerar DOCX. Tente novamente.") from None
 
 @router.post("/api/export/material-docx", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
@@ -217,9 +217,9 @@ def export_material_docx(body: MaterialDocxRequest):
         )
     except HTTPException:
         raise
-    except ValueError as e:
+    except ValueError:
         raise HTTPException(status_code=400, detail="Payload inválido.") from None
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Erro ao gerar DOCX. Tente novamente.") from None
 
 class SavePlanRequest(BaseModel):

@@ -66,9 +66,9 @@ def test_require_auth_recusa_token_revogado_na_ponte(monkeypatch):
     monkeypatch.setenv("DOCENTEIA_SESSAO_SECRET", "segredo-de-teste")
     monkeypatch.delenv("EDUPLAN_AUTH_USERS", raising=False)
     monkeypatch.setattr(auth, "_sessao_valida_na_ponte", lambda t, uid: False)
+    import pytest
     from fastapi import HTTPException
     from fastapi.security import HTTPAuthorizationCredentials
-    import pytest
 
     cred = HTTPAuthorizationCredentials(
         scheme="Bearer", credentials=_token_ponte("segredo-de-teste", uid="prof-9")
@@ -79,7 +79,6 @@ def test_require_auth_recusa_token_revogado_na_ponte(monkeypatch):
 
 
 def test_sessao_valida_na_ponte_sessao_invalida_e_cache(monkeypatch):
-    import io
     import json as _json
 
     chamadas = []
