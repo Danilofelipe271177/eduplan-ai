@@ -325,7 +325,7 @@ def _pill(text: str, bg=PRIMARY_DARK, fg_style=None) -> Table:
 
 
 def _header_block(serie_comp: str, title: str, duracao: str, metodologia: str,
-                  auditoria: str, engine: str) -> Table:
+                  auditoria: str, engine: str, dua_ativo: bool = False) -> Table:
     top = Table(
         [[
             Paragraph('EDUPLAN AI \u2022 PLANEJAMENTO CURRICULAR BNCC', S['badge']),
@@ -354,6 +354,10 @@ def _header_block(serie_comp: str, title: str, duracao: str, metodologia: str,
     if metodologia:
         meta_bits.append(f'Metodologia: {metodologia}')
     inner.append(Paragraph(_esc(' \u2022 '.join(meta_bits)), S['meta']))
+    if dua_ativo:
+        # Selo do toggle DUA: registra como o plano foi gerado.
+        inner.append(Spacer(1, 1.5 * mm))
+        inner.append(_pill('DUA ATIVO', bg=HexColor('#00B87A')))
     if auditoria:
         inner.append(Spacer(1, 1.5 * mm))
         inner.append(Paragraph(_esc(auditoria), S['meta_small']))
@@ -797,7 +801,8 @@ def generate_pdf_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     avaliacao = _avaliacao_block(plan)
 
     flow: list = [
-        _header_block(serie_comp, title, duracao, metodologia, auditoria, engine),
+        _header_block(serie_comp, title, duracao, metodologia, auditoria, engine,
+                      dua_ativo=bool(plan.get('dua_ativo'))),
     ]
 
     def add(section: list) -> None:

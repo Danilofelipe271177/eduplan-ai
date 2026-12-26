@@ -292,6 +292,8 @@ window.normalizePlanData = function normalizePlanData(plan, skillsPool = []) {
     habilidades,
     recursos: materiais_necessarios,
     recursos_digitais: window.recursosDigitaisDoPlano(plan),
+    // Selo do toggle DUA sobrevive à normalização (editar/exportar não apaga).
+    dua_ativo: !!plan.dua_ativo,
     objetivos: plan.objectives || plan.objetivos || [
       `Analisar criticamente os principais aspectos de ${tema}.`,
       `Investigar fontes e evidências relacionando causas e consequências em ${disciplina}.`

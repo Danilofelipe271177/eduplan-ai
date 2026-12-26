@@ -65,6 +65,8 @@ class GeneratePlanRequest(BaseModel):
     methodology: str = Field(default="Investigativa", max_length=200)
     bloom_level: Optional[str] = Field(default="compreender", max_length=50)
     bloom_label: Optional[str] = Field(default="", max_length=200)
+    # Toggle DUA plano a plano: desligado (padrão) = geração como hoje.
+    dua_ativo: bool = False
     theme: Optional[str] = Field(default="", max_length=500)
     subject: Optional[str] = Field(default=None, max_length=200)
     custom_instructions: Optional[str] = Field(default="", max_length=2000)
@@ -87,6 +89,7 @@ class GenerateObjectivesRequest(BaseModel):
     ai_provider: Optional[str] = Field(default=None, max_length=50)
     bloom_level: str = Field(default="compreender", max_length=50)
     bloom_label: str = Field(default="", max_length=200)
+    dua_ativo: bool = False
 
 
 class TestConnectionRequest(BaseModel):
@@ -308,7 +311,8 @@ async def generate_objectives(req: GenerateObjectivesRequest, user: str = Depend
             subject=subject,
             provider=provider,
             bloom_level=bloom_level,
-            bloom_label=bloom_label
+            bloom_label=bloom_label,
+            dua_ativo=bool(req.dua_ativo)
         )
         return {"status": "success", "objectives": objs}
     except HTTPException:
@@ -362,6 +366,7 @@ async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(req
             methodology=req.methodology,
             bloom_level=req.bloom_level or "compreender",
             bloom_label=req.bloom_label or "",
+            dua_ativo=bool(req.dua_ativo),
             custom_instructions=req.custom_instructions or req.theme or "",
             classroom_description=req.classroom_description or "",
             curated_objectives=req.curated_objectives or "",
@@ -507,6 +512,8 @@ class GenerateMaterialRequest(BaseModel):
     bncc_code: str = Field(default="", max_length=50)
     tone: str = Field(default="neutro", max_length=100)
     bloom_level: str = Field(default="compreender", max_length=50)
+    # Material de apoio de plano com DUA ligado segue a mesma diretiva.
+    dua_ativo: bool = False
     num_questions: int = Field(default=5, ge=1, le=20)
     num_slides: int = Field(default=6, ge=3, le=15)
     num_options: int = Field(default=4, ge=4, le=5)
@@ -531,6 +538,7 @@ async def generate_material(req: GenerateMaterialRequest, user: str = Depends(re
             education_level=req.education_level,
             tone=req.tone,
             bloom_level=req.bloom_level,
+            dua_ativo=bool(req.dua_ativo),
             num_questions=req.num_questions,
             num_slides=req.num_slides,
             num_options=req.num_options,

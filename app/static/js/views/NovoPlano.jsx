@@ -954,6 +954,96 @@
             )}
             </div>
 
+            {/* Toggle DUA plano a plano (prévia aprovada): desligado é o
+                padrão — nome apagado, geração como hoje, sem selo. Ligado
+                acende o DUA em verde-água e revela os três princípios.
+                A escolha vale só para este plano: não é lembrada no
+                aparelho e plano novo nasce desligado. */}
+            <div className="md:col-span-2">
+              <div
+                className="rounded-2xl border border-dashed px-4 py-3.5 sm:px-5 transition-all"
+                style={novoPlanoForm.dua_ativo
+                  ? { borderColor: '#00b87a', backgroundColor: 'rgba(0, 184, 122, 0.06)', boxShadow: '0 0 0 1px rgba(0, 184, 122, 0.35), 0 0 18px rgba(0, 184, 122, 0.18)' }
+                  : { borderColor: 'var(--border, #cbd5e1)' }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all"
+                      style={novoPlanoForm.dua_ativo
+                        ? { backgroundColor: '#00b87a', color: '#ffffff', boxShadow: '0 0 12px rgba(0, 184, 122, 0.55)' }
+                        : { backgroundColor: 'var(--muted, #f1f5f9)', color: '#94a3b8' }}
+                    >
+                      <span aria-hidden="true" className="app-icon text-[20px]" data-icon="accessibility_new" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        <span
+                          className="text-xl font-extrabold tracking-wide transition-all"
+                          style={novoPlanoForm.dua_ativo
+                            ? { color: '#00b87a', textShadow: '0 0 10px rgba(0, 184, 122, 0.65), 0 0 22px rgba(0, 184, 122, 0.35)' }
+                            : { color: '#94a3b8' }}
+                        >
+                          DUA
+                        </span>
+                        <span
+                          className="text-[10px] font-bold uppercase tracking-widest"
+                          style={{ color: novoPlanoForm.dua_ativo ? '#00b87a' : '#94a3b8' }}
+                        >
+                          {novoPlanoForm.dua_ativo ? 'Ligado' : 'Desligado'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-snug">
+                        <strong className="text-foreground">Desenho Universal para a Aprendizagem</strong>
+                        {' '}— metodologia inclusiva aplicada à geração do plano.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!!novoPlanoForm.dua_ativo}
+                    aria-label="Ativar DUA (Desenho Universal para a Aprendizagem) neste plano"
+                    onClick={() => setNovoPlanoForm({ ...novoPlanoForm, dua_ativo: !novoPlanoForm.dua_ativo })}
+                    className="relative shrink-0 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2"
+                    style={Object.assign(
+                      { width: '52px', height: '30px', minWidth: '52px', minHeight: '30px', maxHeight: '30px', flex: 'none', alignSelf: 'center', borderRadius: '999px', border: 'none', padding: 0 },
+                      novoPlanoForm.dua_ativo
+                        ? { backgroundColor: '#00b87a', boxShadow: '0 0 12px rgba(0, 184, 122, 0.55)' }
+                        : { backgroundColor: '#cbd5e1' }
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute bg-white shadow transition-all"
+                      style={{ top: '3px', width: '24px', height: '24px', borderRadius: '999px', left: novoPlanoForm.dua_ativo ? '25px' : '3px' }}
+                    />
+                  </button>
+                </div>
+                {novoPlanoForm.dua_ativo && (
+                  <div className="mt-3 pt-3 border-t" style={{ borderColor: 'rgba(0, 184, 122, 0.3)' }}>
+                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs leading-snug">
+                      <li className="rounded-xl bg-card border px-3 py-2" style={{ borderColor: 'rgba(0, 184, 122, 0.35)' }}>
+                        <strong style={{ color: '#00b87a' }}>Representação</strong>
+                        <span className="text-muted-foreground"> — múltiplos meios: conteúdo em mais de um formato (texto, esquema visual, demonstração).</span>
+                      </li>
+                      <li className="rounded-xl bg-card border px-3 py-2" style={{ borderColor: 'rgba(0, 184, 122, 0.35)' }}>
+                        <strong style={{ color: '#00b87a' }}>Ação e expressão</strong>
+                        <span className="text-muted-foreground"> — múltiplos meios: mais de um jeito de mostrar o que aprendeu, mesmos critérios para todos.</span>
+                      </li>
+                      <li className="rounded-xl bg-card border px-3 py-2" style={{ borderColor: 'rgba(0, 184, 122, 0.35)' }}>
+                        <strong style={{ color: '#00b87a' }}>Engajamento</strong>
+                        <span className="text-muted-foreground"> — múltiplos meios: escolhas dentro do tema e relevância para o cotidiano.</span>
+                      </li>
+                    </ul>
+                    <p className="text-[11px] text-muted-foreground mt-2 leading-snug">
+                      Vale para este plano, nos objetivos, atividades, avaliação e materiais — desenho para todos desde o início, sem separar a turma. O plano gerado ganha o selo <strong style={{ color: '#00b87a' }}>DUA ATIVO</strong>.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Dropzone / Upload de PDF RAG Enriquecido (OpenDataLoader) */}
             <div className="md:col-span-2 p-5 bg-card rounded-2xl border border-border space-y-3">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

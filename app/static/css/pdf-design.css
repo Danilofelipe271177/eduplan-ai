@@ -188,11 +188,26 @@
   flex-shrink: 0;
 }
 
+/* Corpo do cabeçalho pode encolher no celular (chips quebram de linha,
+   selo DUA ATIVO continua visível em vez de vazar da folha). */
+.pdf-header-body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.pdf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 /* ── chip de eixo/categoria ── */
 .pdf-chip {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  max-width: 100%;
+  white-space: normal;
   min-height: 6mm;
   padding: 0 2mm;
   border: 1px solid var(--pdf-border);
@@ -510,3 +525,18 @@
 .pdf-page-break-after { page-break-after: always; break-after: page; }
 .pdf-page-break-inside-avoid { page-break-inside: avoid; break-inside: avoid; }
 .pdf-page-break-inside-auto { page-break-inside: auto; break-inside: auto; }
+
+/* Celular: a folha A4 (210mm) vaza da tela e corta o cabeçalho — inclusive
+   o selo DUA ATIVO. Só em tela pequena; a impressão mantém o A4. */
+@media screen and (max-width: 640px) {
+  .pdf-page {
+    width: 100%;
+    min-height: 0;
+    padding: 16px 14px 20px;
+  }
+
+  .pdf-header .pdf-selo {
+    width: 16mm;
+    height: 16mm;
+  }
+}

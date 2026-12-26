@@ -183,13 +183,17 @@ export class LocalAI extends AIProvider {
           titulo: 'Atividade 1: Introdução e contextualização',
           visao_geral: 'Apresentação das fontes disparadoras e debate mediado.',
           descricao: 'Apresentar o tema e conectar com conhecimentos prévios dos alunos.',
-          diferenciacao: 'Fornecer glossário com termos da época / disciplina.',
+          diferenciacao: params.dua_ativo
+          ? 'DUA ATIVO: conteúdo em texto curto e esquema visual; registro por escrita, desenho ou fala em dupla, com os mesmos critérios para todos.'
+          : 'Fornecer glossário com termos da época / disciplina.',
         },
         {
           titulo: 'Atividade 2: Desenvolvimento guiado',
           visao_geral: 'Compreensão das fontes primárias e secundárias.',
           descricao: 'Atividade prática alinhada à metodologia escolhida.',
-          diferenciacao: 'Apoio em grupos com recursos diferenciados.',
+          diferenciacao: params.dua_ativo
+          ? 'DUA ATIVO: cada grupo escolhe um exemplo do cotidiano e assume papéis definidos; produção escrita, esquematizada ou oral.'
+          : 'Apoio em grupos com recursos diferenciados.',
         },
       ],
       assessment: {
@@ -201,6 +205,7 @@ export class LocalAI extends AIProvider {
       durationMinutes,
       methodology,
       bloom_level: bloomLevel,
+      dua_ativo: !!params.dua_ativo,
       materiais_necessarios: [
         'Cópias de charges da época retratando o contexto histórico.',
         'Fragmentos de textos e fontes documentais.',

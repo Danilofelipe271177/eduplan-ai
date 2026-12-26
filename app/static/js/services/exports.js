@@ -355,6 +355,7 @@ window.exportPlanToDocx = async function(planToExport) {
       </tr>
       <tr><td colspan="2" style="padding-top: 6pt;"><h1>${tema}</h1></td></tr>
       ${auditoria ? `<tr><td colspan="2" style="padding-top: 2pt; font-size: 9pt; color: #475569;">${auditoria}</td></tr>` : ''}
+      ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top: 4pt;"><span style="background-color: #00b87a; color: #ffffff; border-radius: 10pt; padding: 2pt 8pt; font-size: 8.5pt; font-weight: bold;">DUA ATIVO</span></td></tr>` : ''}
       <tr>
         <td colspan="2">
           <table style="background-color: #f8fafc; border: 1pt solid #e2e8f0; border-radius: 6pt; padding: 6pt 10pt; margin-top: 4pt;">

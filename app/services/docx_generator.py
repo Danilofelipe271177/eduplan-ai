@@ -293,6 +293,16 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     run_meta.font.size = Pt(9)
     run_meta.font.color.rgb = RGBColor(224, 231, 255)
 
+    if plan_data.get('dua_ativo'):
+        # Selo do toggle DUA: registra como o plano foi gerado.
+        p_dua = cell.add_paragraph()
+        p_dua.paragraph_format.space_before = Pt(4)
+        p_dua.paragraph_format.space_after = Pt(0)
+        run_dua = p_dua.add_run('DUA ATIVO')
+        run_dua.font.size = Pt(9)
+        run_dua.font.bold = True
+        run_dua.font.color.rgb = RGBColor(0, 184, 122)
+
     if auditoria:
         p_aud = cell.add_paragraph()
         p_aud.paragraph_format.space_before = Pt(2)
