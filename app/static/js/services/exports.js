@@ -528,6 +528,7 @@ window.openPlanInGoogleDocs = async function(planToExport, skillsPool) {
     html: typeof docs.htmlDoPlano === 'function' ? docs.htmlDoPlano(plan) : '',
     texto: typeof docs.textoDoPlano === 'function' ? docs.textoDoPlano(plan) : '',
     titulo: plan.tema || '',
+    onDownloadDocx: () => window.exportPlanToDocx(plan),
   });
 };
 

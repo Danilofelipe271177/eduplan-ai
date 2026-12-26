@@ -55,7 +55,7 @@ window.MenuExportarPlano = function MenuExportarPlano({
     },
     {
       id: 'google-docs', rotulo: 'Google Docs',
-      descricao: 'Abre uma cópia editável na sua conta Google',
+      descricao: 'Copia o plano para colar num documento em branco',
       icone: 'google-logo', tom: 'verde', acao: onGoogleDocs,
       dataAction: 'google-docs',
     },

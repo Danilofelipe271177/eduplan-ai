@@ -2033,6 +2033,14 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
   const [supportMaterial, setSupportMaterial] = useState(null);
   const [supportPreset, setSupportPreset] = useState(null);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+  // Janela de instruções do Google Docs (EduDocs.abrir dispara o evento
+  // com o resultado real da cópia/aba; ver services/google-docs.js).
+  const [docsExport, setDocsExport] = useState(null);
+  useEffect(() => {
+    const aoExportarDocs = (evento) => setDocsExport(evento.detail || null);
+    window.addEventListener('eduplan:docs-export', aoExportarDocs);
+    return () => window.removeEventListener('eduplan:docs-export', aoExportarDocs);
+  }, []);
   const [geminiNanoReady, setGeminiNanoReady] = useState(false);
   const [geminiNanoMessage, setGeminiNanoMessage] = useState('');
 
@@ -2802,6 +2810,21 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
         }}
         onDownloadDocx={() => { runSupportDocxExport({ material: supportMaterial, preset: supportPreset, plan: activePlanView, notify: showNotification, doFetch: checkedFetch }); }}
       />
+
+      {docsExport && window.DocsExportModal ? (
+        <window.DocsExportModal
+          aberto
+          html={docsExport.html}
+          texto={docsExport.texto}
+          titulo={docsExport.titulo}
+          copiado={docsExport.copiado}
+          abaAberta={docsExport.abaAberta}
+          formato={docsExport.formato}
+          motivo={docsExport.motivo}
+          onDownloadDocx={docsExport.onDownloadDocx || undefined}
+          onClose={() => setDocsExport(null)}
+        />
+      ) : null}
 
       {/* MOBILE NAVIGATION — 3 abas */}
       <window.MobileNav currentView={currentView} setCurrentView={setCurrentView} savedPlans={savedPlans} authPapel={authUsuario ? authUsuario.papel : ''} />
