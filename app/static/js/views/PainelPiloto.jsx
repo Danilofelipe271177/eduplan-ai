@@ -301,6 +301,11 @@ window.PainelPiloto = function PainelPiloto({ authPapel }) {
                       {linha('Gerações no período', fmtInt(dados.ia.geracoes_periodo))}
                       {linha('Professores que usaram', fmtInt(dados.ia.professores_periodo))}
                       {linha('Por professor ativo', fmtDec(dados.ia.geracoes_por_professor_ativo))}
+                      {dados.quota_ia_hoje && linha(
+                        'Quota paga de hoje',
+                        fmtInt(dados.quota_ia_hoje.usado) + ' de ' + fmtInt(dados.quota_ia_hoje.teto)
+                      )}
+                      {dados.quota_ia_hoje && linha('Restam hoje', fmtInt(dados.quota_ia_hoje.restante))}
                     </div>
                   </div>
                 </div>

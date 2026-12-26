@@ -311,6 +311,9 @@
       }
       return !objetoEhFallback(resultado);
     },
+    // Medição do piloto (BI), separada da quota paga: Nano local é
+    // gratuito e fica fora do teto global de 100/dia; a quota das
+    // rotas pagas é reservada no backend contra a ponte v7.
     registrarUsoIa: function (resultado, engine) {
       try {
         if (!this.ehGeracaoRealIa(resultado, engine)) return false;

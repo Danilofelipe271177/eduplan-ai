@@ -21,7 +21,8 @@ com Babel no navegador). Em produção, sirva sempre o build.
 | `EDUPLAN_DATA_DIR` | Diretório do SQLite (no Fly: `/data`, volume) |
 | `GEMINI_API_KEY` / `GROQ_API_KEY` | Provedores cloud (só servidor, nunca cliente) |
 | `OLLAMA_URL` / `OLLAMA_MODEL` | Provedor local |
-| `EDUPLAN_AI_DAILY_QUOTA` | Gerações de IA por usuário/dia (padrão 100) |
+| `EDUPLAN_AI_DAILY_QUOTA` | Gerações pagas de IA por usuário/dia (padrão 100) |
+| `EDUPLAN_AI_GLOBAL_DAILY_QUOTA` | Teto global de gerações pagas/dia, America/Fortaleza (padrão 100, decisão de Danilo em 2026-12-26; contador persistente na ponte v7, reserva local declarada antes dela; Nano local fora do teto pago) |
 | `EDUPLAN_AI_CASCADE_TIMEOUT_SECONDS` | Orçamento total da cascata de IA (padrão 240) |
 | `EDUPLAN_DOCUMENT_TTL_DAYS` | Retenção de documentos enviados (padrão 30) |
 | `CORS_ORIGINS` | Origens permitidas (nunca `*` com credenciais) |
