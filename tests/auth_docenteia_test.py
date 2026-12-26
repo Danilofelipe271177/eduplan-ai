@@ -11,7 +11,32 @@ import hmac
 import json
 import time
 
+import pytest
+
 from app.core import auth
+
+
+@pytest.fixture(autouse=True)
+def _sem_rede_real(monkeypatch):
+    """Nenhum teste desta suíte chama a ponte real.
+
+    Sem esta trava, test_require_auth_aceita_token_da_ponte fazia HTTP
+    para a ponte pública: passou com a ponte v5 (ação desconhecida,
+    reserva assinatura+expiração) e quebrou no CI pós-merge quando a
+    v6 entrou no ar recusando o token inventado. Teste que precisa da
+    ponte simula _sessao_valida_na_ponte ou urlopen explicitamente.
+    """
+
+    def _bloqueado(*args, **kwargs):
+        raise AssertionError(
+            "teste de auth tentou chamar a rede real; "
+            "simule _sessao_valida_na_ponte ou urlopen"
+        )
+
+    monkeypatch.setattr(auth.urllib.request, "urlopen", _bloqueado)
+    auth._cache_revogacao.clear()
+    yield
+    auth._cache_revogacao.clear()
 
 
 def _b64url(data: bytes) -> str:
@@ -54,6 +79,10 @@ def test_sem_segredo_configurado_token_da_conta_nao_vale(monkeypatch):
 def test_require_auth_aceita_token_da_ponte(monkeypatch):
     monkeypatch.setenv("DOCENTEIA_SESSAO_SECRET", "segredo-de-teste")
     monkeypatch.delenv("EDUPLAN_AUTH_USERS", raising=False)
+    # Ponte simulada aceitando a sessão: sem isto o teste chamava a
+    # ponte real e dependia da versão publicada (v5 aceitava pela
+    # reserva, v6 recusa token inventado e o CI quebrava).
+    monkeypatch.setattr(auth, "_sessao_valida_na_ponte", lambda t, uid: True)
     from fastapi.security import HTTPAuthorizationCredentials
 
     cred = HTTPAuthorizationCredentials(
