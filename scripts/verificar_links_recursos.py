@@ -13,10 +13,15 @@ nunca é excluído do catálogo por esta checagem.
 Classificação honesta (falso positivo não aposenta recurso):
 - ``ok``: respondeu 2xx/3xx (YouTube: oEmbed público respondeu). Só aqui
   ``verificado_em`` ganha a data da checagem real.
-- ``quebrado``: 404/410 definitivos (YouTube: oEmbed 401/404 = vídeo
-  privado/removido). Sai da seleção; curadoria decide substituir/aposentar.
-- ``inconclusivo``: timeout, DNS, 403/429/5xx etc. (site pode bloquear robô).
-  Continua selecionável, sem data nova, e aparece na fila do relatório.
+- ``quebrado``: 404/410 confirmados em duas checagens seguidas (YouTube:
+  oEmbed 401 = vídeo privado/removido). Sai da seleção; curadoria decide
+  substituir/aposentar. Um único 404 de robô não aposenta recurso: domínio
+  pode responder diferente para robô e para navegador (Kaggle Learn,
+  26/12/2026: 404 para o robô, página no ar no navegador).
+- ``inconclusivo``: timeout, DNS, 403/429/5xx, primeiro 404/410 aguardando
+  segunda confirmação, ou 404/410 em recurso com ``confirmado_manual_em``
+  (curadoria conferiu no navegador que está no ar). Continua selecionável,
+  sem data nova, e aparece na fila do relatório.
 
 Uso:
   python scripts/verificar_links_recursos.py [--limit N] [--ids id1,id2]
@@ -84,6 +89,25 @@ def check_url(url):
         return "inconclusivo", None
 
 
+def confirmar_quebrado(estado, http, anterior):
+    """Segunda confirmação antes de aposentar por 404/410.
+
+    ``anterior`` é a entrada prévia do recurso no arquivo de status.
+    Recurso confirmado manualmente no navegador (``confirmado_manual_em``)
+    nunca cai por 404/410 de robô; nos demais, o primeiro 404/410 vira
+    inconclusivo e só o segundo seguido confirma ``quebrado``.
+    """
+    if estado != "quebrado" or http not in (404, 410):
+        return estado
+    anterior = anterior if isinstance(anterior, dict) else {}
+    if anterior.get("confirmado_manual_em"):
+        return "inconclusivo"
+    if anterior.get("status") in ("quebrado", "inconclusivo") \
+            and anterior.get("http_status") in (404, 410):
+        return "quebrado"
+    return "inconclusivo"
+
+
 def load_json(path, default):
     try:
         with open(path, encoding="utf-8") as f:
@@ -132,8 +156,9 @@ def main(argv=None):
     fila = []
     for r in recursos:
         estado, http = results[r["url"]]
-        contagem[estado] += 1
         anterior = previous.get(r["id"], {}) if isinstance(previous.get(r["id"]), dict) else {}
+        estado = confirmar_quebrado(estado, http, anterior)
+        contagem[estado] += 1
         entry = {
             "status": estado,
             "ultima_tentativa": hoje,
@@ -145,6 +170,8 @@ def main(argv=None):
             entry["verificado_em"] = anterior["verificado_em"]
         if anterior.get("substituido_por"):
             entry["substituido_por"] = anterior["substituido_por"]
+        if anterior.get("confirmado_manual_em"):
+            entry["confirmado_manual_em"] = anterior["confirmado_manual_em"]
         status_recursos[r["id"]] = entry
         if estado != "ok":
             fila.append((estado, r, http))
@@ -173,9 +200,11 @@ def main(argv=None):
         f"{contagem['ok']} ok, {contagem['quebrado']} quebrados confirmados, "
         f"{contagem['inconclusivo']} inconclusivos.",
         "",
-        "Quebrado confirmado sai da seleção de planos novos até a curadoria "
+        "Quebrado confirmado (404/410 em duas checagens seguidas, ou vídeo "
+        "privado/removido) sai da seleção de planos novos até a curadoria "
         "substituir/aposentar. Inconclusivo continua selecionável (pode ser "
-        "bloqueio a robô) e não ganha data nova.",
+        "bloqueio a robô, primeiro 404 aguardando segunda confirmação ou "
+        "recurso confirmado manualmente) e não ganha data nova.",
         "",
     ]
     for estado, r, http in sorted(fila, key=lambda x: (x[0], x[1].get("id", ""))):

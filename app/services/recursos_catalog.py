@@ -172,7 +172,7 @@ def formatar_status_link(recurso: Dict[str, Any]) -> str:
         return ""
     if recurso.get("link_substituido_em"):
         return f"link substituído em {_data_br(recurso['link_substituido_em'])}"
-    if recurso.get("link_status") == "ok" and recurso.get("link_verificado_em"):
+    if recurso.get("link_status") != "quebrado" and recurso.get("link_verificado_em"):
         return f"✓ link conferido em {_data_br(recurso['link_verificado_em'])}"
     return "link ainda não conferido"
 

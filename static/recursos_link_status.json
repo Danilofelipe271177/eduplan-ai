@@ -4,9 +4,9 @@
   "cobertura": {
     "recursos_com_url": 239,
     "urls_unicas_checadas": 228,
-    "ok": 215,
-    "quebrado": 3,
-    "inconclusivo": 21
+    "ok": 216,
+    "quebrado": 0,
+    "inconclusivo": 23
   },
   "recursos": {
     "app-artes-educaplay-atividades": {
@@ -24,7 +24,7 @@
     "app-artes-wordwall-historia-da-arte": {
       "status": "inconclusivo",
       "ultima_tentativa": "2026-12-26",
-      "http_status": null
+      "http_status": 403
     },
     "app-biologia-phet-expressao-genica": {
       "status": "ok",
@@ -47,7 +47,7 @@
     "app-ciencias-sistema-solar-3d": {
       "status": "ok",
       "ultima_tentativa": "2026-12-26",
-      "http_status": 200,
+      "http_status": 202,
       "verificado_em": "2026-12-26"
     },
     "app-ciencias-stellarium": {
@@ -95,7 +95,7 @@
     "app-educacao-fisica-wordwall-exercicios": {
       "status": "inconclusivo",
       "ultima_tentativa": "2026-12-26",
-      "http_status": null
+      "http_status": 403
     },
     "app-ensino-religioso-h5p": {
       "status": "ok",
@@ -317,7 +317,7 @@
     "dic-educacao-fisica-filme-inclusao-esportiva": {
       "status": "inconclusivo",
       "ultima_tentativa": "2026-12-26",
-      "http_status": null
+      "http_status": 403
     },
     "dic-educacao-fisica-paradesportos-inclusao": {
       "status": "ok",
@@ -438,7 +438,7 @@
     "fer-cnatureza-sistema-solar-3d": {
       "status": "ok",
       "ultima_tentativa": "2026-12-26",
-      "http_status": 200,
+      "http_status": 202,
       "verificado_em": "2026-12-26"
     },
     "fer-computacao-ai-experiments": {
@@ -460,9 +460,11 @@
       "verificado_em": "2026-12-26"
     },
     "fer-computacao-ciencia-de-dados-kaggle": {
-      "status": "quebrado",
+      "status": "inconclusivo",
       "ultima_tentativa": "2026-12-26",
-      "http_status": 404
+      "http_status": 404,
+      "verificado_em": "2026-12-26",
+      "confirmado_manual_em": "2026-12-26"
     },
     "fer-computacao-code-org": {
       "status": "ok",
@@ -554,7 +556,7 @@
     "fer-geografia-ibge-cidades": {
       "status": "inconclusivo",
       "ultima_tentativa": "2026-12-26",
-      "http_status": 403
+      "http_status": null
     },
     "fer-geografia-mapbiomas": {
       "status": "ok",
@@ -604,9 +606,9 @@
       "verificado_em": "2026-12-26"
     },
     "fer-historia-wayback-machine": {
-      "status": "ok",
+      "status": "inconclusivo",
       "ultima_tentativa": "2026-12-26",
-      "http_status": 200,
+      "http_status": null,
       "verificado_em": "2026-12-26"
     },
     "fer-lingua-espanhola-cvc-cervantes": {
@@ -824,9 +826,10 @@
       "verificado_em": "2026-12-26"
     },
     "yt-ciencias-estados-da-materia": {
-      "status": "quebrado",
+      "status": "ok",
       "ultima_tentativa": "2026-12-26",
-      "http_status": 401
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
     },
     "yt-ciencias-experimento-eletricidade": {
       "status": "ok",
@@ -841,9 +844,10 @@
       "verificado_em": "2026-12-26"
     },
     "yt-ciencias-sistema-digestorio": {
-      "status": "quebrado",
+      "status": "ok",
       "ultima_tentativa": "2026-12-26",
-      "http_status": 401
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
     },
     "yt-ciencias-sistema-solar": {
       "status": "ok",
