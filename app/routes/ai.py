@@ -10,8 +10,10 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from app.core.ai_quota import eh_geracao_real, reservar_quota_ia, token_bearer
 from app.core.auth import require_auth
 from app.core.circuit_breaker import circuit_registry
+from app.core.output_filter import filtrar_saida_ia
 from app.core.rate_limiter import rate_limit
 from app.core.url_validator import SSRFError, get_safe_ollama_url
 from app.services.ai_engine import (
@@ -28,19 +30,6 @@ router = APIRouter(prefix="/api/ai", tags=["Inteligência Artificial"])
 
 logger = logging.getLogger("eduplan-ai.routes")
 
-
-def _enforce_ai_quota(user: str) -> None:
-    """EDU-11: quota diária por usuário (env EDUPLAN_AI_DAILY_QUOTA)."""
-    try:
-        limit = int(os.environ.get("EDUPLAN_AI_DAILY_QUOTA", "100"))
-    except ValueError:
-        limit = 100
-    from app.core.store import consume_ai_quota
-    if not consume_ai_quota(user, limit):
-        raise HTTPException(
-            status_code=429,
-            detail=f"Quota diária de gerações de IA atingida ({limit}/dia). Tente amanhã.",
-        )
 
 
 def _resolve_skills_by_code(codes) -> list:
@@ -291,13 +280,15 @@ async def ollama_diagnostic():
 
 
 @router.post("/generate-objectives", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
-async def generate_objectives(req: GenerateObjectivesRequest, user: str = Depends(require_auth)):
+async def generate_objectives(req: GenerateObjectivesRequest, user: str = Depends(require_auth),
+                              authorization: Optional[str] = Header(default=None)):
+    reserva = None
     try:
         # Limita tamanho/casing dos códigos p/ evitar abuso (DoS via lista gigante)
         skills_data = _resolve_skills_by_code(req.skill_codes)
         if not skills_data:
             raise HTTPException(status_code=404, detail="Nenhum código de habilidade válido fornecido")
-        _enforce_ai_quota(user)
+        reserva = reservar_quota_ia(user, token_bearer(authorization), "generate-objectives")
         theme = req.theme or ""
         target_grade = req.target_grade or "Ensino Fundamental"
         subject = req.subject or ""
@@ -314,16 +305,26 @@ async def generate_objectives(req: GenerateObjectivesRequest, user: str = Depend
             bloom_label=bloom_label,
             dua_ativo=bool(req.dua_ativo)
         )
-        return {"status": "success", "objectives": objs}
+        if eh_geracao_real(objs):
+            reserva.confirmar()
+        else:
+            reserva.liberar()
+        return {"status": "success", "objectives": filtrar_saida_ia(objs)}
     except HTTPException:
+        if reserva is not None:
+            reserva.liberar()
         raise
     except Exception:
+        if reserva is not None:
+            reserva.liberar()
         raise HTTPException(status_code=500, detail="Erro ao gerar objetivos. Tente novamente.") from None
 
 
 @router.post("/generate-lesson-plan", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
 async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(require_auth),
-                               idempotency_key: Optional[str] = Header(default=None, max_length=200)):
+                               idempotency_key: Optional[str] = Header(default=None, max_length=200),
+                               authorization: Optional[str] = Header(default=None)):
+    reserva = None
     try:
         # EDU-08: `skills` do cliente nunca é fonte — só os códigos são
         # lidos e o enunciado vem sempre do acervo (REGISTROS).
@@ -344,7 +345,7 @@ async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(req
             cached = get_idempotent_response(user, idempotency_key)
             if cached is not None:
                 return cached
-        _enforce_ai_quota(user)
+        reserva = reservar_quota_ia(user, token_bearer(authorization), "generate-lesson-plan")
 
         # subject do cliente é apenas sugestão: o componente da skill prevalece.
         primary = skills_data[0] if skills_data else {}
@@ -403,10 +404,15 @@ async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(req
         if not isinstance(plan.get("recursos_digitais"), list):
             plan["recursos_digitais"] = []
 
+        # Contingência não conta como geração paga: estorna a reserva.
+        if eh_geracao_real({"ai_engine": ai_engine, "plan": plan}):
+            reserva.confirmar()
+        else:
+            reserva.liberar()
         response = {
             "status": "success",
             "ai_engine": ai_engine,
-            "plan": plan,
+            "plan": filtrar_saida_ia(plan),
             "source_guard": plan.get("_source_guard", {}),
         }
         if idempotency_key:
@@ -414,12 +420,18 @@ async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(req
             save_idempotent_response(user, idempotency_key, response)
         return response
     except HTTPException:
+        if reserva is not None:
+            reserva.liberar()
         raise
     except ValueError as e:
+        if reserva is not None:
+            reserva.liberar()
         if str(e).startswith("fora_de_escopo"):
             raise HTTPException(status_code=422, detail=str(e)) from None
         raise HTTPException(status_code=500, detail="Erro ao gerar plano de aula. Tente novamente.") from None
     except Exception:
+        if reserva is not None:
+            reserva.liberar()
         raise HTTPException(status_code=500, detail="Erro ao gerar plano de aula. Tente novamente.") from None
 
 
@@ -479,7 +491,7 @@ def refine_lesson_plan(req: RefinePlanRequest):
         if custom and "custom" not in ref_type_resolved:
             plan["pedagogical_notes"] = f"{plan.get('pedagogical_notes', '')}\n{custom}".strip()
 
-        return {"status": "success", "plan": plan}
+        return {"status": "success", "plan": filtrar_saida_ia(plan)}
     except Exception:
         raise HTTPException(status_code=500, detail="Erro ao refinar plano. Tente novamente.") from None
 
@@ -493,16 +505,25 @@ class RefineFieldRequest(BaseModel):
 
 
 @router.post("/refine-field", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
-async def refine_field(req: RefineFieldRequest, user: str = Depends(require_auth)):
-    _enforce_ai_quota(user)
-    result = await _refine_single_field_async(
-        field_key=req.field_key,
-        current_value=req.current_value,
-        instruction=req.instruction,
-        plan_context=req.plan_context or {},
-        provider=req.provider or "auto"
-    )
-    return result
+async def refine_field(req: RefineFieldRequest, user: str = Depends(require_auth),
+                       authorization: Optional[str] = Header(default=None)):
+    reserva = reservar_quota_ia(user, token_bearer(authorization), "refine-field")
+    try:
+        result = await _refine_single_field_async(
+            field_key=req.field_key,
+            current_value=req.current_value,
+            instruction=req.instruction,
+            plan_context=req.plan_context or {},
+            provider=req.provider or "auto"
+        )
+    except Exception:
+        reserva.liberar()
+        raise
+    if eh_geracao_real(result):
+        reserva.confirmar()
+    else:
+        reserva.liberar()
+    return filtrar_saida_ia(result)
 
 
 class GenerateMaterialRequest(BaseModel):
@@ -526,8 +547,9 @@ class GenerateMaterialRequest(BaseModel):
 
 
 @router.post("/generate-material", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
-async def generate_material(req: GenerateMaterialRequest, user: str = Depends(require_auth)):
-    _enforce_ai_quota(user)
+async def generate_material(req: GenerateMaterialRequest, user: str = Depends(require_auth),
+                            authorization: Optional[str] = Header(default=None)):
+    reserva = reservar_quota_ia(user, token_bearer(authorization), "generate-material")
     try:
         skills_data = [REGISTROS[c] for c in [req.bncc_code.upper()] if c in REGISTROS] if req.bncc_code else []
         provider = req.ai_provider or req.provider or "auto"
@@ -548,8 +570,14 @@ async def generate_material(req: GenerateMaterialRequest, user: str = Depends(re
             rag_context=(req.rag_context or "")[:4000],
             provider=provider,
         )
-        return {**material, "ai_engine": engine}
+        if eh_geracao_real({**material, "ai_engine": engine}):
+            reserva.confirmar()
+        else:
+            reserva.liberar()
+        return filtrar_saida_ia({**material, "ai_engine": engine})
     except HTTPException:
+        reserva.liberar()
         raise
     except Exception:
+        reserva.liberar()
         raise HTTPException(status_code=500, detail="Erro ao gerar material. Tente novamente.") from None

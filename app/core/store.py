@@ -518,12 +518,83 @@ def _init_ai_tables(conn) -> None:
     conn.executescript(_AI_SCHEMA)
 
 
+def dia_fortaleza() -> str:
+    """Dia-calendário America/Fortaleza (mesma borda da ponte)."""
+    import datetime
+    from zoneinfo import ZoneInfo
+
+    return datetime.datetime.now(ZoneInfo("America/Fortaleza")).date().isoformat()
+
+
+# Escopo do teto global na mesma tabela ai_usage (reserva local;
+# o contador persistente compartilhado vive na ponte v7).
+AI_QUOTA_GLOBAL_USER = "__global__"
+
+
+def reservar_quota_local(user: str, user_limit: int, global_limit: int) -> bool:
+    """Reserva 1 geração nos contadores local (usuário + global).
+
+    Atômico sob o lock do processo. False se qualquer teto já foi
+    atingido (nada é incrementado). É o caminho de reserva quando a
+    ponte v7 ainda não está no ar ou a sessão não é da ponte —
+    declarado: em serverless este contador é por instância/efêmero,
+    a persistência de verdade é a ponte.
+    """
+    init_db()
+    day = dia_fortaleza()
+    with _db_lock:
+        conn = _connect()
+        try:
+            _init_ai_tables(conn)
+
+            def _atual(escopo: str) -> int:
+                row = conn.execute(
+                    "SELECT count FROM ai_usage WHERE user = ? AND day = ?",
+                    (escopo, day),
+                ).fetchone()
+                return row[0] if row else 0
+
+            if _atual(AI_QUOTA_GLOBAL_USER) >= global_limit:
+                conn.commit()
+                return False
+            if _atual(user) >= user_limit:
+                conn.commit()
+                return False
+            for escopo in (AI_QUOTA_GLOBAL_USER, user):
+                conn.execute(
+                    "INSERT INTO ai_usage (user, day, count) VALUES (?, ?, 1) "
+                    "ON CONFLICT(user, day) DO UPDATE SET count = count + 1",
+                    (escopo, day),
+                )
+            conn.commit()
+            return True
+        finally:
+            conn.close()
+
+
+def liberar_quota_local(user: str) -> None:
+    """Estorna uma reserva local (contingência/recusa/erro)."""
+    init_db()
+    day = dia_fortaleza()
+    with _db_lock:
+        conn = _connect()
+        try:
+            _init_ai_tables(conn)
+            for escopo in (AI_QUOTA_GLOBAL_USER, user):
+                conn.execute(
+                    "UPDATE ai_usage SET count = MAX(count - 1, 0) "
+                    "WHERE user = ? AND day = ?",
+                    (escopo, day),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+
 def consume_ai_quota(user: str, daily_limit: int) -> bool:
     """Incrementa o uso diário do usuário; False se o teto já foi atingido."""
-    import datetime
-
     init_db()
-    day = datetime.date.today().isoformat()
+    day = dia_fortaleza()
     with _db_lock:
         conn = _connect()
         try:
