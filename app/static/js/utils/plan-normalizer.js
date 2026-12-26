@@ -26,7 +26,24 @@ window.recursosDigitaisDoPlano = function recursosDigitaisDoPlano(plan) {
   const diretos = (plan && Array.isArray(plan.recursos_digitais))
     ? plan.recursos_digitais.filter(ehValido)
     : [];
-  if (diretos.length > 0) return diretos;
+  if (diretos.length > 0) {
+    // Plano salvo guarda foto do recurso; o estado do link vem da última
+    // verificação. Link quebrado entra substituído por equivalente vivo,
+    // sem quebrar o plano; sem equivalente, o card sai.
+    const seletor = window.RecursosSelector;
+    if (seletor && typeof seletor.comStatusLink === 'function'
+      && Array.isArray(window.__RECURSOS_CATALOG) && window.__RECURSOS_CATALOG.length > 0) {
+      const ids = diretos.map(r => r.id).filter(Boolean);
+      if (ids.length === diretos.length && typeof seletor.resolveRecursosIds === 'function') {
+        try {
+          const resolvidos = seletor.resolveRecursosIds(ids);
+          if (Array.isArray(resolvidos)) return resolvidos;
+        } catch (err) { /* mantém a foto salva abaixo */ }
+      }
+      return diretos.map(r => seletor.comStatusLink(r)).filter(r => !seletor.linkQuebrado(r));
+    }
+    return diretos;
+  }
   const ids = (plan && Array.isArray(plan.recursos_digitais_ids)) ? plan.recursos_digitais_ids : [];
   if (ids.length > 0 && window.RecursosSelector && typeof window.RecursosSelector.resolveRecursosIds === 'function') {
     try {

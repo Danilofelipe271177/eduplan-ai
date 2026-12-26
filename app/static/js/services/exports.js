@@ -12,6 +12,14 @@ window.escapeExportHtml = function escapeExportHtml(valor) {
 };
 
 window.recursosDigitaisDoExport = function recursosDigitaisDoExport(plano) {
+  // Mesmo caminho da tela: estado do link atualizado e substituição de
+  // link quebrado em plano salvo, sem quebrar a exportação.
+  if (typeof window.recursosDigitaisDoPlano === 'function') {
+    try {
+      const doPlano = window.recursosDigitaisDoPlano(plano);
+      if (Array.isArray(doPlano) && doPlano.length > 0) return doPlano;
+    } catch (err) { /* cai para a foto salva abaixo */ }
+  }
   const recursos = plano && plano.recursos_digitais;
   if (Array.isArray(recursos)) {
     const diretos = recursos.filter(r => r && typeof r === 'object');
@@ -303,7 +311,8 @@ window.exportPlanToDocx = async function(planToExport) {
               <p style="margin: 0 0 2pt 0; font-size: 10pt; font-weight: bold; color: #1e1b4b;">${r.url ? `<a href="${escapeHtml(r.url)}" style="color: #1d4ed8; text-decoration: none;">${escapeHtml(r.titulo || r.id || 'Recurso')}</a>` : escapeHtml(r.titulo || r.id || 'Recurso')}${r.tipo ? ` <span style="background-color: #eef2ff; border: 1pt solid #c7d2fe; border-radius: 8pt; padding: 0 6pt; font-size: 8pt; font-weight: bold; color: #3730a3; text-transform: uppercase;">${escapeHtml(r.tipo)}</span>` : ''}</p>
               ${r.url ? `<p style="margin: 0 0 2pt 0; font-size: 8.5pt; color: #64748b; font-family: Consolas, monospace; word-break: break-all;">${escapeHtml(r.url)}</p>` : ''}
               ${r.descricao ? `<p style="margin: 0 0 2pt 0; font-size: 9.5pt; color: #334155; text-align: justify;">${escapeHtml(r.descricao)}</p>` : ''}
-              ${r.fonte ? `<p style="margin: 0 0 2pt 0; font-size: 8.5pt; color: #64748b;">Fonte: ${escapeHtml(r.fonte)}</p>` : ''}
+              ${r.fonte ? `<p style="margin: 0 0 2pt 0; font-size: 8.5pt; color: #64748b;">Fonte: ${escapeHtml(r.fonte)}${window.RecursosSelector && window.RecursosSelector.statusLinkInfo(r) ? ` · ${escapeHtml(window.RecursosSelector.statusLinkInfo(r).texto)}` : ''}</p>` : ''}
+              ${r.link_substituido_em ? `<p style="margin: 0 0 2pt 0; font-size: 8.5pt; color: #92400e;">Link anterior saiu do ar. Um recurso equivalente entrou no lugar — o plano continua o mesmo.</p>` : ''}
               ${r.dica_professor ? `<p style="margin: 0 0 2pt 0; font-size: 9pt; color: #1e3a8a;"><strong>Dica para o professor:</strong> ${escapeHtml(r.dica_professor)}</p>` : ''}
               ${r.dica_aluno ? `<p style="margin: 0; font-size: 9pt; color: #065f46;"><strong>Dica para o aluno:</strong> ${escapeHtml(r.dica_aluno)}</p>` : ''}
             </td>

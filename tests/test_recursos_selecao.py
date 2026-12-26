@@ -133,8 +133,10 @@ def test_select_recursos_sem_criterios_retorna_os_melhores_neutros():
     """Score 0 só é descartado se há positivos: nunca vazio com catálogo cheio."""
     todos = select_recursos("", "", [], "", limit=1000)
     catalogo = load_catalog()["recursos"]
+    # Link confirmado quebrado sai da seleção (verificação periódica).
+    vivos = [r for r in rc._entries() if not rc.link_quebrado(r)]
 
-    assert len(todos) == len(catalogo)
+    assert len(todos) == len(vivos) <= len(catalogo)
     assert len({r["id"] for r in todos}) == len(todos)
 
 
@@ -324,7 +326,7 @@ def test_gerar_plano_retorna_recursos_apenas_do_catalogo(
     client, monkeypatch, clean_rate_limiter
 ):
     """IA devolve IDs válidos + alucinados + URL forjada: só o catálogo sobrevive."""
-    validos = ["yt-ciencias-estados-da-materia", "app-ciencias-phet"]
+    validos = ["yt-ciencias-ciclo-da-agua", "app-ciencias-phet"]
 
     async def ia_com_recursos(prompt, system="", temperature=0.7,
                               provider="auto", **kwargs):

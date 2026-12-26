@@ -119,9 +119,13 @@ window.EditPlan = function EditPlan({
     return () => { ativo = false; };
   }, []);
 
-  const recursosAtuais = (editPlanData && Array.isArray(editPlanData.recursos_digitais))
-    ? editPlanData.recursos_digitais
-    : [];
+  const recursosAtuais = (() => {
+    const salvos = (editPlanData && Array.isArray(editPlanData.recursos_digitais))
+      ? editPlanData.recursos_digitais : [];
+    const seletor = typeof window.RecursosSelector !== 'undefined' ? window.RecursosSelector : null;
+    if (!seletor || typeof seletor.comStatusLink !== 'function' || catalogoRecursos.length === 0) return salvos;
+    return salvos.map((item) => seletor.comStatusLink(item));
+  })();
 
   const opcoesRecursos = React.useMemo(() => {
     const acervo = Array.isArray(catalogoRecursos) ? catalogoRecursos : [];
@@ -144,7 +148,8 @@ window.EditPlan = function EditPlan({
     const disponiveis = (Array.isArray(ranqueados) ? ranqueados : [])
       .filter((item) => item && item.id && usados.indexOf(item.id) === -1);
     if (disponiveis.length > 0) return disponiveis;
-    return daDisciplina.filter((item) => item && item.id && usados.indexOf(item.id) === -1);
+    return daDisciplina.filter((item) => item && item.id && usados.indexOf(item.id) === -1
+      && !(seletor && typeof seletor.linkQuebrado === 'function' && seletor.linkQuebrado(item)));
   }, [catalogoRecursos, editPlanData]);
 
   const opcoesVisiveis = React.useMemo(() => {
@@ -572,9 +577,24 @@ window.EditPlan = function EditPlan({
                     {recurso.dica_aluno && (
                       <p className="text-[11px] italic text-muted-foreground mt-1">Dica para o aluno: {recurso.dica_aluno}</p>
                     )}
-                    {recurso.fonte && (
-                      <p className="text-[10px] text-muted-foreground mt-1">Fonte: {recurso.fonte}</p>
-                    )}
+                    {recurso.fonte && (() => {
+                      const info = window.RecursosSelector && window.RecursosSelector.statusLinkInfo(recurso);
+                      const cor = info && info.tom === 'verde' ? 'text-emerald-700'
+                        : info && info.tom === 'ambar' ? 'text-amber-700' : '';
+                      return (
+                        <>
+                          <p className="text-[10px] text-muted-foreground mt-1">
+                            Fonte: {recurso.fonte}
+                            {info && <span className={cor}> · {info.texto}</span>}
+                          </p>
+                          {info && info.substituido && (
+                            <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 mt-1">
+                              Link anterior saiu do ar. Um recurso equivalente entrou no lugar — o plano continua o mesmo.
+                            </p>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}
