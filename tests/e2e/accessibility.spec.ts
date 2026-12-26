@@ -26,14 +26,14 @@ async function preparar(page: Page, logado: boolean, admin = false) {
     }, admin);
   }
   await page.goto('/');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1000);
 }
 
 async function auditar(page: Page, tela: string) {
   await page.evaluate(async () => {
     await document.fonts.ready.catch(() => {});
     const anims = document.getAnimations().map((a) => a.finished.catch(() => {}));
-    await Promise.race([Promise.all(anims), new Promise((r) => setTimeout(r, 3000))]);
+    await Promise.race([Promise.all(anims), new Promise((r) => setTimeout(r, 800))]);
   });
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const violacoes = results.violations.map(
@@ -46,7 +46,7 @@ async function clicar(page: Page, nome: RegExp) {
   const alvo = page.getByRole('button', { name: nome }).filter({ visible: true }).first();
   await expect(alvo).toBeVisible({ timeout: BOOT });
   await alvo.click();
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(700);
 }
 
 test.describe('A11y Fase 4 — todas as telas', () => {
