@@ -1,0 +1,40 @@
+name: Verificar links dos recursos digitais
+
+# Checagem semanal fora do caminho do professor: confere as URLs do
+# catálogo curado, grava data/estado por recurso e publica a fila de
+# curadoria como artefato. Link confirmado quebrado sai da seleção de
+# planos novos; nada é excluído do catálogo automaticamente.
+on:
+  schedule:
+    - cron: "0 8 * * 1" # segundas, 05:00 em America/Fortaleza (UTC-3)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verificar links do catálogo
+        run: python scripts/verificar_links_recursos.py --report fila-curadoria-links.md
+      - name: Publicar fila de curadoria
+        uses: actions/upload-artifact@v4
+        with:
+          name: fila-curadoria-links
+          path: fila-curadoria-links.md
+      - name: Commitar status atualizado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add app/static/recursos_link_status.json static/recursos_link_status.json
+          if git diff --cached --quiet; then
+            echo "Status sem mudança; nada a commitar."
+          else
+            git commit -m "chore(recursos): verificação semanal de links"
+            git push
+          fi
