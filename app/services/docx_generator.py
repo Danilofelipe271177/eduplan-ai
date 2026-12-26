@@ -18,6 +18,7 @@ from app.services.plan_fields import audit_line_skills as _audit_line_skills
 from app.services.plan_fields import derive_componente as _derive_componente
 from app.services.plan_fields import normalize_rubrica as _normalize_rubrica
 from app.services.plan_fields import resolve_serie_componente as _resolve_serie_componente
+from app.services.recursos_catalog import formatar_status_link, recursos_com_status
 
 
 def _set_cell_bg(cell, hex_color: str):
@@ -258,7 +259,7 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     objetivos = _plan_field_list(plan_data, 'objetivos', aliases=('objetivos_aprendizagem',))
     habilidades = plan_data.get('skills') or plan_data.get('habilidades') or []
     materiais = _plan_field_list(plan_data, 'materiais_necessarios', aliases=('materiais',))
-    recursos = plan_data.get('recursos_digitais') or []
+    recursos = recursos_com_status(plan_data.get('recursos_digitais') or [])
     preparacao = _plan_field_list(plan_data, 'preparacao_necessaria', aliases=('preparacao',))
     equivocos = _plan_field_list(plan_data, 'equivocos_comuns', aliases=('equivocos',))
     atividades = plan_data.get('atividades') or []
@@ -356,6 +357,7 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
             descricao = str(r.get('descricao') or '').strip()
             dica_prof = str(r.get('dica_professor') or '').strip()
             dica_aluno = str(r.get('dica_aluno') or '').strip()
+            fonte = str(r.get('fonte') or '').strip()
 
             p_recurso = doc.add_paragraph()
             p_recurso.paragraph_format.space_before = Pt(6)
@@ -398,6 +400,19 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
                 r_dal.font.color.rgb = RGBColor(6, 95, 70)
                 r_dat = p_da.add_run(dica_aluno)
                 r_dat.font.size = Pt(9)
+            if fonte:
+                p_fonte = doc.add_paragraph()
+                p_fonte.paragraph_format.space_after = Pt(1)
+                estado = formatar_status_link(r)
+                r_fonte = p_fonte.add_run(f'Fonte: {fonte}' + (f' · {estado}' if estado else ''))
+                r_fonte.font.size = Pt(8.5)
+                r_fonte.font.color.rgb = RGBColor(100, 116, 139)
+            if r.get('link_substituido_em'):
+                p_sub = doc.add_paragraph()
+                p_sub.paragraph_format.space_after = Pt(1)
+                r_sub = p_sub.add_run('Link anterior saiu do ar. Um recurso equivalente entrou no lugar — o plano continua o mesmo.')
+                r_sub.font.size = Pt(8.5)
+                r_sub.font.color.rgb = RGBColor(146, 64, 14)
 
     _add_bullets_section(doc, 'Preparação Prévia', preparacao)
     _add_equivocos_section(doc, equivocos)
@@ -533,7 +548,7 @@ def generate_student_worksheet_docx(plan_data: Dict[str, Any]) -> io.BytesIO:
             p_dot.paragraph_format.line_spacing = 1.5
             p_dot.paragraph_format.space_after = Pt(8)
 
-    recursos = plan_data.get('recursos_digitais') or []
+    recursos = recursos_com_status(plan_data.get('recursos_digitais') or [])
     if recursos:
         _add_section_heading(doc, 'Recursos para acompanhar a aula', hex_color='14532D')
         for r in recursos:
@@ -619,7 +634,7 @@ def generate_teacher_guide_docx(plan_data: Dict[str, Any], rubric_data: Optional
         p_mat.add_run("Materiais Necessários: ").font.bold = True
         p_mat.add_run(", ".join(materiais))
 
-    recursos = plan_data.get('recursos_digitais') or []
+    recursos = recursos_com_status(plan_data.get('recursos_digitais') or [])
     if recursos:
         _add_section_heading(doc, 'Recursos e Ferramentas Sugeridas', hex_color='4C1D95')
         for r in recursos:

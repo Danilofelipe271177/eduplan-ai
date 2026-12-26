@@ -168,7 +168,10 @@
             + (r.descricao ? '<p>' + esc(r.descricao) + '</p>' : '')
             + (r.dica_professor ? '<p><strong>Dica para o professor:</strong> ' + esc(r.dica_professor) + '</p>' : '')
             + (r.dica_aluno ? '<p><strong>Dica para o aluno:</strong> ' + esc(r.dica_aluno) + '</p>' : '')
-            + (r.fonte ? '<p class="pg-fonte">Fonte: ' + esc(r.fonte) + '</p>' : '')
+            + (r.fonte ? '<p class="pg-fonte">Fonte: ' + esc(r.fonte)
+              + ((typeof window !== 'undefined' && window.RecursosSelector && window.RecursosSelector.statusLinkInfo(r))
+                ? ' · ' + esc(window.RecursosSelector.statusLinkInfo(r).texto) : '') + '</p>' : '')
+            + (r.link_substituido_em ? '<p class="pg-fonte">Link anterior saiu do ar. Um recurso equivalente entrou no lugar — o plano continua o mesmo.</p>' : '')
             + '</div>';
         }).join('')
       : '';

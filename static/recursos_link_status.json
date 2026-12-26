@@ -1,0 +1,1423 @@
+{
+  "version": 1,
+  "checked_at": "2026-12-26",
+  "cobertura": {
+    "recursos_com_url": 239,
+    "urls_unicas_checadas": 228,
+    "ok": 215,
+    "quebrado": 3,
+    "inconclusivo": 21
+  },
+  "recursos": {
+    "app-artes-educaplay-atividades": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-artes-tux-paint": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-artes-wordwall-historia-da-arte": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "app-biologia-phet-expressao-genica": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-biologia-phet-selecao-natural": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-ciencias-phet": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-ciencias-sistema-solar-3d": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-ciencias-stellarium": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-ciencias-stellarium-web": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-cnatureza-phet-efeito-estufa": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-computacao-lightbot": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-computacao-scratch": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-computacao-scratchjr": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-educacao-fisica-kahoot-regras": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-educacao-fisica-wordwall-exercicios": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "app-ensino-religioso-h5p": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-filosofia-kialo": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-fisica-phet-energia-mecanica": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-fisica-phet-forcas-e-movimento": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-fisica-phet-movimento-de-projeiteis": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-geografia-geoguessr": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-geografia-quizizz": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-historia-educaplay": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-historia-kahoot": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-historia-sporcle": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-espanhola-spanishdict": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-inglesa-busuu": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-inglesa-commonlit": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-inglesa-duolingo": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-inglesa-readtheory": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 403
+    },
+    "app-lingua-portuguesa-educaplay": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-portuguesa-khan-academy": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-portuguesa-learningapps": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-portuguesa-lyricstraining": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-portuguesa-mentimeter": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-portuguesa-teded": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-lingua-portuguesa-wordwall": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 403
+    },
+    "app-matematica-geogebra": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-matematica-khan-academy": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-matematica-khan-estatistica": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-matematica-microsoft-math-solver": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-matematica-phet-fracoes": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-matematica-phet-proporcionalidade": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-quimica-phet-acidos-e-bases": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-quimica-phet-monte-o-atomo": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "app-sociologia-padlet": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-artes-masp-visita-virtual": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-artes-tarsila-brasil-escola": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "dic-biologia-debate-lamarck-e-darwin": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "dic-biologia-imunizacao-na-escola": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "dic-cnatureza-diario-do-ceu": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-computacao-lgpd-na-escola": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-educacao-fisica-filme-inclusao-esportiva": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "dic-educacao-fisica-paradesportos-inclusao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-fisica-calculo-conta-de-luz": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-lingua-portuguesa-diario-de-leitura": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-lingua-portuguesa-figuras-de-linguagem": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-lingua-portuguesa-operadores-argumentativos": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "dic-matematica-atividades-educacao-infantil": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-matematica-bhaskara-brasil-escola": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "dic-matematica-estudo-dos-sinais": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "dic-matematica-funcao-afim-instituto-claro": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-matematica-media-mediana-moda-brasil-escola": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "dic-matematica-nocoes-de-espaco": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-matematica-teorema-de-tales-todamateria": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-matematica-videoaulas-futura": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "dic-quimica-estados-da-materia-com-seguranca": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-artes-brasiliana-acervo": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-artes-google-arts-culture": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-biologia-khan-academy-biologia": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-biologia-laboratorios-virtuais-genetica": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-ciencias-google-earth": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-cnatureza-phet-tectonica-de-placas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-cnatureza-sistema-solar-3d": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-computacao-ai-experiments": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-computacao-app-inventor": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-computacao-blockly-games": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-computacao-ciencia-de-dados-kaggle": {
+      "status": "quebrado",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 404
+    },
+    "fer-computacao-code-org": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-computacao-csunplugged": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 503
+    },
+    "fer-computacao-machine-learning-criancas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-educacao-fisica-classroom-screen": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-educacao-fisica-jogos-cooperativos-escola": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-educacao-fisica-treinamento-fisico-usp": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "fer-educacao-fisica-tudosaladeaula-brincadeiras": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-ensino-religioso-constituicao-e-leis": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "fer-filosofia-stanford-encyclopedia": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-fisica-phet-circuitos-dc": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-fisica-phet-luz-refracao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-fisica-phet-ondas-corda": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-geografia-geonames": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-geografia-global-forest-watch": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-geografia-google-earth": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-geografia-ibge-cidades": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 403
+    },
+    "fer-geografia-mapbiomas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-geografia-nasa-worldview": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-geografia-openstreetmap": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-geografia-worldmapper": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-historia-arquivo-nacional": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 206,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-historia-cpdoc": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "fer-historia-google-arts-culture": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-historia-timeline-js": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-historia-wayback-machine": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-espanhola-cvc-cervantes": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-inglesa-elllo": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-inglesa-linguee": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-portuguesa-aulete": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-portuguesa-classroomscreen": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-portuguesa-languagetool": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-portuguesa-smore": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-portuguesa-storyboardthat": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-portuguesa-vocaroo": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-portuguesa-wikipedia-curadoria": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-lingua-portuguesa-wordart": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-matematica-desmos": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-matematica-geogebra-3d": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-matematica-geogebra-geometria": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-matematica-geogebra-graficos": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-matematica-obmep-portal": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-matematica-polypad": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-quimica-phet-balanco-de-equacoes": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-quimica-phet-solucoes-e-misturas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "fer-quimica-tabela-periodica-interativa": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "fer-sociologia-atlas-desenvolvimento-humano": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "yt-artes-abaporu-e-antropofagia": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-artes-arte-moderna-no-brasil": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-artes-cores-primarias-e-secundarias": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-artes-elementos-visuais": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-artes-historia-da-bossa-nova": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-artes-ligando-as-cores-g4": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-artes-modernismo-obras-e-artistas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-biologia-meiose-e-gametas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-biologia-mitose-e-meiose-diferencas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-biologia-partes-das-plantas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-biologia-solo-e-amostras": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ciencias-caracteristicas-da-terra": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ciencias-celula": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ciencias-ciclo-da-agua": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ciencias-dia-e-noite-3-ano": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ciencias-estados-da-materia": {
+      "status": "quebrado",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 401
+    },
+    "yt-ciencias-experimento-eletricidade": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ciencias-higiene": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ciencias-sistema-digestorio": {
+      "status": "quebrado",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 401
+    },
+    "yt-ciencias-sistema-solar": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-cnatureza-sistema-solar-6-ano": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-cnatureza-sistema-solar-9-ano": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-atividades-bncc": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-ia-na-educacao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-pensamento-computacional": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-programacao-criancas-scratch": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-robotica-arduino": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-scratch-aula-iniciantes": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-scratch-introducao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-scratchjr-aula-1": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-computacao-seguranca-online": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-educacao-fisica-alongamento-e-aquecimento": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-educacao-fisica-corrida-dos-bambolis": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-educacao-fisica-jogos-cooperativos": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-educacao-fisica-jogos-cooperativos-escola": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-educacao-fisica-rala-e-rola": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ensino-religioso-budismo": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-ensino-religioso-festas-religiosas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-filosofia-alegoria-da-caverna": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-filosofia-etica-das-virtudes": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-filosofia-etica-do-dever": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-filosofia-senso-comum": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-fisica-circuitos-eletricos-cotidiano": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-fisica-eletricidade-condutores-isolantes": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-fisica-leis-de-newton": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-fisica-resumao-circuitos-eletricos": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-blocos-economicos": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-cartografia-aula-completa": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-climas-do-brasil": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-demografia-populacao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-desenvolvimento-sustentavel": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-formacao-territorio-brasileiro": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-fronteiras-agropecuarias": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-geopolitica": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-globalizacao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-geografia-urbanizacao-no-brasil": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-brasil-colonia": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-comercio-triangular": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-ditadura-militar": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-era-vargas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-escravidao-no-brasil": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-grecia-antiga": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-guerra-fria": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-imigracao-no-brasil": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-primeira-guerra-mundial": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-historia-republica-cafe-com-leite": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-espanhola-aula-iniciantes": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-espanhola-saludos": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-inglesa-aula-iniciantes-mumu": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-inglesa-bbc-6-minute-english": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-inglesa-bbc-english-we-speak": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-inglesa-vocabulario-corpo-familia": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-9ano-leitura-interpretacao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-alfabetizacao-som-inicial": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-concordancia-impessoais": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-conectivos-textuais": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-contacao-varal": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-dissertacao-argumentativa": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-estrategias-interpretacao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-genero-entrevista": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-generos-textuais": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-generos-textuais-enem": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-generos-textuais-letcia": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-interpretacao-de-textos": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-literatura-infantojuvenil": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-playlist-historias-infantis": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-proposta-intervencao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-redacao-dissertativa": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-redacao-parte-a-parte": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-uso-da-virgula": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-lingua-portuguesa-videoaula-concordancia": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "yt-lingua-portuguesa-videoaula-dissertativo": {
+      "status": "inconclusivo",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": null
+    },
+    "yt-matematica-area-do-circulo-8-ano": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-area-figuras-planas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-bhaskara-equacao-do-2-grau": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-comparacao-de-fracoes": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-fracoes-conceito-6-ano": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-fracoes-introducao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-funcao-1-grau-dicasdemat": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-funcao-primeiro-grau": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-leitura-de-fracoes-5-ano": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-media-moda-mediana": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-media-moda-mediana-estatistica": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-porcentagem-regua-de-tres": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-relacoes-de-semelhanca": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-resolucao-problemas": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-semelhanca-de-triangulos-exercicios": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-tabuada-decorar": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-matematica-teorema-de-tales-9-ano": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-quimica-estequiometria-casos-gerais": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-quimica-estequiometria-resumo-enem": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-quimica-tabela-periodica-10-minutos": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-quimica-tabela-periodica-diego-fares": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-sociologia-desigualdade-social": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    },
+    "yt-sociologia-socializacao": {
+      "status": "ok",
+      "ultima_tentativa": "2026-12-26",
+      "http_status": 200,
+      "verificado_em": "2026-12-26"
+    }
+  }
+}

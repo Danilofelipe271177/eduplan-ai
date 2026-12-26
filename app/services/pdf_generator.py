@@ -39,6 +39,7 @@ from app.services.plan_fields import (
     plan_skills,
     resolve_serie_componente,
 )
+from app.services.recursos_catalog import formatar_status_link, recursos_com_status
 
 logger = logging.getLogger("eduplan-ai.pdf")
 
@@ -527,7 +528,14 @@ def _recursos_section(recursos: list) -> list:
                 f'<b>Dica para o aluno:</b> {_esc(dica_aluno)}', S['box_green']))
         if fonte:
             inner.append(Spacer(1, 1.5 * mm))
-            inner.append(Paragraph(f'Fonte: {_esc(fonte)}', S['small']))
+            estado = formatar_status_link(recurso)
+            inner.append(Paragraph(
+                f'Fonte: {_esc(fonte)}' + (f' · {_esc(estado)}' if estado else ''), S['small']))
+        if recurso.get('link_substituido_em'):
+            inner.append(Spacer(1, 1.5 * mm))
+            inner.append(Paragraph(
+                'Link anterior saiu do ar. Um recurso equivalente entrou no lugar — o plano continua o mesmo.',
+                S['small']))
         cards.append(_card(inner, bar=PRIMARY))
         cards.append(Spacer(1, 2.5 * mm))
     if not cards:
@@ -781,7 +789,7 @@ def generate_pdf_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
     visao_geral = (_field_list(plan, ('visao_geral',)) or [''])[0]
     skills = plan_skills(plan)
     materiais = _field_list(plan, ('materiais_necessarios',))
-    recursos = _field_list(plan, ('recursos_digitais',))
+    recursos = recursos_com_status(_field_list(plan, ('recursos_digitais',)))
     preparacao = _field_list(plan, ('preparacao_necessaria',))
     equivocos = _field_list(plan, ('equivocos_comuns',))
     atividades = _field_list(plan, ('atividades',))

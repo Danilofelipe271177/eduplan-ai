@@ -525,9 +525,24 @@ window.LessonPlan = function LessonPlan({
                                       Dica para o aluno: {recurso.dica_aluno}
                                     </p>
                                   )}
-                                  {recurso.fonte && (
-                                    <p className="text-[10px] text-slate-500 mt-1.5">Fonte: {recurso.fonte}</p>
-                                  )}
+                                  {recurso.fonte && (() => {
+                                    const info = window.RecursosSelector && window.RecursosSelector.statusLinkInfo(recurso);
+                                    const cor = info && info.tom === 'verde' ? 'text-emerald-700'
+                                      : info && info.tom === 'ambar' ? 'text-amber-700' : 'text-slate-500';
+                                    return (
+                                      <>
+                                        <p className="text-[10px] text-slate-500 mt-1.5">
+                                          Fonte: {recurso.fonte}
+                                          {info && <span className={cor}> · {info.texto}</span>}
+                                        </p>
+                                        {info && info.substituido && (
+                                          <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 mt-1">
+                                            Link anterior saiu do ar. Um recurso equivalente entrou no lugar — o plano continua o mesmo.
+                                          </p>
+                                        )}
+                                      </>
+                                    );
+                                  })()}
                                 </div>
                               </div>
                             </div>
