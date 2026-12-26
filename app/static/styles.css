@@ -8477,3 +8477,92 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
 .nb-graph-zoom-dock { gap: 8px; }
 .nb-graph-zoom-btn { width: auto; min-width: 44px; height: 44px; padding: 0 8px; flex: none; gap: 4px; }
 .nb-graph-zoom-dock { z-index: 30; }
+
+/* Modal de habilidade compacto azul (prévia aprovada 2026-12-26,
+   UI/UX Pro Max): densidade por espaçamento, alvos 44px, âmbar só
+   no Mapa de Foco, cabeçalho/rodapé fixos sem cobrir foco. */
+.skill-modal { display: flex; flex-direction: column; scroll-padding-top: 76px; scroll-padding-bottom: 76px; }
+.skill-modal__header {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center;
+  gap: 12px; flex-wrap: wrap; padding: 12px 16px; min-height: 64px;
+  background: var(--card, #fff); border-bottom: 1px solid #dbeafe;
+}
+.skill-modal__head-main { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; }
+.skill-modal__code {
+  background: #eff6ff; color: #1e40af; font-weight: 800; font-size: 15px;
+  padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+}
+.skill-modal__title { font-size: 15px; font-weight: 800; line-height: 1.25; margin: 0; }
+.skill-modal__subtitle { font-size: 12.5px; color: #475569; margin: 2px 0 0; }
+.skill-modal__badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.skill-modal__badge {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px;
+  font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0;
+}
+.skill-modal__badge--rn { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.skill-modal__badge--bncc { background: rgba(0,184,122,.1); color: #047857; border-color: rgba(0,184,122,.35); }
+.skill-modal__badge--foco { background: rgba(247,185,40,.15); color: #92400e; border-color: rgba(247,185,40,.45); }
+.skill-modal__close {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: transparent; cursor: pointer; color: inherit;
+}
+.skill-modal__close:hover { background: #f1f5f9; }
+.skill-modal__close .app-icon { font-size: 20px; }
+.skill-modal__body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.skill-modal__section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.skill-modal__eyebrow { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; }
+.skill-modal__summarize {
+  min-height: 44px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 14px; border-radius: 999px; border: 1px solid #dbeafe;
+  background: #fff; color: #1d4ed8; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.skill-modal__summarize:disabled { opacity: .5; cursor: default; }
+.skill-modal__official { margin-top: 8px; }
+.skill-modal__official p { font-size: 17px; line-height: 1.55; margin: 0 0 8px; text-align: left; }
+.skill-modal__summary { margin-top: 12px; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 12px; padding: 12px; }
+.skill-modal__summary p { font-size: 13.5px; line-height: 1.55; margin: 6px 0 0; white-space: pre-line; }
+.skill-modal__summary-close { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; cursor: pointer; color: inherit; }
+.skill-modal__meta {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0;
+  border-top: 1px solid #dbeafe; border-bottom: 1px solid #dbeafe;
+}
+.skill-modal__meta-item { padding: 10px 12px 10px 0; min-height: 56px; }
+.skill-modal__meta-item dt { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #1d4ed8; }
+.skill-modal__meta-item dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.skill-modal__objectives h3, .skill-modal__comments-toggle {
+  font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+  color: #1e40af; display: flex; align-items: center; gap: 6px; margin: 0;
+}
+.skill-modal__objectives ol { list-style: decimal; margin: 10px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.skill-modal__objectives li, .skill-modal__objectives > p { font-size: 14.5px; line-height: 1.5; }
+.skill-modal__objectives > p { margin: 10px 0 0; white-space: pre-line; }
+.skill-modal__note { font-size: 11.5px; font-style: italic; color: #475569; margin: 8px 0 0; }
+.skill-modal__comments { border-top: 1px solid #e2e8f0; padding-top: 4px; }
+.skill-modal__comments-toggle {
+  width: 100%; min-height: 44px; background: none; border: 0; padding: 0;
+  cursor: pointer; text-align: left; font-family: inherit;
+}
+.skill-modal__chevron { margin-left: auto; font-size: 16px; }
+.skill-modal__comments-body p { font-size: 14px; line-height: 1.6; color: #334155; margin: 6px 0 0; }
+.skill-modal__footer {
+  position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center;
+  justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 12px 16px; background: var(--card, #fff); border-top: 1px solid #dbeafe;
+}
+.skill-modal__btn {
+  min-height: 44px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.skill-modal__btn--ghost { border: 1px solid #cbd5e1; background: #fff; color: inherit; }
+.skill-modal__btn--primary { border: 0; background: #0866ff; color: #fff; }
+.skill-modal button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.dark .skill-modal__header, .dark .skill-modal__footer { border-color: #1e3a5f; }
+.dark .skill-modal__subtitle, .dark .skill-modal__comments-body p { color: #cbd5e1; }
+.dark .skill-modal__summarize, .dark .skill-modal__btn--ghost { background: transparent; }
+@media (max-width: 639px) {
+  .skill-modal__meta { grid-template-columns: 1fr; }
+  .skill-modal__meta-item { min-height: 0; padding: 8px 0; }
+  .skill-modal__body { padding: 14px 16px 18px; }
+  .skill-modal__official p { font-size: 16px; }
+}

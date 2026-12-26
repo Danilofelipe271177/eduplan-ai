@@ -1,5 +1,9 @@
 // ============================================================
-// MODAL DE DETALHES DA HABILIDADE — Twitter/X
+// MODAL DE DETALHES DA HABILIDADE — compacto azul (prévia aprovada
+// por Danilo em 2026-12-26, UI/UX Pro Max): cabeçalho fixo, texto
+// oficial como herói sem caixa, metadados em faixa de 3 colunas,
+// objetivos numerados, comentários recolhíveis, âmbar só no Mapa
+// de Foco. Foco preso/Escape/retorno vêm do ModalBase.
 // ============================================================
 window.SkillDetailModal = function SkillDetailModal({
   isModalOpen,
@@ -14,6 +18,9 @@ window.SkillDetailModal = function SkillDetailModal({
   const [skillSummary, setSkillSummary] = React.useState('');
   const [isSummarizing, setIsSummarizing] = React.useState(false);
   const [summarizerSupported, setSummarizerSupported] = React.useState(null);
+  const [commentsOpen, setCommentsOpen] = React.useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 640
+  );
   const activeSkillCode = activeSkillModal ? activeSkillModal.codigo : null;
 
   React.useEffect(() => {
@@ -36,6 +43,7 @@ window.SkillDetailModal = function SkillDetailModal({
   React.useEffect(() => {
     setSkillSummary('');
     setIsSummarizing(false);
+    setCommentsOpen(typeof window === 'undefined' || window.innerWidth >= 640);
   }, [activeSkillCode]);
 
   const handleSummarizeSkill = async () => {
@@ -64,191 +72,198 @@ window.SkillDetailModal = function SkillDetailModal({
 
   if (!isModalOpen || !activeSkillModal) return null;
 
+  const isRN = activeSkillModal.tag === 'Diretrizes do RN';
+  const isComputacao = activeSkillModal.tag === 'BNCC Computação'
+    || activeSkillModal.componente === 'Computação'
+    || activeSkillModal.codigo?.includes('CO');
+  const fonte = activeSkillModal.mapa_foco?.fonte;
+  const objetivosTitulo = isRN ? '(Diretrizes Curriculares RN)'
+    : isComputacao ? '(BNCC Computação)'
+    : fonte === 'reuna' ? '(Mapa de Foco Reúna)'
+    : fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)'
+    : '(BNCC / MEC)';
+  const comentariosTitulo = isRN ? '(SEEC/RN)'
+    : fonte === 'reuna' ? '(Mapa de Foco Reúna)'
+    : fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)'
+    : '(BNCC / MEC)';
+  const objetivos = String(activeSkillModal.mapa_foco?.objetivos_aprendizagem || '')
+    .split('\n')
+    .map((linha) => linha.replace(/^\s*[•\-–]\s*/, '').trim())
+    .filter(Boolean);
+  const naCesta = basket.includes(activeSkillModal.codigo);
+
+  const metadados = [
+    {
+      rotulo: 'Unidade Temática',
+      valor: activeSkillModal.unidade_tematica || (isRN ? 'Mundo Digital & Cultura Digital' : 'Tema Transversal')
+    },
+    {
+      rotulo: 'Objeto de Conhecimento',
+      valor: activeSkillModal.objeto_conhecimento || (isRN ? 'Diretrizes Curriculares do Ensino de Computação' : 'Conteúdo Curricular')
+    }
+  ];
+  if (activeSkillModal.eixo) metadados.push({ rotulo: 'Eixo de Computação', valor: activeSkillModal.eixo });
+  if (activeSkillModal.campo_experiencia) {
+    metadados.push({ rotulo: 'Campo de Experiência', valor: activeSkillModal.campo_experiencia });
+  }
+
   return (
     <window.ModalBase onClose={() => setIsModalOpen(false)} size="2xl" labelledBy="skill-detail-title">
-      <div className="p-6 sm:p-8 space-y-5">
-        <button
-          onClick={() => setIsModalOpen(false)}
-          className="absolute top-5 right-5 p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition"
-        >
-          <span aria-hidden="true" className="app-icon" data-icon="x" />
-        </button>
-
-        <div className="flex items-center space-x-3 pb-3 border-b border-border flex-wrap gap-2">
-          <span className="bg-accent text-primary font-mono text-sm font-bold px-3 py-1 rounded-full">
-            {activeSkillModal.codigo}
-          </span>
-          <div className="flex items-center gap-1.5">
-            {activeSkillModal.tag === 'Diretrizes do RN' || activeSkillModal.codigo?.startsWith('RN-COMP') || activeSkillModal.codigo?.endsWith('RN') ? (
-              <span className="bg-accent text-primary text-xs font-bold px-2.5 py-0.5 rounded-full border border-primary/30">
-                Diretrizes RN
-              </span>
-            ) : activeSkillModal.tag === 'BNCC Computação' || activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO') ? (
-              <span className="bg-muted text-foreground/90 text-xs font-bold px-2.5 py-0.5 rounded-full border border-border">
-                BNCC Computação
-              </span>
+      <div className="skill-modal">
+        <header className="skill-modal__header">
+          <div className="skill-modal__head-main">
+            <span className="skill-modal__code">{activeSkillModal.codigo}</span>
+            <div className="skill-modal__head-text">
+              <h2 id="skill-detail-title" className="skill-modal__title">
+                {activeSkillModal.componente || activeSkillModal.area || (isRN ? 'Computação (Diretrizes RN)' : 'Geral')}
+              </h2>
+              <p className="skill-modal__subtitle">
+                {isRN
+                  ? 'Ensino Fundamental • Diretrizes (RN)'
+                  : [activeSkillModal.etapa, formatGradeLabel(activeSkillModal)].filter(Boolean).join(' • ') || 'Educação Básica'}
+              </p>
+            </div>
+          </div>
+          <div className="skill-modal__badges">
+            {isRN || activeSkillModal.codigo?.startsWith('RN-COMP') || activeSkillModal.codigo?.endsWith('RN') ? (
+              <span className="skill-modal__badge skill-modal__badge--rn">Diretrizes RN</span>
+            ) : isComputacao ? (
+              <span className="skill-modal__badge">BNCC Computação</span>
             ) : (
-              <span className="bg-[#00b87a]/10 text-[#00b87a] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#00b87a]/30">
-                BNCC
-              </span>
+              <span className="skill-modal__badge skill-modal__badge--bncc">BNCC</span>
             )}
-            {activeSkillModal.mapa_foco?.fonte === 'reuna' && (
-              <span className="bg-[#f7b928]/15 text-[#b8860b] dark:text-[#f7b928] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#f7b928]/40 inline-flex items-center gap-1">
-                <span aria-hidden="true" className="app-icon text-[14px]" data-icon="target" />
+            {fonte === 'reuna' && (
+              <span className="skill-modal__badge skill-modal__badge--foco">
+                <span aria-hidden="true" className="app-icon" data-icon="target" />
                 Mapa de Foco
               </span>
             )}
           </div>
-          <div className="w-full sm:w-auto">
-            <h2 id="skill-detail-title" className="text-sm font-bold text-foreground">
-              {activeSkillModal.componente || activeSkillModal.area || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Computação (Diretrizes RN)' : 'Geral')}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {(activeSkillModal.tag === 'Diretrizes do RN')
-                ? 'Ensino Fundamental • Diretrizes (RN)'
-                : [activeSkillModal.etapa, formatGradeLabel(activeSkillModal)].filter(Boolean).join(' • ') || 'Educação Básica'}
-            </p>
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(false)}
+            aria-label="Fechar detalhes da habilidade"
+            className="skill-modal__close"
+          >
+            <span aria-hidden="true" className="app-icon" data-icon="x" />
+          </button>
+        </header>
 
-        <div className="bg-muted/50 p-4 rounded-2xl border border-border space-y-2">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
-              Texto Oficial da Habilidade
-            </span>
-            {summarizerSupported === true && (
-              <button
-                type="button"
-                onClick={handleSummarizeSkill}
-                disabled={isSummarizing}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border bg-background text-[11px] font-bold text-primary hover:bg-accent transition cursor-pointer disabled:opacity-50"
-              >
-                <span aria-hidden="true" className={`app-icon text-[14px] ${isSummarizing ? 'animate-spin' : ''}`} data-icon="magic-wand" />
-                <span>{isSummarizing ? 'Resumindo...' : (skillSummary ? 'Atualizar resumo' : 'Resumir com IA')}</span>
-              </button>
-            )}
-          </div>
-          <div className="text-foreground text-sm max-h-60 overflow-y-auto pr-2 space-y-3">
-            {cleanAndFormatSkillText(activeSkillModal.habilidade).map((paragraph, idx) => (
-              <p key={idx} className="text-justify indent-8 leading-relaxed font-normal">
-                {paragraph}
-              </p>
-            ))}
-          </div>
-          {skillSummary && (
-            <div className="bg-accent border border-border rounded-xl p-3 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Resumo</span>
+        <div className="skill-modal__body">
+          <section aria-label="Texto oficial da habilidade">
+            <div className="skill-modal__section-head">
+              <span className="skill-modal__eyebrow">Texto Oficial da Habilidade</span>
+              {summarizerSupported === true && (
                 <button
                   type="button"
-                  onClick={() => setSkillSummary('')}
-                  title="Ocultar resumo"
-                  className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
+                  onClick={handleSummarizeSkill}
+                  disabled={isSummarizing}
+                  className="skill-modal__summarize"
                 >
-                  <span aria-hidden="true" className="app-icon text-[14px]" data-icon="x" />
+                  <span aria-hidden="true" className={`app-icon ${isSummarizing ? 'animate-spin' : ''}`} data-icon="magic-wand" />
+                  <span>{isSummarizing ? 'Resumindo...' : (skillSummary ? 'Atualizar resumo' : 'Resumir com IA')}</span>
                 </button>
+              )}
+            </div>
+            <div className="skill-modal__official">
+              {cleanAndFormatSkillText(activeSkillModal.habilidade).map((paragraph, idx) => (
+                <p key={idx}>{paragraph}</p>
+              ))}
+            </div>
+            {skillSummary && (
+              <div className="skill-modal__summary">
+                <div className="skill-modal__section-head">
+                  <span className="skill-modal__eyebrow">Resumo</span>
+                  <button
+                    type="button"
+                    onClick={() => setSkillSummary('')}
+                    aria-label="Ocultar resumo"
+                    className="skill-modal__summary-close"
+                  >
+                    <span aria-hidden="true" className="app-icon" data-icon="x" />
+                  </button>
+                </div>
+                <p>{skillSummary}</p>
               </div>
-              <p className="text-xs text-foreground leading-relaxed whitespace-pre-line text-justify">
-                {skillSummary}
+            )}
+          </section>
+
+          <dl className="skill-modal__meta">
+            {metadados.map((item) => (
+              <div key={item.rotulo} className="skill-modal__meta-item">
+                <dt>{item.rotulo}</dt>
+                <dd>{item.valor}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <section aria-label="Objetivos de aprendizagem" className="skill-modal__objectives">
+            <h3>
+              <span aria-hidden="true" className="app-icon" data-icon="target" />
+              <span>Objetivos de Aprendizagem {objetivosTitulo}</span>
+            </h3>
+            {objetivos.length > 1 ? (
+              <ol>
+                {objetivos.map((objetivo, idx) => <li key={idx}>{objetivo}</li>)}
+              </ol>
+            ) : (
+              <p>{objetivos[0] || ''}</p>
+            )}
+            {fonte === 'eduplan_complementar' && (
+              <p className="skill-modal__note">
+                Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
               </p>
-            </div>
-          )}
-        </div>
+            )}
+          </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="skill-unit-card p-3 rounded-2xl">
-            <span className="skill-unit-label font-bold block mb-0.5">Unidade Temática:</span>
-            <span className="text-foreground font-medium">
-              {activeSkillModal.unidade_tematica || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Mundo Digital & Cultura Digital' : 'Tema Transversal')}
-            </span>
-          </div>
-
-          <div className="skill-object-card p-3 rounded-2xl">
-            <span className="skill-object-label font-bold block mb-0.5">Objeto de Conhecimento:</span>
-            <span className="text-foreground font-medium">
-              {activeSkillModal.objeto_conhecimento || ((activeSkillModal.tag === 'Diretrizes do RN') ? 'Diretrizes Curriculares do Ensino de Computação' : 'Conteúdo Curricular')}
-            </span>
-          </div>
-
-          {activeSkillModal.eixo && (
-            <div
-              data-eixo={window.EixoTheme.info(activeSkillModal) ? window.EixoTheme.info(activeSkillModal).slug : 'none'}
-              className={'eixo-bar p-3 bg-muted rounded-2xl border border-border sm:col-span-2 ' + window.EixoTheme.classe(activeSkillModal)}
+          <section aria-label="Comentários pedagógicos oficiais" className="skill-modal__comments">
+            <button
+              type="button"
+              className="skill-modal__comments-toggle"
+              aria-expanded={commentsOpen}
+              onClick={() => setCommentsOpen((aberto) => !aberto)}
             >
-              <span className="eixo-label font-bold block mb-0.5">Eixo de Computação:</span>
-              <span className="text-foreground font-medium">{activeSkillModal.eixo}</span>
-            </div>
-          )}
-
-          {activeSkillModal.campo_experiencia && (
-            <div className="p-3 bg-accent rounded-2xl border border-border sm:col-span-2">
-              <span className="text-primary font-bold block mb-0.5">Campo de Experiência:</span>
-              <span className="text-foreground font-medium">{activeSkillModal.campo_experiencia}</span>
-            </div>
-          )}
+              <span aria-hidden="true" className="app-icon" data-icon="lightbulb" />
+              <span>Comentários Pedagógicos Oficiais {comentariosTitulo}</span>
+              <span aria-hidden="true" className="skill-modal__chevron">{commentsOpen ? '▾' : '▸'}</span>
+            </button>
+            {commentsOpen && (
+              <div className="skill-modal__comments-body">
+                <p>{activeSkillModal.mapa_foco?.comentarios || ''}</p>
+                {fonte === 'eduplan_complementar' && (
+                  <p className="skill-modal__note">
+                    Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
         </div>
 
-        <div className="bg-[#f7b928]/10 p-4 rounded-2xl border border-[#f7b928]/30 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#b8860b] dark:text-[#f7b928] flex items-center gap-1.5">
-            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="target" />
-            <span>
-              Objetivos de Aprendizagem {activeSkillModal.tag === 'Diretrizes do RN' ? '(Diretrizes Curriculares RN)' : (activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO')) ? '(BNCC Computação)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)' : '(BNCC / MEC)'}
-            </span>
-          </span>
-          <div className="text-foreground text-xs space-y-1.5 whitespace-pre-line leading-relaxed">
-            {activeSkillModal.mapa_foco?.objetivos_aprendizagem || ''}
-          </div>
-          {activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' && (
-            <p className="text-[10px] text-muted-foreground italic">
-              Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
-            </p>
-          )}
-        </div>
-
-        <div className="bg-muted/50 p-4 rounded-2xl border border-border space-y-1.5">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="lightbulb" />
-            <span>
-              Comentários Pedagógicos Oficiais {activeSkillModal.tag === 'Diretrizes do RN' ? '(SEEC/RN)' : activeSkillModal.mapa_foco?.fonte === 'reuna' ? '(Mapa de Foco Reúna)' : activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)' : '(BNCC / MEC)'}
-            </span>
-          </span>
-          <p className="text-muted-foreground text-xs text-justify leading-relaxed">
-            {activeSkillModal.mapa_foco?.comentarios || ''}
-          </p>
-          {activeSkillModal.mapa_foco?.fonte === 'eduplan_complementar' && (
-            <p className="text-[10px] text-muted-foreground italic">
-              Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
-            </p>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between pt-3 border-t border-border">
+        <footer className="skill-modal__footer">
           <button
+            type="button"
             onClick={() => {
               navigator.clipboard.writeText(activeSkillModal.codigo);
               showNotification(`Código ${activeSkillModal.codigo} copiado!`);
             }}
-            className="px-4 py-2 border border-border rounded-full text-xs font-bold text-foreground hover:bg-muted flex items-center gap-1.5 transition"
+            className="skill-modal__btn skill-modal__btn--ghost"
           >
-            <span aria-hidden="true" className="app-icon text-[16px]" data-icon="copy" />
+            <span aria-hidden="true" className="app-icon" data-icon="copy" />
             <span>Copiar Código</span>
           </button>
-
           <button
+            type="button"
             onClick={() => {
               toggleBasket(activeSkillModal.codigo);
               setIsModalOpen(false);
             }}
-            className={`px-5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
-              basket.includes(activeSkillModal.codigo)
-                ? 'bg-muted text-foreground border border-border'
-                : 'bg-primary text-primary-foreground hover:brightness-95'
-            }`}
+            className={`skill-modal__btn ${naCesta ? 'skill-modal__btn--ghost' : 'skill-modal__btn--primary'}`}
           >
-            <span aria-hidden="true" className="app-icon text-[16px]" data-icon={basket.includes(activeSkillModal.codigo) ? 'check' : 'add'} />
-            <span>{basket.includes(activeSkillModal.codigo) ? 'Incluído no Plano' : 'Incluir no Plano de Aula'}</span>
+            <span aria-hidden="true" className="app-icon" data-icon={naCesta ? 'check' : 'add'} />
+            <span>{naCesta ? 'Incluído no Plano' : 'Incluir no Plano de Aula'}</span>
           </button>
-        </div>
+        </footer>
       </div>
     </window.ModalBase>
   );
