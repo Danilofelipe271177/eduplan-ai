@@ -114,7 +114,8 @@ window.SupportMaterialModal = function SupportMaterialModal({
       rotulo: 'Abrir no Docs',
       icone: 'file-text',
       variante: 'primaria',
-      onClick: function () { if (onOpenDocs) onOpenDocs(supportMaterial); }
+      desabilitado: gerando,
+      onClick: function () { if (gerando) return; if (onOpenDocs) onOpenDocs(supportMaterial); }
     },
     {
       chave: 'copiar',
@@ -345,7 +346,7 @@ window.SupportMaterialModal = function SupportMaterialModal({
                   type="button"
                   data-sup-action={acao.chave}
                   onClick={acao.onClick}
-                  disabled={acao.carregando ? true : undefined}
+                  disabled={(acao.carregando || acao.desabilitado) ? true : undefined}
                   aria-busy={acao.carregando ? 'true' : undefined}
                   className={'sup-modal-btn sup-modal-btn--' + acao.variante
                     + (acao.carregando ? ' sup-modal-btn--carregando' : '') + ' min-h-[44px]'}
