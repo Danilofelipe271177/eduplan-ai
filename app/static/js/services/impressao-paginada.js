@@ -146,6 +146,7 @@
       professor ? '<div><span>Professor(a)</span><strong>' + esc(professor) + '</strong></div>' : '',
       texto(plan.duracao) ? '<div><span>Duração</span><strong>' + esc(plan.duracao) + '</strong></div>' : '',
       texto(plan.metodologia) ? '<div><span>Metodologia</span><strong>' + esc(plan.metodologia) + '</strong></div>' : '',
+      plan.dua_ativo ? '<div><span>DUA</span><strong><span class="pg-selo selo-dua">DUA ATIVO</span></strong></div>' : '',
       data ? '<div><span>Data</span><strong>' + esc(data) + '</strong></div>' : '',
     ].join('');
 
@@ -272,6 +273,7 @@
       '.docente-paged .selo-bncc { color: #0b4fa8; background: #e7f0ff; border-color: #93c5fd; }',
       '.docente-paged .selo-comp { color: #5b21b6; background: #f5f3ff; border-color: #c4b5fd; }',
       '.docente-paged .selo-rn { color: #065f46; background: #ecfdf5; border-color: #6ee7b7; }',
+      '.docente-paged .selo-dua { color: #ffffff; background: #00b87a; border-color: #00b87a; }',
       '.docente-paged .selo-desconhecido { color: #92400e; background: #fffbeb; border-color: #fcd34d; }',
       '.docente-paged .pg-cartao { border: .5pt solid #dbeafe; border-radius: 2mm; padding: 2.5mm 3mm; margin-bottom: 2.5mm; break-inside: avoid; }',
       '.docente-paged .pg-cartao-alerta { border-color: #fde68a; background: #fffdf5; }',

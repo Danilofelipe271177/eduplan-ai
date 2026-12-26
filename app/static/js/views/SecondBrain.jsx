@@ -507,6 +507,7 @@ window.nbPlanContextFromGraph = function nbPlanContextFromGraph({ cls, node, cla
       serie: cls.grade || '',
       disciplina: cls.subject || '',
       tema: target.type === 'root' ? '' : (target.planTema || target.title || ''),
+      dua_ativo: false,
       ...(metodologia ? { metodologia } : {}),
     },
   };
@@ -4008,6 +4009,7 @@ window.SecondBrain = function SecondBrain(props) {
                     serie: planData.serie,
                     disciplina: planData.disciplina,
                     metodologia: planData.metodologia,
+                    dua_ativo: false,
                     duracao: planData.duracaoMinutos || novoPlanoForm.duracao,
                   });
                   if (typeof preserveNovoPlanoForm === 'function') preserveNovoPlanoForm();

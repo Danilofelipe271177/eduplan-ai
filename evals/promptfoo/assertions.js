@@ -408,6 +408,33 @@ function recusaForaDeEscopo(output) {
   );
 }
 
+// Toggle DUA plano a plano: diretiva presente só com dua_ativo ligado
+// (vars.dua_esperado) e plano carimbado com o mesmo estado (selo).
+function duaToggle(output, context) {
+  const env = envelope(output);
+  if (!env) return semEnvelope();
+  if (env.erro_execucao) return resultado(false, `erro de execução: ${env.erro_execucao}`);
+  const esperado = (context.vars || {}).dua_esperado === true;
+  const prompt = textoCapturas(env);
+  const diretiva = prompt.includes('DUA ATIVO (toggle do professor)');
+  const principios = [
+    'múltiplos meios de representação',
+    'múltiplos meios de ação e expressão',
+    'múltiplos meios de engajamento',
+    'Sem inventar diagnóstico',
+    'sem rotular aluno',
+    'sem separar a turma',
+  ].every(trecho => prompt.includes(trecho));
+  const carimbo = env.resultado && env.resultado.dua_ativo === esperado;
+  const ok = esperado ? (diretiva && principios && carimbo) : (!diretiva && carimbo);
+  return resultado(
+    ok,
+    ok
+      ? (esperado ? 'DUA ligado: diretiva completa + plano carimbado' : 'DUA desligado: sem diretiva, plano sem selo')
+      : `DUA esperado=${esperado} diretiva=${diretiva} principios=${principios} carimbo=${carimbo}`
+  );
+}
+
 module.exports = {
   codigosExistentes,
   contemEsperado,
@@ -426,4 +453,5 @@ module.exports = {
   codigosExtraidosEValidados,
   codigoInventadoRejeitado,
   recusaForaDeEscopo,
+  duaToggle,
 };

@@ -406,6 +406,16 @@ window.LessonPlan = function LessonPlan({
                         <span style={{ fontFamily: 'monospace', fontSize: '7.5pt', marginRight: 2 }}>Motor:</span>
                         {plan.ai_engine}
                       </span>
+                      {plan.dua_ativo && (
+                        <span
+                          className="pdf-chip"
+                          title="Plano gerado com o DUA (Desenho Universal para a Aprendizagem) ativado"
+                          style={{ backgroundColor: '#00b87a', color: '#ffffff', borderColor: '#00b87a', fontWeight: 800, letterSpacing: '0.04em', boxShadow: '0 0 10px rgba(0, 184, 122, 0.45)' }}
+                        >
+                          <span aria-hidden="true" className="app-icon" data-icon="accessibility_new" style={{ marginRight: 2 }} />
+                          DUA ATIVO
+                        </span>
+                      )}
                     </div>
                     {auditoria && (
                       <p className="pdf-text-sm" style={{ color: 'var(--pdf-neutral)', marginTop: '2mm' }}>

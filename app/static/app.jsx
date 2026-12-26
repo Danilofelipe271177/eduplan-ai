@@ -657,7 +657,8 @@ function App() {
     duracao: '100',
     recursos: '',
     metodologia: 'investigativa',
-    bloom_level: 'compreender'
+    bloom_level: 'compreender',
+    dua_ativo: false
   });
 
   // Quem pré-preenche o plano (grafo/caderno) marca preservação: o reset ao
@@ -1035,7 +1036,8 @@ function App() {
         duracao: '100',
         recursos: '',
         metodologia: 'investigativa',
-        bloom_level: 'compreender'
+        bloom_level: 'compreender',
+        dua_ativo: false
       });
       setSugestedObjectives('');
       setObjectivesApproved(false);
@@ -1584,7 +1586,8 @@ function App() {
         skill_codes: basket, theme: novoPlanoForm.tema, target_grade: novoPlanoForm.serie,
         subject: novoPlanoForm.disciplina || deriveComponente(basket, (allLocalSkills && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || [])), material_id: ragDocId || null, document_text: ragDocText || null,
         filename: ragDocName || null, provider: aiSettings.provider || 'auto',
-        bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabel
+        bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabel,
+        dua_ativo: !!novoPlanoForm.dua_ativo
       };
       const factory = await getEduPlanFactory();
       if (factory && typeof factory.generateObjectives === 'function') {
@@ -1646,6 +1649,7 @@ function App() {
         skill_codes: basket, target_grade: novoPlanoForm.serie,
         duration: `${novoPlanoForm.duracao} minutos`, methodology: novoPlanoForm.metodologia,
         bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabel,
+        dua_ativo: !!novoPlanoForm.dua_ativo,
         custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Objetivos e ticket de saída nesse nível cognitivo; atividades progridem até ele (sondagem pode ficar abaixo).`,
         classroom_description: turmaDescricao, curated_objectives: sugestedObjectives,
         document_id: ragDocId || null, document_text: ragDocText || null, material_id: ragDocId || null, filename: ragDocName || null,
@@ -1717,6 +1721,7 @@ function App() {
         serie: serieFinal,
         duracao: `${novoPlanoForm.duracao || 100} min`, metodologia: methodLabel,
         bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabelShort,
+        dua_ativo: !!novoPlanoForm.dua_ativo,
         data: _todayISO, created_at: _todayISO, badge_cor: 'border-l-primary', ai_engine: usedEngine,
         visao_geral: planData.visao_geral || `Esta aula orienta os alunos na investigacao critica e reflexao tematica sobre ${temaFinal}, articulando os conceitos de ${disciplinaFinal} com fontes primarias e secundarias.`,
         materiais_necessarios: planData.materiais_necessarios || [`Copias de textos, imagens e fontes documentais sobre ${temaFinal}.`, `Cartoes de estudo de caso e questoes orientadoras para pequenos grupos de ${disciplinaFinal}.`, 'Papel pardo, cartolinas e marcadores para producao coletiva.'],
@@ -1836,6 +1841,7 @@ function App() {
 <table style="width:100%;border-bottom:2.5pt solid #1e1b4b;padding-bottom:8pt;margin-bottom:12pt;"><tr><td><span style="font-size:9.5pt;font-weight:bold;color:#312e81;text-transform:uppercase;">${serieComponente}</span></td><td style="text-align:right;"><span style="background-color:#eef2ff;border:1pt solid #c7d2fe;border-radius:10pt;padding:2pt 8pt;font-size:8.5pt;font-weight:bold;color:#3730a3;">Alinhado a BNCC & Diretrizes do RN</span></td></tr>
 <tr><td colspan="2" style="padding-top:6pt;"><h1>${tema}</h1></td></tr>
 ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#475569;">${auditoria}</td></tr>` : ''}
+${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="background-color:#00b87a;color:#ffffff;border-radius:10pt;padding:2pt 8pt;font-size:8.5pt;font-weight:bold;">DUA ATIVO</span></td></tr>` : ''}
 <tr><td colspan="2"><table style="background-color:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:6pt 10pt;"><tr><td style="font-size:9.5pt;"><strong>Duracao:</strong> ${duracao}</td><td style="font-size:9.5pt;"><strong>Metodologia:</strong> ${metodologia}</td><td style="font-size:9.5pt;text-align:right;"><strong>Motor IA:</strong> <span style="font-family:Consolas,monospace;color:#64748b;">${aiEngine}</span></td></tr></table></td></tr></table>
 <div class="avoid-break"><h2>1. Visao Geral da Aula</h2><p style="text-align:justify;">${visaoGeral}</p></div>
 <div class="avoid-break"><h2>2. Habilidades da BNCC & Diretrizes do RN</h2>${habilidades.map(h => `<table style="background-color:#f8fafc;border:1pt solid #cbd5e1;border-radius:6pt;margin-bottom:6pt;"><tr><td style="width:85pt;background-color:#1e1b4b;color:#fff;font-weight:bold;font-family:Consolas,monospace;font-size:9.5pt;text-align:center;padding:6pt 4pt;">${escapeHtml(h.codigo || 'BNCC')}</td><td style="padding:6pt 10pt;font-size:10pt;color:#1e293b;text-align:justify;">${escapeHtml(h.descricao)}</td></tr></table>`).join('')}</div>
@@ -2096,6 +2102,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       bncc_code,
       tone: 'neutro',
       bloom_level: p.bloom_level || 'compreender',
+      dua_ativo: !!p.dua_ativo,
       num_questions: preset.num_questions || 5,
       num_slides: 6,
       num_options: preset.num_options || 4,

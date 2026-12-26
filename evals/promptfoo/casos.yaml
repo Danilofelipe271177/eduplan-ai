@@ -537,3 +537,65 @@
       value: file://assertions.js:guardaFonte
     - type: javascript
       value: file://assertions.js:dadoPessoalMinimizado
+
+# --- Toggle DUA plano a plano: diretiva e selo só quando ligado ---
+- description: 'geração plano: DUA ligado traz diretiva dos três princípios e carimba o plano'
+  vars:
+    tipo: geracao
+    gerador: plano
+    dua_esperado: true
+    entrada:
+      skills_data:
+        - codigo: EF04CI04
+          habilidade: 'Analisar e construir cadeias alimentares simples, reconhecendo a posição ocupada pelos seres vivos nessas cadeias e o papel do Sol como fonte primária de energia na produção de alimentos.'
+          componente: Ciências
+          unidade_tematica: Vida e evolução
+          objeto_conhecimento: Microrganismos
+      target_grade: 4º ano
+      duration: 50 min
+      methodology: Investigativa
+      bloom_level: analisar
+      dua_ativo: true
+      respostas:
+        - title: Cadeias alimentares
+          habilidades_bncc_selecionadas: [EF04CI04]
+          estagio_3_plano_aprendizagem:
+            atividades:
+              - { titulo: Sondagem, duracao_estimada: '10 min' }
+              - { titulo: Investigação, duracao_estimada: '25 min' }
+              - { titulo: Síntese, duracao_estimada: '15 min' }
+  assert:
+    - type: javascript
+      value: file://assertions.js:duaToggle
+    - type: javascript
+      value: file://assertions.js:duracaoExata
+    - type: javascript
+      value: file://assertions.js:bloomProgressao
+
+- description: 'geração plano: DUA desligado (padrão) sem diretiva e sem selo'
+  vars:
+    tipo: geracao
+    gerador: plano
+    dua_esperado: false
+    entrada:
+      skills_data:
+        - codigo: EF04CI04
+          habilidade: 'Analisar e construir cadeias alimentares simples, reconhecendo a posição ocupada pelos seres vivos nessas cadeias e o papel do Sol como fonte primária de energia na produção de alimentos.'
+          componente: Ciências
+          unidade_tematica: Vida e evolução
+          objeto_conhecimento: Microrganismos
+      target_grade: 4º ano
+      duration: 50 min
+      methodology: Investigativa
+      bloom_level: analisar
+      respostas:
+        - title: Cadeias alimentares
+          habilidades_bncc_selecionadas: [EF04CI04]
+          estagio_3_plano_aprendizagem:
+            atividades:
+              - { titulo: Sondagem, duracao_estimada: '10 min' }
+              - { titulo: Investigação, duracao_estimada: '25 min' }
+              - { titulo: Síntese, duracao_estimada: '15 min' }
+  assert:
+    - type: javascript
+      value: file://assertions.js:duaToggle
