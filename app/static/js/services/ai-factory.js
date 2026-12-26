@@ -11,7 +11,7 @@ import { OBJECTIVE_SCHEMA, LESSON_PLAN_SCHEMA, MATERIAL_SCHEMA } from '../schema
 // --- Importações necessárias para fallback ---
 
 import { AIProviderName, AIProvider } from './ai-provider.js';
-import { ChromeAIProvider } from './chrome-ai-provider.js?v=8.0';
+import { ChromeAIProvider } from './chrome-ai-provider.js?v=8.1';
 
 const PROVIDER_SETTINGS_KEY = 'eduplan_ai_settings';
 const LEGACY_PREF_KEY = 'eduplan_ai_pref_local';

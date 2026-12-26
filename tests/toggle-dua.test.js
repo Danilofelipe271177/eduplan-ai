@@ -130,3 +130,23 @@ describe('selo e persistência do estado no plano', () => {
     expect(desligado).not.toContain('DUA ATIVO');
   });
 });
+
+describe('refinamento de campo com contexto DUA (Nano)', () => {
+  test('desligado sem diretiva; ligado preserva opções DUA', async () => {
+    nextResponse = 'Texto refinado.';
+    const provider = new ChromeAIProvider();
+    const base = {
+      field_key: 'atividades.0.diferenciacao',
+      current_value: 'Opções visuais e orais.',
+      instruction: 'Deixe mais claro.',
+    };
+    await provider.refineField({ ...base, plan_context: { tema: 'Cadeias', dua_ativo: false } });
+    expect(calls[calls.length - 1].prompt).not.toContain('DUA ATIVO (toggle');
+    const resultado = await provider.refineField({ ...base, plan_context: { tema: 'Cadeias', dua_ativo: true } });
+    const prompt = calls[calls.length - 1].prompt;
+    expect(prompt).toContain('DUA ATIVO (toggle do professor)');
+    expect(prompt).toContain('Preserve as opções DUA');
+    expect(prompt).toContain('Sem inventar diagnóstico');
+    expect(resultado.refined_value).toBe('Texto refinado.');
+  });
+});

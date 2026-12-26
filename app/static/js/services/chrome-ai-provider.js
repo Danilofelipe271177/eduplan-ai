@@ -889,6 +889,7 @@ Responda APENAS com JSON puro válido, sem markdown e sem texto fora do JSON.
     const instruction = params.instruction || params.correctionGoal || '';
     if (!instruction) throw new Error('Instrução de refinamento ausente.');
     const context = params.plan_context || params.context || null;
+    const dua = duaDirective({ dua_ativo: !!(context && typeof context === 'object' && context.dua_ativo) || !!params.dua_ativo });
 
     const contextBlock = context
       ? [
@@ -909,6 +910,7 @@ Responda APENAS com JSON puro válido, sem markdown e sem texto fora do JSON.
       wrapUserData('custom_prompt', String(instruction), 1000),
       '',
       'Reescreva o valor atual aplicando a instrução acima no que ela for compatível com as regras do sistema.',
+      ...(dua ? [`- ${dua}`, '- Preserve as opções DUA já presentes no campo refinado.'] : []),
       '- Mantenha o sentido pedagógico e o alinhamento à BNCC; não invente código nem enunciado de habilidade.',
       '- Não inclua nome ou dado pessoal de estudante no texto reescrito.',
       '- Responda apenas com o texto reescrito, sem aspas, sem preâmbulo e sem comentários.',

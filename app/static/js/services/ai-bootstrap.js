@@ -28,7 +28,7 @@ async function loadModules() {
     import('./chrome-ai-provider.js?v=8.0'),
     import('./local-ai.js?v=1.0'),
     import('./cloud-ai.js'),
-    import('./ai-factory.js?v=7.8'),
+    import('./ai-factory.js?v=7.9'),
   ]);
 
   if (!providerModule || typeof providerModule.AIProvider !== 'function') {

@@ -170,3 +170,44 @@ def test_selo_no_pdf_e_docx_so_quando_ligado():
 
     assert "DUA ATIVO" in texto_docx(True)
     assert "DUA ATIVO" not in texto_docx(False)
+
+
+def test_contingencia_nao_carimba_selo_dua(monkeypatch):
+    # IA não retorna plano válido (nem no reparo): contingência visível,
+    # sem selo mesmo com o toggle ligado.
+    _capturar(monkeypatch, ai_engine, "resposta sem json")
+    plano = asyncio.run(ai_engine._generate_pedagogical_lesson_plan_async(
+        skills_data=SKILLS, target_grade="4º ano", duration="50 min",
+        methodology="Investigativa", dua_ativo=True, provider="fake",
+    ))
+    assert plano["_contingencia"] is True
+    assert plano["dua_ativo"] is False
+    assert "contingência" in plano["aviso_contingencia"]
+
+
+def test_recusa_fora_de_escopo_nao_gera_plano(monkeypatch):
+    import pytest
+    _capturar(monkeypatch, ai_engine,
+              json.dumps({"erro": "fora_de_escopo", "motivo": "tema fora"}))
+    with pytest.raises(ValueError, match="fora_de_escopo"):
+        asyncio.run(ai_engine._generate_pedagogical_lesson_plan_async(
+            skills_data=SKILLS, target_grade="4º ano", duration="50 min",
+            methodology="Investigativa", dua_ativo=True, provider="fake",
+        ))
+
+
+def test_refinamento_recebe_contexto_dua(monkeypatch):
+    chamadas = _capturar(monkeypatch, ai_engine, "Texto refinado.")
+    base = dict(field_key="atividades.0.diferenciacao",
+                current_value="Opções visuais e orais.",
+                instruction="Deixe mais claro.", provider="fake")
+    asyncio.run(ai_engine._refine_single_field_async(
+        **base, plan_context={"tema": "Cadeias", "dua_ativo": False}))
+    assert "DUA ATIVO (toggle" not in chamadas[-1]["prompt"]
+    resultado = asyncio.run(ai_engine._refine_single_field_async(
+        **base, plan_context={"tema": "Cadeias", "dua_ativo": True}))
+    prompt = chamadas[-1]["prompt"]
+    assert "DUA ATIVO (toggle do professor)" in prompt
+    assert "preserve as opções" in prompt
+    assert "Sem inventar diagnóstico" in prompt
+    assert resultado["refined_value"] == "Texto refinado."
