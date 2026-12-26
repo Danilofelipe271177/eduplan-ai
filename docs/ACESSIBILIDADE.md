@@ -14,11 +14,15 @@ interceptado no teste (serviço externo fora do portão).
 - Script oficial `https://vlibras.gov.br/app/vlibras-plugin.js`,
   posição direita (`position: 'R'`), carregado após o `load` em idle
   para não pesar a abertura. Se o serviço cair, o app segue sem ele.
-- No celular o botão fica acima das abas inferiores; `scroll-padding`
-  reserva espaço para o foco de teclado não ficar coberto.
-- **CSP (fase 5):** liberar `frame-src https://vlibras.gov.br` e
-  `font-src https://vlibras.gov.br https://cdn.jsdelivr.net`, além do
-  `script-src` do domínio oficial.
+- O widget atual monta `#vlibras-access-wrapper` (shadow DOM) com o
+  botão fixo no meio-direita: não cobre as abas do celular nem o
+  foco, e `scroll-padding` reserva o espaço. O seletor `[vw]` era
+  da versão antiga.
+- **CSP (fase 5):** o script oficial redireciona 302 para
+  `cdn.jsdelivr.net` e a CSP valida a URL final — liberar jsdelivr
+  em `script-src` e `font-src`, `frame-src https://vlibras.gov.br`
+  e os subdomínios de tradução em `connect-src`. Sem jsdelivr em
+  `script-src` o botão some sem erro visível (2026-12-26).
 - **LGPD:** o texto selecionado pelo professor é enviado ao serviço de
   tradução do VLibras — operação nova a registrar no dossiê da fase 0,
   principalmente com plano contendo dado de turma. Orientar não

@@ -25,7 +25,8 @@ describe('fase 4 acessibilidade', () => {
   test('foco não obscurecido, movimento reduzido e VLibras acima das abas', () => {
     expect(styles).toContain('scroll-padding-bottom');
     expect(styles).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(styles).toContain('[vw] { bottom: 88px !important; }');
+    expect(styles).toContain('#vlibras-access-wrapper');
+    expect(styles).not.toContain('[vw] { bottom: 88px !important; }');
   });
 
   test('switch DUA com alvo de 44px e trilho visual de 30px', () => {

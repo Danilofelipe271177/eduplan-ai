@@ -17,8 +17,12 @@ próprio (rota B) neste momento.
 - Origens liberadas são as reais: API na Vercel (e Fly como reserva
   de upload), ponte Apps Script (`script.google.com` e o redirect
   `script.googleusercontent.com`), VLibras oficial, fontes do Google,
-  Phosphor via unpkg, html2pdf via cdnjs e fontes do VLibras via
-  jsdelivr. `style-src` mantém `'unsafe-inline'` pelos estilos
+  Phosphor via unpkg, html2pdf via cdnjs e VLibras via jsdelivr
+  (o script oficial redireciona 302 para lá e a CSP valida a URL
+  final: jsdelivr em `script-src`, não só em `font-src` — sem isso
+  o botão sumiu em 2026-12-26; tradução nos subdomínios
+  `traducao2`/`dicionario2`/`repositorio` em `connect-src`). O
+  cabeçalho do `vercel.json` segue a mesma política. `style-src` mantém `'unsafe-inline'` pelos estilos
   dinâmicos — concessão declarada, apertar com medição depois.
 - Texto anti-clone curto nas boas-vindas, somando à nota
   anti-phishing já existente nas telas de conta.
