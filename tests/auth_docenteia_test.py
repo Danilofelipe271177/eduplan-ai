@@ -60,3 +60,59 @@ def test_require_auth_aceita_token_da_ponte(monkeypatch):
         scheme="Bearer", credentials=_token_ponte("segredo-de-teste", uid="prof-9")
     )
     assert asyncio.run(auth.require_auth(cred)) == "prof-9"
+
+
+def test_require_auth_recusa_token_revogado_na_ponte(monkeypatch):
+    monkeypatch.setenv("DOCENTEIA_SESSAO_SECRET", "segredo-de-teste")
+    monkeypatch.delenv("EDUPLAN_AUTH_USERS", raising=False)
+    monkeypatch.setattr(auth, "_sessao_valida_na_ponte", lambda t, uid: False)
+    import pytest
+    from fastapi import HTTPException
+    from fastapi.security import HTTPAuthorizationCredentials
+
+    cred = HTTPAuthorizationCredentials(
+        scheme="Bearer", credentials=_token_ponte("segredo-de-teste", uid="prof-9")
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(auth.require_auth(cred))
+    assert exc.value.status_code == 401
+
+
+def test_sessao_valida_na_ponte_sessao_invalida_e_cache(monkeypatch):
+    import json as _json
+
+    chamadas = []
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return _json.dumps(
+                {"ok": False, "erro": "sessao_invalida"}
+            ).encode()
+
+    def fake_urlopen(req, timeout=0):
+        chamadas.append(req)
+        return Resp()
+
+    monkeypatch.setattr(auth.urllib.request, "urlopen", fake_urlopen)
+    auth._cache_revogacao.clear()
+    assert auth._sessao_valida_na_ponte("tok-revogado", "prof-1") is False
+    # segunda chamada usa cache de 60s, sem nova ida à ponte
+    assert auth._sessao_valida_na_ponte("tok-revogado", "prof-1") is False
+    assert len(chamadas) == 1
+    auth._cache_revogacao.clear()
+
+
+def test_erros_das_rotas_sao_genericos():
+    import pathlib
+
+    for fp in pathlib.Path("app/routes").glob("*.py"):
+        texto = fp.read_text(encoding="utf-8")
+        assert "detail=f\"Erro" not in texto or "{e" not in texto, fp
+        if fp.name != "ai.py":
+            assert "detail=str(e)" not in texto, fp

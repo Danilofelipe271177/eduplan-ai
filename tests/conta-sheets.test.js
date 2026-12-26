@@ -164,3 +164,28 @@ describe('registrarUsoIa (medição do piloto, ponte v4)', () => {
     await new Promise((r) => setTimeout(r, 0));
   });
 });
+
+test('v6: +tag normaliza, sair revoga no servidor e excluir limpa sessão', async () => {
+  const conta = carregarConta();
+  expect(conta.normalizarEmail(' Prof+teste@educar.rn.gov.br '))
+    .toBe('prof@educar.rn.gov.br');
+  localStorage.setItem('docenteia_conta_token', 'tok-1');
+  global.fetch.mockReturnValue(respostaJson({ ok: true }));
+  await conta.sair();
+  expect(JSON.parse(global.fetch.mock.calls[0][1].body))
+    .toEqual({ acao: 'sair', token: 'tok-1' });
+  expect(conta.tokenGuardado()).toBe('');
+
+  localStorage.setItem('docenteia_conta_token', 'tok-2');
+  global.fetch.mockReturnValue(respostaJson({ ok: true }));
+  await conta.excluirConta('senha-forte-123');
+  const corpo = JSON.parse(global.fetch.mock.calls[1][1].body);
+  expect(corpo.acao).toBe('excluir_conta');
+  expect(conta.tokenGuardado()).toBe('');
+});
+
+test('v6: override da ponte fora do domínio oficial é ignorado', () => {
+  const conta = carregarConta();
+  localStorage.setItem('docenteia_ponte_url', 'https://evil.example/exec');
+  expect(conta.ponteUrl()).toMatch(/script\.google\.com/);
+});

@@ -13,8 +13,13 @@ window.PerfilModal = function PerfilModal({
   usuario,
   syncEstado,
   onTrocarSenha,
-  onLogout
+  onLogout,
+  onExcluirConta
 }) {
+  const [confirmandoExclusao, setConfirmandoExclusao] = React.useState(false);
+  const [senhaExclusao, setSenhaExclusao] = React.useState('');
+  const [excluindo, setExcluindo] = React.useState(false);
+  const [erroExclusao, setErroExclusao] = React.useState('');
   if (!isOpen || !usuario) return null;
 
   const nome = usuario.nome || usuario.email || 'Professor';
@@ -88,6 +93,41 @@ window.PerfilModal = function PerfilModal({
           Para corrigir nome ou e-mail, fale com o NATE — esses dados vêm do cadastro institucional.
         </p>
       </div>
+
+      {onExcluirConta && (
+        <div className="px-6 pb-2">
+          {!confirmandoExclusao ? (
+            <button type="button" onClick={() => setConfirmandoExclusao(true)}
+              className="text-sm font-bold text-red-600 underline cursor-pointer">
+              Excluir minha conta
+            </button>
+          ) : (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+              <p className="text-sm font-bold text-red-700">Excluir a conta apaga seus planos, turmas e diário da DocenteIA, inclusive planos compartilhados por você. Exporte antes o que quiser guardar. Cópias e backups seguem o prazo de retenção registrado pela instituição.</p>
+              <label className="block text-xs font-bold mt-3" htmlFor="senha-excluir-conta">Confirme com sua senha</label>
+              <input id="senha-excluir-conta" type="password" value={senhaExclusao}
+                onChange={(e) => setSenhaExclusao(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm" />
+              {erroExclusao && <p role="alert" className="text-sm text-red-700 mt-2">{erroExclusao}</p>}
+              <div className="flex gap-2 mt-3">
+                <button type="button" disabled={excluindo || !senhaExclusao}
+                  onClick={async () => {
+                    setExcluindo(true); setErroExclusao('');
+                    try { await onExcluirConta(senhaExclusao); }
+                    catch (e) { setErroExclusao(e.message || 'Não foi possível excluir.'); setExcluindo(false); }
+                  }}
+                  className="px-4 py-2 rounded-full bg-red-600 text-white font-bold text-sm cursor-pointer disabled:opacity-50">
+                  {excluindo ? 'Excluindo…' : 'Excluir conta definitivamente'}
+                </button>
+                <button type="button" onClick={() => setConfirmandoExclusao(false)}
+                  className="px-4 py-2 rounded-full border border-border font-bold text-sm cursor-pointer">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="px-6 pb-6 flex flex-wrap items-center justify-between gap-3">
         <button

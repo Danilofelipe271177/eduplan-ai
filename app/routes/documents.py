@@ -118,8 +118,8 @@ def _extract_xlsx_markdown(content_bytes: bytes, filename: str = "planilha.xlsx"
         wb = openpyxl.load_workbook(_io.BytesIO(content_bytes), read_only=True, data_only=True)
         ws = wb.active
         rows = list(ws.iter_rows(values_only=True))
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Planilha inválida ou ilegível: {e}") from None
+    except Exception:
+        raise HTTPException(status_code=400, detail="Planilha inválida ou ilegível.") from None
     # Limitar para não estourar contexto RAG
     rows = [r for r in rows if any(c not in (None, "") for c in r)][:201]
     md_lines: list[str] = []

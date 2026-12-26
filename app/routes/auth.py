@@ -21,11 +21,18 @@ class LoginRequest(BaseModel):
 @router.post("/login", dependencies=[Depends(rate_limit(10, 60))])
 def login(req: LoginRequest):
     if not auth_configured():
-        raise HTTPException(status_code=503, detail="Login não configurado no servidor (EDUPLAN_AUTH_USERS)")
+        raise HTTPException(status_code=503, detail="Login indisponível no momento.")
     if not authenticate(req.username.strip(), req.password):
         logger.warning(f"[Auth] Login falhou para usuário: {req.username.strip()[:40]}")
         raise HTTPException(status_code=401, detail="Usuário ou senha inválidos")
     return {"status": "success", "token": create_token(req.username.strip()), "username": req.username.strip()}
+
+
+@router.post("/logout")
+def logout(username: str = Depends(require_auth)):
+    """Logout: conta DocenteIA revoga na ponte (ação sair, v6);
+    token legado é stateless e expira em 12h — cliente descarta."""
+    return {"status": "success", "username": username}
 
 
 @router.get("/me")

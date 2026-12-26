@@ -2770,6 +2770,12 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
             abrirConta('recuperar', authUsuario ? authUsuario.email : '');
           }}
           onLogout={() => { setIsPerfilModalOpen(false); handleLogout(); }}
+          onExcluirConta={async (senha) => {
+            await window.DocenteConta.excluirConta(senha);
+            setIsPerfilModalOpen(false);
+            handleLogout();
+            showNotification('Conta excluída.');
+          }}
         />
       )}
       <window.LoginModal

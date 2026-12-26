@@ -7,13 +7,14 @@ import os
 import time
 import uuid
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import FileResponse
 
+from app.core.auth import require_auth
 from app.core.rate_limiter import RateLimitMiddleware
 from app.routes.ai import router as ai_router
 from app.routes.auth import router as auth_router
@@ -182,7 +183,7 @@ def health_check():
 
 
 @app.get("/api/metrics")
-def api_metrics():
+def api_metrics(_user: str = Depends(require_auth)):
     """Métricas mínimas sem dependências novas: uptime + total de skills."""
     from bncc_mcp.server import REGISTROS
     return {

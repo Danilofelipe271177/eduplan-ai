@@ -161,8 +161,8 @@ async def test_connection(req: TestConnectionRequest):
         except SSRFError as e:
             logger.warning(f"[SSRF] test-connection bloqueado: {e}")
             results["ollama"] = {"available": False, "error": f"URL bloqueada por segurança: {e!s}"}
-        except Exception as e:
-            results["ollama"] = {"available": False, "error": str(e)}
+        except Exception:
+            results["ollama"] = {"available": False, "error": "indisponível"}
 
         # Provedores cloud server-side: reportar disponibilidade sem expor chaves
         for _name, _env in (("gemini", "GEMINI_API_KEY"), ("groq", "GROQ_API_KEY")):
@@ -176,8 +176,8 @@ async def test_connection(req: TestConnectionRequest):
             "cloud_providers_server_managed": True,
             "results": results
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao testar conexão: {e!s}") from None
+    except Exception:
+        raise HTTPException(status_code=500, detail="Erro ao testar conexão.") from None
 
 
 @router.get("/circuit-breakers", dependencies=[Depends(rate_limit(60, 60)), Depends(require_auth)])
@@ -243,8 +243,8 @@ async def ollama_diagnostic():
             results["connectivity"] = {"status": "fail", "latency_ms": latency, "error": f"HTTP {resp.status_code}"}
     except httpx.ConnectError:
         results["connectivity"] = {"status": "fail", "latency_ms": 0, "error": "Ollama nao esta rodando. Execute: ollama serve"}
-    except Exception as e:
-        results["connectivity"] = {"status": "fail", "latency_ms": 0, "error": str(e)}
+    except Exception:
+        results["connectivity"] = {"status": "fail", "latency_ms": 0, "error": "indisponível"}
 
     # Teste 4: Geração de resposta
     if results["connectivity"]["status"] == "pass" and results["model_exists"]["status"] == "pass":
@@ -272,8 +272,8 @@ async def ollama_diagnostic():
                     results["generation"] = {"status": "fail", "response": None, "latency_ms": latency, "error": "Resposta vazia do modelo"}
             else:
                 results["generation"] = {"status": "fail", "response": None, "latency_ms": latency, "error": f"HTTP {gen_resp.status_code}"}
-        except Exception as e:
-            results["generation"] = {"status": "fail", "response": None, "latency_ms": 0, "error": str(e)}
+        except Exception:
+            results["generation"] = {"status": "fail", "response": None, "latency_ms": 0, "error": "indisponível"}
 
     # Status geral
     all_pass = all(r["status"] == "pass" for r in results.values())
@@ -317,8 +317,8 @@ async def generate_objectives(req: GenerateObjectivesRequest, user: str = Depend
         return {"status": "success", "objectives": objs}
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar objetivos: {e!s}") from None
+    except Exception:
+        raise HTTPException(status_code=500, detail="Erro ao gerar objetivos. Tente novamente.") from None
 
 
 @router.post("/generate-lesson-plan", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
@@ -418,9 +418,9 @@ async def generate_lesson_plan(req: GeneratePlanRequest, user: str = Depends(req
     except ValueError as e:
         if str(e).startswith("fora_de_escopo"):
             raise HTTPException(status_code=422, detail=str(e)) from None
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar plano de aula: {e!s}") from None
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar plano de aula: {e!s}") from None
+        raise HTTPException(status_code=500, detail="Erro ao gerar plano de aula. Tente novamente.") from None
+    except Exception:
+        raise HTTPException(status_code=500, detail="Erro ao gerar plano de aula. Tente novamente.") from None
 
 
 @router.post("/refine-lesson-plan", dependencies=[Depends(rate_limit(20, 60)), Depends(require_auth)])
@@ -480,8 +480,8 @@ def refine_lesson_plan(req: RefinePlanRequest):
             plan["pedagogical_notes"] = f"{plan.get('pedagogical_notes', '')}\n{custom}".strip()
 
         return {"status": "success", "plan": plan}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao refinar plano: {e!s}") from None
+    except Exception:
+        raise HTTPException(status_code=500, detail="Erro ao refinar plano. Tente novamente.") from None
 
 
 class RefineFieldRequest(BaseModel):
@@ -551,5 +551,5 @@ async def generate_material(req: GenerateMaterialRequest, user: str = Depends(re
         return {**material, "ai_engine": engine}
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar material: {e!s}") from None
+    except Exception:
+        raise HTTPException(status_code=500, detail="Erro ao gerar material. Tente novamente.") from None

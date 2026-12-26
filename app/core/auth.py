@@ -16,6 +16,7 @@ import os
 import secrets
 import sys
 import time
+import urllib.request
 from typing import Dict, Optional
 
 from fastapi import Depends, HTTPException, status
@@ -141,14 +142,7 @@ def _segredo_sessao_docenteia() -> str:
     return os.environ.get("DOCENTEIA_SESSAO_SECRET", "").strip()
 
 
-def verify_docenteia_token(token: str) -> Optional[str]:
-    """Valida o token de sessão emitido pelo script-ponte.
-
-    Formato: base64url(payload_json).base64url(HMAC_SHA256(segredo,
-    payload_b64)), payload {uid, iat, exp (ms), tv}. Retorna o
-    usuario_id. token_version não é conferido aqui (exigiria ler a
-    planilha); a expiração de 12h limita a janela após troca de senha.
-    """
+def _payload_docenteia(token: str) -> Optional[Dict[str, object]]:
     segredo = _segredo_sessao_docenteia()
     if not segredo:
         return None
@@ -162,9 +156,76 @@ def verify_docenteia_token(token: str) -> Optional[str]:
         data = json.loads(_b64url_decode(corpo))
         if int(data.get("exp", 0)) <= int(time.time() * 1000):
             return None
-        return str(data.get("uid") or "") or None
+        if not str(data.get("uid") or ""):
+            return None
+        return data
     except Exception:
         return None
+
+
+def verify_docenteia_token(token: str) -> Optional[str]:
+    """Valida assinatura e expiração do token da ponte (sem revogação).
+
+    A revogação (token_version atual) é conferida em require_auth via
+    ponte v6, com cache curto — ver _sessao_revogada_na_ponte.
+    """
+    data = _payload_docenteia(token)
+    return str(data.get("uid")) if data else None
+
+
+# URL pública da ponte (a mesma do frontend; não é segredo).
+_PONTE_URL_PADRAO = (
+    "https://script.google.com/macros/s/"
+    "AKfycbzM2x6pxSN39ZFBiMHCFEEDqVHU98n04ejCN1ow6kSsoMpfUBCIpjbfyicw2ClYgUaVgA/exec"
+)
+_cache_revogacao: Dict[str, tuple] = {}
+_CACHE_REVOGACAO_TTL = 60  # segundos: janela máxima após sair/trocar senha
+
+
+def _ponte_url() -> str:
+    url = os.environ.get("DOCENTEIA_PONTE_URL", "").strip() or _PONTE_URL_PADRAO
+    # Override só para o domínio oficial do Apps Script.
+    if not url.startswith("https://script.google.com/macros/s/"):
+        return _PONTE_URL_PADRAO
+    return url
+
+
+def _sessao_valida_na_ponte(token: str, uid: str) -> bool:
+    """Confere token_version atual na ponte v6 (ação validar_sessao).
+
+    Fail-closed quando a ponte responde sessão inválida. Se a ponte
+    ainda não tem a ação (v5) ou está inacessível, mantém o
+    comportamento anterior (assinatura+expiração) para não derrubar
+    o piloto antes de Danilo publicar a v6 — a ordem do roteiro é
+    publicar a ponte v6 antes de mergear esta PR, e aí a revogação
+    passa a valer de verdade. Cache de 60s por hash do token.
+    """
+    chave = hashlib.sha256(token.encode()).hexdigest()
+    agora = time.time()
+    cached = _cache_revogacao.get(chave)
+    if cached and cached[1] > agora:
+        return bool(cached[0])
+    resultado = True
+    try:
+        corpo = json.dumps({"acao": "validar_sessao", "token": token}).encode()
+        req = urllib.request.Request(  # noqa: S310 - URL validada em _ponte_url
+            _ponte_url(), data=corpo,
+            headers={"Content-Type": "text/plain;charset=utf-8"}, method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+        if isinstance(data, dict) and data.get("ok") is True:
+            resultado = str(data.get("usuario_id") or "") == uid
+        elif isinstance(data, dict) and data.get("erro") == "sessao_invalida":
+            resultado = False
+        # acao_desconhecida (ponte v5) ou resposta inesperada: não
+        # derruba o piloto; revogação entra com a v6 publicada.
+    except Exception:
+        resultado = True  # ponte inacessível não derruba geração logada
+    _cache_revogacao[chave] = (resultado, agora + _CACHE_REVOGACAO_TTL)
+    if len(_cache_revogacao) > 2000:
+        _cache_revogacao.clear()
+    return resultado
 
 
 async def require_auth(
@@ -177,7 +238,9 @@ async def require_auth(
         # Conta DocenteIA (ponte Sheets) tem preferência: é a
         # identidade real do professor.
         usuario_id = verify_docenteia_token(credentials.credentials)
-        if usuario_id:
+        if usuario_id and _sessao_valida_na_ponte(
+            credentials.credentials, usuario_id
+        ):
             return usuario_id
         username = verify_token(credentials.credentials)
         if username:
