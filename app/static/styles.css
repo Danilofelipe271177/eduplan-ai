@@ -8454,13 +8454,12 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
   color: #0057d9; font: inherit; text-align: left; cursor: pointer;
 }
 .nb-graph-text-alt button:hover { text-decoration: underline; }
-/* VLibras (variante A flutuante oficial, aprovada): acima das abas
-   do celular e sem cobrir o foco — scroll-padding acima reserva o
-   espaço; aqui só a altura do botão oficial. */
-@media (max-width: 767px) {
-  [vw] { bottom: 88px !important; }
-}
-@media print { [vw] { display: none !important; } }
+/* VLibras (variante A flutuante oficial, aprovada): o widget atual
+   monta #vlibras-access-wrapper (shadow DOM) com o botão fixo no
+   meio-direita da tela — não cobre as abas inferiores do celular nem
+   o foco, e o scroll-padding acima reserva o espaço. O seletor [vw]
+   era da versão antiga e não existe mais no DOM. */
+@media print { #vlibras-access-wrapper, [vw] { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

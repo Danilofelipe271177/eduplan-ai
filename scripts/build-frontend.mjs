@@ -126,14 +126,18 @@ copyWithDirs(path.join(SRC, 'offline.html'), path.join(OUT, 'offline.html'));
 // 'unsafe-eval' e sem 'unsafe-inline' em script-src (scripts inline
 // extraídos para static/js/boot/). Limites da meta: frame-ancestors,
 // report-uri e report-only não funcionam; endereço oficial institucional
-// segue pendente antes de abrir para a rede.
+// segue pendente antes de abrir para a rede. O script oficial do
+// VLibras redireciona (302) para cdn.jsdelivr.net e o navegador valida
+// a CSP na URL final: jsdelivr precisa estar em script-src, não só em
+// font-src, senão o botão some (correção 2026-12-26). Tradução usa os
+// subdomínios traducao2/dicionario2/repositorio em connect-src.
 const CSP_META = '<meta http-equiv="Content-Security-Policy" content="'
   + "default-src 'self'; "
-  + "script-src 'self' https://cdnjs.cloudflare.com https://vlibras.gov.br; "
+  + "script-src 'self' https://cdnjs.cloudflare.com https://vlibras.gov.br https://cdn.jsdelivr.net; "
   + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://vlibras.gov.br; "
   + "font-src 'self' data: https://fonts.gstatic.com https://unpkg.com https://vlibras.gov.br https://cdn.jsdelivr.net; "
   + "img-src 'self' data: blob: https:; "
-  + "connect-src 'self' https://bncc-computacao-mu.vercel.app https://bncc-eduplan-ai.fly.dev https://script.google.com https://script.googleusercontent.com https://vlibras.gov.br; "
+  + "connect-src 'self' https://bncc-computacao-mu.vercel.app https://bncc-eduplan-ai.fly.dev https://script.google.com https://script.googleusercontent.com https://vlibras.gov.br https://traducao2.vlibras.gov.br https://dicionario2.vlibras.gov.br https://repositorio.vlibras.gov.br; "
   + "frame-src https://vlibras.gov.br; "
   + "worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; "
   + "form-action 'self'; object-src 'none'"
