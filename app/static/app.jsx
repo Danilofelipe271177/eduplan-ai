@@ -618,20 +618,15 @@ function App() {
   const [loginTelaInicial, setLoginTelaInicial] = useState('entrar');
   const [loginEmailInicial, setLoginEmailInicial] = useState('');
   const [isPerfilModalOpen, setIsPerfilModalOpen] = useState(false);
-  // Boas-vindas da primeira abertura: sem sessão e sem ter dispensado.
-  const [mostrarBoasVindas, setMostrarBoasVindas] = useState(() => {
-    if (!window.BoasVindas) return false;
-    const u = window.DocenteConta ? window.DocenteConta.usuarioGuardado() : null;
-    return window.BoasVindas.deveMostrar({
-      authUser: u ? (u.nome || u.email) : '',
-      temToken: !!(window.DocenteConta && window.DocenteConta.tokenGuardado()),
-      dispensada: window.BoasVindas.dispensada()
-    });
-  });
-  const fecharBoasVindas = () => {
-    if (window.BoasVindas) window.BoasVindas.marcarVista();
-    setMostrarBoasVindas(false);
-  };
+  // Porta de entrada (2026-12-25, pedido do Danilo: retirar o
+  // botão de visitante): sem sessão, só boas-vindas e conta —
+  // o app não renderiza para visitante, nem com a dispensa antiga
+  // guardada no aparelho. Token sem usuário guardado é sessão
+  // restaurando: espera a restauração antes de mostrar a porta.
+  const [restaurandoSessao, setRestaurandoSessao] = useState(() => !!(
+    window.DocenteConta && window.DocenteConta.tokenGuardado()
+    && !window.DocenteConta.usuarioGuardado()
+  ));
   const abrirConta = (tela, email) => {
     setLoginTelaInicial(['cadastrar', 'recuperar'].indexOf(tela) !== -1 ? tela : 'entrar');
     setLoginEmailInicial(email || '');
@@ -1329,6 +1324,7 @@ function App() {
         if (cancelled) return;
         setAuthUser(u ? (u.nome || u.email) : '');
         setAuthUsuario(u || null);
+        setRestaurandoSessao(false);
       });
     }
     const onUnauthorized = () => {
@@ -2410,6 +2406,36 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   // RENDER
   // ============================================================
 
+  // Sem sessão não há app: boas-vindas com Criar minha conta /
+  // Já tenho conta e o modal de conta (cadastro, confirmação,
+  // recuperação). Fechar o modal volta para as boas-vindas;
+  // entrar abre o app; sair volta para cá.
+  if (!authUser && !authUsuario) {
+    return (
+      <div className="flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden">
+        <window.Toast toastMessage={toastMessage} />
+        {!isLoginModalOpen && !restaurandoSessao && window.WelcomeScreen && (
+          <window.WelcomeScreen
+            onCriarConta={() => abrirConta('cadastrar')}
+            onEntrar={() => abrirConta('entrar')}
+          />
+        )}
+        {!isLoginModalOpen && !restaurandoSessao && !window.WelcomeScreen && (
+          <div className="m-auto flex flex-col items-center gap-3 p-6 text-center">
+            <p className="font-bold">DocenteIA</p>
+            <button type="button" onClick={() => abrirConta('cadastrar')} className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold cursor-pointer">Criar minha conta</button>
+            <button type="button" onClick={() => abrirConta('entrar')} className="px-4 py-2 rounded-xl border border-border font-bold cursor-pointer">Já tenho conta</button>
+          </div>
+        )}
+        <window.LoginModal
+          isLoginModalOpen={isLoginModalOpen} setIsLoginModalOpen={setIsLoginModalOpen}
+          telaInicial={loginTelaInicial} emailInicial={loginEmailInicial}
+          onLoginSuccess={(u) => { setAuthUser(u ? (u.nome || u.email || '') : ''); setAuthUsuario(u || null); }} showNotification={showNotification}
+        />
+      </div>
+    );
+  }
+
   // Painel do piloto (BI): tema glassmorphism escuro só nesta tela,
   // aprovado por Danilo em 2026-12-24; resto do app intacto.
   return (
@@ -2692,13 +2718,6 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         aiTestResult={aiTestResult}
         onRefreshChromeAi={refreshChromeAiStatus}
       />
-      {mostrarBoasVindas && !authUser && window.WelcomeScreen && (
-        <window.WelcomeScreen
-          onCriarConta={() => { fecharBoasVindas(); abrirConta('cadastrar'); }}
-          onEntrar={() => { fecharBoasVindas(); abrirConta('entrar'); }}
-          onExplorar={() => { fecharBoasVindas(); setCurrentView('explorer'); }}
-        />
-      )}
       {window.PerfilModal && (
         <window.PerfilModal
           isOpen={isPerfilModalOpen}
