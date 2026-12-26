@@ -16,10 +16,21 @@
 
   function ponteUrl() {
     try {
-      return localStorage.getItem('docenteia_ponte_url') || PONTE_URL_PADRAO;
+      var url = localStorage.getItem('docenteia_ponte_url') || '';
+      // Override local só para o domínio oficial do Apps Script:
+      // página/clone não redireciona a conta para servidor falso.
+      return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)
+        ? url : PONTE_URL_PADRAO;
     } catch (e) {
       return PONTE_URL_PADRAO;
     }
+  }
+
+  function normalizarEmail(email) {
+    var e = String(email || '').trim().toLowerCase();
+    var partes = e.split('@');
+    if (partes.length !== 2) return e;
+    return partes[0].split('+')[0] + '@' + partes[1];
   }
 
   function emailInstitucionalValido(email) {
@@ -127,6 +138,7 @@
     DOMINIO: DOMINIO,
     ponteUrl: ponteUrl,
     emailInstitucionalValido: emailInstitucionalValido,
+    normalizarEmail: normalizarEmail,
     erroAmigavel: erroAmigavel,
     tokenGuardado: tokenGuardado,
     usuarioGuardado: usuarioGuardado,
@@ -134,25 +146,25 @@
     cadastrar: function (nome, email, senha) {
       return chamar('cadastrar', {
         nome: String(nome || '').trim(),
-        email: String(email || '').trim().toLowerCase(),
+        email: normalizarEmail(email),
         senha: senha
       });
     },
     confirmar: function (email, codigo) {
       return chamar('confirmar', {
-        email: String(email || '').trim().toLowerCase(),
+        email: normalizarEmail(email),
         codigo: String(codigo || '').trim()
       }).then(abrirSessao);
     },
     reenviarCodigo: function (email, tipo) {
       return chamar('reenviar_codigo', {
-        email: String(email || '').trim().toLowerCase(),
+        email: normalizarEmail(email),
         tipo: tipo === 'recuperacao' ? 'recuperacao' : 'confirmacao'
       });
     },
     login: function (email, senha) {
       return chamar('login', {
-        email: String(email || '').trim().toLowerCase(),
+        email: normalizarEmail(email),
         senha: senha
       }).then(abrirSessao);
     },
@@ -163,7 +175,7 @@
     },
     redefinir: function (email, codigo, senha) {
       return chamar('redefinir', {
-        email: String(email || '').trim().toLowerCase(),
+        email: normalizarEmail(email),
         codigo: String(codigo || '').trim(),
         senha: senha
       });
@@ -184,8 +196,23 @@
           return e && e.codigo === 'sessao_invalida' ? null : usuarioGuardado();
         });
     },
+    // Sair revoga no servidor (ponte v6 incrementa token_version,
+    // derrubando cópias do token). Limpa o local sempre, mesmo se
+    // a ponte estiver fora ou ainda na v5.
     sair: function () {
+      var token = tokenGuardado();
       guardarSessao('', null);
+      if (!token) return Promise.resolve({ ok: true });
+      return chamar('sair', { token: token })
+        .catch(function () { return { ok: true, revogacao: 'nao_confirmada' }; });
+    },
+    excluirConta: function (senha) {
+      return chamar('excluir_conta', {
+        token: tokenGuardado(), senha: senha
+      }).then(function (data) {
+        guardarSessao('', null);
+        return data;
+      });
     },
 
     // ---- Banco (Fase 2): CRUD isolado por dono na ponte ----
@@ -206,7 +233,7 @@
     compartilhar: function (planoId, email, nivel) {
       return chamar('compartilhar', {
         token: tokenGuardado(), plano_id: String(planoId || ''),
-        email: String(email || '').trim().toLowerCase(),
+        email: normalizarEmail(email),
         nivel: nivel
       });
     },

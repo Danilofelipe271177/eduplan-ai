@@ -53,7 +53,7 @@ def api_generate_rubric(req: GenerateRubricRequest):
             provider=req.provider
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from None
+        raise HTTPException(status_code=500, detail="Erro interno. Tente novamente.") from None
 
 
 @router.post("/api/ai/generate-student-worksheet", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
@@ -64,7 +64,7 @@ def api_generate_student_worksheet(req: GenerateStudentWorksheetRequest):
             provider=req.provider
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from None
+        raise HTTPException(status_code=500, detail="Erro interno. Tente novamente.") from None
 
 
 @router.post("/api/ai/generate-teacher-guide", dependencies=[Depends(rate_limit(10, 60)), Depends(require_auth)])
@@ -76,7 +76,7 @@ def api_generate_teacher_guide(req: GenerateTeacherGuideRequest):
             provider=req.provider
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from None
+        raise HTTPException(status_code=500, detail="Erro interno. Tente novamente.") from None
 
 
 @router.get("/api/curriculum/prerequisites/{codigo}", dependencies=[Depends(rate_limit(30, 60))])

@@ -151,7 +151,7 @@ def export_docx(plan: ExportPlanRequest):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}") from None
+        raise HTTPException(status_code=500, detail="Erro ao gerar DOCX. Tente novamente.") from None
 
 @router.post("/api/export/pdf", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def export_pdf(plan: ExportPlanRequest):
@@ -166,7 +166,7 @@ def export_pdf(plan: ExportPlanRequest):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar PDF: {e}") from None
+        raise HTTPException(status_code=500, detail="Erro ao gerar PDF. Tente novamente.") from None
 
 
 @router.post("/api/export/docx/student-worksheet", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
@@ -181,7 +181,7 @@ def export_student_worksheet(plan: ExportPlanRequest):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}") from None
+        raise HTTPException(status_code=500, detail="Erro ao gerar DOCX. Tente novamente.") from None
 
 @router.post("/api/export/docx/teacher-guide", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def export_teacher_guide(data: TeacherGuideRequest):
@@ -196,7 +196,7 @@ def export_teacher_guide(data: TeacherGuideRequest):
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}") from None
+        raise HTTPException(status_code=500, detail="Erro ao gerar DOCX. Tente novamente.") from None
 
 @router.post("/api/export/material-docx", dependencies=[Depends(rate_limit(30, 60)), Depends(require_auth)])
 def export_material_docx(body: MaterialDocxRequest):
@@ -218,9 +218,9 @@ def export_material_docx(body: MaterialDocxRequest):
     except HTTPException:
         raise
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=f"Payload inválido: {e}") from None
+        raise HTTPException(status_code=400, detail="Payload inválido.") from None
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro ao gerar DOCX: {e}") from None
+        raise HTTPException(status_code=500, detail="Erro ao gerar DOCX. Tente novamente.") from None
 
 class SavePlanRequest(BaseModel):
     """Plano a persistir no backend, vinculado ao owner autenticado (EDU-03)."""
