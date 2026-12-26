@@ -31,7 +31,7 @@
     if (mensagem) return mensagem;
     var mapa = {
       email_invalido: 'Use seu e-mail institucional @' + DOMINIO + '.',
-      senha_fraca: 'A senha precisa de pelo menos 8 caracteres e não pode ser óbvia.',
+      senha_fraca: 'A senha precisa de pelo menos 10 caracteres e não pode ser óbvia ou comum.',
       nome_obrigatorio: 'Informe seu nome.',
       codigo_invalido: 'Código inválido ou expirado. Confira e tente de novo.',
       credenciais_invalidas: 'E-mail ou senha incorretos.',

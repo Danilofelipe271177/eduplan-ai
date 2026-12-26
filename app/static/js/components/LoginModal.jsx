@@ -98,7 +98,7 @@ window.LoginModal = function LoginModal({
     setAviso('');
     if (!nome.trim()) { setError('Informe seu nome.'); return; }
     if (!validarEmail()) return;
-    if (senha.length < 8) { setError('A senha precisa de pelo menos 8 caracteres.'); return; }
+    if (senha.length < 10) { setError('A senha precisa de pelo menos 10 caracteres.'); return; }
     if (senha !== senha2) { setError('As senhas não conferem.'); return; }
     setIsLoading(true);
     try {
@@ -142,7 +142,7 @@ window.LoginModal = function LoginModal({
     e.preventDefault();
     setError('');
     if (!/^\d{6}$/.test(codigo.trim())) { setError('Digite o código de 6 dígitos.'); return; }
-    if (senha.length < 8) { setError('A nova senha precisa de pelo menos 8 caracteres.'); return; }
+    if (senha.length < 10) { setError('A nova senha precisa de pelo menos 10 caracteres.'); return; }
     if (senha !== senha2) { setError('As senhas não conferem.'); return; }
     setIsLoading(true);
     try {
@@ -237,6 +237,20 @@ window.LoginModal = function LoginModal({
     </button>
   );
 
+  // Anti-phishing (auditoria 2026-12-25, pontos 12/13): o código é a
+  // credencial — remetente de exibição e endereço oficial únicos, sem
+  // inventar e-mail remetente. Curta para não esticar o modal.
+  const notaAntiPhishing = (
+    <p role="note" data-testid="nota-antiphishing"
+      className="p-3 bg-accent/60 border border-border rounded-xl text-xs text-foreground leading-relaxed">
+      <strong>Segurança:</strong> o código chega com remetente de exibição
+      {' '}“DocenteIA — NATE”. Digite-o só no endereço oficial
+      {' '}<strong>danilofelipe271177.github.io/eduplan-ai</strong>. Nunca dite
+      nem compartilhe o código — a DocenteIA nunca pede senha ou código por
+      WhatsApp ou telefone.
+    </p>
+  );
+
   let corpo = null;
   if (tela === 'entrar') {
     corpo = (
@@ -292,7 +306,7 @@ window.LoginModal = function LoginModal({
           </div>
           {campoEmail}
           <div>
-            <label htmlFor="conta-senha-nova" className={labelClass}>Senha (mínimo 8 caracteres)</label>
+            <label htmlFor="conta-senha-nova" className={labelClass}>Senha (mínimo 10 caracteres)</label>
             <input
               id="conta-senha-nova"
               type="password"
@@ -301,6 +315,10 @@ window.LoginModal = function LoginModal({
               onChange={(e) => setSenha(e.target.value)}
               className={inputClass}
             />
+            <p className="text-xs text-muted-foreground mt-1.5">
+              Dica: uma frase-senha de três ou quatro palavras é mais fácil de
+              lembrar e mais segura. Não reuse senha de outro site.
+            </p>
           </div>
           <div>
             <label htmlFor="conta-senha2" className={labelClass}>Confirmar senha</label>
@@ -318,6 +336,7 @@ window.LoginModal = function LoginModal({
             Seus dados ficam numa planilha privada administrada pelo NATE; a senha é guardada
             só como código irreversível (hash), nunca em texto puro.
           </p>
+          {notaAntiPhishing}
           <button type="button" onClick={() => irPara('entrar')} className={linkClass}>
             Já tenho conta
           </button>
@@ -328,7 +347,7 @@ window.LoginModal = function LoginModal({
             Cancelar
           </button>
           <button type="submit"
-            disabled={isLoading || !nome.trim() || !emailOk || senha.length < 8 || !senha2}
+            disabled={isLoading || !nome.trim() || !emailOk || senha.length < 10 || !senha2}
             className={primarioClass}>
             {isLoading ? 'Criando...' : 'Criar conta'}
           </button>
@@ -340,6 +359,7 @@ window.LoginModal = function LoginModal({
       <form onSubmit={handleConfirmar}>
         <div className="p-6 space-y-4">
           {campoCodigo}
+          {notaAntiPhishing}
           {botaoReenviar('confirmacao')}
         </div>
         <div className="px-6 pb-6 flex items-center justify-end gap-3">
@@ -381,8 +401,9 @@ window.LoginModal = function LoginModal({
       <form onSubmit={handleRedefinir}>
         <div className="p-6 space-y-4">
           {campoCodigo}
+          {notaAntiPhishing}
           <div>
-            <label htmlFor="conta-senha-redef" className={labelClass}>Nova senha (mínimo 8 caracteres)</label>
+            <label htmlFor="conta-senha-redef" className={labelClass}>Nova senha (mínimo 10 caracteres)</label>
             <input
               id="conta-senha-redef"
               type="password"
@@ -411,7 +432,7 @@ window.LoginModal = function LoginModal({
             Voltar
           </button>
           <button type="submit"
-            disabled={isLoading || codigo.length !== 6 || senha.length < 8 || !senha2}
+            disabled={isLoading || codigo.length !== 6 || senha.length < 10 || !senha2}
             className={primarioClass}>
             {isLoading ? 'Alterando...' : 'Alterar senha'}
           </button>

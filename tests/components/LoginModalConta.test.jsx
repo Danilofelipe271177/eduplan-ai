@@ -85,3 +85,79 @@ test('esqueci minha senha leva à redefinição com código', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }));
   expect(await screen.findByRole('heading', { name: 'Redefinir senha' })).toBeInTheDocument();
 });
+
+// ---- Segurança antes do convite (auditoria 2026-12-25, pontos 2/12/13) ----
+
+function esperarNotaAntiPhishing() {
+  const nota = screen.getByTestId('nota-antiphishing');
+  expect(nota).toBeVisible();
+  expect(nota).toHaveTextContent('DocenteIA — NATE');
+  expect(nota).toHaveTextContent('danilofelipe271177.github.io/eduplan-ai');
+  expect(nota).toHaveTextContent(/Nunca dite nem compartilhe o código/i);
+  expect(nota).toHaveTextContent(/nunca pede senha ou código por WhatsApp ou telefone/i);
+}
+
+test('login não ganha mínimo novo: senha antiga de 8 caracteres entra', async () => {
+  const usuario = { id: 'u1', email: 'prof@educar.rn.gov.br', nome: 'Prof' };
+  const props = montar({ login: jest.fn().mockResolvedValue({ ok: true, usuario }) });
+  fireEvent.change(screen.getByLabelText(/E-mail institucional/i),
+    { target: { value: 'prof@educar.rn.gov.br' } });
+  fireEvent.change(screen.getByLabelText(/^Senha$/i), { target: { value: 'abc12345' } });
+  const botao = screen.getByRole('button', { name: /^Entrar$/ });
+  expect(botao).toBeEnabled();
+  fireEvent.click(botao);
+  await waitFor(() => expect(props.onLoginSuccess).toHaveBeenCalledWith(usuario));
+  expect(window.DocenteConta.login).toHaveBeenCalledWith('prof@educar.rn.gov.br', 'abc12345');
+});
+
+test('cadastro exige mínimo 10, mostra dica de frase-senha e nota anti-phishing', () => {
+  montar();
+  fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+  expect(screen.getByLabelText(/Senha \(mínimo 10 caracteres\)/i)).toBeInTheDocument();
+  expect(screen.getByText(/frase-senha/i)).toBeVisible();
+  esperarNotaAntiPhishing();
+  fireEvent.change(screen.getByLabelText(/Nome completo/i), { target: { value: 'Prof Teste' } });
+  fireEvent.change(screen.getByLabelText(/E-mail institucional/i),
+    { target: { value: 'prof@educar.rn.gov.br' } });
+  // 9 caracteres: botão continua desabilitado, ponte não é chamada.
+  fireEvent.change(screen.getByLabelText(/Senha \(mínimo 10/i), { target: { value: 'segredo12' } });
+  fireEvent.change(screen.getByLabelText(/Confirmar senha/i), { target: { value: 'segredo12' } });
+  expect(screen.getByRole('button', { name: /^Criar conta$/ })).toBeDisabled();
+  expect(window.DocenteConta.cadastrar).not.toHaveBeenCalled();
+  // 10 caracteres: libera.
+  fireEvent.change(screen.getByLabelText(/Senha \(mínimo 10/i), { target: { value: 'segredo123' } });
+  fireEvent.change(screen.getByLabelText(/Confirmar senha/i), { target: { value: 'segredo123' } });
+  expect(screen.getByRole('button', { name: /^Criar conta$/ })).toBeEnabled();
+});
+
+test('confirmar código mostra nota anti-phishing', async () => {
+  montar({ cadastrar: jest.fn().mockResolvedValue({ ok: true, mensagem: 'código enviado' }) });
+  fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+  fireEvent.change(screen.getByLabelText(/Nome completo/i), { target: { value: 'Prof Teste' } });
+  fireEvent.change(screen.getByLabelText(/E-mail institucional/i),
+    { target: { value: 'prof@educar.rn.gov.br' } });
+  fireEvent.change(screen.getByLabelText(/Senha \(mínimo 10/i), { target: { value: 'segredo123' } });
+  fireEvent.change(screen.getByLabelText(/Confirmar senha/i), { target: { value: 'segredo123' } });
+  fireEvent.click(screen.getByRole('button', { name: /^Criar conta$/ }));
+  expect(await screen.findByRole('heading', { name: 'Confirmar código' })).toBeInTheDocument();
+  esperarNotaAntiPhishing();
+});
+
+test('redefinir exige mínimo 10 e mostra nota anti-phishing', async () => {
+  montar({ recuperar: jest.fn().mockResolvedValue({ ok: true, mensagem: 'código enviado' }) });
+  fireEvent.click(screen.getByRole('button', { name: 'Esqueci minha senha' }));
+  fireEvent.change(screen.getByLabelText(/E-mail institucional/i),
+    { target: { value: 'prof@educar.rn.gov.br' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }));
+  expect(await screen.findByRole('heading', { name: 'Redefinir senha' })).toBeInTheDocument();
+  esperarNotaAntiPhishing();
+  expect(screen.getByLabelText(/Nova senha \(mínimo 10 caracteres\)/i)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/Código de 6 dígitos/i), { target: { value: '123456' } });
+  fireEvent.change(screen.getByLabelText(/Nova senha \(mínimo 10/i), { target: { value: 'segredo12' } });
+  fireEvent.change(screen.getByLabelText(/Confirmar nova senha/i), { target: { value: 'segredo12' } });
+  expect(screen.getByRole('button', { name: 'Alterar senha' })).toBeDisabled();
+  expect(window.DocenteConta.redefinir).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText(/Nova senha \(mínimo 10/i), { target: { value: 'segredo123' } });
+  fireEvent.change(screen.getByLabelText(/Confirmar nova senha/i), { target: { value: 'segredo123' } });
+  expect(screen.getByRole('button', { name: 'Alterar senha' })).toBeEnabled();
+});
