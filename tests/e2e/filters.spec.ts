@@ -12,6 +12,12 @@ import AxeBuilder from '@axe-core/playwright';
 // ────────────────────────────────────────────────────────────────────────────
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+// VLibras (fase 4) é serviço externo: fora dos testes, para o CI não
+// depender dele nem o botão flutuante cobrir cliques.
+test.beforeEach(async ({ page }) => {
+  await page.context().route('https://vlibras.gov.br/**', (route) => route.abort());
+});
 const BOOT_TIMEOUT_MS = 15_000;
 
 const APP_CRASH_MSG =

@@ -8420,3 +8420,61 @@ button, [role="button"], input, textarea, select {
 @media (prefers-reduced-motion:reduce){
   .mp-chev{transition:none}
 }
+
+/* ============================================================
+   Fase 4 — Acessibilidade completa (2026-12-26)
+   Contraste AA no tema claro, foco não obscurecido, movimento
+   reduzido e convivência do VLibras flutuante oficial.
+   ============================================================ */
+html { scroll-padding-top: 88px; scroll-padding-bottom: 104px; }
+:focus-visible {
+  outline: 2px solid #0057d9;
+  outline-offset: 2px;
+}
+html.light .text-primary { color: #0057d9; }
+html.light .text-\[\#00b87a\] { color: #007a52; }
+html.light .text-\[\#f7b928\] { color: #8a5a00; }
+.sidebar-section-label { opacity: 1; color: #4b5563; }
+.dark .sidebar-section-label { color: var(--muted-foreground); }
+.sync-status.is-erro { color: #b91c1c; }
+.sync-status__retry { color: #0057d9; min-height: 44px; }
+.nb-graph-text-alt {
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--foreground, #0f172a);
+  background: var(--card, #fff);
+}
+.nb-graph-text-alt summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.nb-graph-text-alt ul { margin: 6px 0 6px 18px; list-style: disc; }
+.nb-graph-text-alt button {
+  min-height: 44px; background: none; border: 0; padding: 4px 2px;
+  color: #0057d9; font: inherit; text-align: left; cursor: pointer;
+}
+.nb-graph-text-alt button:hover { text-decoration: underline; }
+/* VLibras (variante A flutuante oficial, aprovada): acima das abas
+   do celular e sem cobrir o foco — scroll-padding acima reserva o
+   espaço; aqui só a altura do botão oficial. */
+@media (max-width: 767px) {
+  [vw] { bottom: 88px !important; }
+}
+@media print { [vw] { display: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.nb-graph-header__eyebrow { color: #a7abb5; }
+.nb-graph-zoom-btn { min-width: 44px; min-height: 44px; }
+.nb-graph-header__close { min-width: 44px; min-height: 44px; }
+.nb-graph-header__select { min-height: 44px; }
+.nb-graph-modal.nb-graph-modal { --nbg-ink-dim: #a7abb5; }
+.nb-graph-text-alt { margin: 8px 16px; flex: none; max-height: 40%; overflow: auto; }
+.nb-graph-zoom-dock { gap: 8px; }
+.nb-graph-zoom-btn { width: auto; min-width: 44px; height: 44px; padding: 0 8px; flex: none; gap: 4px; }
+.nb-graph-zoom-dock { z-index: 30; }

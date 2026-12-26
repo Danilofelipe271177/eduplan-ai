@@ -243,7 +243,7 @@
             {/* Seletor Unificado de Turma do Caderno Pedagógico */}
             <div className="md:col-span-2 p-4 rounded-2xl bg-accent border border-border space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                <label htmlFor="novo-plano-turma" className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
                   <span aria-hidden="true" className="app-icon text-[16px] text-primary" data-icon="brain" />
                   <span>Vincular à Turma do Caderno Pedagógico (Sincronização Oficial)</span>
                 </label>
@@ -256,6 +256,7 @@
               </div>
               
               <select
+                id="novo-plano-turma"
                 value={novoPlanoForm.class_id || ''}
                 onChange={e => {
                   const cid = e.target.value;
@@ -556,10 +557,12 @@
                     >
                       {slugCesta && <span className="eixo-dot" aria-hidden="true" />}
                       <span>{code}</span>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => toggleBasket(code)}
-                        className="hover:text-destructive transition-colors"
+                        className="hover:text-destructive transition-colors inline-flex items-center justify-center"
+                        style={{ width: '44px', height: '44px', margin: '-10px -14px -10px 0', flex: 'none' }}
+                        aria-label={'Remover habilidade ' + code + ' da cesta'}
                       >
                         <span aria-hidden="true" className="app-icon text-[16px]" data-icon="x" />
                       </button>
@@ -981,14 +984,14 @@
                         <span
                           className="text-xl font-extrabold tracking-wide transition-all"
                           style={novoPlanoForm.dua_ativo
-                            ? { color: '#00b87a', textShadow: '0 0 10px rgba(0, 184, 122, 0.65), 0 0 22px rgba(0, 184, 122, 0.35)' }
-                            : { color: '#94a3b8' }}
+                            ? { color: '#007a52', textShadow: '0 0 10px rgba(0, 184, 122, 0.65), 0 0 22px rgba(0, 184, 122, 0.35)' }
+                            : { color: '#64748b' }}
                         >
                           DUA
                         </span>
                         <span
                           className="text-[10px] font-bold uppercase tracking-widest"
-                          style={{ color: novoPlanoForm.dua_ativo ? '#00b87a' : '#94a3b8' }}
+                          style={{ color: novoPlanoForm.dua_ativo ? '#007a52' : '#64748b' }}
                         >
                           {novoPlanoForm.dua_ativo ? 'Ligado' : 'Desligado'}
                         </span>
@@ -1006,17 +1009,22 @@
                     aria-label="Ativar DUA (Desenho Universal para a Aprendizagem) neste plano"
                     onClick={() => setNovoPlanoForm({ ...novoPlanoForm, dua_ativo: !novoPlanoForm.dua_ativo })}
                     className="relative shrink-0 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2"
-                    style={Object.assign(
-                      { width: '52px', height: '30px', minWidth: '52px', minHeight: '30px', maxHeight: '30px', flex: 'none', alignSelf: 'center', borderRadius: '999px', border: 'none', padding: 0 },
-                      novoPlanoForm.dua_ativo
-                        ? { backgroundColor: '#00b87a', boxShadow: '0 0 12px rgba(0, 184, 122, 0.55)' }
-                        : { backgroundColor: '#cbd5e1' }
-                    )}
+                    style={{ width: '52px', height: '44px', minWidth: '52px', minHeight: '44px', flex: 'none', alignSelf: 'center', borderRadius: '999px', border: 'none', padding: 0, backgroundColor: 'transparent' }}
                   >
                     <span
                       aria-hidden="true"
+                      className="absolute transition-all"
+                      style={Object.assign(
+                        { top: '7px', left: 0, width: '52px', height: '30px', borderRadius: '999px' },
+                        novoPlanoForm.dua_ativo
+                          ? { backgroundColor: '#00b87a', boxShadow: '0 0 12px rgba(0, 184, 122, 0.55)' }
+                          : { backgroundColor: '#cbd5e1' }
+                      )}
+                    />
+                    <span
+                      aria-hidden="true"
                       className="absolute bg-white shadow transition-all"
-                      style={{ top: '3px', width: '24px', height: '24px', borderRadius: '999px', left: novoPlanoForm.dua_ativo ? '25px' : '3px' }}
+                      style={{ top: '10px', width: '24px', height: '24px', borderRadius: '999px', left: novoPlanoForm.dua_ativo ? '25px' : '3px' }}
                     />
                   </button>
                 </div>
@@ -1024,20 +1032,20 @@
                   <div className="mt-3 pt-3 border-t" style={{ borderColor: 'rgba(0, 184, 122, 0.3)' }}>
                     <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs leading-snug">
                       <li className="rounded-xl bg-card border px-3 py-2" style={{ borderColor: 'rgba(0, 184, 122, 0.35)' }}>
-                        <strong style={{ color: '#00b87a' }}>Representação</strong>
+                        <strong style={{ color: '#007a52' }}>Representação</strong>
                         <span className="text-muted-foreground"> — múltiplos meios: conteúdo em mais de um formato (texto, esquema visual, demonstração).</span>
                       </li>
                       <li className="rounded-xl bg-card border px-3 py-2" style={{ borderColor: 'rgba(0, 184, 122, 0.35)' }}>
-                        <strong style={{ color: '#00b87a' }}>Ação e expressão</strong>
+                        <strong style={{ color: '#007a52' }}>Ação e expressão</strong>
                         <span className="text-muted-foreground"> — múltiplos meios: mais de um jeito de mostrar o que aprendeu, mesmos critérios para todos.</span>
                       </li>
                       <li className="rounded-xl bg-card border px-3 py-2" style={{ borderColor: 'rgba(0, 184, 122, 0.35)' }}>
-                        <strong style={{ color: '#00b87a' }}>Engajamento</strong>
+                        <strong style={{ color: '#007a52' }}>Engajamento</strong>
                         <span className="text-muted-foreground"> — múltiplos meios: escolhas dentro do tema e relevância para o cotidiano.</span>
                       </li>
                     </ul>
                     <p className="text-[11px] text-muted-foreground mt-2 leading-snug">
-                      Vale para este plano, nos objetivos, atividades, avaliação e materiais — desenho para todos desde o início, sem separar a turma. O plano gerado ganha o selo <strong style={{ color: '#00b87a' }}>DUA ATIVO</strong>.
+                      Vale para este plano, nos objetivos, atividades, avaliação e materiais — desenho para todos desde o início, sem separar a turma. O plano gerado ganha o selo <strong style={{ color: '#007a52' }}>DUA ATIVO</strong>.
                     </p>
                   </div>
                 )}

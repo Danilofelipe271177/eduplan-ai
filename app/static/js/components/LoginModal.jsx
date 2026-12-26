@@ -21,6 +21,8 @@ window.LoginModal = function LoginModal({
   const [codigo, setCodigo] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState('');
+  const [errorField, setErrorField] = React.useState('');
+  const resumoErroRef = React.useRef(null);
   const [aviso, setAviso] = React.useState('');
   const [reenvioEm, setReenvioEm] = React.useState(0);
 
@@ -28,12 +30,16 @@ window.LoginModal = function LoginModal({
     if (!isLoginModalOpen) return;
     setTela(['cadastrar', 'recuperar'].indexOf(telaInicial) !== -1 ? telaInicial : 'entrar');
     if (emailInicial) setEmail(emailInicial);
-    setError('');
+    setError(''); setErrorField('');
     setAviso('');
     setSenha('');
     setSenha2('');
     setCodigo('');
   }, [isLoginModalOpen, telaInicial, emailInicial]);
+
+  React.useEffect(() => {
+    if (error && resumoErroRef.current) resumoErroRef.current.focus();
+  }, [error]);
 
   React.useEffect(() => {
     if (reenvioEm <= 0) return;
@@ -48,7 +54,7 @@ window.LoginModal = function LoginModal({
 
   const irPara = (nova) => {
     setTela(nova);
-    setError('');
+    setError(''); setErrorField('');
     setAviso('');
     setSenha('');
     setSenha2('');
@@ -67,14 +73,20 @@ window.LoginModal = function LoginModal({
     onLoginSuccess && onLoginSuccess(usuario);
   };
 
+  const mostrarErro = (mensagem, campo) => {
+    setError(mensagem);
+    setErrorField(campo || '');
+  };
+
   const falhar = (err) => {
     setIsLoading(false);
-    setError((err && err.message) || 'Não foi possível concluir. Tente novamente.');
+    const campoPorTela = { entrar: 'conta-senha', cadastrar: 'conta-email', confirmar: 'conta-codigo', recuperar: 'conta-email', redefinir: 'conta-codigo' };
+    mostrarErro((err && err.message) || 'Não foi possível concluir. Tente novamente.', campoPorTela[tela] || 'conta-email');
   };
 
   const validarEmail = () => {
     if (!emailOk) {
-      setError('Use seu e-mail institucional @educar.rn.gov.br.');
+      mostrarErro('Use seu e-mail institucional @educar.rn.gov.br.', 'conta-email');
       return false;
     }
     return true;
@@ -82,7 +94,7 @@ window.LoginModal = function LoginModal({
 
   const handleEntrar = async (e) => {
     e.preventDefault();
-    setError('');
+    setError(''); setErrorField('');
     setAviso('');
     if (!validarEmail()) return;
     setIsLoading(true);
@@ -94,12 +106,12 @@ window.LoginModal = function LoginModal({
 
   const handleCadastrar = async (e) => {
     e.preventDefault();
-    setError('');
+    setError(''); setErrorField('');
     setAviso('');
-    if (!nome.trim()) { setError('Informe seu nome.'); return; }
+    if (!nome.trim()) { mostrarErro('Informe seu nome.', 'conta-nome'); return; }
     if (!validarEmail()) return;
-    if (senha.length < 10) { setError('A senha precisa de pelo menos 10 caracteres.'); return; }
-    if (senha !== senha2) { setError('As senhas não conferem.'); return; }
+    if (senha.length < 10) { mostrarErro('A senha precisa de pelo menos 10 caracteres.', 'conta-senha-nova'); return; }
+    if (senha !== senha2) { mostrarErro('As senhas não conferem.', 'conta-senha2'); return; }
     setIsLoading(true);
     try {
       const data = await conta.cadastrar(nome, email, senha);
@@ -114,8 +126,8 @@ window.LoginModal = function LoginModal({
 
   const handleConfirmar = async (e) => {
     e.preventDefault();
-    setError('');
-    if (!/^\d{6}$/.test(codigo.trim())) { setError('Digite o código de 6 dígitos.'); return; }
+    setError(''); setErrorField('');
+    if (!/^\d{6}$/.test(codigo.trim())) { mostrarErro('Digite o código de 6 dígitos.', 'conta-codigo'); return; }
     setIsLoading(true);
     try {
       const data = await conta.confirmar(email, codigo);
@@ -125,7 +137,7 @@ window.LoginModal = function LoginModal({
 
   const handleRecuperar = async (e) => {
     e.preventDefault();
-    setError('');
+    setError(''); setErrorField('');
     setAviso('');
     if (!validarEmail()) return;
     setIsLoading(true);
@@ -140,10 +152,10 @@ window.LoginModal = function LoginModal({
 
   const handleRedefinir = async (e) => {
     e.preventDefault();
-    setError('');
+    setError(''); setErrorField('');
     if (!/^\d{6}$/.test(codigo.trim())) { setError('Digite o código de 6 dígitos.'); return; }
-    if (senha.length < 10) { setError('A nova senha precisa de pelo menos 10 caracteres.'); return; }
-    if (senha !== senha2) { setError('As senhas não conferem.'); return; }
+    if (senha.length < 10) { mostrarErro('A nova senha precisa de pelo menos 10 caracteres.', 'conta-senha-redef'); return; }
+    if (senha !== senha2) { mostrarErro('As senhas não conferem.', 'conta-senha2-redef'); return; }
     setIsLoading(true);
     try {
       const data = await conta.redefinir(email, codigo, senha);
@@ -158,7 +170,7 @@ window.LoginModal = function LoginModal({
 
   const handleReenviar = async (tipo) => {
     if (reenvioEm > 0 || isLoading) return;
-    setError('');
+    setError(''); setErrorField('');
     try {
       const data = await conta.reenviarCodigo(email, tipo);
       setAviso(data.mensagem || 'Se o e-mail puder ser usado, enviamos um novo código.');
@@ -195,7 +207,8 @@ window.LoginModal = function LoginModal({
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         className={inputClass}
-        aria-invalid={email.length > 3 && !emailOk ? 'true' : undefined}
+        aria-invalid={(email.length > 3 && !emailOk) || errorField === 'conta-email' ? 'true' : undefined}
+        aria-describedby={errorField === 'conta-email' ? 'conta-erro-resumo' : undefined}
       />
       {email.length > 3 && !emailOk && (
         <p className="text-xs text-destructive font-semibold mt-1.5">
@@ -462,8 +475,24 @@ window.LoginModal = function LoginModal({
       {(error || aviso) && (
         <div className="px-6 pt-4">
           {error && (
-            <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-xl text-xs font-semibold text-destructive" role="alert">
-              {error}
+            <div
+              id="conta-erro-resumo"
+              ref={resumoErroRef}
+              tabIndex={-1}
+              className="p-3 bg-destructive/10 border border-destructive/30 rounded-xl text-xs font-semibold text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
+              role="alert"
+              aria-labelledby="conta-erro-titulo"
+            >
+              <p id="conta-erro-titulo" className="font-bold">Há um problema</p>
+              {errorField ? (
+                <a
+                  href={'#' + errorField}
+                  className="underline underline-offset-2"
+                  onClick={(e) => { e.preventDefault(); const el = document.getElementById(errorField); if (el) el.focus(); }}
+                >
+                  {error}
+                </a>
+              ) : error}
             </div>
           )}
           {aviso && !error && (

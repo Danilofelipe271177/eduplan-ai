@@ -150,8 +150,9 @@ window.Explorer = function Explorer(props) {
               {/* 3 Selects Responsivos em Grade */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 w-full min-w-0">
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Ano / Faixa</label>
+                  <label htmlFor="explorer-ano" className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Ano / Faixa</label>
                   <select
+                    id="explorer-ano"
                     value={filters.ano}
                     onChange={e => { setFilters(prev => ({ ...prev, ano: e.target.value })); setCurrentPage(1); }}
                     className="w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
@@ -170,8 +171,9 @@ window.Explorer = function Explorer(props) {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Componente</label>
+                  <label htmlFor="explorer-componente" className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Componente</label>
                   <select
+                    id="explorer-componente"
                     value={filters.componente}
                     onChange={e => { setFilters(prev => ({ ...prev, componente: e.target.value })); setCurrentPage(1); }}
                     className="w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
@@ -184,8 +186,9 @@ window.Explorer = function Explorer(props) {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Etapa de Ensino</label>
+                  <label htmlFor="explorer-etapa" className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Etapa de Ensino</label>
                   <select
+                    id="explorer-etapa"
                     value={filters.etapa}
                     onChange={e => { setFilters(prev => ({ ...prev, etapa: e.target.value })); setCurrentPage(1); }}
                     className="w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
