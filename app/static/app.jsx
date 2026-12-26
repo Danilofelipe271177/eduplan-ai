@@ -1639,6 +1639,7 @@ function App() {
     let planData = null;
     let usedEngine = 'Google Gemini Cloud';
     let generatedByFactory = false;
+    let generationFailure = '';
     const skillsPool = (allLocalSkills && allLocalSkills.length > 0) ? allLocalSkills : (window._bncc_skills_cache || []);
     const disciplinaDerivada = deriveComponente(basket, skillsPool);
     const disciplinaManual = (novoPlanoForm.disciplinaTouched && novoPlanoForm.disciplina) ? novoPlanoForm.disciplina : '';
@@ -1666,7 +1667,7 @@ function App() {
             setAiActiveEngineName(usedEngine);
             generatedByFactory = true;
           }
-        } catch (factoryErr) { console.warn('Factory de IA falhou no plano, seguindo para o backend:', factoryErr); }
+        } catch (factoryErr) { console.warn('Factory de IA falhou no plano, seguindo para o backend:', factoryErr); generationFailure = (factoryErr && factoryErr.message) || ''; }
       }
       if (!generatedByFactory) {
         const response = await checkedFetch('/api/ai/generate-lesson-plan', {
@@ -1675,14 +1676,32 @@ function App() {
         });
         if (response.ok) {
           const data = await response.json();
-          planData = data.plan || {};
+          planData = (data.plan && Object.keys(data.plan).length > 0) ? data.plan : null;
+          if (!planData) throw new Error('O servidor não retornou um plano válido.');
           registrarUsoIaBackend(data, data.ai_engine);
           if (data.ai_engine) {
             usedEngine = data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : (data.ai_engine.includes('groq') ? 'Groq Cloud' : (data.ai_engine.includes('ollama') ? 'Ollama Local' : 'Motor Especialista BNCC'));
           }
-        } else { throw new Error("Erro na resposta do servidor."); }
+        } else {
+          let detail = '';
+          try { const errData = await response.json(); detail = errData.detail || errData.message || ''; } catch (parseErr) { /* sem corpo JSON */ }
+          throw new Error(detail || `Erro na resposta do servidor (${response.status}).`);
+        }
       }
-    } catch (serverErr) { console.warn('Erro na geração pelo servidor, ativando plano pedagogico local:', serverErr); planData = {}; }
+    } catch (serverErr) {
+      console.warn('Erro na geração do plano:', serverErr);
+      generationFailure = (serverErr && serverErr.message) || generationFailure || 'erro desconhecido';
+      planData = null;
+    }
+    // Falha/recusa não vira plano genérico nem selo: aviso honesto e
+    // tentar de novo, sem criar plano (DUA ligado ou desligado).
+    if (!planData || Object.keys(planData).length === 0) {
+      const motivo = String(generationFailure || '').replace(/^fora_de_escopo:\s*/, '');
+      showNotification(`Não foi possível gerar o plano${motivo ? `: ${motivo}` : ''}. Nenhum plano foi criado. Ajuste o tema/habilidade ou tente de novo.`, 'error');
+      setIsGenerating(false);
+      return;
+    }
+    const planoContingencia = !!(planData._contingencia || planData.aviso_contingencia);
     try {
       const currentMethodInfo = window.getMethodologyInfo(novoPlanoForm.metodologia);
       const methodLabel = `${currentMethodInfo.nome} (${currentMethodInfo.exemplos})`;
@@ -1721,7 +1740,10 @@ function App() {
         serie: serieFinal,
         duracao: `${novoPlanoForm.duracao || 100} min`, metodologia: methodLabel,
         bloom_level: novoPlanoForm.bloom_level || 'compreender', bloom_label: bloomLabelShort,
-        dua_ativo: !!novoPlanoForm.dua_ativo,
+        // Selo só com geração real com diretiva DUA: contingência
+        // nunca carimba, mesmo com o toggle ligado no formulário.
+        dua_ativo: !planoContingencia && planData.dua_ativo === true,
+        aviso_contingencia: planData.aviso_contingencia || '',
         data: _todayISO, created_at: _todayISO, badge_cor: 'border-l-primary', ai_engine: usedEngine,
         visao_geral: planData.visao_geral || `Esta aula orienta os alunos na investigacao critica e reflexao tematica sobre ${temaFinal}, articulando os conceitos de ${disciplinaFinal} com fontes primarias e secundarias.`,
         materiais_necessarios: planData.materiais_necessarios || [`Copias de textos, imagens e fontes documentais sobre ${temaFinal}.`, `Cartoes de estudo de caso e questoes orientadoras para pequenos grupos de ${disciplinaFinal}.`, 'Papel pardo, cartolinas e marcadores para producao coletiva.'],
@@ -1742,7 +1764,11 @@ function App() {
       setSavedPlans(prev => [newPlanObj, ...prev]);
       setActivePlanView(newPlanObj);
       setCurrentView('lesson_plan');
-      showNotification(`Plano gerado com sucesso via ${usedEngine}!`);
+      if (planoContingencia) {
+        showNotification('Plano de contingência criado: a IA não retornou um plano válido. Revise antes de usar; sem selo DUA.', 'error');
+      } else {
+        showNotification(`Plano gerado com sucesso via ${usedEngine}!`);
+      }
     } catch (err) { console.error(err); showNotification('Erro ao gerar plano. Tente novamente.', 'error'); }
     finally { setIsGenerating(false); }
   };
@@ -2365,7 +2391,7 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
     if (!editFieldModal || !instructionToUse) return;
     setIsAiRefining(true);
     try {
-      const planContext = { tema: editPlanData?.tema || '', disciplina: editPlanData?.disciplina || '', serie: editPlanData?.serie || '', metodologia: editPlanData?.metodologia || '' };
+      const planContext = { tema: editPlanData?.tema || '', disciplina: editPlanData?.disciplina || '', serie: editPlanData?.serie || '', metodologia: editPlanData?.metodologia || '', dua_ativo: !!editPlanData?.dua_ativo };
       const contextText = [planContext.tema, planContext.disciplina, planContext.serie, planContext.metodologia].filter(Boolean).join(' | ');
       const factory = await getEduPlanFactory();
       if (factory && typeof factory.refineField === 'function') {
