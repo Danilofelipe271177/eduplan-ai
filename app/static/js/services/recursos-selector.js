@@ -54,7 +54,7 @@ window.RecursosSelector = (function () {
     if (item.link_substituido_em) {
       return { texto: `link substituído em ${dataBr(item.link_substituido_em)}`, tom: 'ambar', substituido: true };
     }
-    if (item.link_status === 'ok' && item.link_verificado_em) {
+    if (item.link_status !== 'quebrado' && item.link_verificado_em) {
       return { texto: `✓ link conferido em ${dataBr(item.link_verificado_em)}`, tom: 'verde', substituido: false };
     }
     return { texto: 'link ainda não conferido', tom: 'cinza', substituido: false };

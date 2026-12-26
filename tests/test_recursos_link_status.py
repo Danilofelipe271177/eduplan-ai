@@ -68,6 +68,36 @@ def test_plano_salvo_substitui_quebrado_sem_quebrar(catalogo_status):
     assert rc.formatar_status_link(resolvidos[0]).startswith("link substituído em 26/12/2026")
 
 
+def test_404_isolado_nao_aposenta_segundo_confirma():
+    from scripts.verificar_links_recursos import confirmar_quebrado
+
+    assert confirmar_quebrado("quebrado", 404, {}) == "inconclusivo"
+    assert confirmar_quebrado(
+        "quebrado", 404, {"status": "ok", "http_status": 200}) == "inconclusivo"
+    assert confirmar_quebrado(
+        "quebrado", 404,
+        {"status": "inconclusivo", "http_status": 404}) == "quebrado"
+    assert confirmar_quebrado(
+        "quebrado", 410,
+        {"status": "quebrado", "http_status": 410}) == "quebrado"
+    # Vídeo privado/removido (oEmbed 401) confirma de primeira.
+    assert confirmar_quebrado("quebrado", 401, {}) == "quebrado"
+    assert confirmar_quebrado("ok", 200, {}) == "ok"
+
+
+def test_confirmado_manual_nao_cai_por_404_de_robo(catalogo_status):
+    from scripts.verificar_links_recursos import confirmar_quebrado
+
+    anterior = {"status": "inconclusivo", "http_status": 404,
+                "confirmado_manual_em": "2026-12-26",
+                "verificado_em": "2026-12-26"}
+    assert confirmar_quebrado("quebrado", 404, anterior) == "inconclusivo"
+    # Card mostra a data da conferência manual, sem inventar data nova.
+    recurso = {"url": "https://example.org/kaggle", "link_status": "inconclusivo",
+               "link_verificado_em": "2026-12-26"}
+    assert rc.formatar_status_link(recurso) == "✓ link conferido em 26/12/2026"
+
+
 def test_status_real_cobre_catalogo_com_url():
     """Arquivo de status publicado cobre todos os recursos com URL."""
     catalogo = json.loads(rc.CATALOG_PATH.read_text(encoding="utf-8"))

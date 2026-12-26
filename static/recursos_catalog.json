@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23",
+  "updated_at": "2026-12-26",
   "recursos": [
     {
       "id": "yt-matematica-fracoes-introducao",
@@ -314,23 +314,23 @@
     },
     {
       "id": "yt-ciencias-sistema-digestorio",
-      "tipo": "video",
-      "titulo": "Sistema digestório para crianças",
-      "url": "https://www.youtube.com/watch?v=EVUl_J5lny0",
-      "fonte": "YouTube — O Incrível Pontinho Azul",
-      "descricao": "Vídeo infantil que percorre os órgãos do sistema digestório e explica como o alimento é transformado em energia.",
-      "dica_professor": "Assista com a turma e pause ao final para que cada grupo monte a sequência dos órgãos em cartões (15 minutos).",
-      "dica_aluno": "Liste em ordem os órgãos por onde o alimento passa, do início ao fim.",
+      "tipo": "ferramenta",
+      "titulo": "Integração entre os sistemas digestório, respiratório, circulatório e excretor",
+      "url": "https://sme.goiania.go.gov.br/conexaoescola/ensino_fundamental/ciencias-da-natureza-relacao-entre-o-funcionamento-dos-sistemas-digestorio-respiratorio-excretor-e-circulatorio/",
+      "fonte": "Conexão Escola — SME Goiânia",
+      "descricao": "Página oficial do 5º ano com texto, vídeo e questões. Atenção ao escopo: não é só o sistema digestório — integra os sistemas digestório, respiratório, circulatório e excretor, enfoque da habilidade EF05CI07.",
+      "dica_professor": "Use o vídeo e as questões da página para que cada grupo explique como nutrientes e gases chegam às células e como os resíduos são eliminados (15 minutos).",
+      "dica_aluno": "Descreva um momento do seu dia e como cada um dos quatro sistemas participa dele.",
       "disciplina": "Ciências",
       "serie_faixa": [
         "anos_iniciais"
       ],
       "habilidades": [
-        "EF05CI06",
-        "EF05CI08"
+        "EF05CI07"
       ],
       "tags": [
         "sistema digestório",
+        "integração de sistemas",
         "nutrição"
       ]
     },
@@ -381,13 +381,13 @@
     },
     {
       "id": "yt-ciencias-estados-da-materia",
-      "tipo": "video",
-      "titulo": "Estados físicos da matéria e suas mudanças",
-      "url": "https://www.youtube.com/watch?v=cau91c3_wQc",
-      "fonte": "YouTube — O Incrível Pontinho Azul",
-      "descricao": "Aborda os estados sólido, líquido e gasoso e as mudanças de estado com exemplos do cotidiano.",
-      "dica_professor": "Faça uma demonstração com gelo e água antes do vídeo e retome as mudanças de estado ao final (15 minutos).",
-      "dica_aluno": "Cite três exemplos de mudança de estado que acontecem na sua casa.",
+      "tipo": "ferramenta",
+      "titulo": "Mudanças de estado físico da matéria – Atividade 10",
+      "url": "https://portal.educacao.go.gov.br/fundamental_dois/mudancas-de-estado-fisico-da-materia-atividade-10/",
+      "fonte": "Portal NetEscola — Secretaria de Educação de Goiás",
+      "descricao": "Página oficial de rede pública com texto, vídeo incorporado e atividades sobre os estados sólido, líquido e gasoso e as mudanças de estado: fusão, ebulição, evaporação, condensação, solidificação e sublimação.",
+      "dica_professor": "Faça uma demonstração com gelo e água, leia o texto com a turma e feche com as atividades da página (15 minutos).",
+      "dica_aluno": "Cite três exemplos de mudança de estado que acontecem na sua casa e nomeie cada mudança.",
       "disciplina": "Ciências",
       "serie_faixa": [
         "anos_iniciais",
