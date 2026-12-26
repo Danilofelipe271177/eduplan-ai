@@ -8066,12 +8066,6 @@ button, [role="button"], input, textarea, select {
 }
 .dark .bv-btn--secundario { color: #92bbf7; border-color: rgba(146, 187, 247, .5); }
 .bv-btn--secundario:hover { background: rgba(8, 102, 255, .07); }
-.bv-btn--fantasma {
-  background: transparent; border: 0; color: var(--muted-foreground, #4b5563);
-  min-height: 44px; font-size: 14px;
-}
-.bv-btn--fantasma:hover { color: #004faf; text-decoration: underline; }
-.dark .bv-btn--fantasma:hover { color: #92bbf7; }
 .bv-nota { font-size: 12.5px; line-height: 1.55; color: var(--muted-foreground, #4b5563); margin: 16px 2px 0; text-align: center; }
 @media (max-width: 820px) {
   .bv-overlay { padding: 0; align-items: stretch; }

@@ -77,10 +77,21 @@ const isDesktopView = (page: Page) => (page.viewportSize()?.width ?? 1280) >= 10
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 async function openApp(page: Page): Promise<void> {
-  // Boas-vindas da primeira abertura (Fase 1) cobre a navegação; os fluxos
-  // de filtros partem de um usuário que já a dispensou.
-  await page.addInitScript(() => {
-    try { localStorage.setItem('docenteia_boas_vindas_vista', '1'); } catch (e) { /* noop */ }
+  // Porta de entrada (2026-12-25): sem conta não se explora. Os fluxos
+  // de filtros partem de uma professora logada — sessão falsa só do
+  // teste, com a ponte interceptada para nunca tocar na conta real.
+  // A ponte fora do ar mantém o usuário guardado e os planos locais.
+  await page.context().route('https://script.google.com/**', (route) => route.abort());
+  await page.context().addInitScript(() => {
+    try {
+      localStorage.setItem('docenteia_conta_token', 'token-falso-e2e');
+      localStorage.setItem('docenteia_conta_usuario', JSON.stringify({
+        id: 'e2e-professora',
+        nome: 'Professora Teste',
+        email: 'teste@educar.rn.gov.br',
+        papel: 'professor',
+      }));
+    } catch (e) { /* noop */ }
   });
   await page.goto('/');
   await expect(navToSavedPlans(page), APP_BOOT_MSG).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
@@ -574,5 +585,32 @@ test.describe('E2E Critical Flows', () => {
     await sortTrigger.click();
     await expect(page.getByRole('option', { name: 'A-Z' })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
+  });
+});
+
+// ── Porta de entrada: sem conta não se explora (2026-12-25) ────────────────
+
+test.describe('Porta de entrada sem conta', () => {
+  test('visitante vê só boas-vindas e conta, mesmo com dispensa antiga', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      try { localStorage.setItem('docenteia_boas_vindas_vista', '1'); } catch (e) { /* noop */ }
+    });
+    await page.goto('/');
+
+    await expect(page.getByRole('button', { name: 'Criar minha conta' })).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
+    await expect(page.getByRole('button', { name: 'Já tenho conta' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Explorar sem conta/i })).toHaveCount(0);
+    await expect(navToSavedPlans(page)).toHaveCount(0);
+
+    // Entrar abre o modal de conta; fechar volta para as boas-vindas.
+    await page.getByRole('button', { name: 'Já tenho conta' }).click();
+    await expect(page.getByRole('button', { name: 'Fechar diálogo' })).toBeVisible();
+    await page.getByRole('button', { name: 'Fechar diálogo' }).click();
+    await expect(page.getByRole('button', { name: 'Criar minha conta' })).toBeVisible();
+    await expect(navToSavedPlans(page)).toHaveCount(0);
+
+    await context.close();
   });
 });

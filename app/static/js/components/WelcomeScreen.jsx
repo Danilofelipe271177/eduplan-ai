@@ -3,10 +3,9 @@
 // (2026-12-23, pedido do Danilo: "página de cadastro inicial
 // bem bonita, quando abrir a primeira vez").
 //
-// Aparece só na primeira abertura: sem sessão e sem ter
-// dispensado antes. Não prende o usuário — "Explorar sem
-// conta" segue para o Explorador e a escolha fica lembrada;
-// o caminho de volta é o botão Entrar do app. Logado nunca vê.
+// Porta de entrada sem sessão (2026-12-25, pedido do Danilo:
+// retirar o botão de visitante): sem conta não se explora —
+// as únicas saídas são criar conta ou entrar. Logado nunca vê.
 // Números conferidos no acervo: 2.330 habilidades no total,
 // 609 próprias das Diretrizes do RN, 141 do Complemento
 // BNCC Computação.
@@ -24,11 +23,12 @@
   }
 
   // Decisão pura de exibição (testável sem montar a tela).
+  // Sem sessão mostra sempre: a dispensa antiga não abre mais
+  // o Explorador sem conta.
   function deveMostrar(opcoes) {
     var o = opcoes || {};
     if (o.authUser) return false;      // logado nunca vê
     if (o.temToken) return false;      // sessão guardada restaurando
-    if (o.dispensada) return false;    // já viu/dispensou
     return true;
   }
 
@@ -63,17 +63,12 @@
     { valor: '141', rotulo: 'de Computação (BNCC)' }
   ];
 
-  window.WelcomeScreen = function WelcomeScreen({ onCriarConta, onEntrar, onExplorar }) {
+  window.WelcomeScreen = function WelcomeScreen({ onCriarConta, onEntrar }) {
     var botaoPrincipalRef = React.useRef(null);
 
     React.useEffect(function () {
       if (botaoPrincipalRef.current) botaoPrincipalRef.current.focus();
-      function aoTeclar(e) {
-        if (e.key === 'Escape') onExplorar();
-      }
-      document.addEventListener('keydown', aoTeclar);
-      return function () { document.removeEventListener('keydown', aoTeclar); };
-    }, [onExplorar]);
+    }, []);
 
     return (
       <div className="bv-overlay" role="dialog" aria-modal="true" aria-labelledby="bv-titulo">
@@ -137,13 +132,10 @@
               <button type="button" onClick={onEntrar} className="bv-btn bv-btn--secundario">
                 Já tenho conta
               </button>
-              <button type="button" onClick={onExplorar} className="bv-btn bv-btn--fantasma">
-                Explorar sem conta
-              </button>
             </div>
             <p className="bv-nota">
               Conta gratuita com seu e-mail institucional <strong>@educar.rn.gov.br</strong>.
-              Sem conta, você consulta o Explorador Curricular normalmente.
+              O acesso à DocenteIA é com a sua conta.
             </p>
           </section>
         </div>
