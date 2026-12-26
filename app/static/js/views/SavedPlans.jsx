@@ -1355,12 +1355,14 @@ const listContent = renderListContent();
               onClick={() => setIsBackupModalOpen(true)}
               className="rounded-full border border-border bg-background text-foreground font-bold text-xs sm:text-sm px-3.5 py-2 transition hover:bg-muted flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95 min-h-[48px] min-w-[48px]"
               title="Exportar ou Importar Backup de Planos (.json)"
+              aria-label="Backup e Restaurar"
             >
               <span aria-hidden="true" className="app-icon text-[16px]" data-icon="table" />
               <span className="hidden sm:inline">Backup & Restaurar</span>
             </button>
             <button
               onClick={() => setCurrentView('novo_plano')}
+              aria-label="Criar Novo Plano"
               className="rounded-full bg-primary text-primary-foreground font-bold text-xs sm:text-sm px-4 py-2 transition hover:brightness-95 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer min-h-[48px]"
             >
               <span aria-hidden="true" className="app-icon text-[16px] text-primary-foreground" data-icon="plus" />

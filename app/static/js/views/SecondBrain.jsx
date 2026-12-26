@@ -1261,13 +1261,9 @@ window.SecondBrain = function SecondBrain(props) {
 {classesList.map((cls, i) => (
                         <article
                           key={cls.id}
-                          role="button"
-                          tabIndex={0}
                           onClick={() => openGraph(cls)}
-                          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openGraph(cls))}
                           className={`nb-card nb-card--capa ${window.nbSubjectCoverClass(cls.subject)} notebook-spiral nb-card--graph-hover`}
                           style={{ '--index': i, '--i': i }}
-                          aria-label={`Caderno ${cls.name} — ${cls.subject}`}
                         >
                         <header className="nb-card__capa">
                           <p className="nb-card__capa-eyebrow">{cls.subject} • {cls.shift}</p>
@@ -1320,6 +1316,7 @@ window.SecondBrain = function SecondBrain(props) {
                                 }}
                                 className="nb-btn nb-btn-graph"
                                 title="Ver Grafo Cognitivo e Conexões Curriculares"
+                                aria-label={`Abrir grafo do caderno ${cls.name} — ${cls.subject}`}
                               >
                                 <span aria-hidden="true" className="app-icon text-[16px]" data-icon="flow-arrow" />
                                 <span>Grafo</span>
@@ -1338,6 +1335,7 @@ window.SecondBrain = function SecondBrain(props) {
                                 }}
                                 className="nb-btn nb-btn-plan"
                                 title="Criar Plano de Aula com IA para esta Turma"
+                                aria-label={`Planejar aula para ${cls.name} — ${cls.subject}`}
                               >
                                 <span aria-hidden="true" className="app-icon text-[16px]" data-icon="sparkle" />
                                 <span>Planejar Aula</span>
@@ -2050,6 +2048,29 @@ window.SecondBrain = function SecondBrain(props) {
                     {/* CORPO: CANVAS ESPACIAL COM FÍSICA & MOVIMENTAÇÃO + PAINEL LATERAL */}
                     {/* ============================================================ */}
                     <div className="nb-graph-body relative">
+                    <details className="nb-graph-text-alt no-print">
+                      <summary>Lista textual dos nós e relações do grafo</summary>
+                      <p>Alternativa ao desenho: escolha um nó para abrir os mesmos detalhes do grafo visual.</p>
+                      <ul>
+                        {filteredNodes.map((n) => (
+                          <li key={'txt-' + n.id}>
+                            <button type="button" onClick={() => { setActiveGraphNode(n); setIsMobileDetailsOpen(true); }}>
+                              {n.title}{n.subtitle || n.badge ? ' — ' + (n.subtitle || n.badge) : ''}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      {filteredEdges.length > 0 && (
+                        <ul aria-label="Relações entre os nós">
+                          {filteredEdges.map((e, i) => {
+                            const de = filteredNodes.find((n) => n.id === e.source);
+                            const para = filteredNodes.find((n) => n.id === e.target);
+                            if (!de || !para) return null;
+                            return <li key={'rel-' + i}>{de.title} conecta com {para.title}</li>;
+                          })}
+                        </ul>
+                      )}
+                    </details>
                       
                       {/* CANVAS DA REDE NEURAL (ILHA ESCURA DE FOCO + SHELL CLARO) — wrapper com margem 16px, toolbar, zoom dock, hint */}
                       <div className="nb-graph-canvas-wrapper">

@@ -314,7 +314,7 @@ window.Sidebar = function Sidebar({
             </button>
           )}
 
-          <div className="px-3 pt-2 pb-1 text-[11px] text-muted-foreground leading-snug opacity-60">
+          <div className="px-3 pt-2 pb-1 text-[11px] text-muted-foreground leading-snug">
             Produzido pelo NATE da 2ª DIREC
           </div>
         </div>

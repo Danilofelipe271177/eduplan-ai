@@ -45,7 +45,7 @@
   <script crossorigin="anonymous" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="static/styles.css?v=9.4">
+  <link rel="stylesheet" href="static/styles.css?v=9.5">
   
   <style>
     .material-symbols-outlined {
@@ -215,18 +215,18 @@
   <script type="text/babel" src="./static/js/components/CompartilharPlanoModal.jsx?v=1.0"></script>
   <script type="text/babel" src="./static/js/components/DeleteConfirmModal.jsx?v=6.0"></script>
   <script type="text/babel" src="./static/js/components/Toast.jsx?v=6.0"></script>
-  <script type="text/babel" src="./static/js/components/LoginModal.jsx?v=7.2"></script>
+  <script type="text/babel" src="./static/js/components/LoginModal.jsx?v=7.3"></script>
   <script type="text/babel" src="./static/js/components/PerfilModal.jsx?v=1.0"></script>
   <script type="text/babel" src="./static/js/components/WelcomeScreen.jsx?v=1.3"></script>
-  <script type="text/babel" src="./static/js/components/Sidebar.jsx?v=6.5"></script>
+  <script type="text/babel" src="./static/js/components/Sidebar.jsx?v=6.6"></script>
   <script type="text/babel" src="./static/js/components/MobileNav.jsx?v=6.1"></script>
-  <script type="text/babel" src="./static/js/views/Explorer.jsx?v=6.4"></script>
-  <script type="text/babel" src="./static/js/views/NovoPlano.jsx?v=6.4"></script>
+  <script type="text/babel" src="./static/js/views/Explorer.jsx?v=6.5"></script>
+  <script type="text/babel" src="./static/js/views/NovoPlano.jsx?v=6.5"></script>
   <script type="text/babel" src="./static/js/views/EditPlan.jsx?v=6.2"></script>
   <script type="text/babel" src="./static/js/views/LessonPlan.jsx?v=7.6"></script>
   <script type="text/babel" src="./static/js/components/Graph3D.jsx?v=1.0"></script>
-  <script type="text/babel" src="./static/js/views/SecondBrain.jsx?v=8.4"></script>
-  <script type="text/babel" src="./static/js/views/SavedPlans.jsx?v=6.8"></script>
+  <script type="text/babel" src="./static/js/views/SecondBrain.jsx?v=8.5"></script>
+  <script type="text/babel" src="./static/js/views/SavedPlans.jsx?v=6.9"></script>
   <script type="text/babel" src="./static/js/views/PainelPiloto.jsx?v=2.2"></script>
   <script src="./static/js/utils/app-helpers.js?v=1.0"></script>
   <script type="text/babel" src="./static/app.jsx?v=9.2"></script>
@@ -277,6 +277,41 @@
       window.deferredPWAInstallPrompt = null;
       console.log('[DocenteIA PWA] Aplicativo instalado com sucesso!');
     });
+  </script>
+
+  <!-- VLibras oficial (variante A flutuante, aprovada por Danilo em
+       2026-12-26): script externo do Governo Federal, posição direita.
+       Declarado: entra na CSP da fase 5 (frame-src/font-src para
+       vlibras.gov.br), no peso de abertura (carrega após o load, em
+       idle) e o texto selecionado é enviado ao serviço de tradução
+       (operação nova no dossiê LGPD). Não substitui intérprete. -->
+  <script>
+    (function () {
+      function carregarVLibras() {
+        if (window.__docenteiaVLibras) return;
+        window.__docenteiaVLibras = true;
+        var s = document.createElement('script');
+        s.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
+        s.async = true;
+        s.onload = function () {
+          try {
+            if (window.VLibras && window.VLibras.Widget) {
+              new window.VLibras.Widget({ rootPath: 'https://vlibras.gov.br/app', position: 'R' });
+            }
+          } catch (e) { /* VLibras fora do ar não derruba o app */ }
+        };
+        document.body.appendChild(s);
+      }
+      if (document.readyState === 'complete') {
+        if (window.requestIdleCallback) requestIdleCallback(carregarVLibras, { timeout: 4000 });
+        else setTimeout(carregarVLibras, 1500);
+      } else {
+        window.addEventListener('load', function () {
+          if (window.requestIdleCallback) requestIdleCallback(carregarVLibras, { timeout: 4000 });
+          else setTimeout(carregarVLibras, 1500);
+        });
+      }
+    })();
   </script>
 </body>
 </html>
