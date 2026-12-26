@@ -12,9 +12,13 @@ describe('fase 4 acessibilidade', () => {
   const login = ler('app/static/js/components/LoginModal.jsx');
 
   test('VLibras oficial variante A, posição direita, carga tardia', () => {
-    expect(index).toContain('https://vlibras.gov.br/app/vlibras-plugin.js');
-    expect(index).toContain("position: 'R'");
-    expect(index).toContain('requestIdleCallback');
+    // Fase 5 rota C: loader extraído para boot/vlibras.js (CSP sem
+    // unsafe-inline em script-src); o index só referencia o arquivo.
+    const loader = ler('app/static/js/boot/vlibras.js');
+    expect(index).toContain('static/js/boot/vlibras.js');
+    expect(loader).toContain('https://vlibras.gov.br/app/vlibras-plugin.js');
+    expect(loader).toContain("position: 'R'");
+    expect(loader).toContain('requestIdleCallback');
     expect(index).toContain('dossiê LGPD');
   });
 

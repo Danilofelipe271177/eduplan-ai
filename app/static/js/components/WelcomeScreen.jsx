@@ -137,6 +137,10 @@
               Conta gratuita com seu e-mail institucional <strong>@educar.rn.gov.br</strong>.
               O acesso à DocenteIA é com a sua conta.
             </p>
+            <p className="bv-nota" role="note">
+              Só digite sua senha em <strong>danilofelipe271177.github.io/eduplan-ai</strong>.
+              Nunca dite seu código.
+            </p>
           </section>
         </div>
       </div>

@@ -121,7 +121,25 @@ copyWithDirs(path.join(SRC, 'manifest.json'), path.join(OUT, 'manifest.json'));
 copyWithDirs(path.join(SRC, 'offline.html'), path.join(OUT, 'offline.html'));
 
 // index.html: sem Babel standalone, sem CDN de React, scripts compilados.
+// Fase 5 rota C (Danilo, 2026-12-26): CSP parcial via <meta> só no HTML
+// gerado — GitHub Pages não permite cabeçalho personalizado. Sem
+// 'unsafe-eval' e sem 'unsafe-inline' em script-src (scripts inline
+// extraídos para static/js/boot/). Limites da meta: frame-ancestors,
+// report-uri e report-only não funcionam; endereço oficial institucional
+// segue pendente antes de abrir para a rede.
+const CSP_META = '<meta http-equiv="Content-Security-Policy" content="'
+  + "default-src 'self'; "
+  + "script-src 'self' https://cdnjs.cloudflare.com https://vlibras.gov.br; "
+  + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://vlibras.gov.br; "
+  + "font-src 'self' data: https://fonts.gstatic.com https://unpkg.com https://vlibras.gov.br https://cdn.jsdelivr.net; "
+  + "img-src 'self' data: blob: https:; "
+  + "connect-src 'self' https://bncc-computacao-mu.vercel.app https://bncc-eduplan-ai.fly.dev https://script.google.com https://script.googleusercontent.com https://vlibras.gov.br; "
+  + "frame-src https://vlibras.gov.br; "
+  + "worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; "
+  + "form-action 'self'; object-src 'none'"
+  + '">';
 let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
+html = html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n  ' + CSP_META);
 html = html
   .replace(/<!-- Babel Standalone[\s\S]*?<\/script>\n/, '')
   .replace(/<script[^>]*unpkg\.com\/react@[^>]*><\/script>/,
