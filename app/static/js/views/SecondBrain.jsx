@@ -793,6 +793,12 @@ window.SecondBrain = function SecondBrain(props) {
 
   // Obsidian Graph: estados de interatividade, vizinhança, busca e física
   const [hoveredGraphNodeId, setHoveredGraphNodeId] = React.useState(null);
+  // Lista textual imersiva (prévia aprovada 2026-12-27): busca/filtro/
+  // ordenação e relações expansíveis, sem tirar a alternativa ao canvas.
+  const [graphListQuery, setGraphListQuery] = React.useState('');
+  const [graphListType, setGraphListType] = React.useState('all');
+  const [graphListSort, setGraphListSort] = React.useState('connected');
+  const [graphListExpandedId, setGraphListExpandedId] = React.useState(null);
   const [graphSearchQuery, setGraphSearchQuery] = React.useState('');
   const [isMobileDetailsOpen, setIsMobileDetailsOpen] = React.useState(false);
   const hasManualGraphInteractionRef = React.useRef(false);
@@ -2048,29 +2054,175 @@ window.SecondBrain = function SecondBrain(props) {
                     {/* CORPO: CANVAS ESPACIAL COM FÍSICA & MOVIMENTAÇÃO + PAINEL LATERAL */}
                     {/* ============================================================ */}
                     <div className="nb-graph-body relative">
-                    <details className="nb-graph-text-alt no-print">
-                      <summary>Lista textual dos nós e relações do grafo</summary>
-                      <p>Alternativa ao desenho: escolha um nó para abrir os mesmos detalhes do grafo visual.</p>
-                      <ul>
-                        {filteredNodes.map((n) => (
-                          <li key={'txt-' + n.id}>
-                            <button type="button" onClick={() => { setActiveGraphNode(n); setIsMobileDetailsOpen(true); }}>
-                              {n.title}{n.subtitle || n.badge ? ' — ' + (n.subtitle || n.badge) : ''}
+                    {(() => {
+                      // Lista textual imersiva: mesmos nós/arestas filtrados do
+                      // canvas (fonte única), contadores derivados dos dados.
+                      const TYPE_LABELS = { root: 'Turma', bncc: 'Habilidade', methodology: 'Metodologia', dua: 'DUA / AEE', note: 'Nota', subnote: 'Subnota', concept: 'Conceito', plan: 'Plano' };
+                      const byId = {};
+                      filteredNodes.forEach((n) => { byId[n.id] = n; });
+                      const degreeOf = {};
+                      const neighborsOf = {};
+                      filteredEdges.forEach((e) => {
+                        if (!byId[e.source] || !byId[e.target]) return;
+                        degreeOf[e.source] = (degreeOf[e.source] || 0) + 1;
+                        degreeOf[e.target] = (degreeOf[e.target] || 0) + 1;
+                        (neighborsOf[e.source] = neighborsOf[e.source] || []).push({ node: byId[e.target], direction: 'out' });
+                        (neighborsOf[e.target] = neighborsOf[e.target] || []).push({ node: byId[e.source], direction: 'in' });
+                      });
+                      const presentTypes = [...new Set(filteredNodes.map((n) => n.type))];
+                      const normalize = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                      const q = normalize(graphListQuery.trim());
+                      const listNodes = filteredNodes
+                        .filter((n) => graphListType === 'all' || n.type === graphListType)
+                        .filter((n) => !q || normalize([n.title, n.code, n.subtitle, n.badge, TYPE_LABELS[n.type]].filter(Boolean).join(' ')).includes(q))
+                        .slice()
+                        .sort((a, b) => graphListSort === 'az'
+                          ? String(a.title).localeCompare(String(b.title), 'pt-BR')
+                          : ((degreeOf[b.id] || 0) - (degreeOf[a.id] || 0)) || String(a.title).localeCompare(String(b.title), 'pt-BR'));
+                      const selectFromList = (n, focusCard) => {
+                        setActiveGraphNode(n);
+                        setHoveredGraphNodeId(n.id);
+                        setGraphListExpandedId(n.id);
+                        setIsMobileDetailsOpen(true);
+                        if (focusCard && typeof document !== 'undefined') {
+                          window.setTimeout(() => {
+                            const el = document.querySelector(`[data-graph-list-node="${CSS.escape(String(n.id))}"]`);
+                            if (el) el.focus();
+                          }, 0);
+                        }
+                      };
+                      const onListKeyDown = (e) => {
+                        if (e.key === 'Escape' && (graphListQuery || graphListType !== 'all' || graphListExpandedId)) {
+                          // Esc limpa a lista sem fechar o grafo inteiro.
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setGraphListQuery('');
+                          setGraphListType('all');
+                          setGraphListExpandedId(null);
+                          return;
+                        }
+                        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+                        const buttons = Array.from(e.currentTarget.querySelectorAll('[data-graph-list-node]'));
+                        const idx = buttons.indexOf(document.activeElement);
+                        if (idx < 0 || buttons.length === 0) return;
+                        e.preventDefault();
+                        const next = e.key === 'Home' ? 0
+                          : e.key === 'End' ? buttons.length - 1
+                          : Math.min(buttons.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1)));
+                        buttons[next].focus();
+                      };
+                      return (
+                    <details className="nb-graph-text-alt nb-graph-constellation no-print" onKeyDown={onListKeyDown}>
+                      <summary aria-label={`Nós e relações. Lista textual do grafo: ${filteredNodes.length} nós e ${filteredEdges.length} relações`}>
+                        <span className="nb-constellation__stars" aria-hidden="true"><i /><i /><i /></span>
+                        <span className="nb-constellation__heading">
+                          <strong>Nós e relações</strong>
+                          <small>Lista textual do grafo</small>
+                        </span>
+                        <span className="nb-constellation__counts">{filteredNodes.length} {filteredNodes.length === 1 ? 'nó' : 'nós'} · {filteredEdges.length} {filteredEdges.length === 1 ? 'relação' : 'relações'}</span>
+                        <span className="nb-constellation__chevron" aria-hidden="true">⌄</span>
+                      </summary>
+                      <div className="nb-constellation__toolbar">
+                        <label className="nb-constellation__search">
+                          <span>Buscar nó</span>
+                          <input
+                            type="search"
+                            value={graphListQuery}
+                            onChange={(e) => setGraphListQuery(e.target.value)}
+                            placeholder="Nome ou código"
+                            aria-label="Buscar nó por nome ou código"
+                          />
+                        </label>
+                        <div className="nb-constellation__filters" role="group" aria-label="Filtrar por tipo de nó">
+                          <button type="button" aria-pressed={graphListType === 'all'} onClick={() => setGraphListType('all')}>Todos</button>
+                          {presentTypes.map((t) => (
+                            <button key={t} type="button" aria-pressed={graphListType === t} onClick={() => setGraphListType(t)}>
+                              {TYPE_LABELS[t] || t}
                             </button>
+                          ))}
+                        </div>
+                        <label className="nb-constellation__sort">
+                          <span>Ordenar</span>
+                          <select value={graphListSort} onChange={(e) => setGraphListSort(e.target.value)} aria-label="Ordenar nós da lista">
+                            <option value="connected">Mais conectados</option>
+                            <option value="az">A–Z</option>
+                          </select>
+                        </label>
+                        <p className="nb-constellation__result" aria-live="polite">
+                          {listNodes.length} de {filteredNodes.length} {filteredNodes.length === 1 ? 'nó' : 'nós'}
+                        </p>
+                      </div>
+                      {listNodes.length === 0 ? (
+                        <div className="nb-constellation__empty">
+                          <p>Nenhum nó encontrado com essa busca ou filtro.</p>
+                          <button type="button" onClick={() => { setGraphListQuery(''); setGraphListType('all'); }}>Limpar busca e filtro</button>
+                        </div>
+                      ) : (
+                      <ul className="nb-constellation__list" aria-label="Nós do grafo">
+                        {listNodes.map((n) => {
+                          const degree = degreeOf[n.id] || 0;
+                          const neighbors = neighborsOf[n.id] || [];
+                          const isSelected = !!(activeGraphNode && activeGraphNode.id === n.id);
+                          const isNeighbor = !!(focalNodeId && focalNodeId !== n.id && connectedNodeIds.has(n.id));
+                          const isExpanded = graphListExpandedId === n.id;
+                          const typeLabel = TYPE_LABELS[n.type] || n.type;
+                          const relationsText = neighbors.length
+                            ? ` Conectado a ${neighbors.map((r) => r.node.title).join(', ')}.`
+                            : ' Sem relações visíveis.';
+                          return (
+                          <li key={'txt-' + n.id} className={`nb-constellation__card${isSelected ? ' is-selected' : ''}${isNeighbor ? ' is-neighbor' : ''}`}>
+                            <span className="nb-constellation__thread" aria-hidden="true" />
+                            <button
+                              type="button"
+                              className="nb-constellation__node"
+                              data-graph-list-node={n.id}
+                              aria-current={isSelected ? 'true' : undefined}
+                              aria-label={`${n.title}. ${typeLabel}. ${degree} ${degree === 1 ? 'conexão' : 'conexões'}.${relationsText} Abrir detalhes.`}
+                              onClick={() => selectFromList(n, false)}
+                              onMouseEnter={() => setHoveredGraphNodeId(n.id)}
+                              onMouseLeave={() => setHoveredGraphNodeId(null)}
+                              onFocus={() => setHoveredGraphNodeId(n.id)}
+                              onBlur={() => setHoveredGraphNodeId(null)}
+                            >
+                              <span className="nb-constellation__dot" aria-hidden="true" style={{ background: n.color || '#8b7cf6', boxShadow: `0 0 10px ${n.color || '#8b7cf6'}` }} />
+                              <span className="nb-constellation__node-text">
+                                <strong>{n.title}</strong>
+                                <small>{typeLabel}{n.subtitle || n.badge ? ` · ${n.subtitle || n.badge}` : ''} · {degree} {degree === 1 ? 'conexão' : 'conexões'}</small>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="nb-constellation__expand"
+                              aria-expanded={isExpanded}
+                              aria-label={`${isExpanded ? 'Recolher' : 'Ver'} relações de ${n.title}`}
+                              onClick={() => setGraphListExpandedId(isExpanded ? null : n.id)}
+                            >
+                              Relações ({neighbors.length}) {isExpanded ? '⌃' : '⌄'}
+                            </button>
+                            {isExpanded && (
+                              neighbors.length > 0 ? (
+                              <ul className="nb-constellation__relations" aria-label={`Relações de ${n.title}`}>
+                                {neighbors.map((r, i) => (
+                                  <li key={`${n.id}-rel-${r.node.id}-${i}`}>
+                                    <button type="button" onClick={() => selectFromList(r.node, true)}>
+                                      <span aria-hidden="true">{r.direction === 'out' ? '→' : '←'}</span>
+                                      {r.direction === 'out' ? ' Saindo para ' : ' Chegando de '}
+                                      {TYPE_LABELS[r.node.type] || r.node.type}: {r.node.title}
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                              ) : <p className="nb-constellation__no-relations">Sem relações visíveis neste filtro.</p>
+                            )}
                           </li>
-                        ))}
+                          );
+                        })}
                       </ul>
-                      {filteredEdges.length > 0 && (
-                        <ul aria-label="Relações entre os nós">
-                          {filteredEdges.map((e, i) => {
-                            const de = filteredNodes.find((n) => n.id === e.source);
-                            const para = filteredNodes.find((n) => n.id === e.target);
-                            if (!de || !para) return null;
-                            return <li key={'rel-' + i}>{de.title} conecta com {para.title}</li>;
-                          })}
-                        </ul>
                       )}
+                      <p className="nb-constellation__hint">Alternativa ao desenho: selecionar um nó acende o mesmo nó e os vizinhos no grafo e abre os detalhes. Setas ↑/↓ navegam, Enter seleciona, Esc limpa busca e filtro.</p>
                     </details>
+                      );
+                    })()}
                       
                       {/* CANVAS DA REDE NEURAL (ILHA ESCURA DE FOCO + SHELL CLARO) — wrapper com margem 16px, toolbar, zoom dock, hint */}
                       <div className="nb-graph-canvas-wrapper">
