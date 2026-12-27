@@ -47,8 +47,8 @@ describe('fase 4 acessibilidade', () => {
   test('caderno sem interativo aninhado e grafo com alternativa textual', () => {
     expect(secondBrain).not.toContain('aria-label={`Caderno ${cls.name}');
     expect(secondBrain).toContain('Abrir grafo do caderno');
-    expect(secondBrain).toContain('Lista textual dos nós e relações do grafo');
-    expect(secondBrain).toContain('Relações entre os nós');
+    expect(secondBrain).toContain('Lista textual do grafo');
+    expect(secondBrain).toContain('Relações de ${n.title}');
   });
 
   test('contas com resumo de erro focável ligado ao campo', () => {

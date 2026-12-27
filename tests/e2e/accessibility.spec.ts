@@ -102,7 +102,7 @@ test.describe('A11y Fase 4 — todas as telas', () => {
     await clicar(page, /Turmas|Caderno/);
     await auditar(page, 'caderno-turmas');
     await clicar(page, /Abrir grafo do caderno/);
-    await expect(page.getByText('Lista textual dos nós e relações do grafo')).toBeVisible({ timeout: BOOT });
+    await expect(page.getByText('Lista textual do grafo')).toBeVisible({ timeout: BOOT });
     await auditar(page, 'grafo');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(800);
