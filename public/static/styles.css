@@ -8852,14 +8852,18 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
   font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
 }
 .central-notif-painel {
-  position: fixed; top: 60px; right: 16px; z-index: 90;
+  position: fixed; top: 60px; right: 16px; z-index: 90; box-sizing: border-box;
   width: min(400px, calc(100vw - 32px)); max-height: calc(100vh - 76px);
-  overflow-y: auto; border-radius: 16px; border: 1px solid var(--border);
+  overflow-y: auto; overflow-x: hidden; border-radius: 16px; border: 1px solid var(--border);
   background: var(--background); color: var(--foreground);
   box-shadow: 0 18px 48px rgba(15,23,42,.22); padding: 16px;
 }
 .central-notif-cabecalho {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+}
+.central-notif-cabecalho > div { min-width: 0; }
+.central-notif-cabecalho .central-notif-acao-secundaria {
+  flex: 0 0 auto; white-space: nowrap;
 }
 .central-notif-cabecalho h2 { font-size: 18px; font-weight: 800; margin: 0; }
 .central-notif-cabecalho p { font-size: 13px; opacity: .75; margin: 2px 0 0; }
@@ -8881,36 +8885,56 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
   width: 9px; height: 9px; border-radius: 999px; background: var(--primary); flex: 0 0 auto;
 }
 .central-notif-card h3 { font-size: 15px; font-weight: 700; margin: 6px 0 4px; }
-.central-notif-card p { font-size: 14px; line-height: 1.55; margin: 0; }
-.central-notif-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.central-notif-card p { font-size: 14px; line-height: 1.55; margin: 0; overflow-wrap: break-word; }
+/* Ações hierarquizadas: primárias dividem a linha em pílulas
+   proporcionais; secundárias viram ações de texto na linha de
+   baixo (alvo de 44px mantido, sem pílula gigante). */
+.central-notif-acoes { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 12px; }
 .central-notif-acao-principal {
-  min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0;
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px;
+  border-radius: 999px; border: 0; white-space: nowrap;
   background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
 }
 .central-notif-acao-secundaria {
-  min-height: 44px; padding: 0 12px; border-radius: 999px;
+  min-height: 44px; padding: 0 10px; border-radius: 999px;
   border: 1px solid var(--border); background: transparent; color: inherit;
-  font-size: 13px; font-weight: 600; cursor: pointer;
+  font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
+.central-notif-acoes .central-notif-acao-secundaria {
+  border: 0; padding: 0 8px; opacity: .78;
+}
+.central-notif-acoes .central-notif-acao-secundaria:hover { opacity: 1; }
 .central-notif-preferencias {
-  border: 0; border-top: 1px solid var(--border); margin: 16px 0 0; padding: 12px 0 0;
+  border: 0; margin: 16px 0 0; padding: 0;
+  min-width: 0;
 }
-.central-notif-preferencias legend { font-size: 13px; font-weight: 800; padding: 0 6px 0 0; float: left; width: 100%; margin-bottom: 4px; }
+/* Sem float: o float na legend esmagava a primeira preferência
+   (largura 0, toggle fora do painel) — defeito do print de Danilo. */
+.central-notif-preferencias legend {
+  font-size: 13px; font-weight: 800; width: 100%; box-sizing: border-box;
+  border-top: 1px solid var(--border); padding: 12px 0 0; margin-bottom: 4px;
+}
 .central-notif-pref {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 44px; font-size: 14px; cursor: pointer;
+  min-height: 48px; font-size: 14px; cursor: pointer;
 }
+.central-notif-pref > span { min-width: 0; }
+/* Mesmo desenho do toggle de tema (.ui-theme-switch 52x28).
+   min-width/min-height zerados: a regra global de alvo mínimo
+   (2.75rem) inflava o switch para um círculo de 44x44. */
 .central-notif-pref input {
-  appearance: none; -webkit-appearance: none; width: 44px; height: 24px;
+  appearance: none; -webkit-appearance: none; width: 52px; height: 28px;
+  min-width: 0; min-height: 0; margin: 0; padding: 0;
   border-radius: 999px; background: #94a3b8; position: relative;
   cursor: pointer; flex: 0 0 auto; transition: background .15s;
 }
 .central-notif-pref input::after {
-  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
   border-radius: 999px; background: #fff; transition: left .15s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.18);
 }
 .central-notif-pref input:checked { background: var(--primary); }
-.central-notif-pref input:checked::after { left: 23px; }
+.central-notif-pref input:checked::after { left: 27px; }
 .central-notif-preferencias p { font-size: 12px; opacity: .75; line-height: 1.5; margin: 6px 0 0; }
 /* Painel do piloto (vidro escuro): sino e painel legíveis. */
 .bi-glass-ativo .central-notif-sino {
@@ -8925,6 +8949,9 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
     top: auto; right: 0; left: 0; bottom: 0; width: auto;
     max-height: 86vh; border-radius: 20px 20px 0 0; padding: 18px 16px 24px;
   }
+  /* Respiro à direita para as ações não ficarem sob o VLibras. */
+  .central-notif-cabecalho .central-notif-acao-secundaria { font-size: 12px; padding: 0 10px; }
+  .central-notif-acao-principal { font-size: 12px; padding: 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .central-notif-painel { scroll-behavior: auto; }
