@@ -164,3 +164,30 @@ describe('integração na barra superior', () => {
     expect(index).toContain('CentralNotificacoes.jsx?v=1.0');
   });
 });
+
+describe('layout do painel (print de Danilo, 2026-12-30)', () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, '..', 'app/static/styles.css'), 'utf8');
+  const bloco = css.slice(css.indexOf('CENTRAL DE NOTIFICAÇÕES'));
+
+  test('toggle não é inflado pela regra global de alvo mínimo', () => {
+    const input = bloco.match(/\.central-notif-pref input \{([^}]*)\}/)[1];
+    expect(input).toContain('width: 52px');
+    expect(input).toContain('height: 28px');
+    expect(input).toContain('min-width: 0');
+    expect(input).toContain('min-height: 0');
+  });
+
+  test('legend sem float (não esmaga a primeira preferência)', () => {
+    const legend = bloco.match(/\.central-notif-preferencias legend \{([^}]*)\}/)[1];
+    expect(legend).not.toContain('float');
+  });
+
+  test('painel sem rolagem horizontal e ações proporcionais', () => {
+    expect(bloco).toContain('overflow-x: hidden');
+    expect(bloco).toContain('box-sizing: border-box');
+    const principal = bloco.match(/\.central-notif-acao-principal \{([^}]*)\}/)[1];
+    expect(principal).toContain('flex: 1 1 auto');
+    expect(principal).toContain('white-space: nowrap');
+  });
+});
