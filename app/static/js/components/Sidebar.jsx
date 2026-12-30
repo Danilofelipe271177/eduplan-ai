@@ -42,8 +42,6 @@ window.Sidebar = function Sidebar({
   currentView,
   setCurrentView,
   savedPlans,
-  isDarkMode,
-  setIsDarkMode,
   setIsAiSettingsModalOpen,
   authUser,
   authPapel,
@@ -273,14 +271,10 @@ window.Sidebar = function Sidebar({
 
         </div>
 
-        {/* Rodapé: tema, conta, crédito */}
+        {/* Rodapé: conta e crédito. O toggle Modo Claro/Escuro saiu
+            da sidebar em 2026-12-30 (pedido de Danilo): vive na barra
+            superior direita da página (app.jsx). */}
         <div className="flex flex-col gap-1 border-t border-border pt-2 pb-1">
-          <window.ThemeToggle
-            key={String(isDarkMode)}
-            isDarkMode={isDarkMode}
-            onToggle={() => setIsDarkMode(prev => !prev)}
-          />
-
           {authUser ? (
             <div>
               <div className="sidebar-user-row">

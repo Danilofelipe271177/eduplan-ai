@@ -8746,3 +8746,82 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 .nb-constellation__result { margin-bottom: 0; }
+
+/* ============================================================
+   BARRA SUPERIOR + TEMA NO TOPO DIREITO (2026-12-30)
+   Pedido de Danilo: toggle Modo Claro fora da sidebar, no canto
+   superior direito, e botões do topo organizados/profissionais.
+   Sem redesenho: mesma paleta, mesmo toggle, mesmos botões —
+   só lugar, alinhamento, alturas e espaçamento uniformes.
+   Cluster (desktop e celular): conexão, instalar, [perfil no
+   celular] e tema por último. Alvos de toque >= 44px.
+   ============================================================ */
+.topbar-desktop-app {
+  min-height: 52px;
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.topbar-acoes {
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 8px; flex-wrap: nowrap;
+}
+.topbar-estado { height: 36px; white-space: nowrap; }
+.topbar-instalar { height: 36px; min-height: 36px; white-space: nowrap; }
+.topbar-perfil {
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; flex: 0 0 auto;
+}
+.topbar-perfil:focus-visible,
+.topbar-instalar:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+/* O toggle não estica mais (tt-root era width:100% na sidebar):
+   rótulo + pílula juntos, divisor sutil antes do tema. */
+.topbar-acoes .tt-root {
+  width: auto; gap: 10px; flex: 0 0 auto;
+  padding-left: 12px; margin-left: 4px;
+  border-left: 1px solid var(--border);
+}
+.topbar-acoes .tt-label { font-size: 14px; }
+/* Cabeçalho da tela gruda abaixo da barra superior no desktop. */
+@media (min-width: 768px) {
+  .plan-header { top: 52px; }
+}
+/* Cluster de ações do cabeçalho das telas: alturas iguais,
+   espaçamento uniforme, sem quebra de rótulo em duas linhas. */
+.plan-header__actions { gap: 8px; }
+.plan-header__actions > button,
+.plan-header__actions > div:not(.plan-actions) {
+  min-height: 44px; white-space: nowrap;
+}
+.plan-header__actions > button { flex: 0 0 auto; }
+.plan-header .plan-pill { min-height: 32px; white-space: nowrap; flex: 0 0 auto; }
+/* Painel do piloto: barra superior em vidro, como a moldura dele;
+   rótulo do tema legível sobre o fundo escuro nos dois temas. */
+.bi-glass-ativo .topbar-desktop-app {
+  background: linear-gradient(160deg, rgba(16,32,58,.82), rgba(8,16,32,.78));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(160,200,255,.18);
+  color: #f4f8ff;
+}
+.bi-glass-ativo .topbar-acoes .tt-root {
+  --tt-ink: #d9eeea; --tt-canvas: #0b1614;
+  border-left-color: rgba(160,200,255,.18);
+}
+.bi-glass-ativo .topbar-mobile-app .tt-root {
+  --tt-ink: #d9eeea; --tt-canvas: #0b1614;
+  border-left-color: rgba(160,200,255,.18);
+}
+/* Barra desktop fixa: o sticky não gruda aqui (ancestral com
+   overflow-x-hidden vira o scrollport — medido em 2026-12-30,
+   a barra saía da tela ao rolar). Fixa à direita da sidebar,
+   com respiro igual no corpo para não cobrir o conteúdo. */
+@media (min-width: 768px) {
+  .topbar-desktop-app {
+    position: fixed; top: 0; right: 0; left: 256px; z-index: 40;
+  }
+  .corpo-principal-app { padding-top: 52px; }
+}

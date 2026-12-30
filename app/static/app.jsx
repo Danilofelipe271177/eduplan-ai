@@ -2493,8 +2493,6 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
           currentView={currentView}
           setCurrentView={setCurrentView}
           savedPlans={savedPlans}
-          isDarkMode={isDarkMode}
-          setIsDarkMode={setIsDarkMode}
           setIsAiSettingsModalOpen={setIsAiSettingsModalOpen}
           authUser={authUser}
           authPapel={authUsuario ? authUsuario.papel : ''}
@@ -2509,7 +2507,28 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
         />
 
       {/* CORPO PRINCIPAL (MAIN CANVAS) */}
-      <div className="flex-1 flex flex-col min-h-screen w-full min-w-0 max-w-full overflow-x-hidden md:ml-64 pb-36 md:pb-8">
+      <div className="corpo-principal-app flex-1 flex flex-col min-h-screen w-full min-w-0 max-w-full overflow-x-hidden md:ml-64 pb-36 md:pb-8">
+
+        {/* BARRA SUPERIOR DESKTOP — utilidades no canto superior
+            direito, tema por último (pedido de Danilo, 2026-12-30:
+            o toggle Modo Claro saiu da sidebar). Ordem do cluster:
+            estado da conexão, instalar (quando houver) e tema.
+            No celular a topbar abaixo já cumpre esse papel. */}
+          <header className="topbar-desktop-app hidden md:flex sticky top-0 z-40 items-center justify-end px-6 lg:px-8 bg-background border-b border-border">
+            <div className="topbar-acoes">
+              <div className={`topbar-estado inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-bold border ${isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-[#00b87a]' : 'bg-amber-500'}`}></span>
+                <span>{isOnline ? 'Online' : 'Offline'}</span>
+              </div>
+              {canInstallPWA && (
+                <button onClick={handleTriggerPWAInstall} className="topbar-instalar px-3.5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer">
+                  <span aria-hidden="true" className="app-icon text-[14px]" data-icon="device-mobile" />
+                  <span>Instalar</span>
+                </button>
+              )}
+              <window.ThemeToggle key={String(isDarkMode)} isDarkMode={isDarkMode} onToggle={() => setIsDarkMode(prev => !prev)} />
+            </div>
+          </header>
 
         {/* TOP BAR MOBILE PWA NATIVA */}
           <header className="topbar-mobile-app md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex flex-col shadow-xs">
@@ -2520,13 +2539,13 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
                 EduPlan <span className="bg-accent text-primary font-mono text-xs px-1 py-0.2 rounded">PWA</span>
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`}>
+            <div className="topbar-acoes">
+              <div className={`topbar-estado inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-bold border ${isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-[#00b87a]' : 'bg-amber-500'}`}></span>
                 <span>{isOnline ? 'Online' : 'Offline'}</span>
               </div>
               {canInstallPWA && (
-                <button onClick={handleTriggerPWAInstall} className="px-2.5 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95 transition">
+                <button onClick={handleTriggerPWAInstall} className="topbar-instalar px-3.5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95 transition">
                   <span aria-hidden="true" className="app-icon text-[13px]" data-icon="device-mobile" />
                   <span>Instalar</span>
                 </button>
@@ -2535,7 +2554,7 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
                 onClick={() => authUser ? setIsPerfilModalOpen(true) : abrirConta('entrar')}
                 title={authUser ? ('Ver perfil de ' + authUser) : 'Entrar'}
                 aria-label={authUser ? ('Ver perfil de ' + authUser) : 'Entrar'}
-                className={`p-2 rounded-full transition-colors cursor-pointer ${authUser ? 'text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted'}`}
+                className={`topbar-perfil rounded-full transition-colors cursor-pointer ${authUser ? 'text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted'}`}
               >
                 <span aria-hidden="true" className="app-icon text-[20px]" style={{fontVariationSettings: authUser ? "'FILL' 1" : "'FILL' 0"}} data-icon="user-circle" />
               </button>
