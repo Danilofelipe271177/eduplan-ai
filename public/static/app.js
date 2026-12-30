@@ -3171,7 +3171,23 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
     "aria-hidden": "true",
     className: "app-icon text-[14px]",
     "data-icon": "device-mobile"
-  }), /*#__PURE__*/React.createElement("span", null, "Instalar")), /*#__PURE__*/React.createElement(window.ThemeToggle, {
+  }), /*#__PURE__*/React.createElement("span", null, "Instalar")), window.CentralNotificacoesBell && /*#__PURE__*/React.createElement(window.CentralNotificacoesBell, {
+    dono: authUsuario ? String(authUsuario.id || authUsuario.email || 'local') : 'local',
+    turmas: classesList,
+    planos: savedPlans,
+    catalogo: allLocalSkills,
+    onVerLacunas: () => setCurrentView('second_brain'),
+    onPlanejar: n => {
+      if (n.acaoCodigo) setBasket([n.acaoCodigo]);
+      preserveNovoPlanoForm();
+      setNovoPlanoForm(prev => ({
+        ...prev,
+        disciplina: n.disciplina || prev.disciplina,
+        class_id: n.turmaId || prev.class_id
+      }));
+      setCurrentView('novo_plano');
+    }
+  }), /*#__PURE__*/React.createElement(window.ThemeToggle, {
     key: String(isDarkMode),
     isDarkMode: isDarkMode,
     onToggle: () => setIsDarkMode(prev => !prev)
@@ -3215,7 +3231,23 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
       fontVariationSettings: authUser ? "'FILL' 1" : "'FILL' 0"
     },
     "data-icon": "user-circle"
-  })), /*#__PURE__*/React.createElement(window.ThemeToggle, {
+  })), window.CentralNotificacoesBell && /*#__PURE__*/React.createElement(window.CentralNotificacoesBell, {
+    dono: authUsuario ? String(authUsuario.id || authUsuario.email || 'local') : 'local',
+    turmas: classesList,
+    planos: savedPlans,
+    catalogo: allLocalSkills,
+    onVerLacunas: () => setCurrentView('second_brain'),
+    onPlanejar: n => {
+      if (n.acaoCodigo) setBasket([n.acaoCodigo]);
+      preserveNovoPlanoForm();
+      setNovoPlanoForm(prev => ({
+        ...prev,
+        disciplina: n.disciplina || prev.disciplina,
+        class_id: n.turmaId || prev.class_id
+      }));
+      setCurrentView('novo_plano');
+    }
+  }), /*#__PURE__*/React.createElement(window.ThemeToggle, {
     key: String(isDarkMode),
     isDarkMode: isDarkMode,
     onToggle: () => setIsDarkMode(prev => !prev),
