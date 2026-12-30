@@ -6449,22 +6449,24 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .plan-header--modal { position: static; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .plan-header--modal .plan-header__inner { padding: 12px 16px; }
 
-/* Mobile (<=640px): cabeçalho em uma linha; as ações formam uma faixa rolável
-   horizontalmente para não recortar botões de outras telas (LessonPlan,
-   NovoPlano, PageHero, SkillCatalogModal). O Editor escopa seu próprio layout
-   em .plan-header--editor abaixo. */
+/* Mobile (<=640px): cabeçalho em duas linhas (auditoria 2026-12-30).
+   Em uma linha só, o título truncava ("Explor…", "Ca…") e a ação
+   principal saía cortada na borda direita com rolagem escondida
+   (Explorador, Meus Planos, Caderno). Linha 1: ícone + título inteiro;
+   linha 2: selo à esquerda e ações à direita, quebrando se preciso.
+   Mesmo desenho já aprovado na variante Editor abaixo. */
 @media (max-width: 640px) {
-  .plan-header__title { font-size: 16px; }
+  .plan-header__inner { flex-wrap: wrap; row-gap: 8px; column-gap: 8px; }
+  .plan-header__main { flex: 1 1 100%; min-height: 44px; gap: 8px; }
+  .plan-header__text { flex: 1 1 auto; min-width: 0; }
+  .plan-header__title { font-size: 16px; white-space: normal; overflow: visible; text-overflow: clip; }
   .plan-header__sub { display: none; }
-  /* `min-width: 0` permite encolher; `overflow-x: auto` evita recorte quando as
-     ações não cabem nos ~358px úteis de um viewport de 390px. */
+  .plan-header .plan-pill { order: 2; flex: 0 0 auto; white-space: nowrap; }
   .plan-header__actions {
-    min-width: 0; flex: 1 1 auto; flex-wrap: nowrap; overflow-x: auto;
-    scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    padding-bottom: 2px;
+    order: 3; min-width: 0; flex: 1 1 auto; flex-wrap: wrap;
+    justify-content: flex-end; row-gap: 8px;
   }
   .plan-header__actions .plan-btn { white-space: nowrap; flex: 0 0 auto; }
-  .plan-header__actions::-webkit-scrollbar { display: none; }
 }
 
 /* Mobile (<=640px) — exclusivo do Editor do Plano de Aula.
@@ -8410,6 +8412,14 @@ button, [role="button"], input, textarea, select {
 }
 @media (max-width:640px){
   .mp-row{grid-template-columns:4px 40px minmax(0,1fr) auto;height:68px;padding-right:8px}
+  /* Plano expandido: título quebra em 2 linhas + metadados; com a altura
+     fixa de 68px o detalhe sobrepunha a linha de metadados (2026-12-30). */
+  .mp-plan--open .mp-row{height:auto;min-height:68px;padding-top:10px;padding-bottom:10px}
+  /* Escopo (Todos/Meus/Compartilhados) quebra em 2 linhas no celular:
+     pílula de raio total virava um oval gigante. Raio menor e largura
+     cheia só nesse recorte; desktop intacto. */
+  [aria-label="Escopo dos planos"]{display:flex;width:100%;border-radius:24px}
+  [aria-label="Escopo dos planos"]>button{flex:1 1 auto}
   .mp-icon{width:40px;height:40px}
   .mp-cell--data,.mp-cell--dur{display:none}
   .mp-meta{display:none}
@@ -8477,6 +8487,15 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
 .nb-graph-zoom-dock { gap: 8px; }
 .nb-graph-zoom-btn { width: auto; min-width: 44px; height: 44px; padding: 0 8px; flex: none; gap: 4px; }
 .nb-graph-zoom-dock { z-index: 30; }
+/* Auditoria 2026-12-30: o restyle Obsidian acima fixa left:12px e
+   sobrescreve o left:50% móvel, mas o translateX(-50%) da regra móvel
+   continuava valendo — o dock saía metade para fora da tela no celular.
+   Restaura o centramento só no recorte móvel. */
+@media (max-width: 640px) {
+  /* bottom também: o restyle fixa 12px e o dock caía sobre o toggle
+     "Detalhes do nó" (48px) do rodapé móvel. */
+  .nb-graph-zoom-dock { left: 50%; transform: translateX(-50%); bottom: calc(48px + 12px); }
+}
 
 /* Modal de habilidade compacto azul (prévia aprovada 2026-12-26,
    UI/UX Pro Max): densidade por espaçamento, alvos 44px, âmbar só
