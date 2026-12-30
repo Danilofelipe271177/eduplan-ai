@@ -2526,6 +2526,21 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
                   <span>Instalar</span>
                 </button>
               )}
+              {window.CentralNotificacoesBell && (
+                <window.CentralNotificacoesBell
+                  dono={authUsuario ? String(authUsuario.id || authUsuario.email || 'local') : 'local'}
+                  turmas={classesList}
+                  planos={savedPlans}
+                  catalogo={allLocalSkills}
+                  onVerLacunas={() => setCurrentView('second_brain')}
+                  onPlanejar={(n) => {
+                    if (n.acaoCodigo) setBasket([n.acaoCodigo]);
+                    preserveNovoPlanoForm();
+                    setNovoPlanoForm(prev => ({ ...prev, disciplina: n.disciplina || prev.disciplina, class_id: n.turmaId || prev.class_id }));
+                    setCurrentView('novo_plano');
+                  }}
+                />
+              )}
               <window.ThemeToggle key={String(isDarkMode)} isDarkMode={isDarkMode} onToggle={() => setIsDarkMode(prev => !prev)} />
             </div>
           </header>
@@ -2558,6 +2573,21 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
               >
                 <span aria-hidden="true" className="app-icon text-[20px]" style={{fontVariationSettings: authUser ? "'FILL' 1" : "'FILL' 0"}} data-icon="user-circle" />
               </button>
+              {window.CentralNotificacoesBell && (
+                <window.CentralNotificacoesBell
+                  dono={authUsuario ? String(authUsuario.id || authUsuario.email || 'local') : 'local'}
+                  turmas={classesList}
+                  planos={savedPlans}
+                  catalogo={allLocalSkills}
+                  onVerLacunas={() => setCurrentView('second_brain')}
+                  onPlanejar={(n) => {
+                    if (n.acaoCodigo) setBasket([n.acaoCodigo]);
+                    preserveNovoPlanoForm();
+                    setNovoPlanoForm(prev => ({ ...prev, disciplina: n.disciplina || prev.disciplina, class_id: n.turmaId || prev.class_id }));
+                    setCurrentView('novo_plano');
+                  }}
+                />
+              )}
               <window.ThemeToggle key={String(isDarkMode)} isDarkMode={isDarkMode} onToggle={() => setIsDarkMode(prev => !prev)} showLabel={false} />
             </div>
             </div>

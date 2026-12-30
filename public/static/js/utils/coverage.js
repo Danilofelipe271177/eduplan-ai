@@ -164,7 +164,13 @@
         total: total,
         taught: n,
         pct: total > 0 ? Math.min(100, (n / total) * 100) : null,
-        codes: Array.from(counted[dim]).sort()
+        codes: Array.from(counted[dim]).sort(),
+        // Lacunas reais da dimensão (denominador − trabalhadas),
+        // para a Central de Notificações sugerir a próxima habilidade
+        // sem recalcular denominador fora daqui.
+        missing: Array.from(totals[dim]).filter(function (code) {
+          return !counted[dim].has(code);
+        }).sort()
       };
     }
 
