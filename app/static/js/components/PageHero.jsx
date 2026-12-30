@@ -1,6 +1,8 @@
 // ============================================================
 // PAGE HERO — cabeçalho de seção estilo Twitter/X
-// Superfície plana, sem gradiente; borda inferior sutil.
+// Superfície plana, sem gradiente. A linha divisória é a do
+// PlanPageHeader interno (.plan-header border-bottom) — o wrapper
+// não repete a borda, senão aparecem duas linhas (2026-12-30).
 // ============================================================
 window.PageHero = function PageHero({
   badgeIcon,
@@ -14,7 +16,7 @@ window.PageHero = function PageHero({
   breadcrumb
 }) {
   return (
-    <div className="w-full min-w-0 pb-4 mb-5 border-b border-border">
+    <div className="w-full min-w-0 pb-4 mb-5">
       {breadcrumb && breadcrumb.length > 0 && (
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-outline mb-2">
           {breadcrumb.map((crumb, idx) => (
