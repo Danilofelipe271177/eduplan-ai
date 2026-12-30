@@ -46,10 +46,9 @@ window.Sidebar = function Sidebar({
   currentView,
   setCurrentView,
   savedPlans,
-  isDarkMode,
-  setIsDarkMode,
   setIsAiSettingsModalOpen,
   authUser,
+  authPapel,
   onLoginClick,
   onLogout,
   onProfileClick,
@@ -155,7 +154,7 @@ window.Sidebar = function Sidebar({
   })();
   const navItemClass = active => `sidebar-nav-item${active ? ' active' : ''}`;
   return /*#__PURE__*/React.createElement("aside", {
-    className: "fixed left-0 top-0 h-full w-64 hidden md:flex flex-col justify-between px-3 py-4 z-40 bg-sidebar border-r border-sidebar-border select-none"
+    className: "sidebar-app fixed left-0 top-0 h-full w-64 hidden md:flex flex-col justify-between px-3 py-4 z-40 bg-sidebar border-r border-sidebar-border select-none"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col h-full justify-between overflow-y-auto"
   }, /*#__PURE__*/React.createElement("div", {
@@ -164,7 +163,7 @@ window.Sidebar = function Sidebar({
     className: "sidebar-logo-zone flex justify-center"
   }, /*#__PURE__*/React.createElement(window.EduPlanLogo, {
     size: "md",
-    variant: "icon-only",
+    variant: "full",
     subtitle: "\xC1rea do Professor",
     onClick: () => setCurrentView('explorer')
   })), /*#__PURE__*/React.createElement("button", {
@@ -221,7 +220,27 @@ window.Sidebar = function Sidebar({
     className: "text-left leading-tight flex-1"
   }, "Meus Planos"), savedPlans && savedPlans.length > 0 && /*#__PURE__*/React.createElement("span", {
     className: `sidebar-badge ${currentView === 'saved_plans' ? 'active' : 'inactive'}`
-  }, savedPlans.length)))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+  }, savedPlans.length)))), String(authPapel || '').toLowerCase() === 'administrador' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "sidebar-section-label"
+  }, "Administra\xE7\xE3o"), /*#__PURE__*/React.createElement("nav", {
+    className: "flex flex-col gap-0.5",
+    "aria-label": "Administra\xE7\xE3o"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setCurrentView('painel_piloto'),
+    "aria-current": currentView === 'painel_piloto' ? 'page' : undefined,
+    className: navItemClass(currentView === 'painel_piloto')
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "app-icon text-[20px] shrink-0 transition-none",
+    style: {
+      fontVariationSettings: currentView === 'painel_piloto' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400"
+    },
+    "aria-hidden": "true",
+    "data-icon": "chart-bar"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "text-left leading-tight flex-1"
+  }, "Painel do piloto"), /*#__PURE__*/React.createElement("span", {
+    className: `sidebar-badge ${currentView === 'painel_piloto' ? 'active' : 'inactive'}`
+  }, "BI")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
     className: "sidebar-section-label"
   }, "Status"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setIsAiSettingsModalOpen(true),
@@ -243,11 +262,7 @@ window.Sidebar = function Sidebar({
     className: "text-[11px] text-muted-foreground leading-tight mt-0.5 truncate w-full"
   }, shortSubText))))), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col gap-1 border-t border-border pt-2 pb-1"
-  }, /*#__PURE__*/React.createElement(window.ThemeToggle, {
-    key: String(isDarkMode),
-    isDarkMode: isDarkMode,
-    onToggle: () => setIsDarkMode(prev => !prev)
-  }), authUser ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }, authUser ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "sidebar-user-row"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
@@ -277,6 +292,6 @@ window.Sidebar = function Sidebar({
     className: "app-icon text-[18px]",
     "data-icon": "sign-in"
   }), /*#__PURE__*/React.createElement("span", null, "Entrar")), /*#__PURE__*/React.createElement("div", {
-    className: "px-3 pt-2 pb-1 text-[11px] text-muted-foreground leading-snug opacity-60"
+    className: "px-3 pt-2 pb-1 text-[11px] text-muted-foreground leading-snug"
   }, "Produzido pelo NATE da 2\xAA DIREC"))));
 };

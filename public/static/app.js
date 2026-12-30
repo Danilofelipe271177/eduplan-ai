@@ -580,6 +580,18 @@ window.EduPlanSupportMaterial = {
   normalize: normalizeSupportMaterialResponse,
   hasContent: temConteudoMaterial
 };
+
+// Medição de uso de IA do piloto (ponte v4): registra só sucesso
+// real do backend. O caminho Nano/factory registra na AIFactory,
+// então aqui não há contagem dupla. Fire-and-forget: falha do
+// registro nunca quebra nem atrasa a geração.
+const registrarUsoIaBackend = (resultado, engine) => {
+  try {
+    if (window.DocenteConta && typeof window.DocenteConta.registrarUsoIa === 'function') {
+      window.DocenteConta.registrarUsoIa(resultado, engine);
+    }
+  } catch (e) {/* medição nunca quebra a geração */}
+};
 function App() {
   // Views: 'explorer' | 'novo_plano' (fluxo interno) | 'lesson_plan' (fluxo interno) | 'saved_plans' | 'edit_plan' (fluxo interno) | 'second_brain'
   const [currentView, setCurrentView] = useState('explorer');
@@ -687,20 +699,12 @@ function App() {
   const [loginTelaInicial, setLoginTelaInicial] = useState('entrar');
   const [loginEmailInicial, setLoginEmailInicial] = useState('');
   const [isPerfilModalOpen, setIsPerfilModalOpen] = useState(false);
-  // Boas-vindas da primeira abertura: sem sessão e sem ter dispensado.
-  const [mostrarBoasVindas, setMostrarBoasVindas] = useState(() => {
-    if (!window.BoasVindas) return false;
-    const u = window.DocenteConta ? window.DocenteConta.usuarioGuardado() : null;
-    return window.BoasVindas.deveMostrar({
-      authUser: u ? u.nome || u.email : '',
-      temToken: !!(window.DocenteConta && window.DocenteConta.tokenGuardado()),
-      dispensada: window.BoasVindas.dispensada()
-    });
-  });
-  const fecharBoasVindas = () => {
-    if (window.BoasVindas) window.BoasVindas.marcarVista();
-    setMostrarBoasVindas(false);
-  };
+  // Porta de entrada (2026-12-25, pedido do Danilo: retirar o
+  // botão de visitante): sem sessão, só boas-vindas e conta —
+  // o app não renderiza para visitante, nem com a dispensa antiga
+  // guardada no aparelho. Token sem usuário guardado é sessão
+  // restaurando: espera a restauração antes de mostrar a porta.
+  const [restaurandoSessao, setRestaurandoSessao] = useState(() => !!(window.DocenteConta && window.DocenteConta.tokenGuardado() && !window.DocenteConta.usuarioGuardado()));
   const abrirConta = (tela, email) => {
     setLoginTelaInicial(['cadastrar', 'recuperar'].indexOf(tela) !== -1 ? tela : 'entrar');
     setLoginEmailInicial(email || '');
@@ -736,7 +740,8 @@ function App() {
     duracao: '100',
     recursos: '',
     metodologia: 'investigativa',
-    bloom_level: 'compreender'
+    bloom_level: 'compreender',
+    dua_ativo: false
   });
 
   // Quem pré-preenche o plano (grafo/caderno) marca preservação: o reset ao
@@ -1227,7 +1232,8 @@ function App() {
         duracao: '100',
         recursos: '',
         metodologia: 'investigativa',
-        bloom_level: 'compreender'
+        bloom_level: 'compreender',
+        dua_ativo: false
       });
       setSugestedObjectives('');
       setObjectivesApproved(false);
@@ -1573,6 +1579,7 @@ function App() {
         if (cancelled) return;
         setAuthUser(u ? u.nome || u.email : '');
         setAuthUsuario(u || null);
+        setRestaurandoSessao(false);
       });
     }
     const onUnauthorized = () => {
@@ -1882,7 +1889,8 @@ function App() {
         filename: ragDocName || null,
         provider: aiSettings.provider || 'auto',
         bloom_level: novoPlanoForm.bloom_level || 'compreender',
-        bloom_label: bloomLabel
+        bloom_label: bloomLabel,
+        dua_ativo: !!novoPlanoForm.dua_ativo
       };
       const factory = await getEduPlanFactory();
       if (factory && typeof factory.generateObjectives === 'function') {
@@ -1913,6 +1921,7 @@ function App() {
         const data = await resp.json();
         const objs = toObjectiveLines(data.objectives || []);
         if (objs.length > 0) {
+          registrarUsoIaBackend(data, data.ai_engine);
           setSugestedObjectives(objs.join('\n'));
           setObjectivesApproved(true);
           if (data.ai_engine) setAiActiveEngineName(data.ai_engine);
@@ -1948,6 +1957,7 @@ function App() {
     let planData = null;
     let usedEngine = 'Google Gemini Cloud';
     let generatedByFactory = false;
+    let generationFailure = '';
     const skillsPool = allLocalSkills && allLocalSkills.length > 0 ? allLocalSkills : window._bncc_skills_cache || [];
     const disciplinaDerivada = deriveComponente(basket, skillsPool);
     const disciplinaManual = novoPlanoForm.disciplinaTouched && novoPlanoForm.disciplina ? novoPlanoForm.disciplina : '';
@@ -1961,7 +1971,8 @@ function App() {
         methodology: novoPlanoForm.metodologia,
         bloom_level: novoPlanoForm.bloom_level || 'compreender',
         bloom_label: bloomLabel,
-        custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Todas as atividades, objetivos e avaliação devem priorizar esse nível cognitivo.`,
+        dua_ativo: !!novoPlanoForm.dua_ativo,
+        custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Objetivos e ticket de saída nesse nível cognitivo; atividades progridem até ele (sondagem pode ficar abaixo).`,
         classroom_description: turmaDescricao,
         curated_objectives: sugestedObjectives,
         document_id: ragDocId || null,
@@ -1989,6 +2000,7 @@ function App() {
           }
         } catch (factoryErr) {
           console.warn('Factory de IA falhou no plano, seguindo para o backend:', factoryErr);
+          generationFailure = factoryErr && factoryErr.message || '';
         }
       }
       if (!generatedByFactory) {
@@ -2001,18 +2013,35 @@ function App() {
         });
         if (response.ok) {
           const data = await response.json();
-          planData = data.plan || {};
+          planData = data.plan && Object.keys(data.plan).length > 0 ? data.plan : null;
+          if (!planData) throw new Error('O servidor não retornou um plano válido.');
+          registrarUsoIaBackend(data, data.ai_engine);
           if (data.ai_engine) {
             usedEngine = data.ai_engine.includes('gemini') ? 'Google Gemini Cloud' : data.ai_engine.includes('groq') ? 'Groq Cloud' : data.ai_engine.includes('ollama') ? 'Ollama Local' : 'Motor Especialista BNCC';
           }
         } else {
-          throw new Error("Erro na resposta do servidor.");
+          let detail = '';
+          try {
+            const errData = await response.json();
+            detail = errData.detail || errData.message || '';
+          } catch (parseErr) {/* sem corpo JSON */}
+          throw new Error(detail || `Erro na resposta do servidor (${response.status}).`);
         }
       }
     } catch (serverErr) {
-      console.warn('Erro na geração pelo servidor, ativando plano pedagogico local:', serverErr);
-      planData = {};
+      console.warn('Erro na geração do plano:', serverErr);
+      generationFailure = serverErr && serverErr.message || generationFailure || 'erro desconhecido';
+      planData = null;
     }
+    // Falha/recusa não vira plano genérico nem selo: aviso honesto e
+    // tentar de novo, sem criar plano (DUA ligado ou desligado).
+    if (!planData || Object.keys(planData).length === 0) {
+      const motivo = String(generationFailure || '').replace(/^fora_de_escopo:\s*/, '');
+      showNotification(`Não foi possível gerar o plano${motivo ? `: ${motivo}` : ''}. Nenhum plano foi criado. Ajuste o tema/habilidade ou tente de novo.`, 'error');
+      setIsGenerating(false);
+      return;
+    }
+    const planoContingencia = !!(planData._contingencia || planData.aviso_contingencia);
     try {
       const currentMethodInfo = window.getMethodologyInfo(novoPlanoForm.metodologia);
       const methodLabel = `${currentMethodInfo.nome} (${currentMethodInfo.exemplos})`;
@@ -2056,6 +2085,10 @@ function App() {
         metodologia: methodLabel,
         bloom_level: novoPlanoForm.bloom_level || 'compreender',
         bloom_label: bloomLabelShort,
+        // Selo só com geração real com diretiva DUA: contingência
+        // nunca carimba, mesmo com o toggle ligado no formulário.
+        dua_ativo: !planoContingencia && planData.dua_ativo === true,
+        aviso_contingencia: planData.aviso_contingencia || '',
         data: _todayISO,
         created_at: _todayISO,
         badge_cor: 'border-l-primary',
@@ -2092,7 +2125,11 @@ function App() {
       setSavedPlans(prev => [newPlanObj, ...prev]);
       setActivePlanView(newPlanObj);
       setCurrentView('lesson_plan');
-      showNotification(`Plano gerado com sucesso via ${usedEngine}!`);
+      if (planoContingencia) {
+        showNotification('Plano de contingência criado: a IA não retornou um plano válido. Revise antes de usar; sem selo DUA.', 'error');
+      } else {
+        showNotification(`Plano gerado com sucesso via ${usedEngine}!`);
+      }
     } catch (err) {
       console.error(err);
       showNotification('Erro ao gerar plano. Tente novamente.', 'error');
@@ -2252,6 +2289,7 @@ function App() {
 <table style="width:100%;border-bottom:2.5pt solid #1e1b4b;padding-bottom:8pt;margin-bottom:12pt;"><tr><td><span style="font-size:9.5pt;font-weight:bold;color:#312e81;text-transform:uppercase;">${serieComponente}</span></td><td style="text-align:right;"><span style="background-color:#eef2ff;border:1pt solid #c7d2fe;border-radius:10pt;padding:2pt 8pt;font-size:8.5pt;font-weight:bold;color:#3730a3;">Alinhado a BNCC & Diretrizes do RN</span></td></tr>
 <tr><td colspan="2" style="padding-top:6pt;"><h1>${tema}</h1></td></tr>
 ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#475569;">${auditoria}</td></tr>` : ''}
+${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="background-color:#00b87a;color:#ffffff;border-radius:10pt;padding:2pt 8pt;font-size:8.5pt;font-weight:bold;">DUA ATIVO</span></td></tr>` : ''}
 <tr><td colspan="2"><table style="background-color:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:6pt 10pt;"><tr><td style="font-size:9.5pt;"><strong>Duracao:</strong> ${duracao}</td><td style="font-size:9.5pt;"><strong>Metodologia:</strong> ${metodologia}</td><td style="font-size:9.5pt;text-align:right;"><strong>Motor IA:</strong> <span style="font-family:Consolas,monospace;color:#64748b;">${aiEngine}</span></td></tr></table></td></tr></table>
 <div class="avoid-break"><h2>1. Visao Geral da Aula</h2><p style="text-align:justify;">${visaoGeral}</p></div>
 <div class="avoid-break"><h2>2. Habilidades da BNCC & Diretrizes do RN</h2>${habilidades.map(h => `<table style="background-color:#f8fafc;border:1pt solid #cbd5e1;border-radius:6pt;margin-bottom:6pt;"><tr><td style="width:85pt;background-color:#1e1b4b;color:#fff;font-weight:bold;font-family:Consolas,monospace;font-size:9.5pt;text-align:center;padding:6pt 4pt;">${escapeHtml(h.codigo || 'BNCC')}</td><td style="padding:6pt 10pt;font-size:10pt;color:#1e293b;text-align:justify;">${escapeHtml(h.descricao)}</td></tr></table>`).join('')}</div>
@@ -2533,6 +2571,14 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   const [supportMaterial, setSupportMaterial] = useState(null);
   const [supportPreset, setSupportPreset] = useState(null);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+  // Janela de instruções do Google Docs (EduDocs.abrir dispara o evento
+  // com o resultado real da cópia/aba; ver services/google-docs.js).
+  const [docsExport, setDocsExport] = useState(null);
+  useEffect(() => {
+    const aoExportarDocs = evento => setDocsExport(evento.detail || null);
+    window.addEventListener('eduplan:docs-export', aoExportarDocs);
+    return () => window.removeEventListener('eduplan:docs-export', aoExportarDocs);
+  }, []);
   const [geminiNanoReady, setGeminiNanoReady] = useState(false);
   const [geminiNanoMessage, setGeminiNanoMessage] = useState('');
   const GEMINI_NANO_HINT = 'Gemini Nano indisponível — use Chrome 131+ (desktop) e ative em chrome://flags/#optimization-guide-on-device-model.';
@@ -2618,6 +2664,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       bncc_code,
       tone: 'neutro',
       bloom_level: p.bloom_level || 'compreender',
+      dua_ativo: !!p.dua_ativo,
       num_questions: preset.num_questions || 5,
       num_slides: 6,
       num_options: preset.num_options || 4,
@@ -2711,6 +2758,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
           provider: 'auto'
         }));
         data = normalizeSupportMaterialResponse(resposta, nanoPendente ? 'nuvem' : 'Nuvem');
+        if (data && temConteudoMaterial(data)) registrarUsoIaBackend(data, data.ai_engine);
         engine = data.ai_engine || 'nuvem';
       }
 
@@ -2959,7 +3007,8 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         tema: editPlanData?.tema || '',
         disciplina: editPlanData?.disciplina || '',
         serie: editPlanData?.serie || '',
-        metodologia: editPlanData?.metodologia || ''
+        metodologia: editPlanData?.metodologia || '',
+        dua_ativo: !!editPlanData?.dua_ativo
       };
       const contextText = [planContext.tema, planContext.disciplina, planContext.serie, planContext.metodologia].filter(Boolean).join(' | ');
       const factory = await getEduPlanFactory();
@@ -3003,6 +3052,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
       });
       const data = await res.json();
       if (data.status === 'success' && data.refined_value) {
+        registrarUsoIaBackend(data, data.ai_engine);
         setEditFieldModal(prev => ({
           ...prev,
           fieldValue: data.refined_value
@@ -3046,18 +3096,56 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   // RENDER
   // ============================================================
 
+  // Sem sessão não há app: boas-vindas com Criar minha conta /
+  // Já tenho conta e o modal de conta (cadastro, confirmação,
+  // recuperação). Fechar o modal volta para as boas-vindas;
+  // entrar abre o app; sair volta para cá.
+  if (!authUser && !authUsuario) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden"
+    }, /*#__PURE__*/React.createElement(window.Toast, {
+      toastMessage: toastMessage
+    }), !isLoginModalOpen && !restaurandoSessao && window.WelcomeScreen && /*#__PURE__*/React.createElement(window.WelcomeScreen, {
+      onCriarConta: () => abrirConta('cadastrar'),
+      onEntrar: () => abrirConta('entrar')
+    }), !isLoginModalOpen && !restaurandoSessao && !window.WelcomeScreen && /*#__PURE__*/React.createElement("div", {
+      className: "m-auto flex flex-col items-center gap-3 p-6 text-center"
+    }, /*#__PURE__*/React.createElement("p", {
+      className: "font-bold"
+    }, "DocenteIA"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => abrirConta('cadastrar'),
+      className: "px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold cursor-pointer"
+    }, "Criar minha conta"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => abrirConta('entrar'),
+      className: "px-4 py-2 rounded-xl border border-border font-bold cursor-pointer"
+    }, "J\xE1 tenho conta")), /*#__PURE__*/React.createElement(window.LoginModal, {
+      isLoginModalOpen: isLoginModalOpen,
+      setIsLoginModalOpen: setIsLoginModalOpen,
+      telaInicial: loginTelaInicial,
+      emailInicial: loginEmailInicial,
+      onLoginSuccess: u => {
+        setAuthUser(u ? u.nome || u.email || '' : '');
+        setAuthUsuario(u || null);
+      },
+      showNotification: showNotification
+    }));
+  }
+
+  // Painel do piloto (BI): tema glassmorphism escuro só nesta tela,
+  // aprovado por Danilo em 2026-12-24; resto do app intacto.
   return /*#__PURE__*/React.createElement("div", {
-    className: "flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden"
+    className: `flex min-h-screen bg-background text-on-surface w-full max-w-full min-w-0 overflow-x-hidden${currentView === 'painel_piloto' && String(authUsuario && authUsuario.papel || '').toLowerCase() === 'administrador' ? ' bi-glass-ativo' : ''}`
   }, /*#__PURE__*/React.createElement(window.Toast, {
     toastMessage: toastMessage
   }), /*#__PURE__*/React.createElement(window.Sidebar, {
     currentView: currentView,
     setCurrentView: setCurrentView,
     savedPlans: savedPlans,
-    isDarkMode: isDarkMode,
-    setIsDarkMode: setIsDarkMode,
     setIsAiSettingsModalOpen: setIsAiSettingsModalOpen,
     authUser: authUser,
+    authPapel: authUsuario ? authUsuario.papel : '',
     onLoginClick: () => abrirConta('entrar'),
     onLogout: handleLogout,
     onProfileClick: () => setIsPerfilModalOpen(true),
@@ -3067,9 +3155,28 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     aiProvider: aiSettings.provider || 'auto',
     aiEnginePhase: aiEnginePhase
   }), /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 flex flex-col min-h-screen w-full min-w-0 max-w-full overflow-x-hidden md:ml-64 pb-36 md:pb-8"
+    className: "corpo-principal-app flex-1 flex flex-col min-h-screen w-full min-w-0 max-w-full overflow-x-hidden md:ml-64 pb-36 md:pb-8"
   }, /*#__PURE__*/React.createElement("header", {
-    className: "md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex flex-col shadow-xs"
+    className: "topbar-desktop-app hidden md:flex sticky top-0 z-40 items-center justify-end px-6 lg:px-8 bg-background border-b border-border"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "topbar-acoes"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `topbar-estado inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-bold border ${isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`
+  }, /*#__PURE__*/React.createElement("span", {
+    className: `w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-[#00b87a]' : 'bg-amber-500'}`
+  }), /*#__PURE__*/React.createElement("span", null, isOnline ? 'Online' : 'Offline')), canInstallPWA && /*#__PURE__*/React.createElement("button", {
+    onClick: handleTriggerPWAInstall,
+    className: "topbar-instalar px-3.5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon text-[14px]",
+    "data-icon": "device-mobile"
+  }), /*#__PURE__*/React.createElement("span", null, "Instalar")), /*#__PURE__*/React.createElement(window.ThemeToggle, {
+    key: String(isDarkMode),
+    isDarkMode: isDarkMode,
+    onToggle: () => setIsDarkMode(prev => !prev)
+  }))), /*#__PURE__*/React.createElement("header", {
+    className: "topbar-mobile-app md:hidden sticky top-0 z-40 px-3.5 py-2.5 bg-background border-b border-border flex flex-col shadow-xs"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between w-full"
   }, /*#__PURE__*/React.createElement("div", {
@@ -3084,14 +3191,14 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
   }, "EduPlan ", /*#__PURE__*/React.createElement("span", {
     className: "bg-accent text-primary font-mono text-xs px-1 py-0.2 rounded"
   }, "PWA"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2"
+    className: "topbar-acoes"
   }, /*#__PURE__*/React.createElement("div", {
-    className: `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`
+    className: `topbar-estado inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-bold border ${isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'}`
   }, /*#__PURE__*/React.createElement("span", {
     className: `w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-[#00b87a]' : 'bg-amber-500'}`
   }), /*#__PURE__*/React.createElement("span", null, isOnline ? 'Online' : 'Offline')), canInstallPWA && /*#__PURE__*/React.createElement("button", {
     onClick: handleTriggerPWAInstall,
-    className: "px-2.5 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95 transition"
+    className: "topbar-instalar px-3.5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95 transition"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon text-[13px]",
@@ -3100,7 +3207,7 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     onClick: () => authUser ? setIsPerfilModalOpen(true) : abrirConta('entrar'),
     title: authUser ? 'Ver perfil de ' + authUser : 'Entrar',
     "aria-label": authUser ? 'Ver perfil de ' + authUser : 'Entrar',
-    className: `p-2 rounded-full transition-colors cursor-pointer ${authUser ? 'text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted'}`
+    className: `topbar-perfil rounded-full transition-colors cursor-pointer ${authUser ? 'text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon text-[20px]",
@@ -3295,7 +3402,9 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     setIsBackupModalOpen: setIsBackupModalOpen,
     exportPlanToA4PDF: exportPlanToA4PDF,
     getSubjectColors: window.getSubjectColors || getSubjectColors
-  })), isRagPreviewOpen && ragDocText && /*#__PURE__*/React.createElement("div", {
+  })), currentView === 'painel_piloto' && window.PainelPiloto && /*#__PURE__*/React.createElement(window.PainelPiloto, {
+    authPapel: authUsuario ? authUsuario.papel : ''
+  }), isRagPreviewOpen && ragDocText && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in"
   }, /*#__PURE__*/React.createElement("div", {
     className: "bg-card rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-card relative border border-border overflow-hidden"
@@ -3401,19 +3510,6 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     isTestingAi: isTestingAi,
     aiTestResult: aiTestResult,
     onRefreshChromeAi: refreshChromeAiStatus
-  }), mostrarBoasVindas && !authUser && window.WelcomeScreen && /*#__PURE__*/React.createElement(window.WelcomeScreen, {
-    onCriarConta: () => {
-      fecharBoasVindas();
-      abrirConta('cadastrar');
-    },
-    onEntrar: () => {
-      fecharBoasVindas();
-      abrirConta('entrar');
-    },
-    onExplorar: () => {
-      fecharBoasVindas();
-      setCurrentView('explorer');
-    }
   }), window.PerfilModal && /*#__PURE__*/React.createElement(window.PerfilModal, {
     isOpen: isPerfilModalOpen,
     onClose: () => setIsPerfilModalOpen(false),
@@ -3426,6 +3522,12 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
     onLogout: () => {
       setIsPerfilModalOpen(false);
       handleLogout();
+    },
+    onExcluirConta: async senha => {
+      await window.DocenteConta.excluirConta(senha);
+      setIsPerfilModalOpen(false);
+      handleLogout();
+      showNotification('Conta excluída.');
     }
   }), /*#__PURE__*/React.createElement(window.LoginModal, {
     isLoginModalOpen: isLoginModalOpen,
@@ -3481,10 +3583,22 @@ ${auditoria ? `<tr><td colspan="2" style="padding-top:2pt;font-size:9pt;color:#4
         doFetch: checkedFetch
       });
     }
-  }), /*#__PURE__*/React.createElement(window.MobileNav, {
+  }), docsExport && window.DocsExportModal ? /*#__PURE__*/React.createElement(window.DocsExportModal, {
+    aberto: true,
+    html: docsExport.html,
+    texto: docsExport.texto,
+    titulo: docsExport.titulo,
+    copiado: docsExport.copiado,
+    abaAberta: docsExport.abaAberta,
+    formato: docsExport.formato,
+    motivo: docsExport.motivo,
+    onDownloadDocx: docsExport.onDownloadDocx || undefined,
+    onClose: () => setDocsExport(null)
+  }) : null, /*#__PURE__*/React.createElement(window.MobileNav, {
     currentView: currentView,
     setCurrentView: setCurrentView,
-    savedPlans: savedPlans
+    savedPlans: savedPlans,
+    authPapel: authUsuario ? authUsuario.papel : ''
   }));
 }
 
