@@ -8886,24 +8886,62 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
 }
 .central-notif-card h3 { font-size: 15px; font-weight: 700; margin: 6px 0 4px; }
 .central-notif-card p { font-size: 14px; line-height: 1.55; margin: 0; overflow-wrap: break-word; }
-/* Ações hierarquizadas: primárias dividem a linha em pílulas
-   proporcionais; secundárias viram ações de texto na linha de
-   baixo (alvo de 44px mantido, sem pílula gigante). */
-.central-notif-acoes { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 12px; }
-.central-notif-acao-principal {
-  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px;
-  border-radius: 999px; border: 0; white-space: nowrap;
-  background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
-}
+/* Botões modernizados (Impeccable layout/polish, 2026-12-30):
+   hierarquia em três níveis dentro da linguagem do sistema —
+   destaque preenchido (Planejar), tonal (Ver lacunas) e discreto
+   com cara de botão (Marcar como lida/Dispensar). Raio de 12px,
+   o mesmo dos cards, em vez da pílula gigante; alturas uniformes
+   de 44px, ícone + rótulo centrados, respiro regular de 8px. */
+.central-notif-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.central-notif-acao-principal,
 .central-notif-acao-secundaria {
-  min-height: 44px; padding: 0 10px; border-radius: 999px;
-  border: 1px solid var(--border); background: transparent; color: inherit;
-  font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 0 14px; border-radius: 12px;
+  font-size: 13px; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s;
 }
+.central-notif-acao-principal svg,
+.central-notif-acao-secundaria svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.central-notif-acao-principal:active,
+.central-notif-acao-secundaria:active { transform: scale(.98); }
+.central-notif-acao-principal {
+  flex: 1 1 auto; min-width: 0; border: 1px solid transparent;
+  background: var(--primary); color: #fff; font-weight: 700;
+}
+.central-notif-acao-destaque { box-shadow: 0 4px 14px rgba(8,102,255,.28); }
+.central-notif-acao-destaque:hover { background: #0653d1; }
+.central-notif-acao-tonal {
+  background: rgba(8,102,255,.10); color: #0653d1;
+  border-color: rgba(8,102,255,.22);
+}
+.central-notif-acao-tonal:hover { background: rgba(8,102,255,.17); }
+.dark .central-notif-acao-tonal {
+  background: rgba(125,180,255,.16); color: #7db4ff;
+  border-color: rgba(125,180,255,.30);
+}
+.dark .central-notif-acao-tonal:hover { background: rgba(125,180,255,.24); }
+.central-notif-acao-secundaria {
+  border: 1px solid var(--border); background: transparent; color: inherit;
+  font-weight: 600;
+}
+.central-notif-acao-secundaria:hover { background: var(--muted, rgba(8,102,255,.08)); }
 .central-notif-acoes .central-notif-acao-secundaria {
-  border: 0; padding: 0 8px; opacity: .78;
+  flex: 1 1 auto; min-width: 0; opacity: .82;
 }
 .central-notif-acoes .central-notif-acao-secundaria:hover { opacity: 1; }
+/* "Marcar todas como lidas": compacto, alinhado ao título,
+   mesmo raio e ícone dos demais botões do painel. */
+.central-notif-marcar-todas {
+  padding: 0 12px; font-size: 12.5px; font-weight: 700;
+  color: #0653d1; border-color: rgba(8,102,255,.30);
+  background: rgba(8,102,255,.06);
+}
+.central-notif-marcar-todas:hover { background: rgba(8,102,255,.13); }
+.dark .central-notif-marcar-todas {
+  color: #7db4ff; border-color: rgba(125,180,255,.35);
+  background: rgba(125,180,255,.12);
+}
+.dark .central-notif-marcar-todas:hover { background: rgba(125,180,255,.20); }
 .central-notif-preferencias {
   border: 0; margin: 16px 0 0; padding: 0;
   min-width: 0;
@@ -8944,6 +8982,13 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
   background: linear-gradient(160deg, rgba(16,32,58,.97), rgba(8,16,32,.97));
   color: #f4f8ff; border-color: rgba(160,200,255,.25);
 }
+.bi-glass-ativo .central-notif-acao-tonal,
+.bi-glass-ativo .central-notif-marcar-todas {
+  background: rgba(125,180,255,.16); color: #bcd8ff;
+  border-color: rgba(160,200,255,.35);
+}
+.bi-glass-ativo .central-notif-acao-secundaria { border-color: rgba(160,200,255,.30); }
+.bi-glass-ativo .central-notif-acao-secundaria:hover { background: rgba(125,180,255,.14); }
 @media (max-width: 767px) {
   .central-notif-painel {
     top: auto; right: 0; left: 0; bottom: 0; width: auto;
@@ -8951,8 +8996,14 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
   }
   /* Respiro à direita para as ações não ficarem sob o VLibras. */
   .central-notif-cabecalho .central-notif-acao-secundaria { font-size: 12px; padding: 0 10px; }
-  .central-notif-acao-principal { font-size: 12px; padding: 0 8px; }
+  .central-notif-acao-principal { font-size: 12.5px; padding: 0 10px; gap: 6px; }
+  .central-notif-acao-principal svg,
+  .central-notif-acao-secundaria svg { width: 15px; height: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .central-notif-painel { scroll-behavior: auto; }
+  .central-notif-acao-principal,
+  .central-notif-acao-secundaria { transition: none; }
+  .central-notif-acao-principal:active,
+  .central-notif-acao-secundaria:active { transform: none; }
 }

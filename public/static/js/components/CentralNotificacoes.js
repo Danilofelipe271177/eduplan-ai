@@ -28,6 +28,44 @@
       fn();
     });
   }
+
+  // Ícones dos botões (traço consistente com o sino, 24x24).
+  function icone(paths, largura) {
+    return /*#__PURE__*/React.createElement("svg", {
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: largura || 2.2,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": "true"
+    }, paths);
+  }
+  var ICONES = {
+    lacunas: icone(/*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("circle", {
+      cx: "11",
+      cy: "11",
+      r: "7"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "m21 21-4.3-4.3"
+    }))),
+    planejar: icone(/*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("path", {
+      d: "M12 20h9"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"
+    }))),
+    lida: icone(/*#__PURE__*/React.createElement("path", {
+      d: "M20 6 9 17l-5-5"
+    }), 2.4),
+    dispensar: icone(/*#__PURE__*/React.createElement("path", {
+      d: "M18 6 6 18M6 6l12 12"
+    }), 2.4),
+    todas: icone(/*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("path", {
+      d: "M18 6 7 17l-4-4"
+    }), /*#__PURE__*/React.createElement("path", {
+      d: "m22 10-7.5 7.5L13 16"
+    })), 2.4)
+  };
   function lerEstado(dono) {
     try {
       var bruto = localStorage.getItem(window.CentralNotificacoes.chaveArmazenamento(dono));
@@ -231,7 +269,7 @@
       return !n.lida;
     }) && /*#__PURE__*/React.createElement("button", {
       type: "button",
-      className: "central-notif-acao-secundaria",
+      className: "central-notif-acao-secundaria central-notif-marcar-todas",
       onClick: function () {
         atualizar(function (e) {
           e.notificacoes.forEach(function (n) {
@@ -239,7 +277,7 @@
           });
         });
       }
-    }, "Marcar todas como lidas")), store.nano === 'verificando' && /*#__PURE__*/React.createElement("p", {
+    }, ICONES.todas, /*#__PURE__*/React.createElement("span", null, "Marcar todas como lidas"))), store.nano === 'verificando' && /*#__PURE__*/React.createElement("p", {
       className: "central-notif-vazio"
     }, "Verificando o Gemini Nano neste aparelho\u2026"), store.nano === 'indisponivel' && /*#__PURE__*/React.createElement("div", {
       className: "central-notif-vazio"
@@ -262,7 +300,7 @@
         className: "central-notif-acoes"
       }, n.tipo === 'lacunas' || n.tipo === 'cobertura' ? /*#__PURE__*/React.createElement("button", {
         type: "button",
-        className: "central-notif-acao-principal",
+        className: "central-notif-acao-principal central-notif-acao-tonal",
         onClick: function () {
           atualizar(function (e) {
             var alvo = e.notificacoes.find(function (x) {
@@ -273,9 +311,9 @@
           setAberto(false);
           if (props.onVerLacunas) props.onVerLacunas(n);
         }
-      }, "Ver lacunas") : null, n.acaoCodigo && /*#__PURE__*/React.createElement("button", {
+      }, ICONES.lacunas, /*#__PURE__*/React.createElement("span", null, "Ver lacunas")) : null, n.acaoCodigo && /*#__PURE__*/React.createElement("button", {
         type: "button",
-        className: "central-notif-acao-principal",
+        className: "central-notif-acao-principal central-notif-acao-destaque",
         onClick: function () {
           atualizar(function (e) {
             var alvo = e.notificacoes.find(function (x) {
@@ -286,7 +324,7 @@
           setAberto(false);
           if (props.onPlanejar) props.onPlanejar(n);
         }
-      }, "Planejar esta habilidade"), !n.lida && /*#__PURE__*/React.createElement("button", {
+      }, ICONES.planejar, /*#__PURE__*/React.createElement("span", null, "Planejar esta habilidade")), !n.lida && /*#__PURE__*/React.createElement("button", {
         type: "button",
         className: "central-notif-acao-secundaria",
         onClick: function () {
@@ -297,7 +335,7 @@
             if (alvo) alvo.lida = true;
           });
         }
-      }, "Marcar como lida"), /*#__PURE__*/React.createElement("button", {
+      }, ICONES.lida, /*#__PURE__*/React.createElement("span", null, "Marcar como lida")), /*#__PURE__*/React.createElement("button", {
         type: "button",
         className: "central-notif-acao-secundaria",
         onClick: function () {
@@ -308,7 +346,7 @@
             if (alvo) alvo.dispensada = true;
           });
         }
-      }, "Dispensar")));
+      }, ICONES.dispensar, /*#__PURE__*/React.createElement("span", null, "Dispensar"))));
     })), nanoOk && /*#__PURE__*/React.createElement("fieldset", {
       className: "central-notif-preferencias"
     }, /*#__PURE__*/React.createElement("legend", null, "Receber insights de"), CN.TIPOS.map(function (tipo) {
