@@ -25,6 +25,28 @@
     store.ouvintes.forEach(function (fn) { fn(); });
   }
 
+  // Ícones dos botões (traço consistente com o sino, 24x24).
+  function icone(paths, largura) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth={largura || 2.2} strokeLinecap="round"
+        strokeLinejoin="round" aria-hidden="true">{paths}</svg>
+    );
+  }
+  var ICONES = {
+    lacunas: icone(<React.Fragment>
+      <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+    </React.Fragment>),
+    planejar: icone(<React.Fragment>
+      <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </React.Fragment>),
+    lida: icone(<path d="M20 6 9 17l-5-5" />, 2.4),
+    dispensar: icone(<path d="M18 6 6 18M6 6l12 12" />, 2.4),
+    todas: icone(<React.Fragment>
+      <path d="M18 6 7 17l-4-4" /><path d="m22 10-7.5 7.5L13 16" />
+    </React.Fragment>, 2.4)
+  };
+
   function lerEstado(dono) {
     try {
       var bruto = localStorage.getItem(window.CentralNotificacoes.chaveArmazenamento(dono));
@@ -218,13 +240,13 @@
                 <p>Insights das suas turmas, redigidos pelo Gemini Nano</p>
               </div>
               {visiveis.some(function (n) { return !n.lida; }) && (
-                <button type="button" className="central-notif-acao-secundaria"
+                <button type="button" className="central-notif-acao-secundaria central-notif-marcar-todas"
                   onClick={function () {
                     atualizar(function (e) {
                       e.notificacoes.forEach(function (n) { n.lida = true; });
                     });
                   }}>
-                  Marcar todas como lidas
+                  {ICONES.todas}<span>Marcar todas como lidas</span>
                 </button>
               )}
             </header>
@@ -261,7 +283,7 @@
                       <p>{n.texto}</p>
                       <div className="central-notif-acoes">
                         {n.tipo === 'lacunas' || n.tipo === 'cobertura' ? (
-                          <button type="button" className="central-notif-acao-principal"
+                          <button type="button" className="central-notif-acao-principal central-notif-acao-tonal"
                             onClick={function () {
                               atualizar(function (e) {
                                 var alvo = e.notificacoes.find(function (x) { return x.id === n.id; });
@@ -270,11 +292,11 @@
                               setAberto(false);
                               if (props.onVerLacunas) props.onVerLacunas(n);
                             }}>
-                            Ver lacunas
+                            {ICONES.lacunas}<span>Ver lacunas</span>
                           </button>
                         ) : null}
                         {n.acaoCodigo && (
-                          <button type="button" className="central-notif-acao-principal"
+                          <button type="button" className="central-notif-acao-principal central-notif-acao-destaque"
                             onClick={function () {
                               atualizar(function (e) {
                                 var alvo = e.notificacoes.find(function (x) { return x.id === n.id; });
@@ -283,7 +305,7 @@
                               setAberto(false);
                               if (props.onPlanejar) props.onPlanejar(n);
                             }}>
-                            Planejar esta habilidade
+                            {ICONES.planejar}<span>Planejar esta habilidade</span>
                           </button>
                         )}
                         {!n.lida && (
@@ -294,7 +316,7 @@
                                 if (alvo) alvo.lida = true;
                               });
                             }}>
-                            Marcar como lida
+                            {ICONES.lida}<span>Marcar como lida</span>
                           </button>
                         )}
                         <button type="button" className="central-notif-acao-secundaria"
@@ -304,7 +326,7 @@
                               if (alvo) alvo.dispensada = true;
                             });
                           }}>
-                          Dispensar
+                          {ICONES.dispensar}<span>Dispensar</span>
                         </button>
                       </div>
                     </li>

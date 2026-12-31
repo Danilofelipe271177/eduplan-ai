@@ -161,7 +161,7 @@ describe('integração na barra superior', () => {
 
   test('scripts registrados no index', () => {
     expect(index).toContain('central-notificacoes.js?v=1.0');
-    expect(index).toContain('CentralNotificacoes.jsx?v=1.0');
+    expect(index).toContain('CentralNotificacoes.jsx?v=1.1');
   });
 });
 
@@ -188,6 +188,38 @@ describe('layout do painel (print de Danilo, 2026-12-30)', () => {
     expect(bloco).toContain('box-sizing: border-box');
     const principal = bloco.match(/\.central-notif-acao-principal \{([^}]*)\}/)[1];
     expect(principal).toContain('flex: 1 1 auto');
-    expect(principal).toContain('white-space: nowrap');
+    const base = bloco.match(/\.central-notif-acao-principal,\n\.central-notif-acao-secundaria \{([^}]*)\}/)[1];
+    expect(base).toContain('white-space: nowrap');
+  });
+});
+
+describe('botões modernizados (Impeccable, print de Danilo 2026-12-30)', () => {
+  const ler = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+  const css = ler('app/static/styles.css');
+  const bloco = css.slice(css.indexOf('CENTRAL DE NOTIFICAÇÕES'));
+  const componente = ler('app/static/js/components/CentralNotificacoes.jsx');
+
+  test('hierarquia: Planejar em destaque, Ver lacunas tonal', () => {
+    expect(componente).toContain('central-notif-acao-principal central-notif-acao-destaque');
+    expect(componente).toContain('central-notif-acao-principal central-notif-acao-tonal');
+    expect(bloco).toContain('.central-notif-acao-tonal');
+    expect(bloco).toContain('.dark .central-notif-acao-tonal');
+  });
+
+  test('raio consistente com os cards, sem pílula gigante', () => {
+    const base = bloco.match(/\.central-notif-acao-principal,\n\.central-notif-acao-secundaria \{([^}]*)\}/)[1];
+    expect(base).toContain('border-radius: 12px');
+    expect(base).toContain('min-height: 44px');
+    expect(base).not.toContain('999px');
+  });
+
+  test('secundárias com cara de botão e ícones em todos', () => {
+    const sec = bloco.match(/\.central-notif-acoes \.central-notif-acao-secundaria \{([^}]*)\}/)[1];
+    expect(sec).not.toContain('border: 0');
+    ['ICONES.lacunas', 'ICONES.planejar', 'ICONES.lida',
+     'ICONES.dispensar', 'ICONES.todas'].forEach((i) => {
+      expect(componente).toContain(i);
+    });
+    expect(componente).toContain('central-notif-marcar-todas');
   });
 });
