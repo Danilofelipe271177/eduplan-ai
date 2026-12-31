@@ -223,3 +223,24 @@ describe('botões modernizados (Impeccable, print de Danilo 2026-12-30)', () => 
     expect(componente).toContain('central-notif-marcar-todas');
   });
 });
+
+describe('sino sem círculo (print de Danilo 2026-12-30)', () => {
+  const ler = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+  const css = ler('app/static/styles.css');
+  const bloco = css.slice(css.indexOf('CENTRAL DE NOTIFICAÇÕES'));
+
+  test('sem borda nem fundo circular, alvo de 44px mantido', () => {
+    const sino = bloco.match(/\.central-notif-sino \{([^}]*)\}/)[1];
+    expect(sino).toContain('border: none');
+    expect(sino).toContain('background: transparent');
+    expect(sino).not.toContain('999px');
+    expect(sino).toContain('width: 44px');
+    expect(sino).toContain('height: 44px');
+  });
+
+  test('vidro do Painel também sem círculo', () => {
+    const vidro = bloco.match(/\.bi-glass-ativo \.central-notif-sino \{([^}]*)\}/)[1];
+    expect(vidro).toContain('background: transparent');
+    expect(vidro).not.toContain('border-color');
+  });
+});

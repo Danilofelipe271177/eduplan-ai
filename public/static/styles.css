@@ -8832,11 +8832,13 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
    celular. Mesma paleta do sistema; alvos >= 44px, foco visível.
    ============================================================ */
 .central-notif { position: relative; flex: 0 0 auto; }
+/* Sino sem círculo (pedido de Danilo, 2026-12-30): sem borda nem
+   fundo circular; alvo de 44px mantido, hover discreto arredondado. */
 .central-notif-sino {
   position: relative; width: 44px; height: 44px; min-width: 44px; min-height: 44px;
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 999px; border: 1px solid var(--border);
-  background: var(--background); color: var(--foreground); cursor: pointer;
+  border-radius: 12px; border: none;
+  background: transparent; color: var(--foreground); cursor: pointer;
 }
 .central-notif-sino svg { width: 20px; height: 20px; }
 .central-notif-sino:hover { background: var(--muted, rgba(8,102,255,.08)); }
@@ -8976,8 +8978,9 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
 .central-notif-preferencias p { font-size: 12px; opacity: .75; line-height: 1.5; margin: 6px 0 0; }
 /* Painel do piloto (vidro escuro): sino e painel legíveis. */
 .bi-glass-ativo .central-notif-sino {
-  background: rgba(16,32,58,.6); color: #f4f8ff; border-color: rgba(160,200,255,.25);
+  background: transparent; color: #f4f8ff;
 }
+.bi-glass-ativo .central-notif-sino:hover { background: rgba(125,180,255,.14); }
 .bi-glass-ativo .central-notif-painel {
   background: linear-gradient(160deg, rgba(16,32,58,.97), rgba(8,16,32,.97));
   color: #f4f8ff; border-color: rgba(160,200,255,.25);
