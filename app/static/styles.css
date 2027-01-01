@@ -5145,6 +5145,30 @@ button.btn-conector-computacao[aria-expanded="true"] {
   color: var(--muted-foreground);
 }
 
+/* Fase 3 MEC: filtro da matriz EDM no Explorador (compacto, só
+   aparece com o botão Matriz EDM ativo). */
+.matriz-filtro {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+.matriz-filtro-nota {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.matriz-filtro-nota strong { color: var(--foreground); }
+.matriz-filtro-vazia {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    MATERIAIS DE APOIO AO PROFESSOR — "Copiloto IA" (Stitch 13246465998235305382)
    Bloco autocontido (prefixo `sup-`): o LessonPlan.jsx usa só estas classes,

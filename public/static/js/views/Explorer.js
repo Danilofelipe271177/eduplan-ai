@@ -26,6 +26,51 @@ window.Explorer = function Explorer(props) {
     novoPlanoForm,
     setNovoPlanoForm
   } = props;
+  const quickSuggestions = typeof window !== 'undefined' && window.selectQuickSuggestions ? window.selectQuickSuggestions(filters) : (QUICK_PEDAGOGICAL_SUGGESTIONS || []).slice(0, 10);
+
+  // Fase 3 da adequação MEC: filtro da matriz EDM (etapa da matriz →
+  // objeto de aprendizagem → eixo cognitivo), compacto e fechado por
+  // padrão para não ocupar espaço. Só recorta as 109 da matriz.
+  const matrizAtiva = !!(filters.apenas_matriz || filters.matriz_etapa || filters.matriz_objeto || filters.matriz_eixo_cognitivo);
+  const [matrizDados, setMatrizDados] = React.useState(() => typeof window !== 'undefined' ? window.__matrizEdmDados || null : null);
+  React.useEffect(() => {
+    if (!matrizAtiva || matrizDados || !window.loadMatrizEdm) return;
+    let vivo = true;
+    window.loadMatrizEdm().then(dados => {
+      if (vivo && dados) setMatrizDados(dados);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [matrizAtiva, matrizDados]);
+  const matrizOpcoes = matrizAtiva && matrizDados && window.opcoesFiltroMatrizEdm ? window.opcoesFiltroMatrizEdm({
+    etapa: filters.matriz_etapa || '',
+    objeto: filters.matriz_objeto || '',
+    eixo_cognitivo: filters.matriz_eixo_cognitivo || ''
+  }, matrizDados) : null;
+  const matrizTotal = matrizAtiva && matrizDados && window.codigosFiltroMatrizEdm ? window.codigosFiltroMatrizEdm({
+    etapa: filters.matriz_etapa || '',
+    objeto: filters.matriz_objeto || '',
+    eixo_cognitivo: filters.matriz_eixo_cognitivo || ''
+  }, matrizDados).length : null;
+  const limparFiltros = () => {
+    setFilters({
+      q: '',
+      etapa: '',
+      componente: '',
+      ano: '',
+      apenas_bncc: false,
+      apenas_foco: false,
+      apenas_computacao: false,
+      apenas_rn_comp: false,
+      apenas_matriz: false,
+      matriz_etapa: '',
+      matriz_objeto: '',
+      matriz_eixo_cognitivo: ''
+    });
+    setActiveQuickChip('');
+    setCurrentPage(1);
+  };
   const handleIncludeAndPlan = codigo => {
     const skill = skills.find(s => s.codigo === codigo) || allLocalSkills.find(s => s.codigo === codigo);
     setBasket([codigo]);
@@ -107,7 +152,7 @@ window.Explorer = function Explorer(props) {
     "aria-hidden": "true",
     className: "app-icon text-[16px]",
     "data-icon": "x"
-  })))), /*#__PURE__*/React.createElement("div", {
+  })))), quickSuggestions.length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "space-y-1.5 w-full"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wider"
@@ -116,7 +161,7 @@ window.Explorer = function Explorer(props) {
     "data-icon": "lightbulb"
   }), /*#__PURE__*/React.createElement("span", null, "Sugest\xF5es R\xE1pidas:")), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 w-full"
-  }, QUICK_PEDAGOGICAL_SUGGESTIONS.map(chip => {
+  }, quickSuggestions.map(chip => {
     const isSelected = activeQuickChip === chip.id || filters.q && filters.q.toLowerCase() === chip.query.toLowerCase();
     return /*#__PURE__*/React.createElement("button", {
       key: chip.id,
@@ -138,7 +183,7 @@ window.Explorer = function Explorer(props) {
         }
         setCurrentPage(1);
       },
-      className: `quick-chip quick-chip-${chip.id}${isSelected ? ' active' : ''}`,
+      className: `quick-chip quick-chip-tone-${chip.tone || 0}${isSelected ? ' active' : ''}`,
       title: chip.label
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
@@ -153,8 +198,10 @@ window.Explorer = function Explorer(props) {
   }))), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 w-full min-w-0"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "explorer-ano",
     className: "text-xs font-bold text-muted-foreground uppercase block mb-0.5"
   }, "Ano / Faixa"), /*#__PURE__*/React.createElement("select", {
+    id: "explorer-ano",
     value: filters.ano,
     onChange: e => {
       setFilters(prev => ({
@@ -173,8 +220,10 @@ window.Explorer = function Explorer(props) {
     key: opt.valor || opt.value,
     value: opt.valor || opt.value
   }, opt.label)))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "explorer-componente",
     className: "text-xs font-bold text-muted-foreground uppercase block mb-0.5"
   }, "Componente"), /*#__PURE__*/React.createElement("select", {
+    id: "explorer-componente",
     value: filters.componente,
     onChange: e => {
       setFilters(prev => ({
@@ -190,8 +239,10 @@ window.Explorer = function Explorer(props) {
     key: comp,
     value: comp
   }, comp)))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "explorer-etapa",
     className: "text-xs font-bold text-muted-foreground uppercase block mb-0.5"
   }, "Etapa de Ensino"), /*#__PURE__*/React.createElement("select", {
+    id: "explorer-etapa",
     value: filters.etapa,
     onChange: e => {
       setFilters(prev => ({
@@ -268,21 +319,110 @@ window.Explorer = function Explorer(props) {
     "aria-hidden": "true",
     className: "app-icon text-[14px]",
     "data-icon": "target"
-  }), /*#__PURE__*/React.createElement("span", null, "Mapa de Foco"))), (filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && /*#__PURE__*/React.createElement("button", {
+  }), /*#__PURE__*/React.createElement("span", null, "Mapa de Foco")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-pressed": matrizAtiva,
+    "aria-expanded": matrizAtiva,
     onClick: () => {
-      setFilters({
-        q: '',
-        etapa: '',
-        componente: '',
-        ano: '',
-        apenas_bncc: false,
-        apenas_foco: false,
-        apenas_computacao: false,
-        apenas_rn_comp: false
+      setFilters(prev => matrizAtiva ? {
+        ...prev,
+        apenas_matriz: false,
+        matriz_etapa: '',
+        matriz_objeto: '',
+        matriz_eixo_cognitivo: ''
+      } : {
+        ...prev,
+        apenas_matriz: true
       });
-      setActiveQuickChip('');
       setCurrentPage(1);
     },
+    className: `col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${matrizAtiva ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon text-[14px]",
+    "data-icon": "grid-nine"
+  }), /*#__PURE__*/React.createElement("span", null, "Matriz EDM (MEC)"))), matrizAtiva && /*#__PURE__*/React.createElement("div", {
+    className: "matriz-filtro",
+    "aria-label": "Filtro da Matriz de Compet\xEAncias Digitais e Midi\xE1ticas"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "matriz-filtro-nota"
+  }, "Recorta s\xF3 as ", /*#__PURE__*/React.createElement("strong", null, "109 habilidades da matriz"), " (MEC/SEB, dez/2026) \u2014 recorte avaliativo, n\xE3o curr\xEDculo. Eixo cognitivo \xE9 a opera\xE7\xE3o predominante, n\xE3o n\xEDvel.", matrizTotal !== null && /*#__PURE__*/React.createElement(React.Fragment, null, " ", /*#__PURE__*/React.createElement("strong", null, matrizTotal), " habilidade", matrizTotal !== 1 ? 's' : '', " neste recorte da matriz.")), matrizOpcoes ? /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-3 gap-2 w-full min-w-0"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "explorer-matriz-etapa",
+    className: "text-xs font-bold text-muted-foreground uppercase block mb-0.5"
+  }, "Etapa da matriz"), /*#__PURE__*/React.createElement("select", {
+    id: "explorer-matriz-etapa",
+    value: filters.matriz_etapa || '',
+    onChange: e => {
+      const etapa = e.target.value;
+      setFilters(prev => ({
+        ...prev,
+        apenas_matriz: true,
+        matriz_etapa: etapa,
+        // Objeto e eixo são da etapa: trocar a etapa limpa os dois.
+        matriz_objeto: '',
+        matriz_eixo_cognitivo: ''
+      }));
+      setCurrentPage(1);
+    },
+    className: "w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "Todas as etapas da matriz"), matrizOpcoes.etapas.map(et => /*#__PURE__*/React.createElement("option", {
+    key: et.valor,
+    value: et.valor
+  }, et.rotulo, " (", et.total, ")")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "explorer-matriz-objeto",
+    className: "text-xs font-bold text-muted-foreground uppercase block mb-0.5"
+  }, "Objeto de aprendizagem"), /*#__PURE__*/React.createElement("select", {
+    id: "explorer-matriz-objeto",
+    value: filters.matriz_objeto || '',
+    onChange: e => {
+      const objeto = e.target.value;
+      const opcao = matrizOpcoes.objetos.find(o => o.valor === objeto);
+      setFilters(prev => ({
+        ...prev,
+        apenas_matriz: true,
+        matriz_objeto: objeto,
+        matriz_etapa: opcao ? opcao.etapa : prev.matriz_etapa
+      }));
+      setCurrentPage(1);
+    },
+    className: "w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "Todos os objetos"), matrizOpcoes.objetos.map(o => /*#__PURE__*/React.createElement("option", {
+    key: o.etapa + o.valor,
+    value: o.valor
+  }, o.valor, " (", o.total, ")", o.eixo_conhecimento ? ' · ' + o.eixo_conhecimento : '')))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "explorer-matriz-eixo",
+    className: "text-xs font-bold text-muted-foreground uppercase block mb-0.5"
+  }, "Eixo cognitivo"), /*#__PURE__*/React.createElement("select", {
+    id: "explorer-matriz-eixo",
+    value: filters.matriz_eixo_cognitivo || '',
+    onChange: e => {
+      setFilters(prev => ({
+        ...prev,
+        apenas_matriz: true,
+        matriz_eixo_cognitivo: e.target.value
+      }));
+      setCurrentPage(1);
+    },
+    className: "w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "Todos os eixos cognitivos"), matrizOpcoes.eixos_cognitivos.map(eixo => /*#__PURE__*/React.createElement("option", {
+    key: eixo.valor,
+    value: eixo.valor
+  }, eixo.valor, " (", eixo.total, ")"))))) : /*#__PURE__*/React.createElement("p", {
+    className: "matriz-filtro-nota",
+    role: "status"
+  }, "Carregando a matriz\u2026"), matrizTotal === 0 && /*#__PURE__*/React.createElement("p", {
+    className: "matriz-filtro-vazia",
+    role: "note"
+  }, "Sem enunciado nesta matriz para esta combina\xE7\xE3o \u2014 \xE9 recorte avaliativo, n\xE3o quer dizer que n\xE3o se ensina.")), (filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp || matrizAtiva) && /*#__PURE__*/React.createElement("button", {
+    onClick: limparFiltros,
     className: "w-full sm:w-auto mt-2 px-3 py-1 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition flex items-center justify-center gap-1 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
@@ -299,10 +439,10 @@ window.Explorer = function Explorer(props) {
   }, totalPages))), skills.some(s => window.EixoTheme.info(s)) && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "eixo-legenda",
     role: "note",
-    "aria-label": "Eixos do conhecimento da Educação Digital e Midiática"
+    "aria-label": "Eixos do conhecimento da Educa\xE7\xE3o Digital e Midi\xE1tica"
   }, /*#__PURE__*/React.createElement("span", {
     className: "eixo-legenda-titulo"
-  }, "Educação Digital e Midiática — eixos do conhecimento:"), window.EixoTheme.lista().map(e => /*#__PURE__*/React.createElement("span", {
+  }, "Educa\xE7\xE3o Digital e Midi\xE1tica \u2014 eixos do conhecimento:"), window.EixoTheme.lista().map(e => /*#__PURE__*/React.createElement("span", {
     key: e.slug,
     className: 'eixo--' + e.slug + ' eixo-legenda-item'
   }, /*#__PURE__*/React.createElement("span", {
@@ -312,7 +452,7 @@ window.Explorer = function Explorer(props) {
     className: "eixo-label"
   }, e.nome)))), /*#__PURE__*/React.createElement("p", {
     className: "eixo-legenda-fonte"
-  }, "Terminologia da Matriz de Referência para Avaliação de Competências Digitais e Midiáticas — MEC/SEB, dez/2026 (Anexo VII do GT, Portaria SEB/MEC nº 56/2026): recorte avaliativo sobre 109 das 141 habilidades de Computação, não currículo. Cidadania digital é dimensão transversal, não um quarto eixo.")), loadingSkills ? /*#__PURE__*/React.createElement("div", {
+  }, "Terminologia da Matriz de Refer\xEAncia para Avalia\xE7\xE3o de Compet\xEAncias Digitais e Midi\xE1ticas \u2014 MEC/SEB, dez/2026 (Anexo VII do GT, Portaria SEB/MEC n\xBA 56/2026): recorte avaliativo sobre 109 das 141 habilidades de Computa\xE7\xE3o, n\xE3o curr\xEDculo. Cidadania digital \xE9 dimens\xE3o transversal, n\xE3o um quarto eixo.")), loadingSkills ? /*#__PURE__*/React.createElement("div", {
     role: "status",
     "aria-live": "polite",
     "aria-busy": "true",
@@ -332,20 +472,7 @@ window.Explorer = function Explorer(props) {
   }, "Nenhuma habilidade encontrada"), /*#__PURE__*/React.createElement("p", {
     className: "text-muted-foreground text-xs"
   }, "Tente ajustar os filtros selecionados ou limpar a busca."), /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
-      setFilters({
-        q: '',
-        etapa: '',
-        componente: '',
-        ano: '',
-        apenas_bncc: false,
-        apenas_foco: false,
-        apenas_computacao: false,
-        apenas_rn_comp: false
-      });
-      setActiveQuickChip('');
-      setCurrentPage(1);
-    },
+    onClick: limparFiltros,
     className: "rounded-full bg-primary text-primary-foreground px-4 py-2 font-bold text-xs transition hover:brightness-95 inline-flex items-center gap-1.5 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",

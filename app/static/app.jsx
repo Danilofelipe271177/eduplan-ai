@@ -886,7 +886,9 @@ function App() {
 
   const [filters, setFilters] = useState({
     q: '', etapa: '', componente: '', ano: '',
-    apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false
+    apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false,
+    // Fase 3 MEC: filtro da matriz EDM (só recorta as 109).
+    apenas_matriz: false, matriz_etapa: '', matriz_objeto: '', matriz_eixo_cognitivo: ''
   });
 
   const [activeSkillModal, setActiveSkillModal] = useState(null);
@@ -1199,6 +1201,21 @@ function App() {
         // Diretrizes RN = habilidades próprias do RN (tag RN*, 609).
         // diretriz_rn é a camada sobreposta (640) e não entra aqui.
         res = res.filter(item => window.SkillOrigin.isRn(item));
+      }
+      if (filters.apenas_matriz || filters.matriz_etapa
+          || filters.matriz_objeto || filters.matriz_eixo_cognitivo) {
+        // Matriz EDM (MEC/SEB dez/2026): interseção honesta com os
+        // demais filtros, só sobre as 109. Sem o dado carregado,
+        // resultado vazio em vez de fingir que filtrou.
+        const dadosMatriz = window.loadMatrizEdm ? await window.loadMatrizEdm() : null;
+        const codigosMatriz = (dadosMatriz && window.codigosFiltroMatrizEdm)
+          ? new Set(window.codigosFiltroMatrizEdm({
+              etapa: filters.matriz_etapa || '',
+              objeto: filters.matriz_objeto || '',
+              eixo_cognitivo: filters.matriz_eixo_cognitivo || '',
+            }, dadosMatriz))
+          : new Set();
+        res = res.filter(item => codigosMatriz.has(item.codigo));
       }
       const queryTrim = (filters.q || '').trim();
       if (queryTrim) {
