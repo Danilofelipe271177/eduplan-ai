@@ -8556,6 +8556,47 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
 .skill-modal__meta-item { padding: 10px 12px 10px 0; min-height: 56px; }
 .skill-modal__meta-item dt { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #1d4ed8; }
 .skill-modal__meta-item dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+/* Lugar na matriz EDM (MEC/SEB, dez/2026) — Fase 2: bloco compacto
+   no mesmo azul da ficha, sem redesenho; só aparece nas 109. */
+.skill-modal__matriz {
+  border: 1px solid #dbeafe; border-radius: 12px; padding: 12px 14px;
+  background: #f8fbff;
+}
+.skill-modal__matriz h3 {
+  font-size: 12px; font-weight: 800; letter-spacing: .05em;
+  text-transform: uppercase; color: #1e40af;
+  display: flex; align-items: center; gap: 6px; margin: 0;
+}
+.skill-modal__matriz-fonte { font-size: 11.5px; line-height: 1.5; color: #475569; margin: 6px 0 0; }
+.skill-modal__matriz-celulas { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.skill-modal__matriz-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; font-size: 13.5px; }
+.skill-modal__matriz-chip {
+  font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+  background: #dbeafe; color: #1e40af;
+}
+.skill-modal__matriz-eixo { font-size: 11.5px; font-weight: 700; color: #475569; }
+.skill-modal__matriz-enunciado { font-size: 13.5px; line-height: 1.5; margin: 4px 0 0; }
+.skill-modal__matriz-descritores { margin-top: 12px; border-top: 1px solid #dbeafe; padding-top: 8px; }
+.skill-modal__matriz-descritores h4 {
+  font-size: 11.5px; font-weight: 800; letter-spacing: .04em;
+  text-transform: uppercase; color: #1d4ed8; margin: 0 0 4px;
+}
+.skill-modal__matriz-descritor { border-top: 1px solid #e2e8f0; }
+.skill-modal__matriz-descritor:first-of-type { border-top: 0; }
+.skill-modal__matriz-descritor summary {
+  min-height: 44px; display: flex; align-items: center; gap: 8px;
+  flex-wrap: wrap; cursor: pointer; font-size: 12.5px; color: #334155;
+}
+.skill-modal__matriz-descritor summary strong { color: #1e40af; }
+.skill-modal__matriz-descritor p { font-size: 13px; line-height: 1.55; margin: 0 0 6px; }
+.dark .skill-modal__matriz { background: rgba(30, 58, 95, .25); border-color: #1e3a5f; }
+.dark .skill-modal__matriz-fonte, .dark .skill-modal__matriz-eixo { color: #cbd5e1; }
+.dark .skill-modal__matriz-descritor { border-color: #1e3a5f; }
+.dark .skill-modal__matriz-descritor summary { color: #e2e8f0; }
+.dark .skill-modal__matriz-chip { background: #1e3a5f; color: #bfdbfe; }
+.dark .skill-modal__matriz h3, .dark .skill-modal__matriz-descritores h4,
+.dark .skill-modal__matriz-descritor summary strong { color: #93c5fd; }
+.dark .skill-modal__matriz .skill-modal__note { color: #cbd5e1; }
 .skill-modal__objectives h3, .skill-modal__comments-toggle {
   font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
   color: #1e40af; display: flex; align-items: center; gap: 6px; margin: 0;

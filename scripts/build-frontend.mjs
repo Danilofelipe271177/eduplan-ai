@@ -61,7 +61,9 @@ for (const file of walk(SRC)) {
     precache.push('./static/' + rel.split(path.sep).join('/'));
   } else {
     copyWithDirs(file, path.join(OUT_STATIC, rel));
-    if (/\.(js|css|json)$/.test(rel) && !rel.endsWith('bncc_all_skills.json')) {
+    // Catálogo e matriz EDM carregam sob demanda: fora do pré-cache.
+    if (/\.(js|css|json)$/.test(rel) && !rel.endsWith('bncc_all_skills.json')
+        && !rel.endsWith('matriz-edm-mec-2026.json')) {
       precache.push('./static/' + rel.split(path.sep).join('/'));
     }
   }
