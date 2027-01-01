@@ -134,7 +134,97 @@
     return [...codigos].sort();
   }
 
+  // ---- Fase 3: filtro da matriz no Explorador ----
+  // Eixos cognitivos por etapa, na ordem do documento. A ordem é a
+  // da matriz, não escada: eixo é operação predominante, não nível.
+  var EIXOS_COGNITIVOS = {
+    'Anos Iniciais do Ensino Fundamental':
+      ['Reconhecer', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar'],
+    'Anos Finais do Ensino Fundamental':
+      ['Compreender', 'Aplicar', 'Analisar', 'Avaliar', 'Criar'],
+    'Ensino Médio':
+      ['Compreender', 'Aplicar', 'Analisar', 'Avaliar', 'Criar'],
+  };
+  var ETAPAS_MATRIZ = Object.keys(EIXOS_COGNITIVOS);
+  var ROTULOS_ETAPA = {
+    'Anos Iniciais do Ensino Fundamental': 'Anos Iniciais (1º–5º ano)',
+    'Anos Finais do Ensino Fundamental': 'Anos Finais (6º–9º ano)',
+    'Ensino Médio': 'Ensino Médio',
+  };
+
+  // Códigos das células que casam etapa/objeto/eixo cognitivo (e,
+  // opcionalmente, eixo do conhecimento). Sem nenhum critério,
+  // devolve as 109. Combinação sem enunciado devolve [] — célula
+  // vazia é recorte da matriz, não proibição de ensinar.
+  function codigosFiltroMatriz(criterios, dados) {
+    var fonte = dados || window.__matrizEdmDados;
+    if (!fonte) return null;
+    var c = criterios || {};
+    var codigos = [];
+    Object.keys(fonte.habilidades).forEach(function (codigo) {
+      var h = fonte.habilidades[codigo];
+      if (c.etapa && h.etapa !== c.etapa) return;
+      var casa = h.celulas.some(function (cel) {
+        if (c.objeto && cel.objeto !== c.objeto) return false;
+        if (c.eixo_cognitivo && cel.eixo_cognitivo !== c.eixo_cognitivo) return false;
+        if (c.eixo_conhecimento && cel.eixo_conhecimento !== c.eixo_conhecimento) return false;
+        return true;
+      });
+      // Habilidade sem célula com código (não ocorre nas 109) só
+      // entra no recorte sem critério de célula.
+      if (casa || (!c.objeto && !c.eixo_cognitivo && !c.eixo_conhecimento)) {
+        codigos.push(codigo);
+      }
+    });
+    return codigos.sort();
+  }
+
+  // Opções do filtro com contagens derivadas da camada (nunca
+  // digitadas): etapas com total da etapa; objetos da etapa (ou de
+  // todas, agrupados por quem chama) com o total do objeto — zero
+  // incluído, para o objeto só de complementos não sumir; eixos
+  // cognitivos da etapa com o total dentro de etapa+objeto.
+  function opcoesFiltroMatriz(criterios, dados) {
+    var fonte = dados || window.__matrizEdmDados;
+    if (!fonte) return null;
+    var c = criterios || {};
+    var etapas = ETAPAS_MATRIZ.map(function (etapa) {
+      return {
+        valor: etapa,
+        rotulo: ROTULOS_ETAPA[etapa],
+        total: codigosFiltroMatriz({ etapa: etapa }, fonte).length,
+      };
+    });
+    var objetos = fonte.objetos
+      .filter(function (o) { return !c.etapa || o.etapa === c.etapa; })
+      .map(function (o) {
+        return {
+          valor: o.nome,
+          etapa: o.etapa,
+          eixo_conhecimento: o.eixo_conhecimento,
+          total: codigosFiltroMatriz(
+            { etapa: o.etapa, objeto: o.nome, eixo_cognitivo: c.eixo_cognitivo },
+            fonte).length,
+        };
+      });
+    var nomesEixos = c.etapa
+      ? EIXOS_COGNITIVOS[c.etapa]
+      : ['Reconhecer', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar', 'Criar'];
+    var eixos = nomesEixos.map(function (eixo) {
+      return {
+        valor: eixo,
+        total: codigosFiltroMatriz(
+          { etapa: c.etapa, objeto: c.objeto, eixo_cognitivo: eixo },
+          fonte).length,
+      };
+    });
+    return { etapas: etapas, objetos: objetos, eixos_cognitivos: eixos };
+  }
+
   window.loadMatrizEdm = loadMatrizEdm;
+  window.codigosFiltroMatrizEdm = codigosFiltroMatriz;
+  window.opcoesFiltroMatrizEdm = opcoesFiltroMatriz;
+  window.MATRIZ_EDM_EIXOS_COGNITIVOS = EIXOS_COGNITIVOS;
   window.matrizEdmDaHabilidade = matrizEdmDaHabilidade;
   window.codigosMatrizEdmPorTermo = codigosPorTermoOficial;
   window.MATRIZ_EDM_TERMOS_OFICIAIS = TERMOS_OFICIAIS;

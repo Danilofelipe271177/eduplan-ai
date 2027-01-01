@@ -20,6 +20,45 @@ window.Explorer = function Explorer(props) {
     ? window.selectQuickSuggestions(filters)
     : (QUICK_PEDAGOGICAL_SUGGESTIONS || []).slice(0, 10);
 
+  // Fase 3 da adequação MEC: filtro da matriz EDM (etapa da matriz →
+  // objeto de aprendizagem → eixo cognitivo), compacto e fechado por
+  // padrão para não ocupar espaço. Só recorta as 109 da matriz.
+  const matrizAtiva = !!(filters.apenas_matriz || filters.matriz_etapa
+    || filters.matriz_objeto || filters.matriz_eixo_cognitivo);
+  const [matrizDados, setMatrizDados] = React.useState(
+    () => (typeof window !== 'undefined' ? window.__matrizEdmDados || null : null));
+  React.useEffect(() => {
+    if (!matrizAtiva || matrizDados || !window.loadMatrizEdm) return;
+    let vivo = true;
+    window.loadMatrizEdm().then((dados) => { if (vivo && dados) setMatrizDados(dados); });
+    return () => { vivo = false; };
+  }, [matrizAtiva, matrizDados]);
+  const matrizOpcoes = (matrizAtiva && matrizDados && window.opcoesFiltroMatrizEdm)
+    ? window.opcoesFiltroMatrizEdm({
+        etapa: filters.matriz_etapa || '',
+        objeto: filters.matriz_objeto || '',
+        eixo_cognitivo: filters.matriz_eixo_cognitivo || '',
+      }, matrizDados)
+    : null;
+  const matrizTotal = (matrizAtiva && matrizDados && window.codigosFiltroMatrizEdm)
+    ? window.codigosFiltroMatrizEdm({
+        etapa: filters.matriz_etapa || '',
+        objeto: filters.matriz_objeto || '',
+        eixo_cognitivo: filters.matriz_eixo_cognitivo || '',
+      }, matrizDados).length
+    : null;
+  const limparFiltros = () => {
+    setFilters({
+      q: '', etapa: '', componente: '', ano: '',
+      apenas_bncc: false, apenas_foco: false,
+      apenas_computacao: false, apenas_rn_comp: false,
+      apenas_matriz: false, matriz_etapa: '',
+      matriz_objeto: '', matriz_eixo_cognitivo: '',
+    });
+    setActiveQuickChip('');
+    setCurrentPage(1);
+  };
+
   const handleIncludeAndPlan = (codigo) => {
     const skill = skills.find(s => s.codigo === codigo) || allLocalSkills.find(s => s.codigo === codigo);
     setBasket([codigo]);
@@ -251,15 +290,119 @@ window.Explorer = function Explorer(props) {
                     <span aria-hidden="true" className="app-icon text-[14px]" data-icon="target" />
                     <span>Mapa de Foco</span>
                   </button>
-                </div>
 
-                {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp) && (
                   <button
+                    type="button"
+                    aria-pressed={matrizAtiva}
+                    aria-expanded={matrizAtiva}
                     onClick={() => {
-                      setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
-                      setActiveQuickChip('');
+                      setFilters(prev => (matrizAtiva
+                        ? { ...prev, apenas_matriz: false, matriz_etapa: '', matriz_objeto: '', matriz_eixo_cognitivo: '' }
+                        : { ...prev, apenas_matriz: true }));
                       setCurrentPage(1);
                     }}
+                    className={`col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${
+                      matrizAtiva
+                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                        : 'border border-border hover:bg-muted text-foreground'
+                    }`}
+                  >
+                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="grid-nine" />
+                    <span>Matriz EDM (MEC)</span>
+                  </button>
+                </div>
+
+                {matrizAtiva && (
+                  <div className="matriz-filtro" aria-label="Filtro da Matriz de Competências Digitais e Midiáticas">
+                    <p className="matriz-filtro-nota">
+                      Recorta só as <strong>109 habilidades da matriz</strong> (MEC/SEB,
+                      dez/2026) — recorte avaliativo, não currículo. Eixo cognitivo é a
+                      operação predominante, não nível.
+                      {matrizTotal !== null && (
+                        <> <strong>{matrizTotal}</strong> habilidade{matrizTotal !== 1 ? 's' : ''} neste recorte da matriz.</>
+                      )}
+                    </p>
+                    {matrizOpcoes ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full min-w-0">
+                        <div>
+                          <label htmlFor="explorer-matriz-etapa" className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Etapa da matriz</label>
+                          <select
+                            id="explorer-matriz-etapa"
+                            value={filters.matriz_etapa || ''}
+                            onChange={e => {
+                              const etapa = e.target.value;
+                              setFilters(prev => ({
+                                ...prev, apenas_matriz: true, matriz_etapa: etapa,
+                                // Objeto e eixo são da etapa: trocar a etapa limpa os dois.
+                                matriz_objeto: '', matriz_eixo_cognitivo: '',
+                              }));
+                              setCurrentPage(1);
+                            }}
+                            className="w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+                          >
+                            <option value="">Todas as etapas da matriz</option>
+                            {matrizOpcoes.etapas.map(et => (
+                              <option key={et.valor} value={et.valor}>{et.rotulo} ({et.total})</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="explorer-matriz-objeto" className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Objeto de aprendizagem</label>
+                          <select
+                            id="explorer-matriz-objeto"
+                            value={filters.matriz_objeto || ''}
+                            onChange={e => {
+                              const objeto = e.target.value;
+                              const opcao = matrizOpcoes.objetos.find(o => o.valor === objeto);
+                              setFilters(prev => ({
+                                ...prev, apenas_matriz: true, matriz_objeto: objeto,
+                                matriz_etapa: opcao ? opcao.etapa : prev.matriz_etapa,
+                              }));
+                              setCurrentPage(1);
+                            }}
+                            className="w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+                          >
+                            <option value="">Todos os objetos</option>
+                            {matrizOpcoes.objetos.map(o => (
+                              <option key={o.etapa + o.valor} value={o.valor}>
+                                {o.valor} ({o.total}){o.eixo_conhecimento ? ' · ' + o.eixo_conhecimento : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="explorer-matriz-eixo" className="text-xs font-bold text-muted-foreground uppercase block mb-0.5">Eixo cognitivo</label>
+                          <select
+                            id="explorer-matriz-eixo"
+                            value={filters.matriz_eixo_cognitivo || ''}
+                            onChange={e => {
+                              setFilters(prev => ({ ...prev, apenas_matriz: true, matriz_eixo_cognitivo: e.target.value }));
+                              setCurrentPage(1);
+                            }}
+                            className="w-full bg-input border border-border rounded-xl px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+                          >
+                            <option value="">Todos os eixos cognitivos</option>
+                            {matrizOpcoes.eixos_cognitivos.map(eixo => (
+                              <option key={eixo.valor} value={eixo.valor}>{eixo.valor} ({eixo.total})</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="matriz-filtro-nota" role="status">Carregando a matriz…</p>
+                    )}
+                    {matrizTotal === 0 && (
+                      <p className="matriz-filtro-vazia" role="note">
+                        Sem enunciado nesta matriz para esta combinação — é recorte
+                        avaliativo, não quer dizer que não se ensina.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp || matrizAtiva) && (
+                  <button
+                    onClick={limparFiltros}
                     className="w-full sm:w-auto mt-2 px-3 py-1 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <span aria-hidden="true" className="app-icon text-[14px]" data-icon="funnel-x" />
@@ -315,11 +458,7 @@ window.Explorer = function Explorer(props) {
                 <h3 className="font-bold text-foreground text-sm">Nenhuma habilidade encontrada</h3>
                 <p className="text-muted-foreground text-xs">Tente ajustar os filtros selecionados ou limpar a busca.</p>
                 <button
-                  onClick={() => {
-                    setFilters({ q: '', etapa: '', componente: '', ano: '', apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false });
-                    setActiveQuickChip('');
-                    setCurrentPage(1);
-                  }}
+                  onClick={limparFiltros}
                   className="rounded-full bg-primary text-primary-foreground px-4 py-2 font-bold text-xs transition hover:brightness-95 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span aria-hidden="true" className="app-icon text-[16px]" data-icon="arrows-clockwise" />
