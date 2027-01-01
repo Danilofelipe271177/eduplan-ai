@@ -460,6 +460,37 @@ function terminologiaEdm(output) {
   );
 }
 
+// Fase 4 MEC: prompt traz evidência do descritor da habilidade nas 109
+// (vars.descritor_esperado) e o resultado só cita descritor existente.
+function alinhamentoMatrizEdm(output, context) {
+  const env = envelope(output);
+  if (!env) return semEnvelope();
+  if (env.erro_execucao) return resultado(false, `erro de execução: ${env.erro_execucao}`);
+  const texto = textoCapturas(env);
+  const esperado = String((context.vars || {}).descritor_esperado || '');
+  const problemas = [];
+  if (esperado) {
+    if (!texto.includes('ALINHAMENTO — MATRIZ')) problemas.push('bloco da matriz ausente do prompt');
+    if (!texto.includes(esperado)) problemas.push(`descritor ${esperado} ausente do prompt`);
+    if (!texto.includes('O que se observa')) problemas.push('evidência esperada ausente do prompt');
+    if (!texto.includes('Sugestão transversal')) problemas.push('complemento transversal ausente');
+  } else if (texto.includes('ALINHAMENTO — MATRIZ')) {
+    problemas.push('plano fora da matriz citou alinhamento');
+  }
+  const matriz = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', '..', 'app/static/matriz-edm-mec-2026.json'), 'utf8'));
+  const existentes = new Set();
+  Object.values(matriz.habilidades).forEach(h =>
+    (h.descritores || []).forEach(d => d.codigo && existentes.add(d.codigo)));
+  (matriz.complementos || []).forEach(c => existentes.add(c.codigo));
+  const citados = [...new Set(
+    textoResultado(env).toUpperCase().match(/(?:AI|AF|EM)-[A-Z]{2}\d{2}/g) || [])];
+  const inventados = citados.filter(c => !existentes.has(c));
+  if (inventados.length) problemas.push(`descritor inventado no resultado: ${inventados.join(', ')}`);
+  return resultado(problemas.length === 0,
+    problemas.length ? problemas.join(' | ') : 'alinhamento EDM correto (evidência no prompt, descritor existente)');
+}
+
 module.exports = {
   codigosExistentes,
   contemEsperado,
@@ -480,4 +511,5 @@ module.exports = {
   recusaForaDeEscopo,
   duaToggle,
   terminologiaEdm,
+  alinhamentoMatrizEdm,
 };

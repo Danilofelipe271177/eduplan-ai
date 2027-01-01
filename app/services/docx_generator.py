@@ -19,6 +19,7 @@ from app.services.plan_fields import derive_componente as _derive_componente
 from app.services.plan_fields import normalize_rubrica as _normalize_rubrica
 from app.services.plan_fields import resolve_serie_componente as _resolve_serie_componente
 from app.services.recursos_catalog import formatar_status_link, recursos_com_status
+from bncc_mcp.matriz_edm import linhas_alinhamento_exportacao
 
 
 def _set_cell_bg(cell, hex_color: str):
@@ -351,6 +352,15 @@ def generate_docx_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
 
             r_d = row_cells[1].paragraphs[0].add_run(c_desc)
             r_d.font.size = Pt(9.5)
+
+    # Fase 4 MEC: alinhamento recalculado da camada (só nas 109).
+    _matriz_linhas = linhas_alinhamento_exportacao(habilidades)
+    if _matriz_linhas:
+        _add_section_heading(doc, 'Alinhamento — Matriz EDM (MEC/SEB, dez/2026)')
+        for _linha in _matriz_linhas[1:]:
+            _p = doc.add_paragraph(style='List Bullet')
+            _r = _p.add_run(_linha)
+            _r.font.size = Pt(9.5)
 
     # Ordem espelhada da impressão paginada/PDF: Materiais → Recursos →
     # Preparação → Equívocos → Objetivos → Sequência Didática.

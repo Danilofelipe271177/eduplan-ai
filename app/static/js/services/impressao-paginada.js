@@ -161,6 +161,16 @@
         + '</tbody></table>'
       : '';
 
+    // Fase 4 MEC: alinhamento recalculado da camada (ou do campo salvo
+    // da geração); fora das 109, seção ausente.
+    var matrizLinhas = (typeof window !== 'undefined' &&
+      typeof window.linhasAlinhamentoMatrizEdm === 'function')
+      ? window.linhasAlinhamentoMatrizEdm(
+          habilidades, null, plan.alinhamento_matriz_edm)
+      : [];
+    var matrizHtml = matrizLinhas.length
+      ? listaHtml(matrizLinhas.slice(1)) : '';
+
     var recursosHtml = recursos.length
       ? recursos.map(function (r) {
           return '<div class="pg-cartao"><p class="pg-cartao-titulo">'
@@ -217,6 +227,7 @@
       + '</header>'
       + secao('Visão Geral da Aula', paragrafos(plan.visao_geral))
       + secao('Habilidades da BNCC & Diretrizes do RN', habilidadesHtml)
+      + secao('Alinhamento — Matriz EDM (MEC/SEB, dez/2026)', matrizHtml)
       + secao('Materiais Necessários', listaHtml(materiais))
       + secao('Recursos Digitais & Sugestões', recursosHtml)
       + secao('Preparação Prévia', listaHtml(preparacao))

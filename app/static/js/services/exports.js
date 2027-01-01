@@ -87,6 +87,25 @@ window.baixarDocHtmlLocal = function baixarDocHtmlLocal(htmlContent, filename) {
   window.URL.revokeObjectURL(url);
 };
 
+
+// Fase 4 MEC: bloco discreto de alinhamento à Matriz EDM nas
+// exportações locais (só habilidades nas 109; fora, string vazia).
+window.blocoAlinhamentoMatrizHtml = function blocoAlinhamentoMatrizHtml(plano) {
+  if (typeof window.linhasAlinhamentoMatrizEdm !== 'function') return '';
+  const codigos = window.cestaDoPlano(plano || {});
+  const linhas = window.linhasAlinhamentoMatrizEdm(
+    codigos, null, plano && plano.alinhamento_matriz_edm);
+  if (!linhas.length) return '';
+  const esc = window.escapeExportHtml;
+  const itens = linhas.slice(1).map(l =>
+    `<li style="margin: 0 0 3pt 0;">${esc(l)}</li>`).join('');
+  return `
+    <div style="background-color: #eef2ff; border: 1pt solid #c7d2fe; border-radius: 6pt; padding: 6pt 10pt; margin-top: 10pt;">
+      <p style="margin: 0 0 4pt 0; font-size: 10pt; font-weight: bold; color: #3730a3;">${esc(linhas[0])}</p>
+      <ul style="margin: 0; padding-left: 14pt; font-size: 9.5pt; color: #1e293b;">${itens}</ul>
+    </div>`;
+};
+
 // ── RESOLUÇÃO DE COMPONENTE/SÉRIE (cabeçalho de impressão e exportação) ──
 window.cestaDoPlano = function cestaDoPlano(plano) {
   const fontes = [plano.habilidades, plano.skills, plano.skill_codes, plano.habilidades_bncc_selecionadas, plano.basket];
@@ -388,6 +407,7 @@ window.exportPlanToDocx = async function(planToExport) {
           </tr>
         </table>
       `).join('')}
+      ${window.blocoAlinhamentoMatrizHtml(plan)}
     </div>
 
     <div class="avoid-break">

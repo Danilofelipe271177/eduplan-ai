@@ -12,7 +12,7 @@
 (function () {
   'use strict';
 
-  var SRC = './static/matriz-edm-mec-2026.json?v=1.0';
+  var SRC = './static/matriz-edm-mec-2026.json?v=1.1';
   var promise = null;
 
   function loadMatrizEdm() {
@@ -221,6 +221,177 @@
     return { etapas: etapas, objetos: objetos, eixos_cognitivos: eixos };
   }
 
+
+  // ---- Fase 4: geração/exportação com evidência do descritor ----
+  // Determinístico a partir da camada: nenhuma chamada extra de IA.
+  // Fora das 109, alinhamento vazio e nenhum texto é citado.
+  function alinhamentoMatriz(codigos, dados) {
+    var fonte = dados || window.__matrizEdmDados;
+    if (!fonte || !Array.isArray(codigos)) return [];
+    var vistos = {};
+    var saida = [];
+    codigos.forEach(function (bruto) {
+      var codigo = String((bruto && bruto.codigo) || bruto || '').trim().toUpperCase();
+      if (!codigo || vistos[codigo]) return;
+      vistos[codigo] = true;
+      var entrada = fonte.habilidades[codigo];
+      if (!entrada) return;
+      var transversais = (fonte.complementos || [])
+        .filter(function (c) { return c.etapa === entrada.etapa; })
+        .slice(0, 2)
+        .map(function (c) {
+          return {
+            codigo: c.codigo, objeto: c.objeto,
+            eixo_cognitivo: c.eixo_cognitivo, enunciado: c.enunciado,
+            evidencia_esperada: c.evidencia_esperada, tipo: 'complemento',
+            referencia_normativa: c.referencia_normativa,
+            rotulo: 'Sugestão transversal (complemento — não é habilidade BNCC)',
+          };
+        });
+      saida.push({
+        codigo: codigo, etapa: entrada.etapa,
+        celulas: entrada.celulas || [],
+        descritores: entrada.descritores || [],
+        complementos_transversais: transversais,
+        fonte: 'Matriz EDM (MEC/SEB, dez/2026)',
+      });
+    });
+    return saida;
+  }
+
+  function blocoPromptMatriz(codigos, dados) {
+    var alinhamento = alinhamentoMatriz(codigos, dados);
+    if (!alinhamento.length) return '';
+    var linhas = [
+      'ALINHAMENTO — MATRIZ DE COMPETÊNCIAS DIGITAIS E MIDIÁTICAS ' +
+      '(MEC/SEB, dez/2026; recorte avaliativo sobre 109 habilidades de ' +
+      'Computação, não currículo):',
+      'Use a evidência esperada do descritor como referência de COMO ' +
+      'OBSERVAR a aprendizagem nos objetivos e na avaliação (ticket de ' +
+      'saída). Eixo cognitivo é operação predominante, não nível nem ' +
+      'escada; complexidade não é proficiência. Cite código de descritor ' +
+      'SOMENTE desta lista; qualquer outro será rejeitado.',
+    ];
+    alinhamento.forEach(function (item) {
+      item.celulas.forEach(function (cel) {
+        linhas.push('- [' + item.codigo + '] objeto: ' + cel.objeto +
+          ' | eixo cognitivo: ' + cel.eixo_cognitivo +
+          ' | enunciado: ' + cel.enunciado +
+          (cel.referencia_normativa
+            ? ' (referência: ' + cel.referencia_normativa + ')' : ''));
+      });
+      item.descritores.forEach(function (d) {
+        if (!d.codigo) return;
+        linhas.push('  descritor ' + d.codigo + ' (' + d.eixo_cognitivo +
+          '): ' + d.descritor + ' O que se observa: ' + d.evidencia_esperada);
+      });
+      item.complementos_transversais.forEach(function (c) {
+        linhas.push('  ' + c.rotulo + ' [' + c.codigo + '] (' +
+          c.referencia_normativa + '): ' + c.enunciado +
+          ' Pode aparecer como sugestão transversal nomeada assim, com a ' +
+          'referência — nunca como habilidade BNCC.');
+      });
+    });
+    return linhas.join('\n');
+  }
+
+  // Anti-invenção: descritor citado precisa existir na camada e estar
+  // ligado às habilidades selecionadas (ou ser complemento da etapa).
+  function validarDescritoresMatriz(texto, codigos, dados) {
+    var fonte = dados || window.__matrizEdmDados;
+    var citados = [];
+    var achados = String(texto || '').toUpperCase()
+      .match(/(?:AI|AF|EM)-[A-Z]{2}\d{2}/g) || [];
+    achados.forEach(function (c) { if (citados.indexOf(c) < 0) citados.push(c); });
+    citados.sort();
+    if (!fonte) {
+      return { citados: citados, inventados: citados.slice(),
+        nao_autorizados: [], aprovado: citados.length === 0, warnings: [] };
+    }
+    var existentes = {};
+    Object.keys(fonte.habilidades).forEach(function (codigo) {
+      (fonte.habilidades[codigo].descritores || []).forEach(function (d) {
+        if (d.codigo) existentes[d.codigo] = true;
+      });
+    });
+    (fonte.complementos || []).forEach(function (c) {
+      if (c.codigo) existentes[c.codigo] = true;
+    });
+    var autorizados = {};
+    alinhamentoMatriz(codigos, fonte).forEach(function (item) {
+      item.descritores.forEach(function (d) {
+        if (d.codigo) autorizados[d.codigo] = true;
+      });
+      item.complementos_transversais.forEach(function (c) {
+        autorizados[c.codigo] = true;
+      });
+    });
+    var inventados = citados.filter(function (c) { return !existentes[c]; });
+    var naoAutorizados = citados.filter(function (c) {
+      return existentes[c] && !autorizados[c];
+    });
+    var warnings = inventados.map(function (c) {
+      return 'Descritor ' + c + ' NÃO existe na Matriz EDM (MEC/SEB, ' +
+        'dez/2026) e foi sinalizado.';
+    }).concat(naoAutorizados.map(function (c) {
+      return 'Descritor ' + c + ' existe na Matriz EDM, mas não está ' +
+        'ligado às habilidades selecionadas deste plano.';
+    }));
+    return {
+      citados: citados, inventados: inventados,
+      nao_autorizados: naoAutorizados,
+      aprovado: !inventados.length && !naoAutorizados.length,
+      warnings: warnings,
+    };
+  }
+
+  // Linhas discretas p/ exportação/impressão, recalculadas da camada
+  // (campo salvo do plano só entra se a camada não estiver carregada,
+  // e mesmo assim só com códigos que ele já traz).
+  function linhasAlinhamentoMatriz(codigos, dados, alinhamentoSalvo) {
+    var linhas = [];
+    var itens = alinhamentoMatriz(codigos, dados);
+    if (!itens.length && Array.isArray(alinhamentoSalvo)) {
+      // Plano salvo com alinhamento determinístico da geração, camada
+      // ainda não carregada nesta sessão: formata o que já veio salvo.
+      itens = alinhamentoSalvo;
+    }
+    itens.forEach(function (item) {
+      var objetos = [];
+      var eixos = [];
+      item.celulas.forEach(function (cel) {
+        if (cel.objeto && objetos.indexOf(cel.objeto) < 0) objetos.push(cel.objeto);
+        if (cel.eixo_cognitivo && eixos.indexOf(cel.eixo_cognitivo) < 0) {
+          eixos.push(cel.eixo_cognitivo);
+        }
+      });
+      var descritores = item.descritores.filter(function (d) { return d.codigo; });
+      var linha = item.codigo + ' — objeto: ' + objetos.join('; ') +
+        ' · eixo cognitivo: ' + eixos.join(', ');
+      if (descritores.length) {
+        linha += ' · descritor(es): ' +
+          descritores.map(function (d) { return d.codigo; }).join(', ');
+      }
+      linhas.push(linha);
+      descritores.forEach(function (d) {
+        if (d.evidencia_esperada) {
+          linhas.push('O que se observa (' + d.codigo + '): ' +
+            d.evidencia_esperada);
+        }
+      });
+      item.complementos_transversais.forEach(function (c) {
+        linhas.push(c.rotulo + ' [' + c.codigo + '] (' +
+          c.referencia_normativa + '): ' + c.enunciado);
+      });
+    });
+    if (linhas.length) {
+      linhas.unshift('Alinhamento — Matriz de Competências Digitais e ' +
+        'Midiáticas (MEC/SEB, dez/2026; recorte avaliativo, não ' +
+        'currículo; eixo cognitivo é operação predominante, não nível):');
+    }
+    return linhas;
+  }
+
   window.loadMatrizEdm = loadMatrizEdm;
   window.codigosFiltroMatrizEdm = codigosFiltroMatriz;
   window.opcoesFiltroMatrizEdm = opcoesFiltroMatriz;
@@ -228,4 +399,8 @@
   window.matrizEdmDaHabilidade = matrizEdmDaHabilidade;
   window.codigosMatrizEdmPorTermo = codigosPorTermoOficial;
   window.MATRIZ_EDM_TERMOS_OFICIAIS = TERMOS_OFICIAIS;
+  window.alinhamentoMatrizEdm = alinhamentoMatriz;
+  window.blocoPromptMatrizEdm = blocoPromptMatriz;
+  window.validarDescritoresMatrizEdm = validarDescritoresMatriz;
+  window.linhasAlinhamentoMatrizEdm = linhasAlinhamentoMatriz;
 })();
