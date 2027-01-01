@@ -78,3 +78,44 @@ test('fechar tem rótulo e incluir no plano segue funcionando', () => {
   fireEvent.click(screen.getByRole('button', { name: /Incluir no Plano de Aula/ }));
   expect(toggleBasket).toHaveBeenCalledWith('EF01CO04');
 });
+
+test('matriz EDM: bloco com objeto, eixo cognitivo e descritor nas 109', async () => {
+  window.loadMatrizEdm = () => Promise.resolve({});
+  window.matrizEdmDaHabilidade = () => ({
+    etapa: 'Anos Iniciais do Ensino Fundamental',
+    celulas: [{
+      objeto: 'Pesquisa e avaliação de informações',
+      eixo_conhecimento: 'Cultura Digital',
+      eixo_cognitivo: 'Avaliar',
+      enunciado: 'Avaliar a confiabilidade de uma informação, considerando fonte, autoria, propósito e evidências.',
+      tipo: 'desdobramento_e_complemento',
+      referencia_normativa: 'CNE/CEB nº 2/2025, art. 33, § único, III'
+    }],
+    descritores: [{
+      codigo: 'AI-PA04', eixo_cognitivo: 'Avaliar', complexidade: 'Alta',
+      descritor: 'Julgar se as evidências sustentam uma afirmação.',
+      contexto: 'Comparação de notícias sobre um mesmo tema.',
+      evidencia_esperada: 'Seleciona o julgamento fundamentado sobre a confiabilidade.',
+      tipo: 'desdobramento_e_complemento',
+      referencia_normativa: 'CNE/CEB nº 2/2025, art. 33, § único, III'
+    }]
+  });
+  renderModal();
+  expect(await screen.findByText('Na Matriz de Competências Digitais e Midiáticas')).toBeInTheDocument();
+  expect(screen.getByText('Pesquisa e avaliação de informações')).toBeInTheDocument();
+  expect(screen.getByText(/fonte, autoria, propósito e evidências/)).toBeInTheDocument();
+  expect(screen.getByText(/AI-PA04/)).toBeInTheDocument();
+  expect(screen.getByText(/complexidade do descritor: Alta/)).toBeInTheDocument();
+  delete window.loadMatrizEdm;
+  delete window.matrizEdmDaHabilidade;
+});
+
+test('matriz EDM: fora das 109 nenhum bloco aparece', async () => {
+  window.loadMatrizEdm = () => Promise.resolve({});
+  window.matrizEdmDaHabilidade = () => null;
+  renderModal();
+  await screen.findByText('EF01CO04');
+  expect(screen.queryByText('Na Matriz de Competências Digitais e Midiáticas')).not.toBeInTheDocument();
+  delete window.loadMatrizEdm;
+  delete window.matrizEdmDaHabilidade;
+});

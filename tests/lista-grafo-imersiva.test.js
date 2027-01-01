@@ -48,7 +48,7 @@ describe('lista do grafo imersiva', () => {
     expect(styles).toContain('.nb-graph-constellation :focus-visible');
     expect(styles).toContain('nb-constellation-pulse');
     expect(styles).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.nb-constellation__card\.is-selected/);
-    expect(index).toContain('styles.css?v=10.4');
+    expect(index).toContain('styles.css?v=10.5');
     expect(index).toContain('SecondBrain.jsx?v=8.7');
   });
 });

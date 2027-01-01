@@ -21,7 +21,27 @@ window.SkillDetailModal = function SkillDetailModal({
   const [commentsOpen, setCommentsOpen] = React.useState(
     () => typeof window === 'undefined' || window.innerWidth >= 640
   );
+  const [matrizEdm, setMatrizEdm] = React.useState(null);
   const activeSkillCode = activeSkillModal ? activeSkillModal.codigo : null;
+
+  // Lugar na matriz EDM (MEC/SEB, dez/2026): camada de leitura sobre
+  // 109 habilidades, carregada sob demanda. Fora das 109 (EI, faixa,
+  // RN, demais componentes) nada é exibido — sem selo e sem buraco.
+  React.useEffect(() => {
+    let cancelled = false;
+    setMatrizEdm(null);
+    if (!activeSkillCode || typeof window.loadMatrizEdm !== 'function') {
+      return () => { cancelled = true; };
+    }
+    window.loadMatrizEdm()
+      .then((dados) => {
+        if (!cancelled && dados && typeof window.matrizEdmDaHabilidade === 'function') {
+          setMatrizEdm(window.matrizEdmDaHabilidade(activeSkillCode, dados));
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [activeSkillCode]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -196,6 +216,72 @@ window.SkillDetailModal = function SkillDetailModal({
               </div>
             ))}
           </dl>
+
+          {matrizEdm && (
+            <section aria-label="Lugar na matriz de competências digitais e midiáticas" className="skill-modal__matriz">
+              <h3>
+                <span aria-hidden="true" className="app-icon" data-icon="target" />
+                <span>Na Matriz de Competências Digitais e Midiáticas</span>
+              </h3>
+              <p className="skill-modal__matriz-fonte">
+                Matriz de Referência para Avaliação de Competências Digitais e
+                Midiáticas — MEC/SEB, dez/2026 (Anexo VII do GT, Portaria
+                SEB/MEC nº 56/2026): recorte avaliativo sobre 109 das 141
+                habilidades de Computação, não currículo. Eixo cognitivo é a
+                operação predominante, não nível.
+              </p>
+              <ul className="skill-modal__matriz-celulas">
+                {matrizEdm.celulas.map((celula, idx) => (
+                  <li key={idx}>
+                    <p className="skill-modal__matriz-linha">
+                      <strong>{celula.objeto}</strong>
+                      <span className="skill-modal__matriz-chip">{celula.eixo_cognitivo}</span>
+                      {celula.eixo_conhecimento && (
+                        <span className="skill-modal__matriz-eixo">{celula.eixo_conhecimento}</span>
+                      )}
+                    </p>
+                    <p className="skill-modal__matriz-enunciado">{celula.enunciado}</p>
+                    {celula.tipo !== 'habilidade' && (
+                      <p className="skill-modal__note">
+                        {celula.tipo === 'complemento'
+                          ? 'Complemento da matriz (não é habilidade BNCC)'
+                          : 'Desdobramento na matriz'}
+                        {celula.referencia_normativa
+                          ? ` — referência: ${celula.referencia_normativa}`
+                          : ''}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {matrizEdm.descritores.length > 0 && (
+                <div className="skill-modal__matriz-descritores">
+                  <h4>Descritores de avaliação ligados</h4>
+                  {matrizEdm.descritores.map((descritor) => (
+                    <details key={descritor.codigo || descritor.descritor} className="skill-modal__matriz-descritor">
+                      <summary>
+                        <strong>{descritor.codigo || 'Descritor sem código na fonte'}</strong>
+                        {descritor.eixo_cognitivo && <span>{descritor.eixo_cognitivo}</span>}
+                        {descritor.complexidade && (
+                          <span>complexidade do descritor: {descritor.complexidade}</span>
+                        )}
+                      </summary>
+                      <p>{descritor.descritor}</p>
+                      <p>
+                        <strong>O que se observa:</strong> {descritor.evidencia_esperada}
+                      </p>
+                      <p className="skill-modal__note">Contexto: {descritor.contexto}</p>
+                      {descritor.tipo !== 'habilidade' && descritor.referencia_normativa && (
+                        <p className="skill-modal__note">
+                          Referência normativa: {descritor.referencia_normativa}
+                        </p>
+                      )}
+                    </details>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           <section aria-label="Objetivos de aprendizagem" className="skill-modal__objectives">
             <h3>

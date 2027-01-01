@@ -240,6 +240,27 @@
     var terms = queryTerms(query);
     if (!terms.strong.length) return Promise.resolve([]);
 
+    // Termo oficial da matriz EDM (cidadania digital, letramento
+    // midiático, nome de objeto de aprendizagem...): recorte exato
+    // das habilidades daquele objeto, respeitando os filtros, sem
+    // inflar o resultado com as 109.
+    if (typeof window.loadMatrizEdm === 'function'
+        && typeof window.codigosMatrizEdmPorTermo === 'function') {
+      return window.loadMatrizEdm().then(function (dados) {
+        var codigos = dados ? window.codigosMatrizEdmPorTermo(query, dados) : null;
+        if (!codigos) return buscarHibrido(query, catalogo, allowed, terms);
+        var porCodigo = new Map(allowed.map(function (i) { return [i.codigo, i]; }));
+        return codigos
+          .filter(function (c) { return porCodigo.has(c); })
+          .map(function (c) {
+            return { item: porCodigo.get(c), score: 0.9, percent: 90 };
+          });
+      });
+    }
+    return buscarHibrido(query, catalogo, allowed, terms);
+  };
+
+  function buscarHibrido(query, catalogo, allowed, terms) {
     return buildIndex(catalogo).then(function (index) {
       var Orama = index.Orama;
       var allowedCodes = new Set(allowed.map(function (i) { return i.codigo; }));
