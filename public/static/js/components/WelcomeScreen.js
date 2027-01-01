@@ -108,7 +108,7 @@
       className: "bv-titulo"
     }, "Sua pr\xF3xima aula, planejada com o curr\xEDculo da rede."), /*#__PURE__*/React.createElement("p", {
       className: "bv-subtitulo"
-    }, "Feita para o professor da rede p\xFAblica do Rio Grande do Norte: BNCC, Diretrizes do RN e Computa\xE7\xE3o no mesmo lugar."), /*#__PURE__*/React.createElement("dl", {
+    }, "Feita para o professor da rede p\xFAblica do Rio Grande do Norte: BNCC, Diretrizes do RN e Educação Digital e Midiática no mesmo lugar."), /*#__PURE__*/React.createElement("dl", {
       className: "bv-numeros"
     }, NUMEROS.map(function (n) {
       return /*#__PURE__*/React.createElement("div", {

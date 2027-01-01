@@ -599,3 +599,35 @@
   assert:
     - type: javascript
       value: file://assertions.js:duaToggle
+
+# --- Fase 1 MEC: terminologia oficial da EDM no prompt de geração ---
+- description: 'geração plano EDM: eixos do conhecimento e cidadania transversal, sem nível/proficiência'
+  vars:
+    tipo: geracao
+    gerador: plano
+    codigo_autorizado: EF05CO08
+    enunciado_trecho: 'Acessar as informações na Internet de forma crítica'
+    entrada:
+      skills_data:
+        - codigo: EF05CO08
+          habilidade: 'Acessar as informações na Internet de forma crítica para distinguir os conteúdos confiáveis de não confiáveis.'
+          componente: Computação
+          unidade_tematica: Cultura Digital
+          objeto_conhecimento: Cultura Digital
+      target_grade: 5º ano
+      duration: 50 min
+      methodology: Investigativa
+      custom_instructions: confiabilidade da informação na internet
+      respostas:
+        - title: Conteúdos confiáveis na internet
+          habilidades_bncc_selecionadas: [EF05CO08]
+          estagio_3_plano_aprendizagem:
+            atividades:
+              - { titulo: Sondagem, duracao_estimada: '10 min' }
+              - { titulo: Investigação, duracao_estimada: '25 min' }
+              - { titulo: Síntese, duracao_estimada: '15 min' }
+  assert:
+    - type: javascript
+      value: file://assertions.js:terminologiaEdm
+    - type: javascript
+      value: file://assertions.js:guardaFonte

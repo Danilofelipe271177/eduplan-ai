@@ -296,11 +296,13 @@ window.Explorer = function Explorer(props) {
     className: "text-foreground font-bold"
   }, currentPage), " / ", /*#__PURE__*/React.createElement("strong", {
     className: "text-foreground font-bold"
-  }, totalPages))), skills.some(s => window.EixoTheme.info(s)) && /*#__PURE__*/React.createElement("div", {
+  }, totalPages))), skills.some(s => window.EixoTheme.info(s)) && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "eixo-legenda",
     role: "note",
-    "aria-label": "Legenda dos eixos de Computa\xE7\xE3o"
-  }, window.EixoTheme.lista().map(e => /*#__PURE__*/React.createElement("span", {
+    "aria-label": "Eixos do conhecimento da Educação Digital e Midiática"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "eixo-legenda-titulo"
+  }, "Educação Digital e Midiática — eixos do conhecimento:"), window.EixoTheme.lista().map(e => /*#__PURE__*/React.createElement("span", {
     key: e.slug,
     className: 'eixo--' + e.slug + ' eixo-legenda-item'
   }, /*#__PURE__*/React.createElement("span", {
@@ -308,7 +310,9 @@ window.Explorer = function Explorer(props) {
     "aria-hidden": "true"
   }), /*#__PURE__*/React.createElement("span", {
     className: "eixo-label"
-  }, e.nome)))), loadingSkills ? /*#__PURE__*/React.createElement("div", {
+  }, e.nome)))), /*#__PURE__*/React.createElement("p", {
+    className: "eixo-legenda-fonte"
+  }, "Terminologia da Matriz de Referência para Avaliação de Competências Digitais e Midiáticas — MEC/SEB, dez/2026 (Anexo VII do GT, Portaria SEB/MEC nº 56/2026): recorte avaliativo sobre 109 das 141 habilidades de Computação, não currículo. Cidadania digital é dimensão transversal, não um quarto eixo.")), loadingSkills ? /*#__PURE__*/React.createElement("div", {
     role: "status",
     "aria-live": "polite",
     "aria-busy": "true",

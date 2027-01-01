@@ -1236,7 +1236,7 @@ window.SecondBrain = function SecondBrain(props) {
   const _fontesKpi = statsData && statsData.fontes || {};
   const _etapasKpi = statsData && statsData.por_etapa || {};
   const KPI_LIST = [{
-    label: 'Matriz Total',
+    label: 'Acervo total',
     value: _fmtKpi(statsData && statsData.total_habilidades),
     unit: 'habilidades',
     foot: `${_fmtKpi(_etapasKpi['Ensino Fundamental'])} Fund. • ${_fmtKpi(_etapasKpi['Ensino Médio'])} Médio • ${_fmtKpi(_etapasKpi['Educação Infantil'])} Inf.`
@@ -1618,7 +1618,7 @@ window.SecondBrain = function SecondBrain(props) {
   }, /*#__PURE__*/React.createElement("i", {
     "aria-hidden": "true",
     "data-dot": "0"
-  }), "Matriz Total"), /*#__PURE__*/React.createElement("span", {
+  }), "Acervo total"), /*#__PURE__*/React.createElement("span", {
     role: "listitem"
   }, /*#__PURE__*/React.createElement("i", {
     "aria-hidden": "true",

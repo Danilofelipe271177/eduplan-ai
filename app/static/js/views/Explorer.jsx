@@ -279,15 +279,27 @@ window.Explorer = function Explorer(props) {
               </div>
             </div>
 
-            {/* Legenda dos Eixos de Computação (só quando a página tem eixo) */}
+            {/* Legenda dos eixos do conhecimento da Educação Digital e
+                Midiática (só quando a página tem eixo) + nota de fonte da
+                matriz MEC (fase 1: nomes certos, sem selo por habilidade) */}
             {skills.some((s) => window.EixoTheme.info(s)) && (
-              <div className="eixo-legenda" role="note" aria-label="Legenda dos eixos de Computação">
-                {window.EixoTheme.lista().map((e) => (
-                  <span key={e.slug} className={'eixo--' + e.slug + ' eixo-legenda-item'}>
-                    <span className="eixo-dot" aria-hidden="true" />
-                    <span className="eixo-label">{e.nome}</span>
-                  </span>
-                ))}
+              <div>
+                <div className="eixo-legenda" role="note" aria-label="Eixos do conhecimento da Educação Digital e Midiática">
+                  <span className="eixo-legenda-titulo">Educação Digital e Midiática — eixos do conhecimento:</span>
+                  {window.EixoTheme.lista().map((e) => (
+                    <span key={e.slug} className={'eixo--' + e.slug + ' eixo-legenda-item'}>
+                      <span className="eixo-dot" aria-hidden="true" />
+                      <span className="eixo-label">{e.nome}</span>
+                    </span>
+                  ))}
+                </div>
+                <p className="eixo-legenda-fonte">
+                  Terminologia da Matriz de Referência para Avaliação de Competências
+                  Digitais e Midiáticas — MEC/SEB, dez/2026 (Anexo VII do GT, Portaria
+                  SEB/MEC nº 56/2026): recorte avaliativo sobre 109 das 141 habilidades
+                  de Computação, não currículo. Cidadania digital é dimensão
+                  transversal, não um quarto eixo.
+                </p>
               </div>
             )}
 
