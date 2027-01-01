@@ -545,6 +545,7 @@ window.nbPlanContextFromGraph = function nbPlanContextFromGraph({
       serie: cls.grade || '',
       disciplina: cls.subject || '',
       tema: target.type === 'root' ? '' : target.planTema || target.title || '',
+      dua_ativo: false,
       ...(metodologia ? {
         metodologia
       } : {})
@@ -703,6 +704,19 @@ window.SecondBrain = function SecondBrain(props) {
     exportPlanToDocx
   } = props;
   const [journalWriterOk, setJournalWriterOk] = React.useState(null);
+  // Fase 5 MEC: camada da Matriz EDM sob demanda p/ cobertura por
+  // objeto/eixo cognitivo no card da turma (sem ela, bloco ausente).
+  const [matrizEdmDados, setMatrizEdmDados] = React.useState(() => typeof window !== 'undefined' ? window.__matrizEdmDados || null : null);
+  React.useEffect(() => {
+    if (matrizEdmDados || typeof window.loadMatrizEdm !== 'function') return undefined;
+    let vivo = true;
+    window.loadMatrizEdm().then(dados => {
+      if (vivo && dados) setMatrizEdmDados(dados);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [matrizEdmDados]);
   const [journalAiField, setJournalAiField] = React.useState(null);
   const [journalUndo, setJournalUndo] = React.useState({});
   // Perfil do cabeçalho do relatório (escola/professor), persistido no navegador
@@ -903,6 +917,12 @@ window.SecondBrain = function SecondBrain(props) {
 
   // Obsidian Graph: estados de interatividade, vizinhança, busca e física
   const [hoveredGraphNodeId, setHoveredGraphNodeId] = React.useState(null);
+  // Lista textual imersiva (prévia aprovada 2026-12-27): busca/filtro/
+  // ordenação e relações expansíveis, sem tirar a alternativa ao canvas.
+  const [graphListQuery, setGraphListQuery] = React.useState('');
+  const [graphListType, setGraphListType] = React.useState('all');
+  const [graphListSort, setGraphListSort] = React.useState('connected');
+  const [graphListExpandedId, setGraphListExpandedId] = React.useState(null);
   const [graphSearchQuery, setGraphSearchQuery] = React.useState('');
   const [isMobileDetailsOpen, setIsMobileDetailsOpen] = React.useState(false);
   const hasManualGraphInteractionRef = React.useRef(false);
@@ -1255,11 +1275,6 @@ window.SecondBrain = function SecondBrain(props) {
     value: _fmtKpi(_fontesKpi.rn),
     unit: 'habilidades',
     foot: 'SEEC/RN'
-  }, {
-    label: 'Mapa de Foco',
-    value: _fmtKpi(statsData && (statsData.em_foco_total ?? statsData.em_foco)),
-    unit: 'prioritárias',
-    foot: '✓ Instituto Reúna'
   }];
   const onTabKeyDown = e => {
     const order = NB_TABS.map(t => t.key);
@@ -1328,7 +1343,76 @@ window.SecondBrain = function SecondBrain(props) {
     className: "second-brain-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full space-y-8 animate-fade-in"
   }, /*#__PURE__*/React.createElement(window.PageHero, {
     badgeIcon: "psychology_alt",
-    badge: "Segundo C\xE9rebro & Mem\xF3ria Cognitiva Docente",
+    badgeNode: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: `sb-brain-card${secondBrainTab === 'turmas' ? ' sb-brain-card--ativo' : ''}`,
+      title: "Segundo C\xE9rebro \xB7 Mem\xF3ria cognitiva docente",
+      "aria-label": "Segundo C\xE9rebro \u2014 Mem\xF3ria cognitiva docente. Abrir o grafo na aba Turmas",
+      "aria-current": secondBrainTab === 'turmas' ? 'page' : undefined,
+      onClick: () => {
+        setSecondBrainTab('turmas');
+        if (typeof document !== 'undefined') {
+          requestAnimationFrame(() => {
+            const el = document.getElementById('sb-panel-turmas');
+            if (el) el.scrollIntoView({
+              block: 'start',
+              behavior: 'smooth'
+            });
+          });
+        }
+      }
+    }, /*#__PURE__*/React.createElement("svg", {
+      className: "sb-brain-card__grafo",
+      width: "24",
+      height: "24",
+      viewBox: "0 0 96 82",
+      fill: "none",
+      "aria-hidden": "true"
+    }, /*#__PURE__*/React.createElement("path", {
+      d: "M18 22 48 12l28 20M18 22l16 34 30-6 12-18M34 56l22 14 20-20",
+      stroke: "rgba(255,255,255,.9)",
+      strokeWidth: "5"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "18",
+      cy: "22",
+      r: "6",
+      fill: "#fff"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "48",
+      cy: "12",
+      r: "5",
+      fill: "#bfe3ff"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "76",
+      cy: "32",
+      r: "7",
+      fill: "#fff"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "34",
+      cy: "56",
+      r: "5.5",
+      fill: "#bfe3ff"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "64",
+      cy: "50",
+      r: "6",
+      fill: "#fff"
+    }), /*#__PURE__*/React.createElement("circle", {
+      cx: "56",
+      cy: "70",
+      r: "4.5",
+      fill: "#bfe3ff"
+    })), /*#__PURE__*/React.createElement("span", {
+      className: "sb-brain-card__textos"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "sb-brain-card__titulo"
+    }, "Segundo C\xE9rebro"), /*#__PURE__*/React.createElement("span", {
+      className: "sb-brain-card__sub"
+    }, "Mem\xF3ria cognitiva docente")), /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "sb-brain-card__seta app-icon",
+      "data-icon": "arrow-right"
+    })),
     title: "Caderno Pedag\xF3gico & Mem\xF3ria de Turmas",
     titleId: "second-brain-title",
     subtitle: "Centralize o perfil de cada turma, registre di\xE1rios de bordo p\xF3s-aula e acompanhe a cobertura curricular da BNCC sem amn\xE9sia pedag\xF3gica.",
@@ -1404,16 +1488,12 @@ window.SecondBrain = function SecondBrain(props) {
     className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 nb-stagger"
   }, classesList.map((cls, i) => /*#__PURE__*/React.createElement("article", {
     key: cls.id,
-    role: "button",
-    tabIndex: 0,
     onClick: () => openGraph(cls),
-    onKeyDown: e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openGraph(cls)),
     className: `nb-card nb-card--capa ${window.nbSubjectCoverClass(cls.subject)} notebook-spiral nb-card--graph-hover`,
     style: {
       '--index': i,
       '--i': i
-    },
-    "aria-label": `Caderno ${cls.name} — ${cls.subject}`
+    }
   }, /*#__PURE__*/React.createElement("header", {
     className: "nb-card__capa"
   }, /*#__PURE__*/React.createElement("p", {
@@ -1480,7 +1560,8 @@ window.SecondBrain = function SecondBrain(props) {
       openGraph(cls);
     },
     className: "nb-btn nb-btn-graph",
-    title: "Ver Grafo Cognitivo e Conex\xF5es Curriculares"
+    title: "Ver Grafo Cognitivo e Conex\xF5es Curriculares",
+    "aria-label": `Abrir grafo do caderno ${cls.name} — ${cls.subject}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon text-[16px]",
@@ -1504,7 +1585,8 @@ window.SecondBrain = function SecondBrain(props) {
       setCurrentView('novo_plano');
     },
     className: "nb-btn nb-btn-plan",
-    title: "Criar Plano de Aula com IA para esta Turma"
+    title: "Criar Plano de Aula com IA para esta Turma",
+    "aria-label": `Planejar aula para ${cls.name} — ${cls.subject}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon text-[16px]",
@@ -1633,12 +1715,7 @@ window.SecondBrain = function SecondBrain(props) {
   }, /*#__PURE__*/React.createElement("i", {
     "aria-hidden": "true",
     "data-dot": "3"
-  }), "Diretrizes do RN"), /*#__PURE__*/React.createElement("span", {
-    role: "listitem"
-  }, /*#__PURE__*/React.createElement("i", {
-    "aria-hidden": "true",
-    "data-dot": "4"
-  }), "Mapa de Foco")), /*#__PURE__*/React.createElement("div", {
+  }), "Diretrizes do RN")), /*#__PURE__*/React.createElement("div", {
     className: "nb-tape nb-stagger"
   }, KPI_LIST.map((k, i) => /*#__PURE__*/React.createElement("div", {
     key: k.label,
@@ -1744,7 +1821,42 @@ window.SecondBrain = function SecondBrain(props) {
         }
       })), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__foot"
-      }, meterFoot(stats.rn)))), /*#__PURE__*/React.createElement("div", {
+      }, meterFoot(stats.rn)))), (() => {
+        if (!matrizEdmDados || typeof window.coberturaMatrizEdm !== 'function' || typeof window.etapaMatrizEdmDaTurma !== 'function') return null;
+        const etapaEdm = window.etapaMatrizEdmDaTurma(cls);
+        if (!etapaEdm) return null;
+        const cobEdm = window.coberturaMatrizEdm(cls.taught_skills || [], matrizEdmDados, etapaEdm);
+        if (!cobEdm) return null;
+        return /*#__PURE__*/React.createElement("div", {
+          className: "nb-edm",
+          "aria-label": "Cobertura na Matriz EDM (MEC)"
+        }, /*#__PURE__*/React.createElement("div", {
+          className: "nb-edm__head"
+        }, /*#__PURE__*/React.createElement("span", null, "Matriz EDM (MEC) \u2014 ", cobEdm.rotulo_etapa), /*#__PURE__*/React.createElement("strong", null, fmtPct(cobEdm.pct))), /*#__PURE__*/React.createElement("p", {
+          className: "nb-edm__nota"
+        }, "Recorte avaliativo sobre ", cobEdm.total, " das 141 habilidades de Computa\xE7\xE3o nesta etapa (MEC/SEB, dez/2026), n\xE3o curr\xEDculo.", ' ', cobEdm.trabalhadas, " de ", cobEdm.total, " registradas. Eixo cognitivo \xE9 opera\xE7\xE3o predominante, n\xE3o n\xEDvel."), /*#__PURE__*/React.createElement("ul", {
+          className: "nb-edm__objetos"
+        }, cobEdm.objetos.map(obj => /*#__PURE__*/React.createElement("li", {
+          key: obj.nome,
+          className: "nb-edm__objeto"
+        }, /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__objeto-nome"
+        }, obj.nome), /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__objeto-num"
+        }, obj.pct === null ? 'Não se aplica' : `${obj.trabalhadas}/${obj.total} · ${fmtPct(obj.pct)}`), /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__track",
+          "aria-hidden": "true"
+        }, /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__fill",
+          style: {
+            '--pct': (obj.pct || 0) / 100
+          }
+        }))))), /*#__PURE__*/React.createElement("p", {
+          className: "nb-edm__eixos"
+        }, "Por eixo cognitivo:", ' ', cobEdm.eixos_cognitivos.map((eixo, idx) => /*#__PURE__*/React.createElement("span", {
+          key: eixo.valor
+        }, idx > 0 ? ' · ' : '', eixo.valor, " ", eixo.trabalhadas, "/", eixo.total))));
+      })(), /*#__PURE__*/React.createElement("div", {
         className: "flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40"
       }, /*#__PURE__*/React.createElement("span", {
         className: "text-xs font-bold text-slate-500 mr-1"
@@ -2330,7 +2442,191 @@ window.SecondBrain = function SecondBrain(props) {
       "data-icon": "x"
     })))), /*#__PURE__*/React.createElement("div", {
       className: "nb-graph-body relative"
-    }, /*#__PURE__*/React.createElement("div", {
+    }, (() => {
+      // Lista textual imersiva: mesmos nós/arestas filtrados do
+      // canvas (fonte única), contadores derivados dos dados.
+      const TYPE_LABELS = {
+        root: 'Turma',
+        bncc: 'Habilidade',
+        methodology: 'Metodologia',
+        dua: 'DUA / AEE',
+        note: 'Nota',
+        subnote: 'Subnota',
+        concept: 'Conceito',
+        plan: 'Plano'
+      };
+      const byId = {};
+      filteredNodes.forEach(n => {
+        byId[n.id] = n;
+      });
+      const degreeOf = {};
+      const neighborsOf = {};
+      filteredEdges.forEach(e => {
+        if (!byId[e.source] || !byId[e.target]) return;
+        degreeOf[e.source] = (degreeOf[e.source] || 0) + 1;
+        degreeOf[e.target] = (degreeOf[e.target] || 0) + 1;
+        (neighborsOf[e.source] = neighborsOf[e.source] || []).push({
+          node: byId[e.target],
+          direction: 'out'
+        });
+        (neighborsOf[e.target] = neighborsOf[e.target] || []).push({
+          node: byId[e.source],
+          direction: 'in'
+        });
+      });
+      const presentTypes = [...new Set(filteredNodes.map(n => n.type))];
+      const normalize = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const q = normalize(graphListQuery.trim());
+      const listNodes = filteredNodes.filter(n => graphListType === 'all' || n.type === graphListType).filter(n => !q || normalize([n.title, n.code, n.subtitle, n.badge, TYPE_LABELS[n.type]].filter(Boolean).join(' ')).includes(q)).slice().sort((a, b) => graphListSort === 'az' ? String(a.title).localeCompare(String(b.title), 'pt-BR') : (degreeOf[b.id] || 0) - (degreeOf[a.id] || 0) || String(a.title).localeCompare(String(b.title), 'pt-BR'));
+      const selectFromList = (n, focusCard) => {
+        setActiveGraphNode(n);
+        setHoveredGraphNodeId(n.id);
+        setGraphListExpandedId(n.id);
+        setIsMobileDetailsOpen(true);
+        if (focusCard && typeof document !== 'undefined') {
+          window.setTimeout(() => {
+            const el = document.querySelector(`[data-graph-list-node="${CSS.escape(String(n.id))}"]`);
+            if (el) el.focus();
+          }, 0);
+        }
+      };
+      const onListKeyDown = e => {
+        if (e.key === 'Escape' && (graphListQuery || graphListType !== 'all' || graphListExpandedId)) {
+          // Esc limpa a lista sem fechar o grafo inteiro.
+          e.preventDefault();
+          e.stopPropagation();
+          setGraphListQuery('');
+          setGraphListType('all');
+          setGraphListExpandedId(null);
+          return;
+        }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+        const buttons = Array.from(e.currentTarget.querySelectorAll('[data-graph-list-node]'));
+        const idx = buttons.indexOf(document.activeElement);
+        if (idx < 0 || buttons.length === 0) return;
+        e.preventDefault();
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : Math.min(buttons.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1)));
+        buttons[next].focus();
+      };
+      return /*#__PURE__*/React.createElement("details", {
+        className: "nb-graph-text-alt nb-graph-constellation no-print",
+        onKeyDown: onListKeyDown
+      }, /*#__PURE__*/React.createElement("summary", {
+        "aria-label": `Nós e relações. Lista textual do grafo: ${filteredNodes.length} nós e ${filteredEdges.length} relações`
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "nb-constellation__stars",
+        "aria-hidden": "true"
+      }, /*#__PURE__*/React.createElement("i", null), /*#__PURE__*/React.createElement("i", null), /*#__PURE__*/React.createElement("i", null)), /*#__PURE__*/React.createElement("span", {
+        className: "nb-constellation__heading"
+      }, /*#__PURE__*/React.createElement("strong", null, "N\xF3s e rela\xE7\xF5es"), /*#__PURE__*/React.createElement("small", null, "Lista textual do grafo")), /*#__PURE__*/React.createElement("span", {
+        className: "nb-constellation__counts"
+      }, filteredNodes.length, " ", filteredNodes.length === 1 ? 'nó' : 'nós', " \xB7 ", filteredEdges.length, " ", filteredEdges.length === 1 ? 'relação' : 'relações'), /*#__PURE__*/React.createElement("span", {
+        className: "nb-constellation__chevron",
+        "aria-hidden": "true"
+      }, "\u2304")), /*#__PURE__*/React.createElement("div", {
+        className: "nb-constellation__toolbar"
+      }, /*#__PURE__*/React.createElement("label", {
+        className: "nb-constellation__search"
+      }, /*#__PURE__*/React.createElement("span", null, "Buscar n\xF3"), /*#__PURE__*/React.createElement("input", {
+        type: "search",
+        value: graphListQuery,
+        onChange: e => setGraphListQuery(e.target.value),
+        placeholder: "Nome ou c\xF3digo",
+        "aria-label": "Buscar n\xF3 por nome ou c\xF3digo"
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "nb-constellation__filters",
+        role: "group",
+        "aria-label": "Filtrar por tipo de n\xF3"
+      }, /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        "aria-pressed": graphListType === 'all',
+        onClick: () => setGraphListType('all')
+      }, "Todos"), presentTypes.map(t => /*#__PURE__*/React.createElement("button", {
+        key: t,
+        type: "button",
+        "aria-pressed": graphListType === t,
+        onClick: () => setGraphListType(t)
+      }, TYPE_LABELS[t] || t))), /*#__PURE__*/React.createElement("label", {
+        className: "nb-constellation__sort"
+      }, /*#__PURE__*/React.createElement("span", null, "Ordenar"), /*#__PURE__*/React.createElement("select", {
+        value: graphListSort,
+        onChange: e => setGraphListSort(e.target.value),
+        "aria-label": "Ordenar n\xF3s da lista"
+      }, /*#__PURE__*/React.createElement("option", {
+        value: "connected"
+      }, "Mais conectados"), /*#__PURE__*/React.createElement("option", {
+        value: "az"
+      }, "A\u2013Z"))), /*#__PURE__*/React.createElement("p", {
+        className: "nb-constellation__result",
+        "aria-live": "polite"
+      }, listNodes.length, " de ", filteredNodes.length, " ", filteredNodes.length === 1 ? 'nó' : 'nós')), listNodes.length === 0 ? /*#__PURE__*/React.createElement("div", {
+        className: "nb-constellation__empty"
+      }, /*#__PURE__*/React.createElement("p", null, "Nenhum n\xF3 encontrado com essa busca ou filtro."), /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        onClick: () => {
+          setGraphListQuery('');
+          setGraphListType('all');
+        }
+      }, "Limpar busca e filtro")) : /*#__PURE__*/React.createElement("ul", {
+        className: "nb-constellation__list",
+        "aria-label": "N\xF3s do grafo"
+      }, listNodes.map(n => {
+        const degree = degreeOf[n.id] || 0;
+        const neighbors = neighborsOf[n.id] || [];
+        const isSelected = !!(activeGraphNode && activeGraphNode.id === n.id);
+        const isNeighbor = !!(focalNodeId && focalNodeId !== n.id && connectedNodeIds.has(n.id));
+        const isExpanded = graphListExpandedId === n.id;
+        const typeLabel = TYPE_LABELS[n.type] || n.type;
+        const relationsText = neighbors.length ? ` Conectado a ${neighbors.map(r => r.node.title).join(', ')}.` : ' Sem relações visíveis.';
+        return /*#__PURE__*/React.createElement("li", {
+          key: 'txt-' + n.id,
+          className: `nb-constellation__card${isSelected ? ' is-selected' : ''}${isNeighbor ? ' is-neighbor' : ''}`
+        }, /*#__PURE__*/React.createElement("span", {
+          className: "nb-constellation__thread",
+          "aria-hidden": "true"
+        }), /*#__PURE__*/React.createElement("button", {
+          type: "button",
+          className: "nb-constellation__node",
+          "data-graph-list-node": n.id,
+          "aria-current": isSelected ? 'true' : undefined,
+          "aria-label": `${n.title}. ${typeLabel}. ${degree} ${degree === 1 ? 'conexão' : 'conexões'}.${relationsText} Abrir detalhes.`,
+          onClick: () => selectFromList(n, false),
+          onMouseEnter: () => setHoveredGraphNodeId(n.id),
+          onMouseLeave: () => setHoveredGraphNodeId(null),
+          onFocus: () => setHoveredGraphNodeId(n.id),
+          onBlur: () => setHoveredGraphNodeId(null)
+        }, /*#__PURE__*/React.createElement("span", {
+          className: "nb-constellation__dot",
+          "aria-hidden": "true",
+          style: {
+            background: n.color || '#8b7cf6',
+            boxShadow: `0 0 10px ${n.color || '#8b7cf6'}`
+          }
+        }), /*#__PURE__*/React.createElement("span", {
+          className: "nb-constellation__node-text"
+        }, /*#__PURE__*/React.createElement("strong", null, n.title), /*#__PURE__*/React.createElement("small", null, typeLabel, n.subtitle || n.badge ? ` · ${n.subtitle || n.badge}` : '', " \xB7 ", degree, " ", degree === 1 ? 'conexão' : 'conexões'))), /*#__PURE__*/React.createElement("button", {
+          type: "button",
+          className: "nb-constellation__expand",
+          "aria-expanded": isExpanded,
+          "aria-label": `${isExpanded ? 'Recolher' : 'Ver'} relações de ${n.title}`,
+          onClick: () => setGraphListExpandedId(isExpanded ? null : n.id)
+        }, "Rela\xE7\xF5es (", neighbors.length, ") ", isExpanded ? '⌃' : '⌄'), isExpanded && (neighbors.length > 0 ? /*#__PURE__*/React.createElement("ul", {
+          className: "nb-constellation__relations",
+          "aria-label": `Relações de ${n.title}`
+        }, neighbors.map((r, i) => /*#__PURE__*/React.createElement("li", {
+          key: `${n.id}-rel-${r.node.id}-${i}`
+        }, /*#__PURE__*/React.createElement("button", {
+          type: "button",
+          onClick: () => selectFromList(r.node, true)
+        }, /*#__PURE__*/React.createElement("span", {
+          "aria-hidden": "true"
+        }, r.direction === 'out' ? '→' : '←'), r.direction === 'out' ? ' Saindo para ' : ' Chegando de ', TYPE_LABELS[r.node.type] || r.node.type, ": ", r.node.title)))) : /*#__PURE__*/React.createElement("p", {
+          className: "nb-constellation__no-relations"
+        }, "Sem rela\xE7\xF5es vis\xEDveis neste filtro.")));
+      })), /*#__PURE__*/React.createElement("p", {
+        className: "nb-constellation__hint"
+      }, "Alternativa ao desenho: selecionar um n\xF3 acende o mesmo n\xF3 e os vizinhos no grafo e abre os detalhes. Setas \u2191/\u2193 navegam, Enter seleciona, Esc limpa busca e filtro."));
+    })(), /*#__PURE__*/React.createElement("div", {
       className: "nb-graph-canvas-wrapper"
     }, /*#__PURE__*/React.createElement("div", {
       className: `nb-graph-canvas relative overflow-hidden flex items-center justify-center ${graphDraggingNodeId ? 'cursor-grabbing' : isPanningGraph ? 'cursor-grabbing' : 'cursor-crosshair'}`,
@@ -4368,6 +4664,7 @@ window.SecondBrain = function SecondBrain(props) {
         serie: planData.serie,
         disciplina: planData.disciplina,
         metodologia: planData.metodologia,
+        dua_ativo: false,
         duracao: planData.duracaoMinutos || novoPlanoForm.duracao
       });
       if (typeof preserveNovoPlanoForm === 'function') preserveNovoPlanoForm();

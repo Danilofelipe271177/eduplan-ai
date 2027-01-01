@@ -3,7 +3,7 @@
 Enriquecimento contextual do catálogo BNCC (script canônico — B1).
 
 - Opera SOMENTE no canônico app/static/bncc_all_skills.json.
-- Preserva mapa_foco existente com conteúdo (Reúna ou já enriquecido).
+- Preserva conteúdo complementar existente.
 - Faz backup .bak antes de escrever e replica espelhos via scripts/sync_bncc_data.py.
 
 Uso: python scripts/enrich_bncc.py
@@ -108,7 +108,7 @@ def generate_commentary(skill):
 
 
 def _has_content(s):
-    mf = s.get('mapa_foco') or {}
+    mf = s.get('conteudo_complementar') or {}
     obj = str(mf.get('objetivos_aprendizagem') or '').strip()
     com = str(mf.get('comentarios') or '').strip()
     return len(obj) > MIN_CONTENT_LEN and len(com) > MIN_CONTENT_LEN
@@ -138,12 +138,12 @@ def main():
             preserved += 1
             continue
 
-        mf = s.get('mapa_foco') or {}
+        mf = s.get('conteudo_complementar') or {}
         mf['objetivos_aprendizagem'] = generate_contextual_objectives(s)
         mf['comentarios'] = generate_commentary(s)
         if not mf.get('classificacao'):
             mf['classificacao'] = 'BNCC'
-        s['mapa_foco'] = mf
+        s['conteudo_complementar'] = mf
         enriched += 1
 
     print(f"Preservados (Reúna/enriquecidos): {preserved}")

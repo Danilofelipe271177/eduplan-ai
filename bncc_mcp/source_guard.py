@@ -240,8 +240,8 @@ def validate_plan_text(plan: Dict[str, Any], skills_data: List[Dict[str, Any]],
     import json as _json
 
     authorized = {str(s.get("codigo", "")).strip().upper() for s in (skills_data or []) if s.get("codigo")}
-    # Exclui eco de skills_data (skills/habilidades/mapa_foco) para não gerar
-    # falsos "válidos não autorizados" vindos de conhecimento_previo/habilidades_relacionadas.
+    # Exclui eco de skills_data (skills/habilidades) para não gerar
+    # falsos "válidos não autorizados" vindos do registro embutido no plano.
     _EXCLUDED = {"skills", "habilidades", "_alignment_report", "_source_guard", "_alignment_warnings", "_missing_skills"}
     narrative = {k: v for k, v in (plan or {}).items() if k not in _EXCLUDED}
     plan_text = _json.dumps(narrative, ensure_ascii=False) if narrative else ""

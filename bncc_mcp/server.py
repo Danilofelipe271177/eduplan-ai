@@ -2,9 +2,8 @@
 """Servidor MCP da BNCC.
 
 Expõe as habilidades da Base Nacional Comum Curricular (Educação Infantil,
-Ensino Fundamental e Ensino Médio) com unidade temática, objeto de
-conhecimento e a camada de priorização do Mapa de Foco (Instituto Reúna),
-além das habilidades de Computação do complemento à BNCC (anexo ao Parecer
+Ensino Fundamental e Ensino Médio) com unidade temática e objeto de
+conhecimento, além das habilidades de Computação do complemento à BNCC (anexo ao Parecer
 CNE/CEB nº 2/2022), organizadas em eixos.
 
 Dados públicos da BNCC — livre para compartilhar. Proveniência e licenças
@@ -75,38 +74,6 @@ from bncc_mcp.source_guard import (  # noqa: E402 -- após mapa de áreas
     verify_bncc_codes,
 )
 
-# ----------------------------------------------------------------------------
-# Mapa de Foco — garantia de proveniência (compat)
-# ----------------------------------------------------------------------------
-
-FONTES_MAPA_FOCO = ("reuna", "eduplan_complementar")
-
-
-def _mf_tem_texto(mf: dict) -> bool:
-    """True quando o mapa_foco traz texto pedagógico (objetivos/comentários)."""
-    return bool(str(mf.get("objetivos_aprendizagem") or "").strip()
-                or str(mf.get("comentarios") or "").strip())
-
-
-def ensure_mapa_foco_fonte(rec: dict) -> dict:
-    """Garante `mapa_foco.fonte` sempre que houver texto pedagógico.
-
-    Proveniência nunca é inferida (EDU-07): texto sem `fonte` declarada é
-    rotulado 'nao_informada', para a UI não atribuir ao Mapa de Foco Reúna
-    um comentário cuja origem não está registrada. Fontes já preenchidas
-    ('reuna' | 'eduplan_complementar') nunca são sobrescritas.
-
-    Retorna o próprio registro; quando há texto, `mapa_foco` é reatribuído
-    como um dict novo, para não mutar a cópia compartilhada do REGISTROS.
-    """
-    mf = rec.get("mapa_foco")
-    if not isinstance(mf, dict) or str(mf.get("fonte") or "").strip():
-        return rec
-    if not _mf_tem_texto(mf):
-        return rec
-    rec["mapa_foco"] = {**mf, "fonte": "nao_informada"}
-    return rec
-
 
 def fonte_oficial_for(rec: dict) -> str:
     """Fonte oficial conforme a classificação explícita do registro (EDU-07).
@@ -166,18 +133,8 @@ def _load() -> dict[str, dict[str, Any]]:
                     "unidade_tematica": r.get("unidade_tematica", "").strip(),
                     "objeto_conhecimento": r.get("objeto_conhecimento", "").strip(),
                     "habilidade": r.get("habilidade", "").strip(),
-                    "em_foco": (r.get("em_foco", "").strip().lower() == "sim"),
                     "tag": "BNCC",
                 }
-                if rec["em_foco"]:
-                    rec["mapa_foco"] = {
-                        "classificacao": r.get("mf_classificacao", "").strip(),
-                        "conhecimento_previo": r.get("mf_conhecimento_previo", "").strip(),
-                        "objetivos_aprendizagem": r.get("mf_objetivos", "").strip(),
-                        "competencias_relacionadas": r.get("mf_competencias", "").strip(),
-                        "habilidades_relacionadas": r.get("mf_habilidades_relacionadas", "").strip(),
-                        "comentarios": r.get("mf_comentarios", "").strip(),
-                    }
                 registros[cod] = rec
 
         # Ensino Médio
@@ -197,7 +154,6 @@ def _load() -> dict[str, dict[str, Any]]:
                     "unidade_tematica": "",
                     "objeto_conhecimento": "",
                     "habilidade": r.get("habilidade", "").strip(),
-                    "em_foco": False,
                     "tag": "BNCC",
                 }
 
@@ -217,7 +173,6 @@ def _load() -> dict[str, dict[str, Any]]:
                     "unidade_tematica": eixo,
                     "objeto_conhecimento": "",
                     "habilidade": r.get("habilidade", "").strip(),
-                    "em_foco": False,
                     "tag": "BNCC Computação",
                 }
 
@@ -241,22 +196,22 @@ def _load() -> dict[str, dict[str, Any]]:
                 rec["diretriz_rn"] = True
                 if cod in registros:
                     existing = registros[cod]
-                    existing_mf = existing.get("mapa_foco", {})
-                    new_mf = rec.get("mapa_foco", {})
-                    merged_mf = dict(existing_mf)
-                    for key, val in new_mf.items():
-                        if val and val.strip():
-                            merged_mf[key] = val
-                    rec["mapa_foco"] = merged_mf
+                    existing_cc = existing.get("conteudo_complementar", {})
+                    new_cc = rec.get("conteudo_complementar", {})
+                    merged_cc = dict(existing_cc) if isinstance(existing_cc, dict) else {}
+                    if isinstance(new_cc, dict):
+                        for key, val in new_cc.items():
+                            if isinstance(val, str) and val.strip():
+                                merged_cc[key] = val
+                    if merged_cc:
+                        rec["conteudo_complementar"] = merged_cc
+                    else:
+                        rec.pop("conteudo_complementar", None)
                     for key, val in existing.items():
                         if key not in rec or not rec[key]:
                             rec[key] = val
                 registros[cod] = rec
 
-    # 5. Compat: todo mapa_foco com texto precisa carregar `fonte`
-    #    (códigos vindos de diretrizes_rn.json entram sem proveniência).
-    for rec in registros.values():
-        ensure_mapa_foco_fonte(rec)
 
     return registros
 
@@ -305,13 +260,11 @@ def _ano_match(rec: dict, ano: str) -> bool:
         return False
 
 
-def _filtra(recs, etapa="", componente="", ano="", apenas_foco=False):
+def _filtra(recs, etapa="", componente="", ano=""):
     ne, nc = _norm(etapa), _norm(componente)
     target_area = _AREA_CROSS_MAP.get(nc) if nc else None
     out = []
     for r in recs:
-        if apenas_foco and not r.get("em_foco"):
-            continue
         if ne and ne not in _norm(r.get("etapa", "")):
             continue
         if nc and nc not in _norm(r.get("componente", "") + " " + r.get("area", "")):
@@ -332,9 +285,7 @@ def bncc_lookup(codigo: str) -> dict:
     (ex.: 'EF06MA01', 'EF01LP01', 'EM13LGG101', 'EF06CO01').
 
     Inclui enunciado, etapa, componente, ano, unidade temática, objeto de
-    conhecimento e — quando a habilidade está no Mapa de Foco — toda a camada
-    de priorização (classificação, conhecimento prévio, objetivos de
-    aprendizagem, competências e habilidades relacionadas, comentários).
+    conhecimento e, quando houver, o conteúdo complementar da DocenteIA.
 
     Anti-alucinação (estilo bncc.dev): inclui `permalink` estável
     (`/api/skills/{CODIGO}`), `citacao` pronta para colar no plano/PEI e
@@ -357,10 +308,9 @@ def bncc_lookup(codigo: str) -> dict:
 
 @mcp.tool()
 def bncc_buscar(texto: str = "", etapa: str = "", componente: str = "",
-                ano: str = "", apenas_em_foco: bool = False,
-                limite: int = 30) -> dict:
+                ano: str = "", limite: int = 30) -> dict:
     """Busca habilidades por palavra-chave no enunciado (acento-insensível),
-    com filtros opcionais por etapa, componente, ano e Mapa de Foco.
+    com filtros opcionais por etapa, componente e ano.
 
     Args:
         texto: termo(s) a buscar no enunciado/objeto/unidade (vazio = só filtros).
@@ -368,10 +318,9 @@ def bncc_buscar(texto: str = "", etapa: str = "", componente: str = "",
         componente: ex. 'Matemática', 'Língua Portuguesa', 'Ciências',
             'Computação' (complemento à BNCC, códigos 'CO').
         ano: ex. '6' ou '06'; casa também intervalos ('69' = 6º ao 9º).
-        apenas_em_foco: se True, restringe às habilidades do Mapa de Foco.
         limite: máximo de resultados (padrão 30).
     """
-    cands = _filtra(REGISTROS.values(), etapa, componente, ano, apenas_em_foco)
+    cands = _filtra(REGISTROS.values(), etapa, componente, ano)
     nt = _norm(texto)
     if nt:
         termos = nt.split()
@@ -381,7 +330,7 @@ def bncc_buscar(texto: str = "", etapa: str = "", componente: str = "",
     total = len(cands)
     res = [{"codigo": r["codigo"], "etapa": r["etapa"],
             "componente": r.get("componente") or r.get("area", ""),
-            "ano": r.get("ano_ou_faixa", ""), "em_foco": r.get("em_foco", False),
+            "ano": r.get("ano_ou_faixa", ""),
             "habilidade": r["habilidade"]}
            for r in cands[:limite]]
     return {"total": total, "exibindo": len(res), "resultados": res}
@@ -404,7 +353,6 @@ def bncc_listar(componente: str, ano: str = "", etapa: str = "",
     res = [{"codigo": r["codigo"], "ano": r.get("ano_ou_faixa", ""),
             "unidade_tematica": r.get("unidade_tematica", ""),
             "objeto_conhecimento": r.get("objeto_conhecimento", ""),
-            "em_foco": r.get("em_foco", False),
             "habilidade": r["habilidade"]}
            for r in cands[:limite]]
     return {"componente": componente, "ano": ano or "todos",
@@ -413,7 +361,7 @@ def bncc_listar(componente: str, ano: str = "", etapa: str = "",
 
 @mcp.tool()
 def bncc_busca_semantica(texto: str, etapa: str = "", componente: str = "",
-                         ano: str = "", apenas_em_foco: bool = False,
+                         ano: str = "",
                          limite: int = 20, min_score: float = 0.05) -> dict:
     """Busca semântica curricular com indexação vetorial TF-IDF n-grams e cosseno.
 
@@ -426,12 +374,11 @@ def bncc_busca_semantica(texto: str, etapa: str = "", componente: str = "",
         etapa: 'Ensino Fundamental', 'Educação Infantil', 'Ensino Médio'.
         componente: ex. 'Matemática', 'Língua Portuguesa', 'Ciências', 'Computação'.
         ano: ex. '6' ou '06'.
-        apenas_em_foco: se True, restringe às habilidades do Mapa de Foco.
         limite: máximo de resultados (padrão 20).
         min_score: pontuação mínima de relevância (padrão 0.05).
     """
     from bncc_mcp.semantic_search import get_semantic_engine
-    cands = _filtra(REGISTROS.values(), etapa, componente, ano, apenas_em_foco)
+    cands = _filtra(REGISTROS.values(), etapa, componente, ano)
     engine = get_semantic_engine(REGISTROS)
     return engine.search(
         query=texto,
@@ -443,48 +390,12 @@ def bncc_busca_semantica(texto: str, etapa: str = "", componente: str = "",
 
 
 @mcp.tool()
-def bncc_mapa_de_foco(componente: str = "", ano: str = "",
-                      limite: int = 100) -> dict:
-    """Retorna as habilidades priorizadas no Mapa de Foco da BNCC (Instituto
-    Reúna), com toda a camada pedagógica: classificação, conhecimento prévio,
-    objetivos de aprendizagem, competências e habilidades relacionadas e
-    comentários.
-
-    O Mapa de Foco cobre Língua Portuguesa, Matemática, Ciências, História e
-    Geografia (Ensino Fundamental). Não há Mapa de Foco para Arte, Educação
-    Física, Língua Inglesa, Ensino Religioso, Computação, Educação Infantil
-    ou Ensino Médio.
-
-    Args:
-        componente: ex. 'Matemática'; vazio = todos os componentes cobertos.
-        ano: ex. '6'; vazio = todos os anos.
-        limite: máximo de resultados (padrão 100).
-    """
-    cands = _filtra(REGISTROS.values(), "", componente, ano, apenas_foco=True)
-    cands.sort(key=lambda r: r["codigo"])
-    res = [{"codigo": r["codigo"], "componente": r.get("componente", ""),
-            "ano": r.get("ano_ou_faixa", ""),
-            "unidade_tematica": r.get("unidade_tematica", ""),
-            "objeto_conhecimento": r.get("objeto_conhecimento", ""),
-            "habilidade": r["habilidade"],
-            "mapa_foco": r.get("mapa_foco", {})}
-           for r in cands[:limite]]
-    return {"componente": componente or "todos", "ano": ano or "todos",
-            "total": len(cands), "exibindo": len(res), "resultados": res}
-
-
-@mcp.tool()
 def bncc_estatisticas() -> dict:
-    """Resumo do acervo: contagem de habilidades por etapa e por componente,
-    e quantas estão no Mapa de Foco."""
+    """Resumo do acervo: contagem de habilidades por etapa."""
     import collections
     por_etapa = collections.Counter(r["etapa"] for r in REGISTROS.values())
-    foco = collections.Counter(r["componente"] for r in REGISTROS.values()
-                               if r.get("em_foco"))
     return {"total_habilidades": len(REGISTROS),
-            "por_etapa": dict(por_etapa),
-            "em_foco_total": sum(foco.values()),
-            "em_foco_por_componente": dict(foco)}
+            "por_etapa": dict(por_etapa)}
 
 
 @mcp.tool()

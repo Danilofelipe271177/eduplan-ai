@@ -71,14 +71,8 @@ def main():
             "origem": "Estadual (RN)",
             "tag": "Diretrizes do RN",
             "diretriz_rn": True,
-            "em_foco": False,
             "tipo_oferta": tipo_oferta,
             "descricao_explicacao": "",
-            "mapa_foco": {
-                "objetivos_aprendizagem": "",
-                "comentarios": "",
-                "conhecimento_previo": ""
-            }
         }
         records.append(record)
 

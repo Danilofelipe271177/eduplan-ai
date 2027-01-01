@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "bncc-mcp"
 version = "0.2.1"
-description = "Servidor MCP da BNCC: habilidades com unidade temática, objeto de conhecimento, o Mapa de Foco (Instituto Reúna) e o complemento de Computação."
+description = "Servidor MCP da BNCC: habilidades com unidade temática, objeto de conhecimento e o complemento de Computação."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }

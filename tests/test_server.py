@@ -35,13 +35,12 @@ def test_total_registros():
     st = s.bncc_estatisticas()
     # 2330: 1.580 BNCC oficiais + 141 Computação + 609 RN próprias, após a
     # exclusão dos 1.302 sintéticos em 2026-12-23 (trava em
-    # tests/catalogo_bncc_oficial_test.py). O enriquecimento do Mapa de
-    # Foco não altera a quantidade de registros.
+    # tests/catalogo_bncc_oficial_test.py).
     assert st["total_habilidades"] == 2330
     assert st["por_etapa"]["Ensino Fundamental"] == 1565
     assert st["por_etapa"]["Ensino Médio"] == 661
     assert st["por_etapa"]["Educação Infantil"] == 104
-    assert st["em_foco_total"] == 410
+    assert "em_foco_total" not in st
 
 
 # --- lookup -----------------------------------------------------------------
@@ -50,8 +49,7 @@ def test_lookup_ok():
     r = s.bncc_lookup("EF06MA01")
     assert r["componente"] == "Matemática"
     assert r["unidade_tematica"] == "Números"
-    assert r["em_foco"] is True
-    assert r["mapa_foco"]["classificacao"] == "AF"
+    assert "em_foco" not in r and "mapa_foco" not in r
 
 
 def test_lookup_case_insensitive():
@@ -67,7 +65,7 @@ def test_ei_sem_unidade():
     r = s.bncc_lookup("EI01CG01")
     assert r["etapa"] == "Educação Infantil"
     assert r["unidade_tematica"] == ""
-    assert r["em_foco"] is False
+    assert "em_foco" not in r
 
 
 def test_em_lookup():
@@ -83,7 +81,7 @@ def test_computacao_lookup_ef():
     assert r["componente"] == "Computação"
     assert r["eixo"] == "Pensamento Computacional"
     assert r["unidade_tematica"] == "Pensamento Computacional"
-    assert r["em_foco"] is False
+    assert "em_foco" not in r
 
 
 def test_computacao_lookup_ei_e_em():
@@ -113,11 +111,6 @@ def test_busca_acento_insensivel():
     assert r["total"] > 0  # 'fracao' casa 'fração'
 
 
-def test_busca_apenas_em_foco():
-    r = s.bncc_buscar(componente="Matemática", apenas_em_foco=True, limite=500)
-    assert r["total"] == 123
-    assert all(x["em_foco"] for x in r["resultados"])
-
 
 def test_busca_limite():
     r = s.bncc_buscar(etapa="Ensino Fundamental", limite=5)
@@ -135,21 +128,6 @@ def test_listar_ciencias_6():
     codigos = [x["codigo"] for x in r["resultados"]]
     assert all(c.startswith("EF06CI") for c in codigos)
 
-
-# --- mapa de foco -----------------------------------------------------------
-
-def test_mapa_de_foco_so_em_foco():
-    r = s.bncc_mapa_de_foco(componente="História")
-    assert r["total"] == 38
-    assert all(x["mapa_foco"] for x in r["resultados"])
-
-
-def test_mapa_de_foco_campos():
-    r = s.bncc_mapa_de_foco(componente="História", ano="6", limite=1)
-    mf = r["resultados"][0]["mapa_foco"]
-    for campo in ("classificacao", "conhecimento_previo", "objetivos_aprendizagem",
-                  "competencias_relacionadas", "habilidades_relacionadas", "comentarios"):
-        assert campo in mf
 
 
 # --- PDF Document Loader & Tool MCP -----------------------------------------

@@ -265,6 +265,7 @@ window.NovoPlano = function NovoPlano({
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "novo-plano-turma",
     className: "text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
@@ -275,6 +276,7 @@ window.NovoPlano = function NovoPlano({
   }, /*#__PURE__*/React.createElement("span", {
     className: "w-2 h-2 rounded-full bg-[#00b87a]"
   }), /*#__PURE__*/React.createElement("span", null, "Turma Vinculada"))), /*#__PURE__*/React.createElement("select", {
+    id: "novo-plano-turma",
     value: novoPlanoForm.class_id || '',
     onChange: e => {
       const cid = e.target.value;
@@ -501,9 +503,7 @@ window.NovoPlano = function NovoPlano({
       className: "flex items-center gap-1.5 flex-wrap"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-mono text-[11px] font-bold text-primary"
-    }, codigo), skill.em_foco && /*#__PURE__*/React.createElement("span", {
-      className: "text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#f7b928]/15 text-[#f7b928]"
-    }, "FOCO"), isRn && /*#__PURE__*/React.createElement("span", {
+    }, codigo), isRn && /*#__PURE__*/React.createElement("span", {
       className: "text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#00b87a]/15 text-[#00b87a]"
     }, "RN"), window.EixoTheme.info(skill) && /*#__PURE__*/React.createElement("span", {
       className: 'eixo-chip eixo--' + window.EixoTheme.info(skill).slug,
@@ -546,7 +546,14 @@ window.NovoPlano = function NovoPlano({
     }), /*#__PURE__*/React.createElement("span", null, code), /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => toggleBasket(code),
-      className: "hover:text-destructive transition-colors"
+      className: "hover:text-destructive transition-colors inline-flex items-center justify-center",
+      style: {
+        width: '44px',
+        height: '44px',
+        margin: '-10px -14px -10px 0',
+        flex: 'none'
+      },
+      "aria-label": 'Remover habilidade ' + code + ' da cesta'
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true",
       className: "app-icon text-[16px]",
@@ -882,6 +889,149 @@ window.NovoPlano = function NovoPlano({
     className: "app-icon text-[16px] text-primary shrink-0",
     "data-icon": "lightbulb"
   }), /*#__PURE__*/React.createElement("span", null, "A IA vai priorizar o n\xEDvel ", currentBloom.nome, " nos objetivos, atividades e avalia\xE7\xE3o."))), /*#__PURE__*/React.createElement("div", {
+    className: "md:col-span-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "rounded-2xl border border-dashed px-4 py-3.5 sm:px-5 transition-all",
+    style: novoPlanoForm.dua_ativo ? {
+      borderColor: '#00b87a',
+      backgroundColor: 'rgba(0, 184, 122, 0.06)',
+      boxShadow: '0 0 0 1px rgba(0, 184, 122, 0.35), 0 0 18px rgba(0, 184, 122, 0.18)'
+    } : {
+      borderColor: 'var(--border, #cbd5e1)'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between gap-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-3 min-w-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all",
+    style: novoPlanoForm.dua_ativo ? {
+      backgroundColor: '#00b87a',
+      color: '#ffffff',
+      boxShadow: '0 0 12px rgba(0, 184, 122, 0.55)'
+    } : {
+      backgroundColor: 'var(--muted, #f1f5f9)',
+      color: '#94a3b8'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "app-icon text-[20px]",
+    "data-icon": "accessibility_new"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "min-w-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-baseline gap-2 flex-wrap"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xl font-extrabold tracking-wide transition-all",
+    style: novoPlanoForm.dua_ativo ? {
+      color: '#007a52',
+      textShadow: '0 0 10px rgba(0, 184, 122, 0.65), 0 0 22px rgba(0, 184, 122, 0.35)'
+    } : {
+      color: '#64748b'
+    }
+  }, "DUA"), /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] font-bold uppercase tracking-widest",
+    style: {
+      color: novoPlanoForm.dua_ativo ? '#007a52' : '#64748b'
+    }
+  }, novoPlanoForm.dua_ativo ? 'Ligado' : 'Desligado')), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-muted-foreground leading-snug"
+  }, /*#__PURE__*/React.createElement("strong", {
+    className: "text-foreground"
+  }, "Desenho Universal para a Aprendizagem"), ' ', "\u2014 metodologia inclusiva aplicada \xE0 gera\xE7\xE3o do plano."))), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    role: "switch",
+    "aria-checked": !!novoPlanoForm.dua_ativo,
+    "aria-label": "Ativar DUA (Desenho Universal para a Aprendizagem) neste plano",
+    onClick: () => setNovoPlanoForm({
+      ...novoPlanoForm,
+      dua_ativo: !novoPlanoForm.dua_ativo
+    }),
+    className: "relative shrink-0 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2",
+    style: {
+      width: '52px',
+      height: '44px',
+      minWidth: '52px',
+      minHeight: '44px',
+      flex: 'none',
+      alignSelf: 'center',
+      borderRadius: '999px',
+      border: 'none',
+      padding: 0,
+      backgroundColor: 'transparent'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "absolute transition-all",
+    style: Object.assign({
+      top: '7px',
+      left: 0,
+      width: '52px',
+      height: '30px',
+      borderRadius: '999px'
+    }, novoPlanoForm.dua_ativo ? {
+      backgroundColor: '#00b87a',
+      boxShadow: '0 0 12px rgba(0, 184, 122, 0.55)'
+    } : {
+      backgroundColor: '#cbd5e1'
+    })
+  }), /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    className: "absolute bg-white shadow transition-all",
+    style: {
+      top: '10px',
+      width: '24px',
+      height: '24px',
+      borderRadius: '999px',
+      left: novoPlanoForm.dua_ativo ? '25px' : '3px'
+    }
+  }))), novoPlanoForm.dua_ativo && /*#__PURE__*/React.createElement("div", {
+    className: "mt-3 pt-3 border-t",
+    style: {
+      borderColor: 'rgba(0, 184, 122, 0.3)'
+    }
+  }, /*#__PURE__*/React.createElement("ul", {
+    className: "grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs leading-snug"
+  }, /*#__PURE__*/React.createElement("li", {
+    className: "rounded-xl bg-card border px-3 py-2",
+    style: {
+      borderColor: 'rgba(0, 184, 122, 0.35)'
+    }
+  }, /*#__PURE__*/React.createElement("strong", {
+    style: {
+      color: '#007a52'
+    }
+  }, "Representa\xE7\xE3o"), /*#__PURE__*/React.createElement("span", {
+    className: "text-muted-foreground"
+  }, " \u2014 m\xFAltiplos meios: conte\xFAdo em mais de um formato (texto, esquema visual, demonstra\xE7\xE3o).")), /*#__PURE__*/React.createElement("li", {
+    className: "rounded-xl bg-card border px-3 py-2",
+    style: {
+      borderColor: 'rgba(0, 184, 122, 0.35)'
+    }
+  }, /*#__PURE__*/React.createElement("strong", {
+    style: {
+      color: '#007a52'
+    }
+  }, "A\xE7\xE3o e express\xE3o"), /*#__PURE__*/React.createElement("span", {
+    className: "text-muted-foreground"
+  }, " \u2014 m\xFAltiplos meios: mais de um jeito de mostrar o que aprendeu, mesmos crit\xE9rios para todos.")), /*#__PURE__*/React.createElement("li", {
+    className: "rounded-xl bg-card border px-3 py-2",
+    style: {
+      borderColor: 'rgba(0, 184, 122, 0.35)'
+    }
+  }, /*#__PURE__*/React.createElement("strong", {
+    style: {
+      color: '#007a52'
+    }
+  }, "Engajamento"), /*#__PURE__*/React.createElement("span", {
+    className: "text-muted-foreground"
+  }, " \u2014 m\xFAltiplos meios: escolhas dentro do tema e relev\xE2ncia para o cotidiano."))), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] text-muted-foreground mt-2 leading-snug"
+  }, "Vale para este plano, nos objetivos, atividades, avalia\xE7\xE3o e materiais \u2014 desenho para todos desde o in\xEDcio, sem separar a turma. O plano gerado ganha o selo ", /*#__PURE__*/React.createElement("strong", {
+    style: {
+      color: '#007a52'
+    }
+  }, "DUA ATIVO"), ".")))), /*#__PURE__*/React.createElement("div", {
     className: "md:col-span-2 p-5 bg-card rounded-2xl border border-border space-y-3"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"

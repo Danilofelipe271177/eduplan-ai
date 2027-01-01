@@ -1112,8 +1112,7 @@ window.SecondBrain = function SecondBrain(props) {
       foot: `${_fmtKpi(_etapasKpi['Ensino Fundamental'])} Fund. • ${_fmtKpi(_etapasKpi['Ensino Médio'])} Médio • ${_fmtKpi(_etapasKpi['Educação Infantil'])} Inf.` },
     { label: 'BNCC Geral', value: _fmtKpi(_fontesKpi.bncc), unit: 'habilidades', foot: '✓ Base Nacional Comum' },
     { label: 'BNCC Computação', value: _fmtKpi(_fontesKpi.bncc_computacao), unit: 'habilidades', foot: 'Parecer CNE/CEB nº 2/2022' },
-    { label: 'Diretrizes do RN', value: _fmtKpi(_fontesKpi.rn), unit: 'habilidades', foot: 'SEEC/RN' },
-    { label: 'Mapa de Foco', value: _fmtKpi(statsData && (statsData.em_foco_total ?? statsData.em_foco)), unit: 'prioritárias', foot: '✓ Instituto Reúna' }
+    { label: 'Diretrizes do RN', value: _fmtKpi(_fontesKpi.rn), unit: 'habilidades', foot: 'SEEC/RN' }
   ];
 
   const onTabKeyDown = (e) => {
@@ -1465,7 +1464,6 @@ window.SecondBrain = function SecondBrain(props) {
                     <span role="listitem"><i aria-hidden="true" data-dot="1" />BNCC Geral</span>
                     <span role="listitem"><i aria-hidden="true" data-dot="2" />BNCC Computação</span>
                     <span role="listitem"><i aria-hidden="true" data-dot="3" />Diretrizes do RN</span>
-                    <span role="listitem"><i aria-hidden="true" data-dot="4" />Mapa de Foco</span>
                   </div>
                   <div className="nb-tape nb-stagger">
                     {KPI_LIST.map((k, i) => (

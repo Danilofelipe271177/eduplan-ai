@@ -17,7 +17,7 @@ window.SkillCatalogModal = function SkillCatalogModal({
   const [busca, setBusca] = React.useState('');
   const [listaLimite, setListaLimite] = React.useState(100);
   const [abertoPorBusca, setAbertoPorBusca] = React.useState(false);
-  const [origem, setOrigem] = React.useState(''); // BNCC | Computação | Diretrizes RN | Mapa de Foco | ''
+  const [origem, setOrigem] = React.useState(''); // BNCC | Computação | Diretrizes RN | ''
 
   // ---- Cabeçalho do modal ----
   React.useEffect(() => {
@@ -57,10 +57,6 @@ window.SkillCatalogModal = function SkillCatalogModal({
     return false;
   };
 
-  // ---- Helper: detecta se skill é Mapa de Foco ----
-  const isFoco = (s) => {
-    return !!(s.em_foco || false);
-  };
 
   // ---- Helper: classifica origem da skill ----
   const matchOrigem = (s, filtro) => {
@@ -74,9 +70,6 @@ window.SkillCatalogModal = function SkillCatalogModal({
     }
     if (filtro === 'rn') {
       return isRn(s);
-    }
-    if (filtro === 'foco') {
-      return isFoco(s);
     }
     return true;
   };
@@ -143,7 +136,7 @@ window.SkillCatalogModal = function SkillCatalogModal({
     if (componenteSelecionado && componenteSelecionado !== '') {
       base = base.filter(s => window.skillSelection.matchComponente(s, componenteSelecionado));
     }
-    // 3° filtro: origem do catálogo (BNCC/Computação/RN/Mapa de Foco)
+    // 3° filtro: origem do catálogo (BNCC/Computação/RN)
     if (origem && origem !== '') {
       base = base.filter(s => matchOrigem(s, origem));
     }
@@ -185,7 +178,6 @@ window.SkillCatalogModal = function SkillCatalogModal({
     bncc: 'menu_book',
     computacao: 'memory',
     rn: 'label',
-    foco: 'target',
     todas: 'grid_on',
   };
 
@@ -279,20 +271,6 @@ window.SkillCatalogModal = function SkillCatalogModal({
               <span className="app-icon text-[13px]" data-icon="tag" />
               <span className="sr-only">Diretrizes RN</span>
               <span className="text-[10px]">RN</span>
-            </button>
-
-            {/* Pílula Mapa de Foco */}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={origem === 'foco'}
-              onClick={() => setOrigem('foco')}
-              className={classePilula(origem === 'foco')}
-              title="Filtrar apenas Mapa de Foco"
-            >
-              <span className="app-icon text-[13px]" data-icon="target" />
-              <span className="sr-only">Mapa de Foco</span>
-              <span className="text-[10px]">Foco</span>
             </button>
           </div>
 
@@ -408,10 +386,6 @@ window.SkillCatalogModal = function SkillCatalogModal({
                         <span className="flex-1 min-w-0">
                           <span className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-mono text-[11px] font-bold text-primary">{codigo}</span>
-                            {skill.em_foco && (
-                              <span
-                                className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#f7b928]/15 text-[#f7b928]">FOCO</span>
-                            )}
                             {isRn && (
                               <span
                                 className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#00b87a]/15 text-[#00b87a]">RN</span>

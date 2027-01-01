@@ -50,7 +50,7 @@ window.Explorer = function Explorer(props) {
   const limparFiltros = () => {
     setFilters({
       q: '', etapa: '', componente: '', ano: '',
-      apenas_bncc: false, apenas_foco: false,
+      apenas_bncc: false,
       apenas_computacao: false, apenas_rn_comp: false,
       apenas_matriz: false, matriz_etapa: '',
       matriz_objeto: '', matriz_eixo_cognitivo: '',
@@ -279,17 +279,6 @@ window.Explorer = function Explorer(props) {
                     <span>Diretrizes RN</span>
                   </button>
 
-                  <button
-                    onClick={() => { setFilters(prev => ({ ...prev, apenas_foco: !prev.apenas_foco })); setCurrentPage(1); }}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${
-                      filters.apenas_foco
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'border border-border hover:bg-muted text-foreground'
-                    }`}
-                  >
-                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="target" />
-                    <span>Mapa de Foco</span>
-                  </button>
 
                   <button
                     type="button"
@@ -301,7 +290,7 @@ window.Explorer = function Explorer(props) {
                         : { ...prev, apenas_matriz: true }));
                       setCurrentPage(1);
                     }}
-                    className={`col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${
+                    className={`px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${
                       matrizAtiva
                         ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                         : 'border border-border hover:bg-muted text-foreground'
@@ -400,7 +389,7 @@ window.Explorer = function Explorer(props) {
                   </div>
                 )}
 
-                {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp || matrizAtiva) && (
+                {(filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_computacao || filters.apenas_rn_comp || matrizAtiva) && (
                   <button
                     onClick={limparFiltros}
                     className="w-full sm:w-auto mt-2 px-3 py-1 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition flex items-center justify-center gap-1 cursor-pointer"
@@ -524,12 +513,6 @@ window.Explorer = function Explorer(props) {
                             >
                               <span aria-hidden="true" className="app-icon text-[14px]" data-icon="brain" />
                               <span>{semanticMatch}%</span>
-                            </span>
-                          )}
-                          {skill.em_foco && (
-                            <span className="skill-card__foco">
-                              <span aria-hidden="true" className="app-icon text-[13px] font-normal" data-icon="crosshair" />
-                              Foco
                             </span>
                           )}
                           {isRnExclusive ? (

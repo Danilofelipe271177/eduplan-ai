@@ -132,7 +132,6 @@ def load_oficial() -> dict[str, dict]:
             "campo_experiencia": _s(r.get(campo_key)),
             "ano_ou_faixa": _s(r.get("ano_ou_faixa")),
             "componente": _s(r.get("componente")),
-            "em_foco": _s(r.get("em_foco")).lower() == "sim",
         }
     return out
 
@@ -229,7 +228,6 @@ def build_variant(row: dict, base: dict, ano: str) -> dict:
         "unidade_tematica": unidade,
         "objeto_conhecimento": row["objeto"],
         "habilidade": row["habilidade"],
-        "em_foco": False,
         "tag": base.get("tag", "BNCC"),
         "curriculo": CURR_EF,
         "diretriz_rn": True,
@@ -276,7 +274,6 @@ def main() -> int:
         antes = dict(rec)
         for field in CAMPOS_OFICIAIS:
             rec[field] = oficial[code][field]
-        rec["em_foco"] = oficial[code]["em_foco"]
         if rec != antes:
             restaurados += 1
 
@@ -303,7 +300,6 @@ def main() -> int:
                 "objeto_conhecimento": row["objeto"],
                 "habilidade": row["habilidade"],
                 "eixo": row["eixo"],
-                "em_foco": bool(rec.get("em_foco", False)),
                 "codigo_base": row["codigo"],
                 "curriculo": CURR_EM,
                 "status_planejamento": row["status"],
@@ -341,7 +337,6 @@ def main() -> int:
         novo["codigo"] = code
         novo["codigo_base"] = code
         novo["etapa"] = novo.get("etapa") or "Ensino Fundamental"
-        novo["em_foco"] = bool(novo.get("em_foco", False))
         by_code[code] = novo
         extras_adicionados += 1
 

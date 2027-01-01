@@ -2698,12 +2698,10 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .nb-kpi[data-kpi='1'], .nb-kpi:nth-child(2) { --kpi-tone: #2563eb; }
 .nb-kpi[data-kpi='2'], .nb-kpi:nth-child(3) { --kpi-tone: #0f766e; }
 .nb-kpi[data-kpi='3'], .nb-kpi:nth-child(4) { --kpi-tone: #b45309; }
-.nb-kpi[data-kpi='4'], .nb-kpi:nth-child(5) { --kpi-tone: #6d28d9; }
 .nb-kpi:nth-child(1)::before, .nb-kpi[data-kpi='0']::before { background-color: #1565c0; }
 .nb-kpi:nth-child(2)::before, .nb-kpi[data-kpi='1']::before { background-color: #2563eb; }
 .nb-kpi:nth-child(3)::before, .nb-kpi[data-kpi='2']::before { background-color: #0f766e; }
 .nb-kpi:nth-child(4)::before, .nb-kpi[data-kpi='3']::before { background-color: #b45309; }
-.nb-kpi:nth-child(5)::before, .nb-kpi[data-kpi='4']::before { background-color: #6d28d9; }
 .nb-kpi__label {
   display: flex;
   align-items: center;
@@ -2747,7 +2745,6 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .nb-tape-legend i[data-dot='1'] { background-color: #2563eb; }
 .nb-tape-legend i[data-dot='2'] { background-color: #0f766e; }
 .nb-tape-legend i[data-dot='3'] { background-color: #b45309; }
-.nb-tape-legend i[data-dot='4'] { background-color: #6d28d9; }
 .nb-kpi__value {
   font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
   font-size: 1.25rem;
@@ -7294,19 +7291,6 @@ select.plan-field-input { padding-right: 36px; cursor: pointer; }
   overflow: hidden;
 }
 
-.skill-card__foco {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  flex: 0 0 auto;
-  padding: 0.125rem 0.375rem;
-  border-radius: 9999px;
-  border: 1px solid var(--accent-warning-border);
-  background-color: var(--accent-warning-subtle);
-  color: var(--accent-warning-ink);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
 
 .skill-card__actions {
   display: flex;
@@ -8529,8 +8513,8 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
 }
 
 /* Modal de habilidade compacto azul (prévia aprovada 2026-12-26,
-   UI/UX Pro Max): densidade por espaçamento, alvos 44px, âmbar só
-   no Mapa de Foco, cabeçalho/rodapé fixos sem cobrir foco. */
+   UI/UX Pro Max): densidade por espaçamento, alvos 44px,
+   cabeçalho/rodapé fixos sem cobrir foco. */
 .skill-modal { display: flex; flex-direction: column; scroll-padding-top: 76px; scroll-padding-bottom: 76px; }
 .skill-modal__header {
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center;
@@ -8552,7 +8536,6 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
 }
 .skill-modal__badge--rn { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
 .skill-modal__badge--bncc { background: rgba(0,184,122,.1); color: #047857; border-color: rgba(0,184,122,.35); }
-.skill-modal__badge--foco { background: rgba(247,185,40,.15); color: #92400e; border-color: rgba(247,185,40,.45); }
 .skill-modal__close {
   width: 44px; height: 44px; flex: none; display: grid; place-items: center;
   border: 0; border-radius: 999px; background: transparent; cursor: pointer; color: inherit;

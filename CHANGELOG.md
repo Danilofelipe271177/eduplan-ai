@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [Não publicado]
+
+### Removido
+- Camada do Mapa de Foco (escopo B, 2027-01-01): priorização (`em_foco`),
+  textos do Instituto Reúna (1.765 registros), filtro/botão/selos/KPI,
+  parâmetros `?foco=`/`?apenas_foco=` e tool MCP `bncc_mapa_de_foco`.
+  Textos complementares do projeto ficam como `conteudo_complementar` (565).
+
 ## [0.3.0] - 2026-10-05
 
 ### Adicionado
