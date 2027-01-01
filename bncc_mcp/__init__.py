@@ -1,6 +1,5 @@
 """Servidor MCP da BNCC — habilidades da Base Nacional Comum Curricular
-com unidade temática, objeto de conhecimento e a camada de priorização do
-Mapa de Foco (Instituto Reúna), com suporte a extração resiliente de documentos
+com unidade temática e objeto de conhecimento, com suporte a extração resiliente de documentos
 PDF com OpenDataLoader e conversão em Markdown.
 """
 

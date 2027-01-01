@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from app.core.rate_limiter import rate_limit
 from app.core.text_utils import _norm, normalize_text
 from bncc_mcp.semantic_search import expand_query_semantics
-from bncc_mcp.server import REGISTROS, ensure_mapa_foco_fonte, fonte_oficial_for
+from bncc_mcp.server import REGISTROS, fonte_oficial_for
 from bncc_mcp.source_guard import (
     EXTERNAL_PROMPT_GUARD,
     citation_for,
@@ -68,7 +68,7 @@ _AREA_CROSS_MAP = {
 }
 
 
-def _filtra_custom(items, etapa=None, componente=None, ano=None, apenas_foco=False):
+def _filtra_custom(items, etapa=None, componente=None, ano=None):
     from bncc_mcp.server import _ano_match as _mcp_ano_match
     res = []
     for r in items:
@@ -90,8 +90,6 @@ def _filtra_custom(items, etapa=None, componente=None, ano=None, apenas_foco=Fal
         if ano:
             if not _mcp_ano_match(r, ano):
                 continue
-        if apenas_foco and not r.get("em_foco", False):
-            continue
         res.append(r)
     return res
 
@@ -170,19 +168,15 @@ def get_stats(response: Response):
     response.headers["Cache-Control"] = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400"
     etapas = {}
     componentes = {}
-    foco_count = 0
     comp_count = 0
     rn_count = 0
     fontes = {"bncc": 0, "bncc_computacao": 0, "rn": 0, "outras": 0}
-    mapa_foco_fontes = {"reuna": 0, "eduplan_complementar": 0, "nao_informada": 0}
 
     for r in REGISTROS.values():
         e = r.get("etapa") or "Outros"
         etapas[e] = etapas.get(e, 0) + 1
         c = r.get("componente") or r.get("area") or "Outros"
         componentes[c] = componentes.get(c, 0) + 1
-        if r.get("em_foco"):
-            foco_count += 1
         if r.get("componente") == "Computação":
             comp_count += 1
         if r.get("diretriz_rn"):
@@ -197,23 +191,15 @@ def get_stats(response: Response):
             fontes["rn"] += 1
         else:
             fontes["outras"] += 1
-        mf = r.get("mapa_foco") if isinstance(r.get("mapa_foco"), dict) else {}
-        fonte_mf = str(mf.get("fonte") or "nao_informada")
-        if fonte_mf not in mapa_foco_fontes:
-            fonte_mf = "nao_informada"
-        mapa_foco_fontes[fonte_mf] += 1
 
     return {
         "status": "success",
         "total_habilidades": len(REGISTROS),
-        "em_foco_total": foco_count,
-        "total_foco": foco_count,
         "total_computacao": comp_count,
         # camada RN sobreposta (diretriz_rn), nao e o total de registros RN
         "total_rn": rn_count,
         "total_camada_rn": rn_count,
         "fontes": fontes,
-        "mapa_foco": {"em_foco": foco_count, "fontes_texto": mapa_foco_fontes},
         "por_etapa": etapas,
         "por_componente": componentes
     }
@@ -250,7 +236,6 @@ def get_skills(
     etapa: Optional[str] = Query(None),
     componente: Optional[str] = Query(None),
     ano: Optional[str] = Query(None),
-    foco: bool = Query(False),
     apenas_bncc: bool = Query(False),
     apenas_computacao: bool = Query(False),
     apenas_rn_comp: bool = Query(False),
@@ -264,7 +249,7 @@ def get_skills(
     effective_limit = page_size if page_size is not None else limit
 
     items = list(REGISTROS.values())
-    filtered = _filtra_custom(items, etapa=etapa, componente=componente, ano=ano, apenas_foco=foco)
+    filtered = _filtra_custom(items, etapa=etapa, componente=componente, ano=ano)
     if apenas_bncc:
         filtered = [r for r in filtered if r.get("tag") == "BNCC"]
     if apenas_computacao:
@@ -314,7 +299,6 @@ def get_skill_by_code(codigo: str, response: Response):
     if found is None:
         raise HTTPException(status_code=404, detail="Habilidade não encontrada")
     skill = dict(found)
-    ensure_mapa_foco_fonte(skill)
     skill["valido"] = True
     skill["permalink"] = permalink_for(cod)
     skill["citacao"] = citation_for(cod, found)
@@ -330,14 +314,13 @@ def semantic_search(
     etapa: str = Query(""),
     componente: str = Query(""),
     ano: str = Query(""),
-    apenas_foco: bool = Query(False),
     apenas_computacao: bool = Query(False),
     apenas_rn_comp: bool = Query(False),
     page: int = Query(1, ge=1),
     page_size: int = Query(18, ge=1, le=100)
 ):
     response.headers["Cache-Control"] = "public, max-age=1800, s-maxage=86400, stale-while-revalidate=86400"
-    cands = _filtra_custom(REGISTROS.values(), etapa=etapa, componente=componente, ano=ano, apenas_foco=apenas_foco)
+    cands = _filtra_custom(REGISTROS.values(), etapa=etapa, componente=componente, ano=ano)
     if apenas_computacao:
         cands = [r for r in cands if "CO" in r.get("codigo", "") or r.get("componente") == "Computação"]
     if apenas_rn_comp:

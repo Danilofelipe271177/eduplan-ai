@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.privacy import minimize_personal_data
 from app.web_server import app
-from bncc_mcp.server import REGISTROS, ensure_mapa_foco_fonte, fonte_oficial_for
+from bncc_mcp.server import REGISTROS, fonte_oficial_for
 
 client = TestClient(app, raise_server_exceptions=False)
 
@@ -21,15 +21,10 @@ def test_stats_quebra_por_fonte_rotulada():
     assert fontes["bncc_computacao"] == 141
     assert fontes["rn"] == 609
     assert data["total_camada_rn"] == 640
-    mf = data["mapa_foco"]["fontes_texto"]
-    assert mf["nao_informada"] == 33  # antes inferidos como reuna
-    assert data["mapa_foco"]["em_foco"] == 410
+    # Retirada do Mapa de Foco (escopo B, 2027-01-01): sem camada na stats.
+    assert "mapa_foco" not in data
+    assert "em_foco_total" not in data and "total_foco" not in data
 
-
-def test_fonte_mapa_foco_nao_inferida():
-    rec = {"mapa_foco": {"objetivos_aprendizagem": "x", "comentarios": "y"}}
-    ensure_mapa_foco_fonte(rec)
-    assert rec["mapa_foco"]["fonte"] == "nao_informada"
 
 
 def test_fonte_oficial_por_registro():

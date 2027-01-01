@@ -488,9 +488,6 @@
                       <span className="flex-1 min-w-0">
                         <span className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-mono text-[11px] font-bold text-primary">{codigo}</span>
-                          {skill.em_foco && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#f7b928]/15 text-[#f7b928]">FOCO</span>
-                          )}
                           {isRn && (
                             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#00b87a]/15 text-[#00b87a]">RN</span>
                           )}

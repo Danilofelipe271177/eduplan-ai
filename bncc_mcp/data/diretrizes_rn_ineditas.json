@@ -11,15 +11,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar elementos do ambiente físico e imagens virtuais sobrepostas em dispositivos de realidade aumentada (ex.: filtros de câmera, livros animados e aplicativos interativos).\n• Compreender a diferença entre o que pertence ao espaço real da sala de aula e o que é projetado digitalmente pela tecnologia.\n• Experimentar dinâmicas de caça ao tesouro ou exploração espacial utilizando objetos digitais que reagem à presença e ao movimento no espaço real.\n• Refletir sobre o uso seguro, responsável e ético de aparelhos móveis e câmeras no ambiente escolar e comunitário.",
-      "comentarios": "A habilidade EF01CO08RN, específica das Diretrizes Curriculares do RN para o 1º Ano no eixo Mundo Digital, introduz os conceitos fundamentais de Realidade Aumentada (RA). O educador pode utilizar aplicativos educativos de RA (como visualizadores 3D de animais da fauna potiguar ou modelos de corpos celestes) sobrepostos às carteiras da sala de aula. É essencial promover a mediação verbal e a investigação lúdica, permitindo que os estudantes observem como o objeto digital se posiciona no espaço físico e discutam a intersecção entre o tangível e o virtual.",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF01CO08RN"
   },
@@ -35,15 +28,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer atitudes gentis, respeitosas e acolhedoras em interações e comunicações realizadas por meios digitais.\n• Identificar situações de desrespeito ou desconforto em ambientes virtuais e relatar imediatamente a adultos de confiança.\n• Construir coletivamente o mural de combinados de convivência para trocas de mensagens e jogos em grupo.\n• Praticar a empatia e a escuta ativa em atividades colaborativas com mediação tecnológica.",
-      "comentarios": "A habilidade EF01CO09RN foca na prevenção à violência e promoção da cultura de paz no ambiente virtual desde a alfabetização. As Diretrizes do RN recomendam criar rodas de conversa com estudos de casos ilustrados ou fantoches, estimulando as crianças a expressarem como palavras e atitudes virtuais afetam os sentimentos dos colegas no cotidiano escolar.",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF01CO09RN"
   },
@@ -59,15 +45,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Conhecer e praticar medidas básicas de segurança e proteção de dados ao utilizar dispositivos conectados à internet.\n• Compreender que nomes completos, endereços, telefones e senhas não devem ser compartilhados em jogos ou páginas virtuais.\n• Identificar os símbolos de cadeado e alertas de segurança ao navegar em sites educativos orientados pelo professor.\n• Valorizar a privacidade e a segurança digital pessoal e dos membros da comunidade escolar.",
-      "comentarios": "A habilidade EF01CO10RN desenvolve a autoproteção e privacidade no mundo digital. O trabalho pedagógico deve ser preventivo e lúdico, comparando as chaves de casa com as senhas digitais e trabalhando a importância de nunca fornecer dados pessoais a desconhecidos ou plataformas online.",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF01CO10RN"
   },
@@ -83,15 +62,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Explorar a competência de experiências simples de Realidade Aumentada com mediação do professor.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 2º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF02CO07RN (Mundo Digital - 2º Ano) tem como foco pedagógico central explorar experiências simples de realidade aumentada com mediação do professor. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF02CO07RN"
   },
@@ -107,15 +79,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Distinguir a competência de atitudes respeitosas de comportamentos inadequados em ambientes digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 2º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF02CO08RN (Cultura Digital - 2º Ano) tem como foco pedagógico central distinguir atitudes respeitosas de comportamentos inadequados em ambientes digitais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF02CO08RN"
   },
@@ -131,15 +96,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de atitudes que promovem bem-estar ao usar dispositivos e aplicativos.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 2º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF02CO09RN (Cultura Digital - 2º Ano) tem como foco pedagógico central identificar atitudes que promovem bem-estar ao usar dispositivos e aplicativos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF02CO09RN"
   },
@@ -155,15 +113,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de tecnologias que imitam ações humanas, como assistentes de voz e sistemas de recomendação.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF03CO10RN (Mundo Digital - 3º Ano) tem como foco pedagógico central identificar tecnologias que imitam ações humanas, como assistentes de voz e sistemas de recomendação. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF03CO10RN"
   },
@@ -179,15 +130,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de recursos de Realidade Aumentada em jogos, livros e aplicativos.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF03CO11RN (Mundo Digital - 3º Ano) tem como foco pedagógico central identificar recursos de realidade aumentada em jogos, livros e aplicativos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF03CO11RN"
   },
@@ -203,15 +147,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de ações que podem causar tristeza ou exclusão de colegas em ambientes digitais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF03CO12RN (Cultura Digital - 3º Ano) tem como foco pedagógico central reconhecer ações que podem causar tristeza ou exclusão de colegas em ambientes digitais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF03CO12RN"
   },
@@ -227,15 +164,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de situações perigosas no ambiente digital, como conversar com desconhecidos ou clicar em links estranhos.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF03CO13RN (Cultura Digital - 3º Ano) tem como foco pedagógico central identificar situações perigosas no ambiente digital, como conversar com desconhecidos ou clicar em links estranhos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF03CO13RN"
   },
@@ -251,15 +181,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Explorar a competência de rotinas saudáveis no uso de tecnologias, equilibrando tempo online e offline.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF03CO14RN (Cultura Digital - 3º Ano) tem como foco pedagógico central explorar rotinas saudáveis no uso de tecnologias, equilibrando tempo online e offline. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF03CO14RN"
   },
@@ -275,15 +198,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de que a Inteligência Artificial aprende com dados e realiza ações automatizadas.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 4º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF04CO09RN (Mundo Digital - 4º Ano) tem como foco pedagógico central compreender que a inteligência artificial aprende com dados e realiza ações automatizadas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF04CO09RN"
   },
@@ -299,15 +215,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de como a Realidade Aumentada combina dados digitais com o espaço físico.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 4º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF04CO10RN (Mundo Digital - 4º Ano) tem como foco pedagógico central compreender como a realidade aumentada combina dados digitais com o espaço físico. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF04CO10RN"
   },
@@ -323,15 +232,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de que golpes e armadilhas digitais podem causar prejuízos e devem ser evitados.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 4º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF04CO12RN (Cultura Digital - 4º Ano) tem como foco pedagógico central compreender que golpes e armadilhas digitais podem causar prejuízos e devem ser evitados. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF04CO12RN"
   },
@@ -347,15 +249,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Valorizar a competência de a autoimagem e desenvolver práticas de navegação que respeitem o corpo e as emoções.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 4º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF04CO13RN (Cultura Digital - 4º Ano) tem como foco pedagógico central valorizar a autoimagem e desenvolver práticas de navegação que respeitem o corpo e as emoções. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF04CO13RN"
   },
@@ -371,15 +266,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de o conceito de Inteligência Artificial, reconhecer seu uso e refletir sobre seus impactos.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF05CO12RN (Mundo Digital - 5º Ano) tem como foco pedagógico central compreender o conceito de inteligência artificial, reconhecer seu uso e refletir sobre seus impactos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF05CO12RN"
   },
@@ -395,15 +283,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de o conceito de Realidade Aumentada (RA), vivenciando práticas e reconhecendo suas aplicações.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF05CO13RN (Mundo Digital - 5º Ano) tem como foco pedagógico central compreender o conceito de realidade aumentada (ra), vivenciando práticas e reconhecendo suas aplicações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF05CO13RN"
   },
@@ -419,15 +300,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF05CO15RN (Cultura Digital - 5º Ano) tem como foco pedagógico central reconhecer os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF05CO15RN"
   },
@@ -443,15 +317,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Refletir a competência de e explorar práticas de promoção do bem-estar (valorização da autoimagem, práticas saudáveis de navegação online, rotinas virtuais saudáveis, etc.) no ambiente virtual.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF05CO16RN (Cultura Digital - 5º Ano) tem como foco pedagógico central refletir e explorar práticas de promoção do bem-estar (valorização da autoimagem, práticas saudáveis de navegação online, rotinas virtuais saudáveis, etc.) no ambiente virtual. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF05CO16RN"
   },
@@ -467,15 +334,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de o conceito de Inteligência Artificial, reconhecer seu uso e refletir sobre seus impactos.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 3º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF35CO10RN (Mundo Digital - 3º ao 5º Ano) tem como foco pedagógico central compreender o conceito de inteligência artificial, reconhecer seu uso e refletir sobre seus impactos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF35CO10RN"
   },
@@ -491,15 +351,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de o conceito de Realidade Aumentada (RA), vivenciando práticas e reconhecendo suas aplicações.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 1º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF15CO11RN (Mundo Digital - 1º ao 5º Ano) tem como foco pedagógico central compreender o conceito de realidade aumentada (ra), vivenciando práticas e reconhecendo suas aplicações. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF15CO11RN"
   },
@@ -515,15 +368,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de preveni-las, combatê-las e denunciá-las.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF15CO12RN (Cultura Digital - 3º ao 5º Ano) tem como foco pedagógico central reconhecer situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de preveni-las, combatê-las e denunciá-las. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF15CO12RN"
   },
@@ -539,15 +385,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF35CO13RN (Cultura Digital - 3º ao 5º Ano) tem como foco pedagógico central reconhecer os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF35CO13RN"
   },
@@ -563,15 +402,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Refletir a competência de e explorar práticas de promoção do bem-estar (valorização da autoimagem, práticas saudáveis de navegação online, rotinas virtuais saudáveis, etc.) no ambiente virtual.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 3º ao 5º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF15CO14RN (Cultura Digital - 3º ao 5º Ano) tem como foco pedagógico central refletir e explorar práticas de promoção do bem-estar (valorização da autoimagem, práticas saudáveis de navegação online, rotinas virtuais saudáveis, etc.) no ambiente virtual. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF15CO14RN"
   },
@@ -587,15 +419,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de onde e como a Inteligência Artificial aparece no cotidiano.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 6º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF06CO11RN (Mundo Digital - 6º Ano) tem como foco pedagógico central identificar onde e como a inteligência artificial aparece no cotidiano. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF06CO11RN"
   },
@@ -611,15 +436,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de situações em que a Realidade Aumentada é utilizada no cotidiano.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 6º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF06CO12RN (Mundo Digital - 6º Ano) tem como foco pedagógico central identificar situações em que a realidade aumentada é utilizada no cotidiano. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF06CO12RN"
   },
@@ -635,15 +453,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de formas de agressão virtual, como xingamentos, humilhações e exclusões em redes ou jogos, a fim de preveni-los, combatê-los e denunciá-los.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 6º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF06CO13RN (Cultura Digital - 6º Ano) tem como foco pedagógico central identificar formas de agressão virtual, como xingamentos, humilhações e exclusões em redes ou jogos, a fim de preveni-los, combatê-los e denunciá-los. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF06CO13RN"
   },
@@ -659,15 +470,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Identificar a competência de situações de risco no ambiente virtual, como mensagens suspeitas, links perigosos e contatos com desconhecidos.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 6º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF06CO14RN (Cultura Digital - 6º Ano) tem como foco pedagógico central identificar situações de risco no ambiente virtual, como mensagens suspeitas, links perigosos e contatos com desconhecidos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF06CO14RN"
   },
@@ -683,15 +487,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de hábitos saudáveis no uso de tecnologias, como equilíbrio entre tempo online e offline.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 6º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF06CO15RN (Cultura Digital - 6º Ano) tem como foco pedagógico central reconhecer hábitos saudáveis no uso de tecnologias, como equilíbrio entre tempo online e offline. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF06CO15RN"
   },
@@ -707,15 +504,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender, a competência de através da utilização, que a Inteligência Artificial aprende a partir de dados para tomar decisões.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 7º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF07CO12RN (Mundo Digital - 7º Ano) tem como foco pedagógico central compreender, através da utilização, que a inteligência artificial aprende a partir de dados para tomar decisões. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF07CO12RN"
   },
@@ -731,15 +521,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Explorar a competência de experiências com Realidade Aumentada e compreender como ela combina elementos reais e virtuais.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 7º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF07CO13RN (Mundo Digital - 7º Ano) tem como foco pedagógico central explorar experiências com realidade aumentada e compreender como ela combina elementos reais e virtuais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF07CO13RN"
   },
@@ -755,15 +538,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de os impactos emocionais e sociais das violências digitais sobre indivíduos e grupos.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 7º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF07CO14RN (Cultura Digital - 7º Ano) tem como foco pedagógico central compreender os impactos emocionais e sociais das violências digitais sobre indivíduos e grupos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF07CO14RN"
   },
@@ -779,15 +555,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Compreender a competência de como golpes digitais e jogos de azar operam para enganar e explorar usuários.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 7º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF07CO15RN (Cultura Digital - 7º Ano) tem como foco pedagógico central compreender como golpes digitais e jogos de azar operam para enganar e explorar usuários. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF07CO15RN"
   },
@@ -803,15 +572,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Refletir a competência de sobre como o ambiente virtual pode influenciar emoções, autoestima e relações pessoais.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 7º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF07CO16RN (Cultura Digital - 7º Ano) tem como foco pedagógico central refletir sobre como o ambiente virtual pode influenciar emoções, autoestima e relações pessoais. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF07CO16RN"
   },
@@ -827,15 +589,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Utilizar a competência de e analisar como a Inteligência Artificial afeta comportamentos sociais e relações humanas.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 8º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF08CO12RN (Mundo Digital - 8º Ano) tem como foco pedagógico central utilizar e analisar como a inteligência artificial afeta comportamentos sociais e relações humanas. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF08CO12RN"
   },
@@ -851,15 +606,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Analisar a competência de diferentes aplicações da Realidade Aumentada em áreas como educação, saúde e entretenimento.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 8º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF08CO13RN (Mundo Digital - 8º Ano) tem como foco pedagógico central analisar diferentes aplicações da realidade aumentada em áreas como educação, saúde e entretenimento. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF08CO13RN"
   },
@@ -875,15 +623,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de discursos de ódio e práticas discriminatórias no ambiente digital, a fim de preveni-las, combatê-las e denunciá-las.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 8º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF08CO14RN (Cultura Digital - 8º Ano) tem como foco pedagógico central reconhecer discursos de ódio e práticas discriminatórias no ambiente digital, a fim de preveni-las, combatê-las e denunciá-las. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF08CO14RN"
   },
@@ -899,15 +640,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Analisar a competência de como algoritmos e redes sociais podem expor usuários a riscos como manipulação, vício e desinformação.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 8º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF08CO15RN (Cultura Digital - 8º Ano) tem como foco pedagógico central analisar como algoritmos e redes sociais podem expor usuários a riscos como manipulação, vício e desinformação. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF08CO15RN"
   },
@@ -923,15 +657,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Analisar a competência de práticas de navegação que promovem ou prejudicam o bem-estar digital.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 8º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF08CO16RN (Cultura Digital - 8º Ano) tem como foco pedagógico central analisar práticas de navegação que promovem ou prejudicam o bem-estar digital. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF08CO16RN"
   },
@@ -947,15 +674,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Utilizar a competência de e refletir criticamente sobre os usos da Inteligência Artificial e seus impactos éticos, culturais e econômicos.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF09CO11RN (Mundo Digital - 9º Ano) tem como foco pedagógico central utilizar e refletir criticamente sobre os usos da inteligência artificial e seus impactos éticos, culturais e econômicos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF09CO11RN"
   },
@@ -971,15 +691,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Utilizar a competência de e refletir criticamente sobre os impactos sociais, culturais e éticos do uso da Realidade Aumentada.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF09CO12RN (Mundo Digital - 9º Ano) tem como foco pedagógico central utilizar e refletir criticamente sobre os impactos sociais, culturais e éticos do uso da realidade aumentada. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF09CO12RN"
   },
@@ -995,15 +708,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de adotar ações de prevenção, combate e denúncia.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF09CO13RN (Cultura Digital - 9º Ano) tem como foco pedagógico central reconhecer situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de adotar ações de prevenção, combate e denúncia. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF09CO13RN"
   },
@@ -1019,15 +725,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF09CO14RN (Cultura Digital - 9º Ano) tem como foco pedagógico central reconhecer os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF09CO14RN"
   },
@@ -1043,15 +742,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Regular",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Refletir a competência de e explorar estratégias de promoção do bem-estar (valorização da autoimagem, práticas saudáveis de navegação online, rotinas virtuais saudáveis, etc.) no ambiente virtual.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF09CO15RN (Cultura Digital - 9º Ano) tem como foco pedagógico central refletir e explorar estratégias de promoção do bem-estar (valorização da autoimagem, práticas saudáveis de navegação online, rotinas virtuais saudáveis, etc.) no ambiente virtual. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF09CO15RN"
   },
@@ -1067,15 +759,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Utilizar a competência de e refletir criticamente sobre os usos da Inteligência Artificial e seus impactos éticos, culturais e econômicos.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 6º ao 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF69CO13RN (Mundo Digital - 6º ao 9º Ano) tem como foco pedagógico central utilizar e refletir criticamente sobre os usos da inteligência artificial e seus impactos éticos, culturais e econômicos. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF69CO13RN"
   },
@@ -1091,15 +776,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Utilizar a competência de e refletir criticamente sobre os impactos sociais, culturais e éticos do uso da Realidade Aumentada.\n• Mobilizar conceitos estruturantes de mundo digital aplicando-os na resolução de situações-problema em 6º ao 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF69CO14RN (Mundo Digital - 6º ao 9º Ano) tem como foco pedagógico central utilizar e refletir criticamente sobre os impactos sociais, culturais e éticos do uso da realidade aumentada. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF69CO14RN"
   },
@@ -1115,15 +793,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de adotar ações de prevenção, combate e denúncia.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 6º ao 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF69CO15RN (Cultura Digital - 6º ao 9º Ano) tem como foco pedagógico central reconhecer situações de violência (cyberbullying, discursos de ódio, violência de gênero contra as mulheres, etc.) no ambiente virtual, a fim de adotar ações de prevenção, combate e denúncia. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF69CO15RN"
   },
@@ -1139,15 +810,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Reconhecer a competência de os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 6º ao 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF69CO16RN (Cultura Digital - 6º ao 9º Ano) tem como foco pedagógico central reconhecer os riscos (golpes digitais, jogos de azar, comunicação com desconhecidos, etc.) presentes no mundo virtual, a fim de evitá-los e combatê-los. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF69CO16RN"
   },
@@ -1163,15 +827,8 @@
     "origem": "Estadual (RN)",
     "tag": "RN Ensino Fundamental",
     "diretriz_rn": true,
-    "em_foco": false,
     "tipo_oferta": "Multissérie / EJA",
     "descricao_explicacao": "",
-    "mapa_foco": {
-      "objetivos_aprendizagem": "• Refletir a competência de e explorar estratégias de promoção do bem-estar (valorização da autoimagem, práticas saudáveis de navegação online, rotinas virtuais saudáveis, etc.) no ambiente virtual.\n• Mobilizar conceitos estruturantes de cultura digital aplicando-os na resolução de situações-problema em 6º ao 9º Ano.\n• Trabalhar de forma colaborativa na testagem de hipóteses, depuração de soluções e comunicação de resultados.\n• Relacionar os conhecimentos trabalhados com as práticas sociodigitais e diretrizes curriculares do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "comentarios": "A habilidade EF69CO17RN (Cultura Digital - 6º ao 9º Ano) tem como foco pedagógico central refletir e explorar estratégias de promoção do bem-estar (valorização da autoimagem, práticas saudáveis de navegação online, rotinas virtuais saudáveis, etc.) no ambiente virtual. O trabalho didático deve ser estruturado a partir de metodologias ativas que combinem momentos de experimentação investigativa com a sistematização formal dos conceitos computacionais. Recomenda-se articular estratégias desplugadas e plugadas conforme o nível de maturidade da turma, incentivando o protagonismo, a criatividade e o raciocínio lógico-crítico em conformidade com as orientações pedagógicas oficiais do Diretrizes Curriculares do Ensino de Computação no Rio Grande do Norte (SEEC/RN).",
-      "fonte": "reuna",
-      "gerado_em": "2026-09-28"
-    },
     "curriculo": "RN Ensino Fundamental",
     "codigo_base": "EF69CO17RN"
   }

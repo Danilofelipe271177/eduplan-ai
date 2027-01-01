@@ -50,6 +50,6 @@ npx playwright test        # E2E + a11y
 ## Licenças e dados
 
 Acervo curricular: BNCC (MEC), complemento Computação (Parecer
-CNE/CEB 2/2022), diretrizes do RN (SEEC/RN) e Mapa de Foco (Reúna —
-verificar termos de uso antes de uso comercial). Contagens por fonte:
+CNE/CEB 2/2022) e diretrizes do RN (SEEC/RN). A camada do Mapa de Foco
+(Reúna) foi retirada em 2027-01-01. Contagens por fonte:
 `GET /api/stats`. Privacidade: `docs/PRIVACIDADE-LGPD.md`.

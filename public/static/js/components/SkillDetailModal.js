@@ -4,8 +4,8 @@
 // MODAL DE DETALHES DA HABILIDADE — compacto azul (prévia aprovada
 // por Danilo em 2026-12-26, UI/UX Pro Max): cabeçalho fixo, texto
 // oficial como herói sem caixa, metadados em faixa de 3 colunas,
-// objetivos numerados, comentários recolhíveis, âmbar só no Mapa
-// de Foco. Foco preso/Escape/retorno vêm do ModalBase.
+// objetivos numerados e comentários recolhíveis quando há conteúdo
+// complementar da DocenteIA. Foco preso/Escape/retorno vêm do ModalBase.
 // ============================================================
 window.SkillDetailModal = function SkillDetailModal({
   isModalOpen,
@@ -93,10 +93,8 @@ window.SkillDetailModal = function SkillDetailModal({
   if (!isModalOpen || !activeSkillModal) return null;
   const isRN = activeSkillModal.tag === 'Diretrizes do RN';
   const isComputacao = activeSkillModal.tag === 'BNCC Computação' || activeSkillModal.componente === 'Computação' || activeSkillModal.codigo?.includes('CO');
-  const fonte = activeSkillModal.mapa_foco?.fonte;
-  const objetivosTitulo = isRN ? '(Diretrizes Curriculares RN)' : isComputacao ? '(BNCC Computação)' : fonte === 'reuna' ? '(Mapa de Foco Reúna)' : fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)' : '(BNCC / MEC)';
-  const comentariosTitulo = isRN ? '(SEEC/RN)' : fonte === 'reuna' ? '(Mapa de Foco Reúna)' : fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)' : '(BNCC / MEC)';
-  const objetivos = String(activeSkillModal.mapa_foco?.objetivos_aprendizagem || '').split('\n').map(linha => linha.replace(/^\s*[•\-–]\s*/, '').trim()).filter(Boolean);
+  const complementar = activeSkillModal.conteudo_complementar;
+  const objetivos = String(complementar?.objetivos_aprendizagem || '').split('\n').map(linha => linha.replace(/^\s*[•\-–]\s*/, '').trim()).filter(Boolean);
   const naCesta = basket.includes(activeSkillModal.codigo);
   const metadados = [{
     rotulo: 'Unidade Temática',
@@ -142,13 +140,7 @@ window.SkillDetailModal = function SkillDetailModal({
     className: "skill-modal__badge"
   }, "BNCC Computa\xE7\xE3o") : /*#__PURE__*/React.createElement("span", {
     className: "skill-modal__badge skill-modal__badge--bncc"
-  }, "BNCC"), fonte === 'reuna' && /*#__PURE__*/React.createElement("span", {
-    className: "skill-modal__badge skill-modal__badge--foco"
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "app-icon",
-    "data-icon": "target"
-  }), "Mapa de Foco")), /*#__PURE__*/React.createElement("button", {
+  }, "BNCC")), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setIsModalOpen(false),
     "aria-label": "Fechar detalhes da habilidade",
@@ -230,19 +222,19 @@ window.SkillDetailModal = function SkillDetailModal({
     className: "skill-modal__note"
   }, "Contexto: ", descritor.contexto), descritor.tipo !== 'habilidade' && descritor.referencia_normativa && /*#__PURE__*/React.createElement("p", {
     className: "skill-modal__note"
-  }, "Refer\xEAncia normativa: ", descritor.referencia_normativa))))), /*#__PURE__*/React.createElement("section", {
+  }, "Refer\xEAncia normativa: ", descritor.referencia_normativa))))), objetivos.length > 0 && /*#__PURE__*/React.createElement("section", {
     "aria-label": "Objetivos de aprendizagem",
     className: "skill-modal__objectives"
   }, /*#__PURE__*/React.createElement("h3", null, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon",
     "data-icon": "target"
-  }), /*#__PURE__*/React.createElement("span", null, "Objetivos de Aprendizagem ", objetivosTitulo)), objetivos.length > 1 ? /*#__PURE__*/React.createElement("ol", null, objetivos.map((objetivo, idx) => /*#__PURE__*/React.createElement("li", {
+  }), /*#__PURE__*/React.createElement("span", null, "Objetivos de Aprendizagem (Conte\xFAdo complementar DocenteIA)")), objetivos.length > 1 ? /*#__PURE__*/React.createElement("ol", null, objetivos.map((objetivo, idx) => /*#__PURE__*/React.createElement("li", {
     key: idx
-  }, objetivo))) : /*#__PURE__*/React.createElement("p", null, objetivos[0] || ''), fonte === 'eduplan_complementar' && /*#__PURE__*/React.createElement("p", {
+  }, objetivo))) : /*#__PURE__*/React.createElement("p", null, objetivos[0] || ''), /*#__PURE__*/React.createElement("p", {
     className: "skill-modal__note"
-  }, "Texto complementar gerado no padr\xE3o Mapa de Foco; o texto oficial da habilidade acima \xE9 da BNCC/MEC.")), /*#__PURE__*/React.createElement("section", {
-    "aria-label": "Coment\xE1rios pedag\xF3gicos oficiais",
+  }, "Texto complementar da DocenteIA; o texto oficial da habilidade acima \xE9 o enunciado curricular.")), complementar?.comentarios && /*#__PURE__*/React.createElement("section", {
+    "aria-label": "Coment\xE1rios pedag\xF3gicos",
     className: "skill-modal__comments"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
@@ -253,14 +245,14 @@ window.SkillDetailModal = function SkillDetailModal({
     "aria-hidden": "true",
     className: "app-icon",
     "data-icon": "lightbulb"
-  }), /*#__PURE__*/React.createElement("span", null, "Coment\xE1rios Pedag\xF3gicos Oficiais ", comentariosTitulo), /*#__PURE__*/React.createElement("span", {
+  }), /*#__PURE__*/React.createElement("span", null, "Coment\xE1rios Pedag\xF3gicos (Conte\xFAdo complementar DocenteIA)"), /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "skill-modal__chevron"
   }, commentsOpen ? '▾' : '▸')), commentsOpen && /*#__PURE__*/React.createElement("div", {
     className: "skill-modal__comments-body"
-  }, /*#__PURE__*/React.createElement("p", null, activeSkillModal.mapa_foco?.comentarios || ''), fonte === 'eduplan_complementar' && /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement("p", null, complementar.comentarios), /*#__PURE__*/React.createElement("p", {
     className: "skill-modal__note"
-  }, "Texto complementar gerado no padr\xE3o Mapa de Foco; o texto oficial da habilidade acima \xE9 da BNCC/MEC.")))), /*#__PURE__*/React.createElement("footer", {
+  }, "Texto complementar da DocenteIA; o texto oficial da habilidade acima \xE9 o enunciado curricular.")))), /*#__PURE__*/React.createElement("footer", {
     className: "skill-modal__footer"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",

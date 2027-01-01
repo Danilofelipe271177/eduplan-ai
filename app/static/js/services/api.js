@@ -266,7 +266,6 @@ window.fetchSkillsFromServer = async function(filters, currentPage) {
     etapa: filters.etapa,
     componente: filters.componente,
     ano: filters.ano,
-    apenas_foco: filters.apenas_foco,
     apenas_computacao: filters.apenas_computacao,
     apenas_rn_comp: filters.apenas_rn_comp,
     page: currentPage,

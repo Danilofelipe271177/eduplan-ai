@@ -29,61 +29,26 @@ embarcados em `bncc_mcp/data/` têm origem e condições próprias, descritas ab
   (Lei nº 9.610/98, art. 8º, inciso IV); a licença cobre a compilação,
   estruturação e curadoria do bncc-dados.
 
-## Mapas de Foco da BNCC
+## Conteúdo complementar da DocenteIA (campo `conteudo_complementar`)
 
-- **Fonte:** **Instituto Reúna** — Mapas de Foco da BNCC. Idealização e
-  realização: Instituto Reúna e Fundação Itaú Social. Apoio: Fundação Lemann e
-  Imaginable Futures. © 2020 Instituto Reúna.
-  Site: https://www.institutoreuna.org.br/
-- **Campos (prefixados com `mf_` e o indicador `em_foco`):** classificação,
-  conhecimento prévio, objetivos de aprendizagem, competências relacionadas,
-  habilidades relacionadas e comentários.
-- **Condição:** material protegido. Os Termos de Uso do Instituto Reúna
-  (cláusula 7.2) permitem uso **não comercial**, com **atribuição (autoria,
-  fonte e logotipo do Instituto Reúna)**, sendo vedadas alteração e
-  comercialização sem autorização prévia e expressa.
-- **Autorização:** a inclusão da camada do Mapa de Foco neste projeto se dá
-  mediante autorização do Instituto Reúna ao autor. Terceiros que reutilizem
-  estes dados permanecem sujeitos aos termos do Instituto Reúna e devem buscar
-  sua própria autorização para usos que extrapolem o uso não comercial com
-  atribuição.
-
-## Proveniência dos textos do Mapa de Foco (campo `mapa_foco.fonte`)
-
-Os textos de *objetivos de aprendizagem* e de *comentários* exibidos para cada
-habilidade têm duas origens possíveis, declaradas em `mapa_foco.fonte` e
-mostradas ao usuário como rótulos distintos:
-
-| `fonte` | Origem dos textos | Tratamento neste projeto |
-| --- | --- | --- |
-| `reuna` | Textos do Mapa de Foco Reúna (Instituto Reúna), já existentes no catálogo | **Preservados sem qualquer alteração.** A integridade é auditada por SHA-256 contra o backup pré-enriquecimento (`backup/mapa_foco_hashes_*.json`) no teste `tests/test_mapa_foco_coverage.py::test_reuna_texts_unchanged`. As condições de uso do Instituto Reúna continuam valendo (ver seção acima). |
-| `eduplan_complementar` | Texto complementar produzido pelo próprio projeto | Gerado de forma **determinística e reproduzível** (sem modelo de linguagem, sem custo), no mesmo padrão estrutural do Mapa de Foco — bullets `•` nos objetivos, comentário pedagógico com etapa, componente e metodologias ativas — pelo script `scripts/enrich_general_mapa_foco.py`, que também grava `gerado_em` (data ISO) em cada registro. |
-
-Regras aplicadas pelo script e verificadas pela suíte:
-
-- nenhum registro com texto válido pré-existente teve objetivos ou comentários
-  modificados — nesses casos o script apenas preenche `fonte`/`gerado_em`;
-- registros sem texto recebem o complemento com `fonte="eduplan_complementar"`,
-  nunca sobrescrevendo um texto já existente;
-- a fonte é obrigatória e restrita a `reuna | eduplan_complementar`
-  (`tests/test_mapa_foco_coverage.py::test_fonte_valida` e
-  `ensure_mapa_foco_fonte` em `bncc_mcp/server.py`).
-
-**Rótulo no modal** (`SkillDetailModal.jsx`, seções "Objetivos de Aprendizagem" e
-"Comentários Pedagógicos"): `reuna` é apresentado como *"(Mapa de Foco Reúna)"*;
-`eduplan_complementar` é apresentado como *"(Conteúdo complementar EduPlan —
-padrão Mapa de Foco)"*, acompanhado do rodapé *"Texto complementar gerado no
-padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC"*. Assim,
-o usuário sempre sabe qual dos dois está lendo.
-
-**Licença do complemento:** os textos com `fonte="eduplan_complementar"` são
-obra deste projeto e estão sob a mesma licença MIT do código (`LICENSE`). Eles
-não são textos do Instituto Reúna e não devem ser atribuídos a ele; a camada
-original do Mapa de Foco permanece identificada pelo rótulo próprio.
-
-**Auditoria amostral:** `python scripts/qa_sample_mapa_foco.py` sorteia 60
-habilidades (20 por origem, com lote regional do RN) e confere o contrato
-editorial dos dois tipos de texto.
+- **Retirada (2027-01-01):** a camada de priorização do Mapa de Foco e os
+  textos pedagógicos do Instituto Reúna (`fonte=reuna`, 1.765 registros)
+  foram removidos do catálogo, da interface, da API e do MCP por decisão
+  do mantenedor (escopo B). Nenhum texto do Instituto Reúna permanece nos
+  dados embarcados; a trava é `tests/retirada_mapa_foco_test.py` e a
+  regeneração é `scripts/retirar_mapa_foco.py`. Cópias em planos antigos
+  salvos pelo professor não foram migradas.
+- **O que fica:** 565 textos complementares produzidos pelo próprio
+  projeto (`conteudo_complementar.fonte = "eduplan_complementar"`),
+  gerados de forma determinística e reproduzível (sem modelo de
+  linguagem, sem custo) — bullets `•` nos objetivos e comentário
+  pedagógico com etapa, componente e metodologias ativas — com
+  `gerado_em` (data ISO) em cada registro.
+- **Rótulo no modal:** "(Conteúdo complementar DocenteIA)", com a nota de
+  que o texto oficial da habilidade é o enunciado curricular. Habilidade
+  sem conteúdo complementar não exibe as seções.
+- **Licença do complemento:** obra deste projeto, sob a mesma licença
+  MIT do código (`LICENSE`).
 
 ## Computação — complemento à BNCC
 
@@ -106,9 +71,8 @@ editorial dos dois tipos de texto.
 
 Ao usar ou citar este projeto, mantenha o crédito:
 
-> Dados da BNCC: Ministério da Educação (MEC). Camada de priorização: Mapas de
-> Foco da BNCC © 2020 Instituto Reúna (institutoreuna.org.br), usados com
-> autorização. Habilidades de Computação: complemento à BNCC (CNE/MEC),
+> Dados da BNCC: Ministério da Educação (MEC). Habilidades de Computação:
+> complemento à BNCC (CNE/MEC),
 > transcrição de computacional.com.br — Prof. Christian Brackmann / IFFAR,
 > sob licença CC BY-NC-SA 4.0.
 

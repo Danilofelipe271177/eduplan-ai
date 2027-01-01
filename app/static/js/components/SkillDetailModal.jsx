@@ -2,8 +2,8 @@
 // MODAL DE DETALHES DA HABILIDADE — compacto azul (prévia aprovada
 // por Danilo em 2026-12-26, UI/UX Pro Max): cabeçalho fixo, texto
 // oficial como herói sem caixa, metadados em faixa de 3 colunas,
-// objetivos numerados, comentários recolhíveis, âmbar só no Mapa
-// de Foco. Foco preso/Escape/retorno vêm do ModalBase.
+// objetivos numerados e comentários recolhíveis quando há conteúdo
+// complementar da DocenteIA. Foco preso/Escape/retorno vêm do ModalBase.
 // ============================================================
 window.SkillDetailModal = function SkillDetailModal({
   isModalOpen,
@@ -96,17 +96,8 @@ window.SkillDetailModal = function SkillDetailModal({
   const isComputacao = activeSkillModal.tag === 'BNCC Computação'
     || activeSkillModal.componente === 'Computação'
     || activeSkillModal.codigo?.includes('CO');
-  const fonte = activeSkillModal.mapa_foco?.fonte;
-  const objetivosTitulo = isRN ? '(Diretrizes Curriculares RN)'
-    : isComputacao ? '(BNCC Computação)'
-    : fonte === 'reuna' ? '(Mapa de Foco Reúna)'
-    : fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)'
-    : '(BNCC / MEC)';
-  const comentariosTitulo = isRN ? '(SEEC/RN)'
-    : fonte === 'reuna' ? '(Mapa de Foco Reúna)'
-    : fonte === 'eduplan_complementar' ? '(Conteúdo complementar DocenteIA — padrão Mapa de Foco)'
-    : '(BNCC / MEC)';
-  const objetivos = String(activeSkillModal.mapa_foco?.objetivos_aprendizagem || '')
+  const complementar = activeSkillModal.conteudo_complementar;
+  const objetivos = String(complementar?.objetivos_aprendizagem || '')
     .split('\n')
     .map((linha) => linha.replace(/^\s*[•\-–]\s*/, '').trim())
     .filter(Boolean);
@@ -151,12 +142,6 @@ window.SkillDetailModal = function SkillDetailModal({
               <span className="skill-modal__badge">BNCC Computação</span>
             ) : (
               <span className="skill-modal__badge skill-modal__badge--bncc">BNCC</span>
-            )}
-            {fonte === 'reuna' && (
-              <span className="skill-modal__badge skill-modal__badge--foco">
-                <span aria-hidden="true" className="app-icon" data-icon="target" />
-                Mapa de Foco
-              </span>
             )}
           </div>
           <button
@@ -283,10 +268,11 @@ window.SkillDetailModal = function SkillDetailModal({
             </section>
           )}
 
+          {objetivos.length > 0 && (
           <section aria-label="Objetivos de aprendizagem" className="skill-modal__objectives">
             <h3>
               <span aria-hidden="true" className="app-icon" data-icon="target" />
-              <span>Objetivos de Aprendizagem {objetivosTitulo}</span>
+              <span>Objetivos de Aprendizagem (Conteúdo complementar DocenteIA)</span>
             </h3>
             {objetivos.length > 1 ? (
               <ol>
@@ -295,14 +281,14 @@ window.SkillDetailModal = function SkillDetailModal({
             ) : (
               <p>{objetivos[0] || ''}</p>
             )}
-            {fonte === 'eduplan_complementar' && (
-              <p className="skill-modal__note">
-                Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
-              </p>
-            )}
+            <p className="skill-modal__note">
+              Texto complementar da DocenteIA; o texto oficial da habilidade acima é o enunciado curricular.
+            </p>
           </section>
+          )}
 
-          <section aria-label="Comentários pedagógicos oficiais" className="skill-modal__comments">
+          {complementar?.comentarios && (
+          <section aria-label="Comentários pedagógicos" className="skill-modal__comments">
             <button
               type="button"
               className="skill-modal__comments-toggle"
@@ -310,20 +296,19 @@ window.SkillDetailModal = function SkillDetailModal({
               onClick={() => setCommentsOpen((aberto) => !aberto)}
             >
               <span aria-hidden="true" className="app-icon" data-icon="lightbulb" />
-              <span>Comentários Pedagógicos Oficiais {comentariosTitulo}</span>
+              <span>Comentários Pedagógicos (Conteúdo complementar DocenteIA)</span>
               <span aria-hidden="true" className="skill-modal__chevron">{commentsOpen ? '▾' : '▸'}</span>
             </button>
             {commentsOpen && (
               <div className="skill-modal__comments-body">
-                <p>{activeSkillModal.mapa_foco?.comentarios || ''}</p>
-                {fonte === 'eduplan_complementar' && (
-                  <p className="skill-modal__note">
-                    Texto complementar gerado no padrão Mapa de Foco; o texto oficial da habilidade acima é da BNCC/MEC.
-                  </p>
-                )}
+                <p>{complementar.comentarios}</p>
+                <p className="skill-modal__note">
+                  Texto complementar da DocenteIA; o texto oficial da habilidade acima é o enunciado curricular.
+                </p>
               </div>
             )}
           </section>
+          )}
         </div>
 
         <footer className="skill-modal__footer">

@@ -359,8 +359,8 @@ def get_expert_pedagogical_profile(skill):
     }
 
 def _preserved(s):
-    """B1: não destruir mapa_foco existente (Reúna ou enriquecido)."""
-    mf = s.get('mapa_foco') or {}
+    """B1: não destruir conteúdo complementar existente."""
+    mf = s.get('conteudo_complementar') or {}
     obj = str(mf.get('objetivos_aprendizagem') or '').strip()
     com = str(mf.get('comentarios') or '').strip()
     return len(obj) > 15 and len(com) > 15
@@ -392,14 +392,14 @@ def main():
                     if _preserved(s):
                         preserved_count += 1
                         continue
-                    s['mapa_foco'] = get_expert_pedagogical_profile(s)
+                    s['conteudo_complementar'] = get_expert_pedagogical_profile(s)
                     enriched_count += 1
         elif isinstance(data, dict) and 'habilidades' in data:
             for s in data['habilidades']:
                 if _preserved(s):
                     preserved_count += 1
                     continue
-                s['mapa_foco'] = get_expert_pedagogical_profile(s)
+                s['conteudo_complementar'] = get_expert_pedagogical_profile(s)
                 enriched_count += 1
 
         with open(fpath, 'w', encoding='utf-8') as f:

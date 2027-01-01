@@ -60,7 +60,6 @@ window.Explorer = function Explorer(props) {
       componente: '',
       ano: '',
       apenas_bncc: false,
-      apenas_foco: false,
       apenas_computacao: false,
       apenas_rn_comp: false,
       apenas_matriz: false,
@@ -307,19 +306,6 @@ window.Explorer = function Explorer(props) {
     className: "app-icon text-[14px]",
     "data-icon": "tag"
   }), /*#__PURE__*/React.createElement("span", null, "Diretrizes RN")), /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
-      setFilters(prev => ({
-        ...prev,
-        apenas_foco: !prev.apenas_foco
-      }));
-      setCurrentPage(1);
-    },
-    className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${filters.apenas_foco ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    className: "app-icon text-[14px]",
-    "data-icon": "target"
-  }), /*#__PURE__*/React.createElement("span", null, "Mapa de Foco")), /*#__PURE__*/React.createElement("button", {
     type: "button",
     "aria-pressed": matrizAtiva,
     "aria-expanded": matrizAtiva,
@@ -336,7 +322,7 @@ window.Explorer = function Explorer(props) {
       });
       setCurrentPage(1);
     },
-    className: `col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${matrizAtiva ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
+    className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${matrizAtiva ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     className: "app-icon text-[14px]",
@@ -421,7 +407,7 @@ window.Explorer = function Explorer(props) {
   }, "Carregando a matriz\u2026"), matrizTotal === 0 && /*#__PURE__*/React.createElement("p", {
     className: "matriz-filtro-vazia",
     role: "note"
-  }, "Sem enunciado nesta matriz para esta combina\xE7\xE3o \u2014 \xE9 recorte avaliativo, n\xE3o quer dizer que n\xE3o se ensina.")), (filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_foco || filters.apenas_computacao || filters.apenas_rn_comp || matrizAtiva) && /*#__PURE__*/React.createElement("button", {
+  }, "Sem enunciado nesta matriz para esta combina\xE7\xE3o \u2014 \xE9 recorte avaliativo, n\xE3o quer dizer que n\xE3o se ensina.")), (filters.q || filters.etapa || filters.componente || filters.ano || filters.apenas_bncc || filters.apenas_computacao || filters.apenas_rn_comp || matrizAtiva) && /*#__PURE__*/React.createElement("button", {
     onClick: limparFiltros,
     className: "w-full sm:w-auto mt-2 px-3 py-1 rounded-full text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 hover:bg-destructive/15 transition flex items-center justify-center gap-1 cursor-pointer"
   }, /*#__PURE__*/React.createElement("span", {
@@ -524,13 +510,7 @@ window.Explorer = function Explorer(props) {
       "aria-hidden": "true",
       className: "app-icon text-[14px]",
       "data-icon": "brain"
-    }), /*#__PURE__*/React.createElement("span", null, semanticMatch, "%")), skill.em_foco && /*#__PURE__*/React.createElement("span", {
-      className: "skill-card__foco"
-    }, /*#__PURE__*/React.createElement("span", {
-      "aria-hidden": "true",
-      className: "app-icon text-[13px] font-normal",
-      "data-icon": "crosshair"
-    }), "Foco"), isRnExclusive ? /*#__PURE__*/React.createElement("span", {
+    }), /*#__PURE__*/React.createElement("span", null, semanticMatch, "%")), isRnExclusive ? /*#__PURE__*/React.createElement("span", {
       className: "bg-muted text-foreground text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0"
     }, "RN") : isComp ? /*#__PURE__*/React.createElement("span", {
       className: "bg-muted text-foreground/90 text-xs font-bold px-1.5 py-0.5 rounded-full border border-border shrink-0"

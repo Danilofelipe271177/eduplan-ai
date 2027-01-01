@@ -292,10 +292,6 @@ class BNCCSemanticEngine:
             "componente": 1.6,
             "area": 1.6,
             "campo_experiencia": 1.6,
-            "mf_objetivos": 1.8,
-            "mf_comentarios": 1.4,
-            "mf_competencias": 1.4,
-            "mf_habilidades_relacionadas": 1.2
         }
 
         for code, rec in records.items():
@@ -306,10 +302,6 @@ class BNCCSemanticEngine:
                 val = ""
                 if field == "codigo":
                     val = rec.get("codigo", "")
-                elif field.startswith("mf_"):
-                    mf = rec.get("mapa_foco") or {}
-                    if isinstance(mf, dict):
-                        val = mf.get(field.replace("mf_", ""), "")
                 else:
                     val = str(rec.get(field) or "")
 

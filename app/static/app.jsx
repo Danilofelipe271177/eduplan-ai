@@ -886,7 +886,7 @@ function App() {
 
   const [filters, setFilters] = useState({
     q: '', etapa: '', componente: '', ano: '',
-    apenas_bncc: false, apenas_foco: false, apenas_computacao: false, apenas_rn_comp: false,
+    apenas_bncc: false, apenas_computacao: false, apenas_rn_comp: false,
     // Fase 3 MEC: filtro da matriz EDM (só recorta as 109).
     apenas_matriz: false, matriz_etapa: '', matriz_objeto: '', matriz_eixo_cognitivo: ''
   });
@@ -1056,7 +1056,7 @@ function App() {
 
   // Carregar Catalogo Completo de Habilidades (BNCC + Computacao + Diretrizes RN)
   useEffect(() => {
-    fetch('./static/bncc_all_skills.json?v=3.35')
+    fetch('./static/bncc_all_skills.json?v=3.36')
       .then(res => { if (!res.ok) throw new Error('Not static'); return res.json(); })
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
@@ -1067,13 +1067,11 @@ function App() {
           const anosSet = new Set();
           let compCount = 0;
           let rnCount = 0;
-          let focoCount = 0;
           data.forEach(item => {
             if (item.etapa) etapasSet.add(item.etapa);
             if (item.componente) compSet.add(item.componente);
             if (item.ano_faixa) anosSet.add(item.ano_faixa);
             if (Array.isArray(item.anos)) item.anos.forEach(a => anosSet.add(a));
-            if (item.em_foco) focoCount++;
             if (norm(item.componente) === 'computacao' || (item.codigo && item.codigo.includes('CO')) || (item.codigo && item.codigo.startsWith('RN-COMP'))) compCount++;
             if (item.tag === 'Diretrizes do RN' || (item.codigo && item.codigo.startsWith('RN-COMP')) || (item.codigo && item.codigo.startsWith('RNLG'))) rnCount++;
           });
@@ -1111,16 +1109,15 @@ function App() {
               'Ensino Médio': data.filter(s => norm(s.etapa) === 'ensino medio').length,
               'Educação Infantil': data.filter(s => norm(s.etapa) === 'educacao infantil').length,
             },
-            computacao: compCount, diretrizes_rn: rnCount, em_foco: focoCount,
-            em_foco_total: focoCount,
+            computacao: compCount, diretrizes_rn: rnCount,
             fontes: {
               bncc: data.filter(s => s.tag === 'BNCC').length,
               bncc_computacao: data.filter(s => s.tag === 'BNCC Computação').length,
               rn: data.filter(s => String(s.tag || '').startsWith('RN') || s.tag === 'Diretrizes do RN').length
             }
           });
-          // Fonte única dos KPIs: API quando no ar (Mapa de Foco 410);
-          // catálogo local é só fallback offline (398 defasado).
+          // Fonte única dos KPIs: API quando no ar;
+          // catálogo local é só fallback offline.
           fetch('/api/stats').then(r => { if (!r.ok) throw new Error('stats'); return r.json(); })
             .then(d => { if (d && d.total_habilidades) setStatsData(d); }).catch(() => {});
         }
@@ -1182,14 +1179,6 @@ function App() {
         // Origem pela tag explícita: BNCC geral (1.580 oficiais), sem vazar RN/Computação.
         res = res.filter(item => window.SkillOrigin.isBncc(item));
       }
-      if (filters.apenas_foco) {
-        res = res.filter(item => {
-          if (item.em_foco !== true) return false;
-          const cod = item.codigo || '';
-          const isDiretrizRN = item.tag === 'Diretrizes do RN' || cod.endsWith('RN') || cod.startsWith('RN-');
-          return !isDiretrizRN;
-        });
-      }
       if (filters.apenas_computacao) {
         res = res.filter(item => {
           const cod = item.codigo || '';
@@ -1247,7 +1236,7 @@ function App() {
     try {
       const params = new URLSearchParams({
         q: filters.q, etapa: filters.etapa, componente: filters.componente, ano: filters.ano,
-        apenas_foco: filters.apenas_foco, apenas_computacao: filters.apenas_computacao,
+        apenas_computacao: filters.apenas_computacao,
         apenas_rn_comp: filters.apenas_rn_comp, page: currentPage, page_size: 12
       });
       const endpoint = filters.q ? `/api/semantic-search?${params.toString()}` : `/api/skills?${params.toString()}`;
@@ -2040,7 +2029,7 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
     const local = allLocalSkills.find(s => s.codigo === codigo) || skills.find(s => s.codigo === codigo);
     if (local) { setActiveSkillModal(local); setIsModalOpen(true); }
     fetch(`/api/skill/${encodeURIComponent(codigo)}`).then(res => { if (!res.ok) throw new Error('Not found'); return res.json(); })
-      .then(data => { if (data && data.codigo && data.habilidade) { setActiveSkillModal(prev => ({ ...prev, ...data, mapa_foco: (data.mapa_foco && data.mapa_foco.objetivos_aprendizagem) ? data.mapa_foco : (prev?.mapa_foco || local?.mapa_foco || data.mapa_foco) })); setIsModalOpen(true); } }).catch(() => {});
+      .then(data => { if (data && data.codigo && data.habilidade) { setActiveSkillModal(prev => ({ ...prev, ...data, conteudo_complementar: (data.conteudo_complementar && data.conteudo_complementar.objetivos_aprendizagem) ? data.conteudo_complementar : (prev?.conteudo_complementar || local?.conteudo_complementar || data.conteudo_complementar) })); setIsModalOpen(true); } }).catch(() => {});
   };
 
   const viewPlanDetail = (plan) => { setActivePlanView(plan); setCurrentView('lesson_plan'); };
