@@ -44,8 +44,13 @@ SOURCE_GUARD_INSTRUCTION = (
     "escopo curricular, não invente plano nem código: em saída JSON retorne "
     '{"erro":"fora_de_escopo","motivo":"..."}; em texto livre, declare '
     "explicitamente que não há habilidade correspondente.\n"
-    "5. BNCC Computação usa infixo CO (ex EF06CO01) e eixos Pensamento "
-    "Computacional / Mundo Digital / Cultura Digital — cite o eixo junto."
+    "5. BNCC Computação usa infixo CO (ex EF06CO01) e eixos do conhecimento "
+    "Pensamento Computacional / Mundo Digital / Cultura Digital, da Educação "
+    "Digital e Midiática (EDM: letramentos digital, midiático e informacional "
+    "e computacional; cidadania digital é dimensão transversal, não um quarto "
+    "eixo) — cite o eixo do conhecimento junto quando ele for fornecido. Não "
+    "reduza a EDM a uso instrumental de tecnologia; não chame eixo de nível, "
+    "matriz de avaliação de currículo nem complexidade de proficiência."
 )
 
 #: Texto pronto para colar no ChatGPT/Claude/Gemini (equivalente ao prompt.txt do bncc.dev).

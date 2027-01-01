@@ -102,7 +102,7 @@ window.SkillDetailModal = function SkillDetailModal({
       valor: activeSkillModal.objeto_conhecimento || (isRN ? 'Diretrizes Curriculares do Ensino de Computação' : 'Conteúdo Curricular')
     }
   ];
-  if (activeSkillModal.eixo) metadados.push({ rotulo: 'Eixo de Computação', valor: activeSkillModal.eixo });
+  if (activeSkillModal.eixo) metadados.push({ rotulo: 'Eixo do conhecimento', valor: activeSkillModal.eixo });
   if (activeSkillModal.campo_experiencia) {
     metadados.push({ rotulo: 'Campo de Experiência', valor: activeSkillModal.campo_experiencia });
   }

@@ -157,7 +157,7 @@ window.SkillDetailModal = function SkillDetailModal({
     className: 'eixo-bar p-3 bg-muted rounded-2xl border border-border sm:col-span-2 ' + window.EixoTheme.classe(activeSkillModal)
   }, /*#__PURE__*/React.createElement("span", {
     className: "eixo-label font-bold block mb-0.5"
-  }, "Eixo de Computa\xE7\xE3o:"), /*#__PURE__*/React.createElement("span", {
+  }, "Eixo do conhecimento:"), /*#__PURE__*/React.createElement("span", {
     className: "text-foreground font-medium"
   }, activeSkillModal.eixo)), activeSkillModal.campo_experiencia && /*#__PURE__*/React.createElement("div", {
     className: "p-3 bg-accent rounded-2xl border border-border sm:col-span-2"

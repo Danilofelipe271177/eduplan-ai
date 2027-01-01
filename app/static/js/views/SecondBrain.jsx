@@ -1098,7 +1098,7 @@ window.SecondBrain = function SecondBrain(props) {
   const _fontesKpi = (statsData && statsData.fontes) || {};
   const _etapasKpi = (statsData && statsData.por_etapa) || {};
   const KPI_LIST = [
-    { label: 'Matriz Total', value: _fmtKpi(statsData && statsData.total_habilidades), unit: 'habilidades',
+    { label: 'Acervo total', value: _fmtKpi(statsData && statsData.total_habilidades), unit: 'habilidades',
       foot: `${_fmtKpi(_etapasKpi['Ensino Fundamental'])} Fund. • ${_fmtKpi(_etapasKpi['Ensino Médio'])} Médio • ${_fmtKpi(_etapasKpi['Educação Infantil'])} Inf.` },
     { label: 'BNCC Geral', value: _fmtKpi(_fontesKpi.bncc), unit: 'habilidades', foot: '✓ Base Nacional Comum' },
     { label: 'BNCC Computação', value: _fmtKpi(_fontesKpi.bncc_computacao), unit: 'habilidades', foot: 'Parecer CNE/CEB nº 2/2022' },
@@ -1451,7 +1451,7 @@ window.SecondBrain = function SecondBrain(props) {
                   {/* PAINEL DE KPIs ESTATÍSTICOS (PANDAS DATA ENGINE) */}
                   {/* LEGENDA VIBRANTE FUNCIONAL V2 — faixas KPI por cor (Stitch 12fbc752) */}
                   <div className="nb-tape-legend" role="list" aria-label="Legenda dos indicadores de cobertura">
-                    <span role="listitem"><i aria-hidden="true" data-dot="0" />Matriz Total</span>
+                    <span role="listitem"><i aria-hidden="true" data-dot="0" />Acervo total</span>
                     <span role="listitem"><i aria-hidden="true" data-dot="1" />BNCC Geral</span>
                     <span role="listitem"><i aria-hidden="true" data-dot="2" />BNCC Computação</span>
                     <span role="listitem"><i aria-hidden="true" data-dot="3" />Diretrizes do RN</span>

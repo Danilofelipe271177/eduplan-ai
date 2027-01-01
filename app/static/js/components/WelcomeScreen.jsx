@@ -88,7 +88,7 @@
             </h1>
             <p className="bv-subtitulo">
               Feita para o professor da rede pública do Rio Grande do Norte:
-              BNCC, Diretrizes do RN e Computação no mesmo lugar.
+              BNCC, Diretrizes do RN e Educação Digital e Midiática no mesmo lugar.
             </p>
             <dl className="bv-numeros">
               {NUMEROS.map(function (n) {

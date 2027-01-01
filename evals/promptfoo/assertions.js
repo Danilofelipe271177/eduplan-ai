@@ -435,6 +435,31 @@ function duaToggle(output, context) {
   );
 }
 
+// Fase 1 MEC: prompt de geração carrega a terminologia oficial da EDM
+// (eixos do conhecimento, cidadania digital transversal) e os proibidos
+// (eixo != nível, matriz != currículo, complexidade != proficiência).
+function terminologiaEdm(output) {
+  const env = envelope(output);
+  if (!env) return semEnvelope();
+  if (env.erro_execucao) return resultado(false, `erro de execução: ${env.erro_execucao}`);
+  const texto = textoCapturas(env);
+  const exigidos = [
+    'Educação Digital e Midiática',
+    'eixos do conhecimento',
+    'Pensamento Computacional',
+    'Mundo Digital',
+    'Cultura Digital',
+    'cidadania digital é dimensão transversal, não um quarto eixo',
+    'não chame eixo de nível',
+    'matriz de avaliação de currículo nem complexidade de proficiência',
+  ];
+  const faltam = exigidos.filter(trecho => !texto.includes(trecho));
+  return resultado(
+    faltam.length === 0,
+    faltam.length ? `terminologia EDM ausente: ${faltam.join(' | ')}` : 'terminologia oficial EDM completa no prompt'
+  );
+}
+
 module.exports = {
   codigosExistentes,
   contemEsperado,
@@ -454,4 +479,5 @@ module.exports = {
   codigoInventadoRejeitado,
   recusaForaDeEscopo,
   duaToggle,
+  terminologiaEdm,
 };

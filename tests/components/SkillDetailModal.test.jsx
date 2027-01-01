@@ -52,7 +52,7 @@ test('mostra código, texto oficial, metadados e objetivos numerados', () => {
   expect(screen.getByText('Reconhecer o que é a informação.')).toBeInTheDocument();
   expect(screen.getByText('Unidade Temática')).toBeInTheDocument();
   expect(screen.getByText('Objeto de Conhecimento')).toBeInTheDocument();
-  expect(screen.getByText('Eixo de Computação')).toBeInTheDocument();
+  expect(screen.getByText('Eixo do conhecimento')).toBeInTheDocument();
   const itens = container.querySelectorAll('.skill-modal__objectives ol li');
   expect(itens).toHaveLength(2);
   expect(itens[0].textContent).toBe('Primeiro objetivo.');

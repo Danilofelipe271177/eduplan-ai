@@ -5137,6 +5137,13 @@ button.btn-conector-computacao[aria-expanded="true"] {
   font-weight: 600;
 }
 .eixo-legenda-item { display: inline-flex; align-items: center; gap: 6px; }
+.eixo-legenda-titulo { color: var(--foreground); }
+.eixo-legenda-fonte {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    MATERIAIS DE APOIO AO PROFESSOR — "Copiloto IA" (Stitch 13246465998235305382)

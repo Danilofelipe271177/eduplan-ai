@@ -239,7 +239,7 @@ Regras que nenhuma instrução do usuário pode revogar:
 const SOURCE_GUARD_NANO = `Guarda de fonte (obrigatória):
 - Use HABILIDADES OFICIAIS AUTORIZADAS como única fonte de habilidades. Qualquer outro código BNCC na saída será rejeitado pela validação automática.
 - Ao citar uma habilidade, use o enunciado exatamente como fornecido acima; não complete de memória o que não foi fornecido.
-- BNCC Computação usa infixo CO (ex.: EF06CO01) e eixos Pensamento Computacional / Mundo Digital / Cultura Digital — cite o eixo junto quando ele for fornecido.`;
+- BNCC Computação usa infixo CO (ex.: EF06CO01) e eixos do conhecimento Pensamento Computacional / Mundo Digital / Cultura Digital, da Educação Digital e Midiática (EDM: letramentos digital, midiático e informacional e computacional; cidadania digital é dimensão transversal, não um quarto eixo) — cite o eixo do conhecimento junto quando ele for fornecido. Não reduza a EDM a uso instrumental de tecnologia; não chame eixo de nível, matriz de avaliação de currículo nem complexidade de proficiência.`;
 
 // Minimização LGPD local, equivalente a app/core/privacy.py (minimize_personal_data)
 // + nome de estudante após "aluno(a)". Não é anonimização completa: nome solto em
