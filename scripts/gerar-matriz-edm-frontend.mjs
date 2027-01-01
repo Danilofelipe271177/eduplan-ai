@@ -67,6 +67,28 @@ for (const descritor of fonte.descritores) {
   }
 }
 
+// Complementos sem código BNCC (Resolução CNE/CEB nº 2/2025 e guia
+// EDM): não são habilidade, entram como sugestão transversal nomeada
+// com referência normativa (Fase 4). Nunca somam às 109.
+const complementos = fonte.descritores
+  .filter((d) => !(d.codigos_bncc || []).length && d.codigo)
+  .map((d) => ({
+    codigo: d.codigo,
+    etapa: {
+      anos_iniciais: 'Anos Iniciais do Ensino Fundamental',
+      anos_finais: 'Anos Finais do Ensino Fundamental',
+      ensino_medio: 'Ensino Médio',
+    }[d.etapa] || d.etapa,
+    objeto: d.objeto,
+    eixo_cognitivo: d.eixo_cognitivo,
+    enunciado: d.habilidade_enunciado,
+    descritor: d.descritor,
+    evidencia_esperada: d.evidencia_esperada,
+    tipo: 'complemento',
+    referencia_normativa: d.referencia_normativa,
+    pagina: d.pagina,
+  }));
+
 const saida = {
   fonte: {
     titulo: fonte.fonte.titulo,
@@ -78,6 +100,7 @@ const saida = {
   total_habilidades: Object.keys(habilidades).length,
   habilidades,
   objetos,
+  complementos,
 };
 
 if (saida.total_habilidades !== 109) {

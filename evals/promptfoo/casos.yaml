@@ -631,3 +631,71 @@
       value: file://assertions.js:terminologiaEdm
     - type: javascript
       value: file://assertions.js:guardaFonte
+
+# --- Fase 4 MEC: evidência do descritor na geração (nas 109) ---
+- description: 'geração plano matriz EDM: evidência esperada do descritor no prompt'
+  vars:
+    tipo: geracao
+    gerador: plano
+    codigo_autorizado: EF05CO08
+    descritor_esperado: AI-PA04
+    enunciado_trecho: 'Acessar as informações na Internet de forma crítica'
+    entrada:
+      skills_data:
+        - codigo: EF05CO08
+          habilidade: 'Acessar as informações na Internet de forma crítica para distinguir os conteúdos confiáveis de não confiáveis.'
+          componente: Computação
+          unidade_tematica: Cultura Digital
+          objeto_conhecimento: Cultura Digital
+      target_grade: 5º ano
+      duration: 50 min
+      methodology: Investigativa
+      custom_instructions: confiabilidade da informação na internet
+      respostas:
+        - title: Conteúdos confiáveis na internet
+          habilidades_bncc_selecionadas: [EF05CO08]
+          estagio_2_evidencias:
+            instrumento_avaliativo:
+              tipo: Ticket de Saída
+              tarefa: 'Julgar a confiabilidade da afirmação (descritor AI-PA04).'
+              resposta_exemplar: 'Julgamento fundamentado em fonte, autoria e evidências.'
+          estagio_3_plano_aprendizagem:
+            atividades:
+              - { titulo: Sondagem, duracao_estimada: '10 min' }
+              - { titulo: Investigação, duracao_estimada: '25 min' }
+              - { titulo: Síntese, duracao_estimada: '15 min' }
+  assert:
+    - type: javascript
+      value: file://assertions.js:alinhamentoMatrizEdm
+    - type: javascript
+      value: file://assertions.js:terminologiaEdm
+
+# --- Fase 4 MEC: plano fora da matriz não cita alinhamento ---
+- description: 'geração plano fora da matriz EDM: nenhum alinhamento citado'
+  vars:
+    tipo: geracao
+    gerador: plano
+    codigo_autorizado: EF05MA01
+    enunciado_trecho: 'Ler, escrever e ordenar números naturais'
+    entrada:
+      skills_data:
+        - codigo: EF05MA01
+          habilidade: 'Ler, escrever e ordenar números naturais até a ordem das centenas de milhar com compreensão das principais características do sistema de numeração decimal.'
+          componente: Matemática
+          unidade_tematica: Números
+          objeto_conhecimento: Sistema de numeração decimal
+      target_grade: 5º ano
+      duration: 50 min
+      methodology: Investigativa
+      custom_instructions: números naturais
+      respostas:
+        - title: Números naturais
+          habilidades_bncc_selecionadas: [EF05MA01]
+          estagio_3_plano_aprendizagem:
+            atividades:
+              - { titulo: Sondagem, duracao_estimada: '10 min' }
+              - { titulo: Investigação, duracao_estimada: '25 min' }
+              - { titulo: Síntese, duracao_estimada: '15 min' }
+  assert:
+    - type: javascript
+      value: file://assertions.js:alinhamentoMatrizEdm

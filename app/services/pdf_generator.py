@@ -40,6 +40,7 @@ from app.services.plan_fields import (
     resolve_serie_componente,
 )
 from app.services.recursos_catalog import formatar_status_link, recursos_com_status
+from bncc_mcp.matriz_edm import linhas_alinhamento_exportacao
 
 logger = logging.getLogger("eduplan-ai.pdf")
 
@@ -818,6 +819,13 @@ def generate_pdf_plan(plan_data: Dict[str, Any]) -> io.BytesIO:
 
     add(_section_text('Vis\u00e3o Geral da Aula', visao_geral, key='visao_geral'))
     add(_skills_section(skills))
+    # Fase 4 MEC: linha discreta de alinhamento, recalculada da camada
+    # (só habilidades nas 109; fora da matriz, seção ausente).
+    _matriz_linhas = linhas_alinhamento_exportacao(skills)
+    if _matriz_linhas:
+        add(_bullets_section(
+            'Alinhamento \u2014 Matriz EDM (MEC/SEB, dez/2026)',
+            _matriz_linhas[1:], key='matriz_edm'))
     add(_bullets_section('Materiais Necess\u00e1rios', materiais, key='materiais'))
     add(_recursos_section(recursos))
     add(_bullets_section('Prepara\u00e7\u00e3o Necess\u00e1ria', preparacao, key='preparacao'))

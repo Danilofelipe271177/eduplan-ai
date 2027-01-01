@@ -22,6 +22,11 @@ from app.services.recursos_catalog import (
     resolve_ids,
     select_recursos,
 )
+from bncc_mcp.matriz_edm import (
+    alinhamento_para_habilidades,
+    build_matriz_edm_block,
+    validate_descritores,
+)
 from bncc_mcp.pdf_loader import extract_relevant_rag_context
 from bncc_mcp.source_guard import (
     SOURCE_GUARD_INSTRUCTION,
@@ -1074,7 +1079,26 @@ def _post_process_plan(ai_generated: dict, skills_data: list,
     except Exception as e:
         logger.warning(f"[SourceGuard] falha na validação: {e}")
         guard = {"aprovado": True, "codigos_alucinados": [], "warnings": []}
+    # Fase 4 MEC: anti-invenção de descritor + alinhamento determinístico
+    # anexado ao plano (só nas 109; fora da matriz, nenhum campo novo).
+    try:
+        matriz_guard = validate_descritores(ai_generated, skills_data)
+    except Exception as e:
+        logger.warning(f"[MatrizEdm] falha na validação: {e}")
+        matriz_guard = {"aprovado": True, "descritores_inventados": [], "warnings": []}
+    guard["matriz_edm"] = matriz_guard
+    if not matriz_guard.get("aprovado", True):
+        guard["aprovado"] = False
+        guard["warnings"] = list(guard.get("warnings", [])) + list(
+            matriz_guard.get("warnings", [])
+        )
+        ai_generated["_alignment_warnings"] = list(
+            ai_generated.get("_alignment_warnings", [])
+        ) + list(matriz_guard.get("warnings", []))
     ai_generated["_source_guard"] = guard
+    alinhamento_matriz = alinhamento_para_habilidades(skills_data)
+    if alinhamento_matriz:
+        ai_generated["alinhamento_matriz_edm"] = alinhamento_matriz
     if guard.get("codigos_alucinados"):
         logger.warning(
             "[SourceGuard] códigos alucinados detectados: %s",
@@ -1310,6 +1334,10 @@ def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, durati
 
     # Guarda anti-alucinação estilo bncc.dev: única fonte = habilidades autorizadas
     source_block = build_official_source_block(skills_data)
+    # Fase 4 MEC: evidência esperada do descritor só p/ habilidades nas
+    # 109 (texto no mesmo prompt; nenhuma chamada extra, quota intacta).
+    matriz_block = build_matriz_edm_block(skills_data)
+    matriz_section = f"\n\n{matriz_block}" if matriz_block else ""
 
     # Catálogo de recursos digitais: o prompt lista IDs; a IA só devolve IDs.
     tema_hint = " ".join(
@@ -1341,7 +1369,7 @@ def _build_lesson_plan_prompt(skills_data: List[dict], target_grade: str, durati
 {SOURCE_GUARD_INSTRUCTION}
 
 ### Fonte oficial:
-{source_block}
+{source_block}{matriz_section}
 
 ### Habilidades BNCC:
 {skills_block}
@@ -1461,6 +1489,8 @@ def _build_lesson_plan_prompt_simple(skills_data: List[dict], target_grade: str,
     bloom_info = _resolve_bloom_level(bloom_level, bloom_label)
     verbo_alvo = bloom_info["verbos"].split(",")[0].strip().capitalize()
     source_block = build_official_source_block(skills_data)
+    matriz_block = build_matriz_edm_block(skills_data)
+    matriz_section = f"\n\n{matriz_block}" if matriz_block else ""
 
     # Durações de exemplo somando exatamente o total pedido (não 15+25+10 fixo).
     total_min = _duracao_total_minutos(duration)
@@ -1498,7 +1528,7 @@ Preencha todos os campos entre < > com conteúdo real da aula; nunca copie o tex
 
 {SOURCE_GUARD_INSTRUCTION}
 
-{source_block}
+{source_block}{matriz_section}
 
 Serie: {safe_grade}
 Duracao total: {safe_duration}
@@ -1590,11 +1620,13 @@ async def _generate_learning_objectives_async(
     )
 
     tema_dado = _dado_seguro(theme or obj_conhecimento, rotulo="tema_aula", max_chars=500)
+    _matriz_block = build_matriz_edm_block(skills_data)
+    matriz_section = ("\n\n" + _matriz_block) if _matriz_block else ""
     prompt = f"""Gere 3 objetivos pedagógicos de aprendizagem para uma aula com os seguintes parâmetros:
 
 {SOURCE_GUARD_INSTRUCTION}
 
-{build_official_source_block(skills_data)}
+{build_official_source_block(skills_data)}{matriz_section}
 
 - Componente/Disciplina: {componente}{subject_hint}
 - Ano/Série: {_sanitize_rag_input(minimizar_dados_pessoais(str(target_grade or "")), max_chars=200)}
