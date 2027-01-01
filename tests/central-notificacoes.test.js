@@ -160,8 +160,8 @@ describe('integração na barra superior', () => {
   });
 
   test('scripts registrados no index', () => {
-    expect(index).toContain('central-notificacoes.js?v=1.0');
-    expect(index).toContain('CentralNotificacoes.jsx?v=1.1');
+    expect(index).toContain('central-notificacoes.js?v=1.1');
+    expect(index).toContain('CentralNotificacoes.jsx?v=1.2');
   });
 });
 

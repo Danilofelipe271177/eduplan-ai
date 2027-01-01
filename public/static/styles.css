@@ -9082,3 +9082,45 @@ html.light .text-\[\#f7b928\] { color: #8a5a00; }
   .central-notif-acao-principal:active,
   .central-notif-acao-secundaria:active { transform: none; }
 }
+
+/* ── Fase 5 MEC: cobertura EDM por objeto/eixo no card da turma ── */
+.nb-edm {
+  border: 1px solid #99f6e4;
+  background-color: #f0fdfa;
+  border-radius: var(--r-md);
+  padding: 14px;
+  font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
+}
+.nb-edm__head {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-size: .75rem; color: var(--text-secondary);
+}
+.nb-edm__head strong {
+  font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums; font-weight: 800; color: #0f766e;
+}
+.nb-edm__nota { font-size: .75rem; color: var(--text-secondary); margin: 6px 0 10px; }
+.nb-edm__objetos {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: 1fr; gap: 6px 16px;
+}
+@media (min-width: 1024px) { .nb-edm__objetos { grid-template-columns: 1fr 1fr; } }
+.nb-edm__objeto {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 8px;
+  font-size: .75rem; color: var(--text-secondary);
+}
+.nb-edm__objeto-nome { min-width: 0; }
+.nb-edm__objeto-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nb-edm__track {
+  grid-column: 1 / -1; position: relative; height: 6px;
+  border-radius: 9999px; background-color: var(--muted); overflow: hidden;
+}
+.nb-edm__fill {
+  display: block; width: 100%; height: 100%; border-radius: 9999px;
+  background-color: #0f766e;
+  transform: scaleX(var(--pct, 0)); transform-origin: left center;
+}
+.nb-edm__eixos { font-size: .75rem; color: var(--text-secondary); margin: 10px 0 0; }
+.dark .nb-edm { background-color: #08110f; border-color: var(--border); }
+.dark .nb-edm__head strong { color: #2dd4bf; }
+.dark .nb-edm__fill { background-color: #2dd4bf; }

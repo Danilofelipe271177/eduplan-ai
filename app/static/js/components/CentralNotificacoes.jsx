@@ -54,7 +54,7 @@
         var parsed = JSON.parse(bruto);
         if (parsed && Array.isArray(parsed.notificacoes)) {
           parsed.preferencias = Object.assign(
-            { cobertura: true, lacunas: true, pedagogica: true }, parsed.preferencias || {});
+            { cobertura: true, lacunas: true, pedagogica: true, 'matriz-edm': true }, parsed.preferencias || {});
           parsed.geradasPorSemana = parsed.geradasPorSemana || {};
           return parsed;
         }
@@ -105,8 +105,16 @@
     if (store.gerando || store.nano !== 'disponivel') return;
     if (!props.catalogo || !props.catalogo.length) return;
     var CN = window.CentralNotificacoes;
+    // Fase 5: camada da Matriz EDM sob demanda (só com Nano pronto);
+    // sem ela, o candidato EDM simplesmente não nasce.
+    var carregarMatriz = (typeof window.loadMatrizEdm === 'function')
+      ? window.loadMatrizEdm().catch(function () { return null; })
+      : Promise.resolve(null);
+    carregarMatriz.then(function (matrizEdm) {
+    if (store.gerando) return;
     var candidatos = CN.gerarCandidatos({
-      turmas: props.turmas, planos: props.planos, catalogo: props.catalogo
+      turmas: props.turmas, planos: props.planos, catalogo: props.catalogo,
+      matrizEdm: matrizEdm
     });
     var novos = CN.selecionarNovos(candidatos, store.estado, new Date());
     if (!novos.length) return;
@@ -140,12 +148,14 @@
       store.gerando = false;
       emitir();
     }).catch(function () { store.gerando = false; });
+    });
   }
 
   var ROTULOS_TIPO = {
     cobertura: 'Cobertura da turma',
     lacunas: 'Lacunas BNCC · Computação · RN',
-    pedagogica: 'Sugestão pedagógica'
+    pedagogica: 'Sugestão pedagógica',
+    'matriz-edm': 'Matriz EDM (MEC) · objeto de aprendizagem'
   };
 
   window.CentralNotificacoesBell = function CentralNotificacoesBell(props) {
@@ -282,7 +292,7 @@
                       <h3>{n.titulo}</h3>
                       <p>{n.texto}</p>
                       <div className="central-notif-acoes">
-                        {n.tipo === 'lacunas' || n.tipo === 'cobertura' ? (
+                        {n.tipo === 'lacunas' || n.tipo === 'cobertura' || n.tipo === 'matriz-edm' ? (
                           <button type="button" className="central-notif-acao-principal central-notif-acao-tonal"
                             onClick={function () {
                               atualizar(function (e) {

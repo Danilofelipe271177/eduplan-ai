@@ -83,5 +83,5 @@ test('Nano e exportações ligam a camada sem chamada extra', () => {
   const impressao = ler('app/static/js/services/impressao-paginada.js');
   expect(impressao).toContain('Alinhamento — Matriz EDM');
   const index = ler('app/static/index.html');
-  expect(index).toContain('matriz-edm.js?v=1.2');
+  expect(index).toContain('matriz-edm.js?v=1.3');
 });

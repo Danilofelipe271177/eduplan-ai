@@ -605,6 +605,16 @@ window.SecondBrain = function SecondBrain(props) {
   } = props;
 
   const [journalWriterOk, setJournalWriterOk] = React.useState(null);
+  // Fase 5 MEC: camada da Matriz EDM sob demanda p/ cobertura por
+  // objeto/eixo cognitivo no card da turma (sem ela, bloco ausente).
+  const [matrizEdmDados, setMatrizEdmDados] = React.useState(
+    () => (typeof window !== 'undefined' ? window.__matrizEdmDados || null : null));
+  React.useEffect(() => {
+    if (matrizEdmDados || typeof window.loadMatrizEdm !== 'function') return undefined;
+    let vivo = true;
+    window.loadMatrizEdm().then((dados) => { if (vivo && dados) setMatrizEdmDados(dados); });
+    return () => { vivo = false; };
+  }, [matrizEdmDados]);
   const [journalAiField, setJournalAiField] = React.useState(null);
   const [journalUndo, setJournalUndo] = React.useState({});
   // Perfil do cabeçalho do relatório (escola/professor), persistido no navegador
@@ -1553,6 +1563,52 @@ window.SecondBrain = function SecondBrain(props) {
                                   </div>
 
                                 </div>
+
+
+                                {/* FASE 5 MEC: RECORTE EDM POR OBJETO/EIXO COGNITIVO */}
+                                {(() => {
+                                  if (!matrizEdmDados || typeof window.coberturaMatrizEdm !== 'function'
+                                    || typeof window.etapaMatrizEdmDaTurma !== 'function') return null;
+                                  const etapaEdm = window.etapaMatrizEdmDaTurma(cls);
+                                  if (!etapaEdm) return null;
+                                  const cobEdm = window.coberturaMatrizEdm(cls.taught_skills || [], matrizEdmDados, etapaEdm);
+                                  if (!cobEdm) return null;
+                                  return (
+                                    <div className="nb-edm" aria-label="Cobertura na Matriz EDM (MEC)">
+                                      <div className="nb-edm__head">
+                                        <span>Matriz EDM (MEC) — {cobEdm.rotulo_etapa}</span>
+                                        <strong>{fmtPct(cobEdm.pct)}</strong>
+                                      </div>
+                                      <p className="nb-edm__nota">
+                                        Recorte avaliativo sobre {cobEdm.total} das 141 habilidades de
+                                        Computação nesta etapa (MEC/SEB, dez/2026), não currículo.
+                                        {' '}{cobEdm.trabalhadas} de {cobEdm.total} registradas.
+                                        Eixo cognitivo é operação predominante, não nível.
+                                      </p>
+                                      <ul className="nb-edm__objetos">
+                                        {cobEdm.objetos.map((obj) => (
+                                          <li key={obj.nome} className="nb-edm__objeto">
+                                            <span className="nb-edm__objeto-nome">{obj.nome}</span>
+                                            <span className="nb-edm__objeto-num">
+                                              {obj.pct === null ? 'Não se aplica' : `${obj.trabalhadas}/${obj.total} · ${fmtPct(obj.pct)}`}
+                                            </span>
+                                            <span className="nb-edm__track" aria-hidden="true">
+                                              <span className="nb-edm__fill" style={{ '--pct': (obj.pct || 0) / 100 }} />
+                                            </span>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                      <p className="nb-edm__eixos">
+                                        Por eixo cognitivo:{' '}
+                                        {cobEdm.eixos_cognitivos.map((eixo, idx) => (
+                                          <span key={eixo.valor}>
+                                            {idx > 0 ? ' · ' : ''}{eixo.valor} {eixo.trabalhadas}/{eixo.total}
+                                          </span>
+                                        ))}
+                                      </p>
+                                    </div>
+                                  );
+                                })()}
 
                                 {/* LISTA DE BADGES DAS HABILIDADES TRABALHADAS */}
                                 <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">

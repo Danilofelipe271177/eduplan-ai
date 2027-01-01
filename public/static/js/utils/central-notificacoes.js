@@ -17,7 +17,8 @@
   var TIPOS = [
     { id: 'cobertura', rotulo: 'Cobertura das turmas' },
     { id: 'lacunas', rotulo: 'Lacunas BNCC, Computação e RN' },
-    { id: 'pedagogica', rotulo: 'Sugestões pedagógicas' }
+    { id: 'pedagogica', rotulo: 'Sugestões pedagógicas' },
+    { id: 'matriz-edm', rotulo: 'Matriz EDM (MEC) por objeto' }
   ];
   var MAX_POR_SEMANA = 2;
 
@@ -52,7 +53,7 @@
     (base.numeros || []).forEach(function (n) {
       numeros.push(String(n).replace(',', '.').replace('%', ''));
     });
-    [base.turma, base.disciplina, base.tema].forEach(function (t) {
+    [base.turma, base.disciplina, base.tema, base.objeto, base.etapa].forEach(function (t) {
       numerosDeTexto(t).forEach(function (n) { numeros.push(n); });
     });
     base.numerosPermitidos = Array.from(new Set(numeros));
@@ -180,6 +181,64 @@
       break;
     }
 
+
+    // 4) Matriz EDM (Fase 5): lacuna por objeto de aprendizagem nas
+    // 109, só com a camada carregada e só para turma que já começou
+    // na matriz da sua etapa — objeto sem plano ainda é recorte da
+    // matriz, nunca "atraso". Denominador é o objeto (não 141).
+    var matriz = entrada.matrizEdm || null;
+    var coberturaEdm = (typeof window !== 'undefined' && window.coberturaMatrizEdm)
+      || (typeof globalThis !== 'undefined' && globalThis.coberturaMatrizEdm);
+    var etapaDaTurma = (typeof window !== 'undefined' && window.etapaMatrizEdmDaTurma)
+      || (typeof globalThis !== 'undefined' && globalThis.etapaMatrizEdmDaTurma);
+    if (matriz && typeof coberturaEdm === 'function' && typeof etapaDaTurma === 'function') {
+      var lacunasEdm = [];
+      turmas.forEach(function (turma) {
+        var etapa = etapaDaTurma(turma);
+        if (!etapa) return;
+        var cob = coberturaEdm(turma.taught_skills || [], matriz, etapa);
+        if (!cob || cob.trabalhadas === 0) return;
+        cob.objetos.forEach(function (obj) {
+          if (obj.total > 0 && obj.trabalhadas === 0 && obj.missing.length) {
+            lacunasEdm.push({ turma: turma, cob: cob, objeto: obj });
+          }
+        });
+      });
+      // Objeto maior primeiro (mais habilidades esperando), desempate
+      // alfabético: determinístico.
+      lacunasEdm.sort(function (a, b) {
+        return (b.objeto.total - a.objeto.total)
+          || a.objeto.nome.localeCompare(b.objeto.nome);
+      });
+      if (lacunasEdm.length) {
+        var e0 = lacunasEdm[0];
+        var codigoEdm = e0.objeto.missing[0];
+        candidatos.push(montarFatos({
+          id: 'matriz-edm:' + (e0.turma.id || e0.turma.name) + ':' + e0.objeto.nome,
+          tipo: 'matriz-edm',
+          titulo: 'Objeto da Matriz EDM ainda sem plano',
+          turma: e0.turma.name || '',
+          turmaId: e0.turma.id || '',
+          disciplina: e0.turma.subject || '',
+          objeto: e0.objeto.nome,
+          etapa: e0.cob.rotulo_etapa,
+          codigos: [codigoEdm],
+          numeros: [e0.objeto.trabalhadas, e0.objeto.total],
+          fatos: {
+            turma: e0.turma.name || '', disciplina: e0.turma.subject || '',
+            recorte: 'Matriz de Competências Digitais e Midiáticas (MEC/SEB, dez/2026), recorte avaliativo, não currículo',
+            etapa_da_matriz: e0.cob.rotulo_etapa,
+            objeto_de_aprendizagem: e0.objeto.nome,
+            trabalhadas_no_objeto: e0.objeto.trabalhadas,
+            total_no_objeto: e0.objeto.total,
+            habilidade_sugerida: codigoEdm,
+            observacao: 'objeto ainda sem plano registrado; é lacuna do recorte da matriz, não atraso do professor nem da turma'
+          },
+          acaoCodigo: codigoEdm
+        }));
+      }
+    }
+
     return candidatos;
   }
 
@@ -193,6 +252,11 @@
   function validarRedacao(texto, candidato) {
     var t = String(texto || '').trim();
     if (t.length < 30 || t.length > 600) return { ok: false, motivo: 'tamanho' };
+    // Proibidos do documento MEC: lacuna não é atraso, eixo não é
+    // nível, complexidade não é proficiência.
+    if (/\batraso\b|\batrasad|profici[êe]ncia|\bn[íi]vel\b/i.test(t)) {
+      return { ok: false, motivo: 'termo-proibido' };
+    }
     var codigosTexto = Array.from(new Set(t.toUpperCase().match(RE_CODIGO) || []));
     var codigosFatos = (candidato.codigos || []).map(function (c) { return String(c).toUpperCase(); });
     for (var i = 0; i < codigosFatos.length; i++) {
@@ -233,6 +297,7 @@
       '- Cite exatamente os códigos de habilidade dos fatos, sem alterar nem acrescentar nenhum código.',
       '- Cite exatamente os números e o percentual dos fatos, sem arredondar, sem acrescentar nenhum número novo.',
       '- Não invente turma, disciplina, tema ou dado que não esteja nos fatos.',
+      '- Nunca chame lacuna de atraso, eixo cognitivo de nível, nem complexidade de proficiência; a matriz é recorte avaliativo, não currículo.',
       '- Termine convidando para a próxima ação (ver lacunas ou planejar a habilidade), sem prometer resultado.',
       'Responda só com o texto da notificação, sem título e sem aspas.'
     ].join('\n');
@@ -264,7 +329,7 @@
   function estadoPadrao() {
     return {
       notificacoes: [],
-      preferencias: { cobertura: true, lacunas: true, pedagogica: true },
+      preferencias: { cobertura: true, lacunas: true, pedagogica: true, 'matriz-edm': true },
       geradasPorSemana: {}
     };
   }
