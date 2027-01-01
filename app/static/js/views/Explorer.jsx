@@ -240,43 +240,38 @@ window.Explorer = function Explorer(props) {
                 </div>
               </div>
 
-              {/* Botões de Filtros Rápidos (Grade 2x2 no Mobile) */}
+              {/* Filtros rápidos: trilho segmentado de largura total
+                  (4 colunas iguais no desktop, 2x2 no celular) */}
               <div className="pt-2 border-t border-border">
-                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
+                <div className="explorer-chips" role="group" aria-label="Filtros rápidos">
                   <button
+                    type="button"
+                    aria-pressed={filters.apenas_bncc}
                     onClick={() => { setFilters(prev => ({ ...prev, apenas_bncc: !prev.apenas_bncc, apenas_computacao: false, apenas_rn_comp: false })); setCurrentPage(1); }}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${
-                      filters.apenas_bncc
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'border border-border hover:bg-muted text-foreground'
-                    }`}
+                    className={`explorer-chip${filters.apenas_bncc ? ' explorer-chip--ativo' : ''}`}
                   >
-                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="book-open" />
-                    <span>BNCC</span>
+                    <span aria-hidden="true" className="app-icon explorer-chip-icone" data-icon="book-open" />
+                    <span className="explorer-chip-rotulo">BNCC</span>
                   </button>
 
                   <button
+                    type="button"
+                    aria-pressed={filters.apenas_computacao}
                     onClick={() => { setFilters(prev => ({ ...prev, apenas_computacao: !prev.apenas_computacao, apenas_bncc: false, apenas_rn_comp: false })); setCurrentPage(1); }}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${
-                      filters.apenas_computacao
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'border border-border hover:bg-muted text-foreground'
-                    }`}
+                    className={`explorer-chip${filters.apenas_computacao ? ' explorer-chip--ativo' : ''}`}
                   >
-                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="cpu" />
-                    <span>Computação</span>
+                    <span aria-hidden="true" className="app-icon explorer-chip-icone" data-icon="cpu" />
+                    <span className="explorer-chip-rotulo">Computação</span>
                   </button>
 
                   <button
+                    type="button"
+                    aria-pressed={filters.apenas_rn_comp}
                     onClick={() => { setFilters(prev => ({ ...prev, apenas_rn_comp: !prev.apenas_rn_comp, apenas_bncc: false, apenas_computacao: false })); setCurrentPage(1); }}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${
-                      filters.apenas_rn_comp
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'border border-border hover:bg-muted text-foreground'
-                    }`}
+                    className={`explorer-chip${filters.apenas_rn_comp ? ' explorer-chip--ativo' : ''}`}
                   >
-                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="tag" />
-                    <span>Diretrizes RN</span>
+                    <span aria-hidden="true" className="app-icon explorer-chip-icone" data-icon="tag" />
+                    <span className="explorer-chip-rotulo">Diretrizes RN</span>
                   </button>
 
 
@@ -290,14 +285,10 @@ window.Explorer = function Explorer(props) {
                         : { ...prev, apenas_matriz: true }));
                       setCurrentPage(1);
                     }}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${
-                      matrizAtiva
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'border border-border hover:bg-muted text-foreground'
-                    }`}
+                    className={`explorer-chip${matrizAtiva ? ' explorer-chip--ativo' : ''}`}
                   >
-                    <span aria-hidden="true" className="app-icon text-[14px]" data-icon="grid-nine" />
-                    <span>Matriz EDM (MEC)</span>
+                    <span aria-hidden="true" className="app-icon explorer-chip-icone" data-icon="grid-nine" />
+                    <span className="explorer-chip-rotulo">Matriz EDM (MEC)</span>
                   </button>
                 </div>
 
