@@ -392,6 +392,79 @@
     return linhas;
   }
 
+
+  // ---- Fase 5: cobertura com recorte EDM ----
+  // Denominadores derivados da camada: objeto particiona as 109
+  // (soma dos objetos = 109); eixo cognitivo conta habilidades
+  // distintas com célula naquele eixo (uma habilidade pode estar em
+  // mais de um eixo). Fora das 109 nada conta; objeto só de
+  // complementos tem total 0 e pct null ("Não se aplica"), nunca
+  // denominador forçado. Lacuna aqui é recorte da matriz, não
+  // atraso do professor nem da turma.
+  function etapaMatrizDaTurma(cls) {
+    var texto = String((cls && (cls.grade || cls.name)) || '');
+    var normTexto = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (normTexto.indexOf('medio') !== -1) return 'Ensino Médio';
+    var m = texto.match(/([1-9])\s*º/) || texto.match(/\b([1-9])\s*(?:ano|serie|série)\b/i);
+    if (!m) return null;
+    var ano = Number(m[1]);
+    if (ano <= 5) return 'Anos Iniciais do Ensino Fundamental';
+    return 'Anos Finais do Ensino Fundamental';
+  }
+
+  function coberturaMatrizEdm(codigosTrabalhados, dados, etapa) {
+    var fonte = dados || window.__matrizEdmDados;
+    if (!fonte) return null;
+    var trabalhadasSet = new Set();
+    (Array.isArray(codigosTrabalhados) ? codigosTrabalhados : []).forEach(function (bruto) {
+      var codigo = String((bruto && bruto.codigo) || bruto || '')
+        .trim().toUpperCase().split('-')[0];
+      if (codigo && fonte.habilidades[codigo]
+        && (!etapa || fonte.habilidades[codigo].etapa === etapa)) {
+        trabalhadasSet.add(codigo);
+      }
+    });
+    function medidor(codigos) {
+      var total = codigos.length;
+      var feitas = codigos.filter(function (c) { return trabalhadasSet.has(c); });
+      return {
+        total: total,
+        trabalhadas: feitas.length,
+        pct: total > 0 ? Math.min(100, (feitas.length / total) * 100) : null,
+        codigos: feitas.slice().sort(),
+        missing: codigos.filter(function (c) { return !trabalhadasSet.has(c); }).sort(),
+      };
+    }
+    var objetos = fonte.objetos
+      .filter(function (o) { return !etapa || o.etapa === etapa; })
+      .map(function (o) {
+        return Object.assign({
+          nome: o.nome, etapa: o.etapa,
+          eixo_conhecimento: o.eixo_conhecimento,
+        }, medidor(o.codigos.slice()));
+      });
+    var nomesEixos = etapa && EIXOS_COGNITIVOS[etapa]
+      ? EIXOS_COGNITIVOS[etapa]
+      : ['Reconhecer', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar', 'Criar'];
+    var eixos = nomesEixos.map(function (eixo) {
+      return Object.assign({ valor: eixo },
+        medidor(codigosFiltroMatriz({ etapa: etapa, eixo_cognitivo: eixo }, fonte) || []));
+    });
+    var geral = medidor(codigosFiltroMatriz({ etapa: etapa }, fonte) || []);
+    return {
+      etapa: etapa || null,
+      rotulo_etapa: etapa ? ROTULOS_ETAPA[etapa] : 'Todas as etapas da matriz',
+      total: geral.total,
+      trabalhadas: geral.trabalhadas,
+      pct: geral.pct,
+      codigos: geral.codigos,
+      missing: geral.missing,
+      objetos: objetos,
+      eixos_cognitivos: eixos,
+      fonte: 'Matriz EDM (MEC/SEB, dez/2026)',
+    };
+  }
+
   window.loadMatrizEdm = loadMatrizEdm;
   window.codigosFiltroMatrizEdm = codigosFiltroMatriz;
   window.opcoesFiltroMatrizEdm = opcoesFiltroMatriz;
@@ -403,4 +476,6 @@
   window.blocoPromptMatrizEdm = blocoPromptMatriz;
   window.validarDescritoresMatrizEdm = validarDescritoresMatriz;
   window.linhasAlinhamentoMatrizEdm = linhasAlinhamentoMatriz;
+  window.coberturaMatrizEdm = coberturaMatrizEdm;
+  window.etapaMatrizEdmDaTurma = etapaMatrizDaTurma;
 })();
