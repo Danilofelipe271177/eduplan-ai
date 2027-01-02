@@ -25,6 +25,11 @@ window.LoginModal = function LoginModal({
   const resumoErroRef = React.useRef(null);
   const [aviso, setAviso] = React.useState('');
   const [reenvioEm, setReenvioEm] = React.useState(0);
+  // Ciência do aviso de privacidade (LGPD): checkbox obrigatório
+  // no cadastro, com o aviso completo a um toque. É ciência, não
+  // consentimento genérico/base legal.
+  const [cienciaPrivacidade, setCienciaPrivacidade] = React.useState(false);
+  const [avisoPrivacidadeAberto, setAvisoPrivacidadeAberto] = React.useState(false);
 
   React.useEffect(() => {
     if (!isLoginModalOpen) return;
@@ -108,13 +113,17 @@ window.LoginModal = function LoginModal({
     e.preventDefault();
     setError(''); setErrorField('');
     setAviso('');
+    if (!cienciaPrivacidade) { mostrarErro('Leia o aviso de privacidade e marque a ciência para criar a conta.', 'conta-ciencia'); return; }
     if (!nome.trim()) { mostrarErro('Informe seu nome.', 'conta-nome'); return; }
     if (!validarEmail()) return;
     if (senha.length < 10) { mostrarErro('A senha precisa de pelo menos 10 caracteres.', 'conta-senha-nova'); return; }
     if (senha !== senha2) { mostrarErro('As senhas não conferem.', 'conta-senha2'); return; }
     setIsLoading(true);
     try {
-      const data = await conta.cadastrar(nome, email, senha);
+      const data = await conta.cadastrar(nome, email, senha, {
+        versao: window.PRIVACIDADE_VERSAO || '1.0',
+        data: new Date().toISOString()
+      });
       setIsLoading(false);
       setSenha('');
       setSenha2('');
@@ -289,6 +298,9 @@ window.LoginModal = function LoginModal({
               Criar conta
             </button>
           </div>
+          <button type="button" onClick={() => setAvisoPrivacidadeAberto(true)} className={linkClass}>
+            Aviso de privacidade
+          </button>
         </div>
         <div className="px-6 pb-6 flex items-center justify-end gap-3">
           <button type="button" onClick={() => setIsLoginModalOpen(false)}
@@ -347,8 +359,27 @@ window.LoginModal = function LoginModal({
           <p className="text-xs text-muted-foreground leading-relaxed">
             Ao criar a conta, você recebe um código no e-mail institucional para confirmar.
             Seus dados ficam numa planilha privada administrada pelo NATE; a senha é guardada
-            só como código irreversível (hash), nunca em texto puro.
+            só como código irreversível (hash), nunca em texto puro. Não registre dados que
+            identifiquem alunos nos seus planos.
           </p>
+          <div className="flex items-start gap-2.5">
+            <input
+              id="conta-ciencia"
+              type="checkbox"
+              checked={cienciaPrivacidade}
+              onChange={(e) => setCienciaPrivacidade(e.target.checked)}
+              style={{ width: 18, height: 18, minWidth: 18, minHeight: 18, marginTop: 1, flexShrink: 0, cursor: 'pointer', accentColor: 'var(--primary, #0866ff)' }}
+            />
+            <label htmlFor="conta-ciencia" className="text-xs text-foreground leading-relaxed cursor-pointer">
+              Li e estou ciente do{' '}
+              <button type="button" onClick={(e) => { e.preventDefault(); setAvisoPrivacidadeAberto(true); }}
+                className="font-bold text-primary hover:underline cursor-pointer bg-transparent border-0 p-0 text-xs">
+                aviso de privacidade
+              </button>
+              {' '}(versão {window.PRIVACIDADE_VERSAO || '1.0'}), incluindo o que sai para a IA,
+              onde os dados ficam e as definições institucionais ainda pendentes no piloto.
+            </label>
+          </div>
           {notaAntiPhishing}
           <button type="button" onClick={() => irPara('entrar')} className={linkClass}>
             Já tenho conta
@@ -360,7 +391,7 @@ window.LoginModal = function LoginModal({
             Cancelar
           </button>
           <button type="submit"
-            disabled={isLoading || !nome.trim() || !emailOk || senha.length < 10 || !senha2}
+            disabled={isLoading || !cienciaPrivacidade || !nome.trim() || !emailOk || senha.length < 10 || !senha2}
             className={primarioClass}>
             {isLoading ? 'Criando...' : 'Criar conta'}
           </button>
@@ -504,6 +535,12 @@ window.LoginModal = function LoginModal({
       )}
 
       {corpo}
+      {window.PrivacidadeModal && (
+        <window.PrivacidadeModal
+          isOpen={avisoPrivacidadeAberto}
+          onClose={() => setAvisoPrivacidadeAberto(false)}
+        />
+      )}
     </window.ModalBase>
   );
 };

@@ -23,18 +23,29 @@ window.LoginModal = function LoginModal({
   const [codigo, setCodigo] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState('');
+  const [errorField, setErrorField] = React.useState('');
+  const resumoErroRef = React.useRef(null);
   const [aviso, setAviso] = React.useState('');
   const [reenvioEm, setReenvioEm] = React.useState(0);
+  // Ciência do aviso de privacidade (LGPD): checkbox obrigatório
+  // no cadastro, com o aviso completo a um toque. É ciência, não
+  // consentimento genérico/base legal.
+  const [cienciaPrivacidade, setCienciaPrivacidade] = React.useState(false);
+  const [avisoPrivacidadeAberto, setAvisoPrivacidadeAberto] = React.useState(false);
   React.useEffect(() => {
     if (!isLoginModalOpen) return;
     setTela(['cadastrar', 'recuperar'].indexOf(telaInicial) !== -1 ? telaInicial : 'entrar');
     if (emailInicial) setEmail(emailInicial);
     setError('');
+    setErrorField('');
     setAviso('');
     setSenha('');
     setSenha2('');
     setCodigo('');
   }, [isLoginModalOpen, telaInicial, emailInicial]);
+  React.useEffect(() => {
+    if (error && resumoErroRef.current) resumoErroRef.current.focus();
+  }, [error]);
   React.useEffect(() => {
     if (reenvioEm <= 0) return;
     const t = setTimeout(() => setReenvioEm(reenvioEm - 1), 1000);
@@ -46,6 +57,7 @@ window.LoginModal = function LoginModal({
   const irPara = nova => {
     setTela(nova);
     setError('');
+    setErrorField('');
     setAviso('');
     setSenha('');
     setSenha2('');
@@ -60,13 +72,24 @@ window.LoginModal = function LoginModal({
     showNotification && showNotification('Olá, ' + (usuario && usuario.nome || 'professor') + '! Conta conectada.');
     onLoginSuccess && onLoginSuccess(usuario);
   };
+  const mostrarErro = (mensagem, campo) => {
+    setError(mensagem);
+    setErrorField(campo || '');
+  };
   const falhar = err => {
     setIsLoading(false);
-    setError(err && err.message || 'Não foi possível concluir. Tente novamente.');
+    const campoPorTela = {
+      entrar: 'conta-senha',
+      cadastrar: 'conta-email',
+      confirmar: 'conta-codigo',
+      recuperar: 'conta-email',
+      redefinir: 'conta-codigo'
+    };
+    mostrarErro(err && err.message || 'Não foi possível concluir. Tente novamente.', campoPorTela[tela] || 'conta-email');
   };
   const validarEmail = () => {
     if (!emailOk) {
-      setError('Use seu e-mail institucional @educar.rn.gov.br.');
+      mostrarErro('Use seu e-mail institucional @educar.rn.gov.br.', 'conta-email');
       return false;
     }
     return true;
@@ -74,6 +97,7 @@ window.LoginModal = function LoginModal({
   const handleEntrar = async e => {
     e.preventDefault();
     setError('');
+    setErrorField('');
     setAviso('');
     if (!validarEmail()) return;
     setIsLoading(true);
@@ -87,23 +111,31 @@ window.LoginModal = function LoginModal({
   const handleCadastrar = async e => {
     e.preventDefault();
     setError('');
+    setErrorField('');
     setAviso('');
+    if (!cienciaPrivacidade) {
+      mostrarErro('Leia o aviso de privacidade e marque a ciência para criar a conta.', 'conta-ciencia');
+      return;
+    }
     if (!nome.trim()) {
-      setError('Informe seu nome.');
+      mostrarErro('Informe seu nome.', 'conta-nome');
       return;
     }
     if (!validarEmail()) return;
-    if (senha.length < 8) {
-      setError('A senha precisa de pelo menos 8 caracteres.');
+    if (senha.length < 10) {
+      mostrarErro('A senha precisa de pelo menos 10 caracteres.', 'conta-senha-nova');
       return;
     }
     if (senha !== senha2) {
-      setError('As senhas não conferem.');
+      mostrarErro('As senhas não conferem.', 'conta-senha2');
       return;
     }
     setIsLoading(true);
     try {
-      const data = await conta.cadastrar(nome, email, senha);
+      const data = await conta.cadastrar(nome, email, senha, {
+        versao: window.PRIVACIDADE_VERSAO || '1.0',
+        data: new Date().toISOString()
+      });
       setIsLoading(false);
       setSenha('');
       setSenha2('');
@@ -117,8 +149,9 @@ window.LoginModal = function LoginModal({
   const handleConfirmar = async e => {
     e.preventDefault();
     setError('');
+    setErrorField('');
     if (!/^\d{6}$/.test(codigo.trim())) {
-      setError('Digite o código de 6 dígitos.');
+      mostrarErro('Digite o código de 6 dígitos.', 'conta-codigo');
       return;
     }
     setIsLoading(true);
@@ -132,6 +165,7 @@ window.LoginModal = function LoginModal({
   const handleRecuperar = async e => {
     e.preventDefault();
     setError('');
+    setErrorField('');
     setAviso('');
     if (!validarEmail()) return;
     setIsLoading(true);
@@ -148,16 +182,17 @@ window.LoginModal = function LoginModal({
   const handleRedefinir = async e => {
     e.preventDefault();
     setError('');
+    setErrorField('');
     if (!/^\d{6}$/.test(codigo.trim())) {
       setError('Digite o código de 6 dígitos.');
       return;
     }
-    if (senha.length < 8) {
-      setError('A nova senha precisa de pelo menos 8 caracteres.');
+    if (senha.length < 10) {
+      mostrarErro('A nova senha precisa de pelo menos 10 caracteres.', 'conta-senha-redef');
       return;
     }
     if (senha !== senha2) {
-      setError('As senhas não conferem.');
+      mostrarErro('As senhas não conferem.', 'conta-senha2-redef');
       return;
     }
     setIsLoading(true);
@@ -176,6 +211,7 @@ window.LoginModal = function LoginModal({
   const handleReenviar = async tipo => {
     if (reenvioEm > 0 || isLoading) return;
     setError('');
+    setErrorField('');
     try {
       const data = await conta.reenviarCodigo(email, tipo);
       setAviso(data.mensagem || 'Se o e-mail puder ser usado, enviamos um novo código.');
@@ -208,7 +244,8 @@ window.LoginModal = function LoginModal({
     value: email,
     onChange: e => setEmail(e.target.value),
     className: inputClass,
-    "aria-invalid": email.length > 3 && !emailOk ? 'true' : undefined
+    "aria-invalid": email.length > 3 && !emailOk || errorField === 'conta-email' ? 'true' : undefined,
+    "aria-describedby": errorField === 'conta-email' ? 'conta-erro-resumo' : undefined
   }), email.length > 3 && !emailOk && /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-destructive font-semibold mt-1.5"
   }, "Use seu e-mail institucional @educar.rn.gov.br."));
@@ -235,6 +272,15 @@ window.LoginModal = function LoginModal({
     disabled: reenvioEm > 0,
     className: linkClass + ' disabled:opacity-50 disabled:no-underline'
   }, reenvioEm > 0 ? 'Reenviar código em ' + reenvioEm + 's' : 'Reenviar código');
+
+  // Anti-phishing (auditoria 2026-12-25, pontos 12/13): o código é a
+  // credencial — remetente de exibição e endereço oficial únicos, sem
+  // inventar e-mail remetente. Curta para não esticar o modal.
+  const notaAntiPhishing = /*#__PURE__*/React.createElement("p", {
+    role: "note",
+    "data-testid": "nota-antiphishing",
+    className: "p-3 bg-accent/60 border border-border rounded-xl text-xs text-foreground leading-relaxed"
+  }, /*#__PURE__*/React.createElement("strong", null, "Seguran\xE7a:"), " o c\xF3digo chega com remetente de exibi\xE7\xE3o", ' ', "\u201CDocenteIA \u2014 NATE\u201D. Digite-o s\xF3 no endere\xE7o oficial", ' ', /*#__PURE__*/React.createElement("strong", null, "danilofelipe271177.github.io/eduplan-ai"), ". Nunca dite nem compartilhe o c\xF3digo \u2014 a DocenteIA nunca pede senha ou c\xF3digo por WhatsApp ou telefone.");
   let corpo = null;
   if (tela === 'entrar') {
     corpo = /*#__PURE__*/React.createElement("form", {
@@ -261,7 +307,11 @@ window.LoginModal = function LoginModal({
       type: "button",
       onClick: () => irPara('cadastrar'),
       className: linkClass
-    }, "Criar conta"))), /*#__PURE__*/React.createElement("div", {
+    }, "Criar conta")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => setAvisoPrivacidadeAberto(true),
+      className: linkClass
+    }, "Aviso de privacidade")), /*#__PURE__*/React.createElement("div", {
       className: "px-6 pb-6 flex items-center justify-end gap-3"
     }, /*#__PURE__*/React.createElement("button", {
       type: "button",
@@ -294,14 +344,16 @@ window.LoginModal = function LoginModal({
     })), campoEmail, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       htmlFor: "conta-senha-nova",
       className: labelClass
-    }, "Senha (m\xEDnimo 8 caracteres)"), /*#__PURE__*/React.createElement("input", {
+    }, "Senha (m\xEDnimo 10 caracteres)"), /*#__PURE__*/React.createElement("input", {
       id: "conta-senha-nova",
       type: "password",
       autoComplete: "new-password",
       value: senha,
       onChange: e => setSenha(e.target.value),
       className: inputClass
-    })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    }), /*#__PURE__*/React.createElement("p", {
+      className: "text-xs text-muted-foreground mt-1.5"
+    }, "Dica: uma frase-senha de tr\xEAs ou quatro palavras \xE9 mais f\xE1cil de lembrar e mais segura. N\xE3o reuse senha de outro site.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       htmlFor: "conta-senha2",
       className: labelClass
     }, "Confirmar senha"), /*#__PURE__*/React.createElement("input", {
@@ -313,7 +365,34 @@ window.LoginModal = function LoginModal({
       className: inputClass
     })), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-muted-foreground leading-relaxed"
-    }, "Ao criar a conta, voc\xEA recebe um c\xF3digo no e-mail institucional para confirmar. Seus dados ficam numa planilha privada administrada pelo NATE; a senha \xE9 guardada s\xF3 como c\xF3digo irrevers\xEDvel (hash), nunca em texto puro."), /*#__PURE__*/React.createElement("button", {
+    }, "Ao criar a conta, voc\xEA recebe um c\xF3digo no e-mail institucional para confirmar. Seus dados ficam numa planilha privada administrada pelo NATE; a senha \xE9 guardada s\xF3 como c\xF3digo irrevers\xEDvel (hash), nunca em texto puro. N\xE3o registre dados que identifiquem alunos nos seus planos."), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-start gap-2.5"
+    }, /*#__PURE__*/React.createElement("input", {
+      id: "conta-ciencia",
+      type: "checkbox",
+      checked: cienciaPrivacidade,
+      onChange: e => setCienciaPrivacidade(e.target.checked),
+      style: {
+        width: 18,
+        height: 18,
+        minWidth: 18,
+        minHeight: 18,
+        marginTop: 1,
+        flexShrink: 0,
+        cursor: 'pointer',
+        accentColor: 'var(--primary, #0866ff)'
+      }
+    }), /*#__PURE__*/React.createElement("label", {
+      htmlFor: "conta-ciencia",
+      className: "text-xs text-foreground leading-relaxed cursor-pointer"
+    }, "Li e estou ciente do", ' ', /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: e => {
+        e.preventDefault();
+        setAvisoPrivacidadeAberto(true);
+      },
+      className: "font-bold text-primary hover:underline cursor-pointer bg-transparent border-0 p-0 text-xs"
+    }, "aviso de privacidade"), ' ', "(vers\xE3o ", window.PRIVACIDADE_VERSAO || '1.0', "), incluindo o que sai para a IA, onde os dados ficam e as defini\xE7\xF5es institucionais ainda pendentes no piloto.")), notaAntiPhishing, /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => irPara('entrar'),
       className: linkClass
@@ -325,7 +404,7 @@ window.LoginModal = function LoginModal({
       className: "px-5 py-2.5 rounded-full border border-border text-foreground font-bold text-sm hover:bg-muted transition cursor-pointer"
     }, "Cancelar"), /*#__PURE__*/React.createElement("button", {
       type: "submit",
-      disabled: isLoading || !nome.trim() || !emailOk || senha.length < 8 || !senha2,
+      disabled: isLoading || !cienciaPrivacidade || !nome.trim() || !emailOk || senha.length < 10 || !senha2,
       className: primarioClass
     }, isLoading ? 'Criando...' : 'Criar conta')));
   } else if (tela === 'confirmar') {
@@ -333,7 +412,7 @@ window.LoginModal = function LoginModal({
       onSubmit: handleConfirmar
     }, /*#__PURE__*/React.createElement("div", {
       className: "p-6 space-y-4"
-    }, campoCodigo, botaoReenviar('confirmacao')), /*#__PURE__*/React.createElement("div", {
+    }, campoCodigo, notaAntiPhishing, botaoReenviar('confirmacao')), /*#__PURE__*/React.createElement("div", {
       className: "px-6 pb-6 flex items-center justify-end gap-3"
     }, /*#__PURE__*/React.createElement("button", {
       type: "button",
@@ -371,10 +450,10 @@ window.LoginModal = function LoginModal({
       onSubmit: handleRedefinir
     }, /*#__PURE__*/React.createElement("div", {
       className: "p-6 space-y-4"
-    }, campoCodigo, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    }, campoCodigo, notaAntiPhishing, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       htmlFor: "conta-senha-redef",
       className: labelClass
-    }, "Nova senha (m\xEDnimo 8 caracteres)"), /*#__PURE__*/React.createElement("input", {
+    }, "Nova senha (m\xEDnimo 10 caracteres)"), /*#__PURE__*/React.createElement("input", {
       id: "conta-senha-redef",
       type: "password",
       autoComplete: "new-password",
@@ -399,7 +478,7 @@ window.LoginModal = function LoginModal({
       className: "px-5 py-2.5 rounded-full border border-border text-foreground font-bold text-sm hover:bg-muted transition cursor-pointer"
     }, "Voltar"), /*#__PURE__*/React.createElement("button", {
       type: "submit",
-      disabled: isLoading || codigo.length !== 6 || senha.length < 8 || !senha2,
+      disabled: isLoading || codigo.length !== 6 || senha.length < 10 || !senha2,
       className: primarioClass
     }, isLoading ? 'Alterando...' : 'Alterar senha')));
   }
@@ -432,10 +511,28 @@ window.LoginModal = function LoginModal({
   }))), (error || aviso) && /*#__PURE__*/React.createElement("div", {
     className: "px-6 pt-4"
   }, error && /*#__PURE__*/React.createElement("div", {
-    className: "p-3 bg-destructive/10 border border-destructive/30 rounded-xl text-xs font-semibold text-destructive",
-    role: "alert"
-  }, error), aviso && !error && /*#__PURE__*/React.createElement("div", {
+    id: "conta-erro-resumo",
+    ref: resumoErroRef,
+    tabIndex: -1,
+    className: "p-3 bg-destructive/10 border border-destructive/30 rounded-xl text-xs font-semibold text-destructive focus:outline-none focus:ring-2 focus:ring-ring",
+    role: "alert",
+    "aria-labelledby": "conta-erro-titulo"
+  }, /*#__PURE__*/React.createElement("p", {
+    id: "conta-erro-titulo",
+    className: "font-bold"
+  }, "H\xE1 um problema"), errorField ? /*#__PURE__*/React.createElement("a", {
+    href: '#' + errorField,
+    className: "underline underline-offset-2",
+    onClick: e => {
+      e.preventDefault();
+      const el = document.getElementById(errorField);
+      if (el) el.focus();
+    }
+  }, error) : error), aviso && !error && /*#__PURE__*/React.createElement("div", {
     className: "p-3 bg-accent/60 border border-border rounded-xl text-xs font-semibold text-foreground",
     role: "status"
-  }, aviso)), corpo);
+  }, aviso)), corpo, window.PrivacidadeModal && /*#__PURE__*/React.createElement(window.PrivacidadeModal, {
+    isOpen: avisoPrivacidadeAberto,
+    onClose: () => setAvisoPrivacidadeAberto(false)
+  }));
 };

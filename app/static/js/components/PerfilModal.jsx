@@ -14,12 +14,17 @@ window.PerfilModal = function PerfilModal({
   syncEstado,
   onTrocarSenha,
   onLogout,
-  onExcluirConta
+  onExcluirConta,
+  onExportarDados
 }) {
   const [confirmandoExclusao, setConfirmandoExclusao] = React.useState(false);
   const [senhaExclusao, setSenhaExclusao] = React.useState('');
   const [excluindo, setExcluindo] = React.useState(false);
   const [erroExclusao, setErroExclusao] = React.useState('');
+  const [confirmacaoExclusao, setConfirmacaoExclusao] = React.useState('');
+  const [avisoPrivacidadeAberto, setAvisoPrivacidadeAberto] = React.useState(false);
+  const [exportando, setExportando] = React.useState(false);
+  const [erroExportacao, setErroExportacao] = React.useState('');
   if (!isOpen || !usuario) return null;
 
   const nome = usuario.nome || usuario.email || 'Professor';
@@ -89,9 +94,37 @@ window.PerfilModal = function PerfilModal({
         )}
 
         <p className="text-xs text-muted-foreground leading-relaxed mt-4">
-          Seus planos, turmas e diário ficam salvos na sua conta e só você os visualiza.
-          Para corrigir nome ou e-mail, fale com o NATE — esses dados vêm do cadastro institucional.
+          Seus planos, turmas e diário ficam salvos na sua conta e só você os visualiza,
+          exceto plano que você compartilhar. Para corrigir nome ou e-mail, fale com o
+          NATE — esses dados vêm do cadastro institucional.
         </p>
+
+        <div className="mt-5 rounded-xl border border-border p-4">
+          <h3 className="text-sm font-extrabold text-foreground">Privacidade e meus dados</h3>
+          <p className="text-xs text-muted-foreground leading-relaxed mt-1">
+            Leia o aviso de privacidade do piloto ou baixe um arquivo JSON com sua
+            conta, planos, turmas, diário, compartilhamentos e comentários.
+          </p>
+          <div className="flex flex-wrap gap-2 mt-3">
+            <button type="button" onClick={() => setAvisoPrivacidadeAberto(true)}
+              className="px-4 py-2 rounded-full border border-border font-bold text-sm cursor-pointer">
+              Aviso de privacidade
+            </button>
+            {onExportarDados && (
+              <button type="button" disabled={exportando}
+                onClick={async () => {
+                  setExportando(true); setErroExportacao('');
+                  try { await onExportarDados(); }
+                  catch (e) { setErroExportacao(e.message || 'Não foi possível exportar agora.'); }
+                  setExportando(false);
+                }}
+                className="px-4 py-2 rounded-full bg-primary hover:brightness-95 text-primary-foreground font-bold text-sm cursor-pointer disabled:opacity-50">
+                {exportando ? 'Exportando…' : 'Exportar meus dados (JSON)'}
+              </button>
+            )}
+          </div>
+          {erroExportacao && <p role="alert" className="text-sm text-red-700 mt-2">{erroExportacao}</p>}
+        </div>
       </div>
 
       {onExcluirConta && (
@@ -103,14 +136,19 @@ window.PerfilModal = function PerfilModal({
             </button>
           ) : (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-              <p className="text-sm font-bold text-red-700">Excluir a conta apaga seus planos, turmas e diário da DocenteIA, inclusive planos compartilhados por você. Exporte antes o que quiser guardar. Cópias e backups seguem o prazo de retenção registrado pela instituição.</p>
+              <p className="text-sm font-bold text-red-700">Excluir a conta apaga seus planos, turmas e diário da base da DocenteIA e encerra a conta. Planos compartilhados por você somem também para os convidados. Exporte antes o que quiser guardar. Cópias de segurança e histórico de versões da planilha podem reter o conteúdo até o expurgo, em prazo formal ainda a definir pela instituição — a exclusão aqui não apaga backups no mesmo instante.</p>
+              <label className="block text-xs font-bold mt-3" htmlFor="confirmar-excluir-conta">Digite EXCLUIR para confirmar</label>
+              <input id="confirmar-excluir-conta" type="text" value={confirmacaoExclusao}
+                onChange={(e) => setConfirmacaoExclusao(e.target.value)}
+                autoComplete="off"
+                className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm" />
               <label className="block text-xs font-bold mt-3" htmlFor="senha-excluir-conta">Confirme com sua senha</label>
               <input id="senha-excluir-conta" type="password" value={senhaExclusao}
                 onChange={(e) => setSenhaExclusao(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm" />
               {erroExclusao && <p role="alert" className="text-sm text-red-700 mt-2">{erroExclusao}</p>}
               <div className="flex gap-2 mt-3">
-                <button type="button" disabled={excluindo || !senhaExclusao}
+                <button type="button" disabled={excluindo || !senhaExclusao || confirmacaoExclusao.trim().toUpperCase() !== 'EXCLUIR'}
                   onClick={async () => {
                     setExcluindo(true); setErroExclusao('');
                     try { await onExcluirConta(senhaExclusao); }
@@ -147,6 +185,12 @@ window.PerfilModal = function PerfilModal({
           Trocar senha
         </button>
       </div>
+      {window.PrivacidadeModal && (
+        <window.PrivacidadeModal
+          isOpen={avisoPrivacidadeAberto}
+          onClose={() => setAvisoPrivacidadeAberto(false)}
+        />
+      )}
     </window.ModalBase>
   );
 };

@@ -72,6 +72,7 @@ test('criar conta leva à confirmação por código', async () => {
     { target: { value: 'prof@educar.rn.gov.br' } });
   fireEvent.change(screen.getByLabelText(/Senha \(mínimo/i), { target: { value: 'segredo123' } });
   fireEvent.change(screen.getByLabelText(/Confirmar senha/i), { target: { value: 'segredo123' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: /estou ciente/i }));
   fireEvent.click(screen.getByRole('button', { name: /^Criar conta$/ }));
   expect(await screen.findByRole('heading', { name: 'Confirmar código' })).toBeInTheDocument();
   expect(screen.getByLabelText(/Código de 6 dígitos/i)).toBeInTheDocument();
@@ -122,6 +123,7 @@ test('cadastro exige mínimo 10, mostra dica de frase-senha e nota anti-phishing
   // 9 caracteres: botão continua desabilitado, ponte não é chamada.
   fireEvent.change(screen.getByLabelText(/Senha \(mínimo 10/i), { target: { value: 'segredo12' } });
   fireEvent.change(screen.getByLabelText(/Confirmar senha/i), { target: { value: 'segredo12' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: /estou ciente/i }));
   expect(screen.getByRole('button', { name: /^Criar conta$/ })).toBeDisabled();
   expect(window.DocenteConta.cadastrar).not.toHaveBeenCalled();
   // 10 caracteres: libera.
@@ -138,6 +140,7 @@ test('confirmar código mostra nota anti-phishing', async () => {
     { target: { value: 'prof@educar.rn.gov.br' } });
   fireEvent.change(screen.getByLabelText(/Senha \(mínimo 10/i), { target: { value: 'segredo123' } });
   fireEvent.change(screen.getByLabelText(/Confirmar senha/i), { target: { value: 'segredo123' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: /estou ciente/i }));
   fireEvent.click(screen.getByRole('button', { name: /^Criar conta$/ }));
   expect(await screen.findByRole('heading', { name: 'Confirmar código' })).toBeInTheDocument();
   esperarNotaAntiPhishing();

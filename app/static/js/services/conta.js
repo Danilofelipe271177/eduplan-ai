@@ -134,6 +134,34 @@
     return data;
   }
 
+  // Ciência do aviso de privacidade (LGPD, 2027-01-02): registro de
+  // que o professor leu o aviso no cadastro — não é consentimento
+  // genérico nem base legal (isso é definição institucional). O
+  // registro vai para a ponte no cadastro (campo
+  // ciencia_privacidade; ponte antiga ignora campo desconhecido e
+  // a ponte nova versionada em docs/ponte-lgpd/ grava versão/data
+  // na conta) e fica também neste aparelho, para a exportação de
+  // dados declarar o que foi registrado localmente.
+  var CIENCIA_KEY = 'docenteia_ciencia_privacidade';
+  function registrarCienciaLocal(email, ciencia) {
+    try {
+      localStorage.setItem(CIENCIA_KEY, JSON.stringify({
+        email: normalizarEmail(email),
+        versao: String((ciencia && ciencia.versao) || ''),
+        data: String((ciencia && ciencia.data) || '')
+      }));
+    } catch (e) { /* sem armazenamento: vale o registro enviado à ponte */ }
+  }
+  function cienciaLocal(email) {
+    try {
+      var bruto = localStorage.getItem(CIENCIA_KEY);
+      var registro = bruto ? JSON.parse(bruto) : null;
+      if (!registro || !registro.versao) return null;
+      if (email && registro.email !== normalizarEmail(email)) return null;
+      return { versao: registro.versao, data: registro.data || '' };
+    } catch (e) { return null; }
+  }
+
   window.DocenteConta = {
     DOMINIO: DOMINIO,
     ponteUrl: ponteUrl,
@@ -143,11 +171,20 @@
     tokenGuardado: tokenGuardado,
     usuarioGuardado: usuarioGuardado,
 
-    cadastrar: function (nome, email, senha) {
-      return chamar('cadastrar', {
+    cienciaLocal: cienciaLocal,
+    cadastrar: function (nome, email, senha, ciencia) {
+      var registro = ciencia && ciencia.versao
+        ? { versao: String(ciencia.versao), data: String(ciencia.data || new Date().toISOString()) }
+        : null;
+      var dados = {
         nome: String(nome || '').trim(),
         email: normalizarEmail(email),
         senha: senha
+      };
+      if (registro) dados.ciencia_privacidade = registro;
+      return chamar('cadastrar', dados).then(function (data) {
+        if (registro) registrarCienciaLocal(email, registro);
+        return data;
       });
     },
     confirmar: function (email, codigo) {
