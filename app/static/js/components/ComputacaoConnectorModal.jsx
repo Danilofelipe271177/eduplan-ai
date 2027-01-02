@@ -15,6 +15,7 @@ window.ComputacaoConnectorModal = function ComputacaoConnectorModal({
   onRegenerate
 }) {
   const [matrizEdmDados, setMatrizEdmDados] = React.useState(null);
+  const [grafoDados, setGrafoDados] = React.useState(null);
 
   // Camada da matriz EDM carregada sob demanda, só com o modal aberto.
   // Fora das 109 (EI, faixa, RN) o card fica como hoje, sem buraco.
@@ -26,6 +27,13 @@ window.ComputacaoConnectorModal = function ComputacaoConnectorModal({
     window.loadMatrizEdm()
       .then((dados) => { if (!cancelled && dados) setMatrizEdmDados(dados); })
       .catch(() => {});
+    // Grafo derivado sob demanda: só explica a conexão com caminho
+    // oficial e fonte; sem relação, nenhum texto. Ranking intacto.
+    if (typeof window.loadGrafoDerivado === 'function') {
+      window.loadGrafoDerivado()
+        .then((dados) => { if (!cancelled && dados) setGrafoDados(dados); })
+        .catch(() => {});
+    }
     return () => { cancelled = true; };
   }, [open]);
 
@@ -74,6 +82,10 @@ window.ComputacaoConnectorModal = function ComputacaoConnectorModal({
             const codigo = codigoDe(entry);
             const conectaCom = Array.isArray(entry.conectaCom) ? entry.conectaCom : [];
             const objetosEdm = objetosEdmDe(codigo);
+            const explicacoes = grafoDados &&
+              typeof window.explicacaoConectorGrafo === 'function'
+              ? window.explicacaoConectorGrafo(codigo, conectaCom, grafoDados)
+              : [];
             return (
               <article key={codigo} className="connector-card" data-code={codigo}>
                 <div className="connector-card-body">
@@ -88,6 +100,13 @@ window.ComputacaoConnectorModal = function ComputacaoConnectorModal({
                   {objetosEdm.length > 0 && (
                     <p className="connector-edm-objeto">
                       Objeto de aprendizagem: {objetosEdm.join(' · ')}
+                    </p>
+                  )}
+                  {explicacoes.length > 0 && (
+                    <p className="connector-explicacao">
+                      conecta porque: {explicacoes.map((e) =>
+                        `${e.texto} (com ${e.com_codigo} · ${e.fonte})`
+                      ).join('; ')}
                     </p>
                   )}
                   {conectaCom.length > 0 && (

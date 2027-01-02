@@ -17,6 +17,9 @@ window.ModalBase = function ModalBaseStub({ children, labelledBy }) {
 require('../../app/static/js/utils/matriz-edm.js');
 window.__matrizEdmDados = JSON.parse(fs.readFileSync(
   path.join(__dirname, '..', '..', 'app/static/matriz-edm-mec-2026.json'), 'utf8'));
+require('../../app/static/js/utils/grafo-derivado.js');
+window.__grafoDerivadoDados = JSON.parse(fs.readFileSync(
+  path.join(__dirname, '..', '..', 'app/static/grafo-derivado.json'), 'utf8'));
 require('../../app/static/js/components/ComputacaoConnectorModal.jsx');
 
 afterEach(() => cleanup());
@@ -69,4 +72,25 @@ test('sem nenhuma habilidade da matriz, sem selo, sem objeto e sem nota', async 
   expect(screen.queryByText('Matriz EDM (MEC)')).not.toBeInTheDocument();
   expect(screen.queryByText(/Objeto de aprendizagem:/)).not.toBeInTheDocument();
   expect(screen.queryByText(/recorte avaliativo/)).not.toBeInTheDocument();
+});
+
+test('explicação do grafo só com relação oficial, ranking intacto', async () => {
+  const { container } = renderModal({
+    suggestions: [
+      // Cesta de Computação no mesmo eixo: explica com fonte.
+      { skill: { codigo: 'EF09CO07', habilidade: 'Cultura digital.' },
+        conectaCom: ['EF05CO08'] },
+      // Cesta de LP sem relação oficial: nenhum texto inventado.
+      { skill: { codigo: 'EF05CO08', habilidade: 'Avaliar informações.' },
+        conectaCom: ['EF05LP01'] },
+    ],
+    basketCount: 2,
+  });
+  const explicacoes = await screen.findAllByText(/conecta porque:/);
+  expect(explicacoes).toHaveLength(1);
+  expect(explicacoes[0].textContent).toContain('mesmo eixo do conhecimento');
+  expect(explicacoes[0].textContent).toContain('com EF05CO08');
+  const codigos = [...container.querySelectorAll('.connector-card')]
+    .map((card) => card.getAttribute('data-code'));
+  expect(codigos).toEqual(['EF09CO07', 'EF05CO08']);
 });
