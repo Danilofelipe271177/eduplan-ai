@@ -119,7 +119,7 @@ test.describe('A11y Fase 4 — todas as telas', () => {
     await clicar(page, /Temas de atualidades|^Atualidades$/);
     // Boletim 1 aprovado (30/12): 4 temas; 2-4 aguardando revisão
     // não aparecem para o professor.
-    await expect(page.getByText(/4 tema\(s\) de boletim aprovado/))
+    await expect(page.getByText(/4 temas de boletim aprovado/))
       .toBeVisible({ timeout: BOOT });
     await expect(page.getByText(/revisão obrigatória antes de usar em sala/))
       .toBeVisible();
