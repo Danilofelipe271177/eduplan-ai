@@ -37,7 +37,7 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
   const cesta = new Set(basket || []);
 
   return (
-    <div className="temas-view max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full">
+    <div className="temas-view max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-6 w-full">
       <window.PageHero
         badgeIcon="newspaper"
         badge="Atualidades"
@@ -46,6 +46,7 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
         subtitle="Temas recentes de fontes oficiais, ligados a uma habilidade do catálogo. Só boletins aprovados na revisão aparecem aqui."
       />
 
+      <div className="temas-toolbar">
       <div className="temas-filtros" role="search">
         <div className="temas-campo temas-campo--busca">
           <label htmlFor="temas-busca">Buscar tema</label>
@@ -77,7 +78,7 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
             ))}
           </select>
         </div>
-        <div className="temas-campo">
+        <div className="temas-campo temas-campo--boletim">
           <label htmlFor="temas-boletim">Boletim</label>
           <select id="temas-boletim" value={boletimData}
             onChange={(e) => setBoletimData(e.target.value)}>
@@ -91,11 +92,29 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
         </div>
       </div>
 
-      <p className="temas-contagem" aria-live="polite">
-        {boletins === null
-          ? 'Carregando boletins aprovados…'
-          : `${itens.length} tema(s) de boletim aprovado`}
-      </p>
+      <div className="temas-toolbar-rodape">
+        <p className="temas-contagem" aria-live="polite">
+          {boletins === null
+            ? 'Carregando boletins aprovados…'
+            : itens.length === 1
+              ? '1 tema de boletim aprovado'
+              : `${itens.length} temas de boletim aprovado`}
+        </p>
+        {(busca || componente !== 'todos' || ano !== 'todos'
+          || boletimData !== 'todos') && (
+          <button
+            type="button"
+            className="temas-limpar"
+            onClick={() => {
+              setBusca(''); setComponente('todos');
+              setAno('todos'); setBoletimData('todos');
+            }}
+          >
+            Limpar filtros
+          </button>
+        )}
+      </div>
+      </div>
 
       {boletins !== null && itens.length === 0 && (
         <div className="temas-vazio">
@@ -123,6 +142,7 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
                     ? ` · ${lig.anos.map((a) => `${a}º ano`).join(', ')}` : ''}
                 </span>
                 <span className={`temas-status${vencido ? ' is-expirado' : ''}`}>
+                  <span aria-hidden="true" className="temas-status-dot" />
                   {api ? api.statusRotulo(boletim.status) : boletim.status}
                   {' · '}
                   {vencido
@@ -152,9 +172,13 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
               </p>
 
               <div className="temas-ligacao">
+                <p className="temas-ligacao-rotulo">Habilidade ligada</p>
                 <p className="temas-ligacao-codigos">
                   {(lig.habilidades || []).map((codigo) => (
-                    <span key={codigo} className="temas-codigo">
+                    <span
+                      key={codigo}
+                      className={`temas-codigo${cesta.has(codigo) ? ' is-na-cesta' : ''}`}
+                    >
                       {codigo}{cesta.has(codigo) ? ' · na cesta' : ''}
                     </span>
                   ))}
@@ -164,7 +188,7 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
 
               <button
                 type="button"
-                className="temas-usar"
+                className={`temas-usar${naCesta && !vencido ? ' is-na-cesta' : ''}`}
                 disabled={vencido}
                 onClick={() => onUsarNoPlano && onUsarNoPlano(tema, boletim)}
                 aria-label={`Usar no plano de aula: ${tema.titulo}`}
