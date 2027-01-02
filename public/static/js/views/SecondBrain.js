@@ -1692,35 +1692,14 @@ window.SecondBrain = function SecondBrain(props) {
     className: "app-icon text-[16px]",
     "data-icon": "users"
   }), /*#__PURE__*/React.createElement("span", null, "Nova Turma"))), /*#__PURE__*/React.createElement("div", {
-    className: "nb-tape-legend",
+    className: "nb-tape nb-stagger",
     role: "list",
-    "aria-label": "Legenda dos indicadores de cobertura"
-  }, /*#__PURE__*/React.createElement("span", {
-    role: "listitem"
-  }, /*#__PURE__*/React.createElement("i", {
-    "aria-hidden": "true",
-    "data-dot": "0"
-  }), "Acervo total"), /*#__PURE__*/React.createElement("span", {
-    role: "listitem"
-  }, /*#__PURE__*/React.createElement("i", {
-    "aria-hidden": "true",
-    "data-dot": "1"
-  }), "BNCC Geral"), /*#__PURE__*/React.createElement("span", {
-    role: "listitem"
-  }, /*#__PURE__*/React.createElement("i", {
-    "aria-hidden": "true",
-    "data-dot": "2"
-  }), "BNCC Computa\xE7\xE3o"), /*#__PURE__*/React.createElement("span", {
-    role: "listitem"
-  }, /*#__PURE__*/React.createElement("i", {
-    "aria-hidden": "true",
-    "data-dot": "3"
-  }), "Diretrizes do RN")), /*#__PURE__*/React.createElement("div", {
-    className: "nb-tape nb-stagger"
+    "aria-label": "Indicadores do acervo"
   }, KPI_LIST.map((k, i) => /*#__PURE__*/React.createElement("div", {
     key: k.label,
     className: "nb-kpi",
     "data-kpi": i,
+    role: "listitem",
     style: {
       '--index': i
     }
