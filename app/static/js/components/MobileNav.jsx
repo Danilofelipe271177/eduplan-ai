@@ -28,6 +28,19 @@ window.MobileNav = function MobileNav({
         </button>
 
         <button
+          onClick={() => setCurrentView('temas_atualidades')}
+          aria-current={currentView === 'temas_atualidades' ? 'page' : undefined}
+          className={tab(currentView === 'temas_atualidades')}
+        >
+          <span
+            aria-hidden="true"
+            className="app-icon text-[24px]"
+            style={{ fontVariationSettings: currentView === 'temas_atualidades' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+           data-icon="newspaper" />
+          <span className="text-[11px] font-semibold mt-0.5">Atualidades</span>
+        </button>
+
+        <button
           onClick={() => setCurrentView('second_brain')}
           aria-current={currentView === 'second_brain' ? 'page' : undefined}
           className={tab(currentView === 'second_brain')}

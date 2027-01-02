@@ -114,6 +114,26 @@ test.describe('A11y Fase 4 — todas as telas', () => {
     }
   });
 
+  test('temas de atualidades (só boletim aprovado) e fluxo ao gerador', async ({ page }) => {
+    await preparar(page, true);
+    await clicar(page, /Temas de atualidades|^Atualidades$/);
+    // Boletim 1 aprovado (30/12): 4 temas; 2-4 aguardando revisão
+    // não aparecem para o professor.
+    await expect(page.getByText(/4 tema\(s\) de boletim aprovado/))
+      .toBeVisible({ timeout: BOOT });
+    await expect(page.getByText(/revisão obrigatória antes de usar em sala/))
+      .toBeVisible();
+    await auditar(page, 'temas-atualidades');
+    // Usar no plano: habilidade na cesta + contexto com fonte no gerador.
+    await page.getByRole('button', { name: /Usar no plano de aula:/ })
+      .first().click();
+    await expect(page.getByText(/Tema de atualidades:/))
+      .toBeVisible({ timeout: BOOT });
+    await expect(page.getByText(/fonte entra citada no contexto/))
+      .toBeVisible();
+    await auditar(page, 'gerador-com-tema-atualidade');
+  });
+
   test('painel do piloto (administrador)', async ({ page }) => {
     await preparar(page, true, true);
     await clicar(page, /Piloto|Painel/);

@@ -1,0 +1,98 @@
+{
+  "versao_esquema": 1,
+  "data": "2027-01-02",
+  "gerado_em": "2027-01-02T06:55:47-03:00",
+  "gerador": "rotina-Muse",
+  "status": "aguardando-revisao",
+  "expira_em": "2027-01-09",
+  "temas": [
+    {
+      "fonte": {
+        "nome": "ONU News",
+        "publicado_em": "2027-01-01",
+        "url": "https://news.un.org/en/story/2027/01/1169099"
+      },
+      "id": "2027-01-02-pausa-humanitaria-rdc",
+      "idade_minima_sugerida": 14,
+      "ligacao_curricular": {
+        "anos": [
+          9
+        ],
+        "componente": "História",
+        "habilidades": [
+          "EF09HI15"
+        ],
+        "justificativa": "A mediação da ONU numa trégua humanitária permite discutir os propósitos da organização criada no pós-guerra e seu papel atual na proteção de civis."
+      },
+      "resumo": "Catherine Pollard saudou o acordo de pausa humanitária de um mês nos combates no leste da República Democrática do Congo e pediu que todas as partes respeitem a trégua. Só em Kivu do Sul, mais de 600 mil pessoas foram deslocadas pelos confrontos, segundo o OCHA.",
+      "sensibilidade": "revisao-obrigatoria",
+      "titulo": "Chefe da ONU pede respeito a pausa humanitária de um mês na República Democrática do Congo"
+    },
+    {
+      "fonte": {
+        "nome": "IBGE",
+        "publicado_em": "2026-12-17",
+        "url": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/2012-agencia-de-noticias/noticias/49115-lei-da-mata-atlantica-ganha-mapa-com-detalhamento-20-vezes-maior"
+      },
+      "id": "2027-01-02-mapa-mata-atlantica-ibge",
+      "idade_minima_sugerida": 12,
+      "ligacao_curricular": {
+        "anos": [
+          7
+        ],
+        "componente": "Geografia",
+        "habilidades": [
+          "EF07GE11"
+        ],
+        "justificativa": "O mapa permite caracterizar a distribuição e a biodiversidade dos componentes físico-naturais do território nacional, incluindo manguezais, restingas e brejos do Nordeste."
+      },
+      "resumo": "IBGE e Ministério do Meio Ambiente divulgaram nova edição do mapa da área de aplicação da Lei da Mata Atlântica, em escala 1:250.000, com detalhamento 20 vezes maior que o anterior. O Rio Grande do Norte tem a menor área sob aplicação da Lei, 7% do território estadual.",
+      "sensibilidade": "livre",
+      "titulo": "Lei da Mata Atlântica ganha mapa com detalhamento 20 vezes maior"
+    },
+    {
+      "fonte": {
+        "nome": "IBGE",
+        "publicado_em": "2026-12-17",
+        "url": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/2012-agencia-de-noticias/noticias/49111-ibge-celebra-30-anos-da-rede-maregrafica-permanente-para-geodesia-e-divulga-resultados-sobre-a-variacao-do-nivel-do-mar"
+      },
+      "id": "2027-01-02-nivel-do-mar-ibge",
+      "idade_minima_sugerida": 13,
+      "ligacao_curricular": {
+        "anos": [
+          8
+        ],
+        "componente": "Ciências",
+        "habilidades": [
+          "EF08CI16"
+        ],
+        "justificativa": "As séries de nível do mar permitem discutir alterações climáticas regionais e globais e iniciativas de adaptação das cidades costeiras, como as do litoral potiguar."
+      },
+      "resumo": "O IBGE publicou análise de 25 anos de observações maregráficas, de 2001 a 2025, nos 30 anos da Rede Maregráfica Permanente para Geodésia. Os dados subsidiam estudos sobre mudanças climáticas, elevação do nível do mar e gestão costeira.",
+      "sensibilidade": "livre",
+      "titulo": "IBGE divulga dados sobre a variação do nível do mar ao celebrar 30 anos da Rede Maregráfica"
+    },
+    {
+      "fonte": {
+        "nome": "IBGE",
+        "publicado_em": "2026-12-23",
+        "url": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/2012-agencia-de-noticias/noticias/49167-previa-da-inflacao-foi-de-0-67-em-dezembro"
+      },
+      "id": "2027-01-02-ipca15-ibge",
+      "idade_minima_sugerida": 14,
+      "ligacao_curricular": {
+        "anos": [
+          9
+        ],
+        "componente": "Matemática",
+        "habilidades": [
+          "EF09MA05"
+        ],
+        "justificativa": "A inflação acumulada no ano ilustra percentuais sucessivos: variações mensais se compõem, e não apenas se somam, para formar o índice anual."
+      },
+      "resumo": "O IPCA-15 foi de 0,67% em dezembro, 0,45 ponto percentual acima de novembro, e fechou 2026 com variação de 5,08%, segundo o IBGE. A alimentação no domicílio subiu 1,43% no mês, com destaque para o tomate.",
+      "sensibilidade": "livre",
+      "titulo": "Prévia da inflação foi de 0,67% em dezembro e fechou 2026 em 5,08%"
+    }
+  ]
+}

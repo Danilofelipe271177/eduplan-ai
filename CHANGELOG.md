@@ -4,6 +4,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
 ## [Não publicado]
 
+### Adicionado
+- Página **Temas de atualidades** (2027-01-02, sem publicar): boletins
+  versionados em `app/static/atualidades/` com status editorial —
+  professor só vê boletim `aprovado` na revisão prévia (boletim de
+  2026-12-30; 2026-12-31 a 2027-01-02 aguardando revisão), tema
+  sensível mantém selo de revisão obrigatória, validade/expiração
+  visíveis e botão "Usar no plano de aula" que põe a habilidade
+  ligada na cesta e leva título/resumo/fonte citada ao contexto da
+  geração existente, sem chamada extra de IA. Trava no CI valida
+  códigos contra o catálogo de 2.330, fonte/link/data, domínios
+  aprovados e expiração.
+
 ### Removido
 - Camada do Mapa de Foco (escopo B, 2027-01-01): priorização (`em_foco`),
   textos do Instituto Reúna (1.765 registros), filtro/botão/selos/KPI,

@@ -593,7 +593,7 @@ const registrarUsoIaBackend = (resultado, engine) => {
   } catch (e) {/* medição nunca quebra a geração */}
 };
 function App() {
-  // Views: 'explorer' | 'novo_plano' (fluxo interno) | 'lesson_plan' (fluxo interno) | 'saved_plans' | 'edit_plan' (fluxo interno) | 'second_brain'
+  // Views: 'explorer' | 'temas_atualidades' | 'novo_plano' (fluxo interno) | 'lesson_plan' (fluxo interno) | 'saved_plans' | 'edit_plan' (fluxo interno) | 'second_brain'
   const [currentView, setCurrentView] = useState('explorer');
 
   // PWA & Conectividade Offline/Online
@@ -746,10 +746,40 @@ function App() {
 
   // Quem pré-preenche o plano (grafo/caderno) marca preservação: o reset ao
   // entrar em 'novo_plano' não pode apagar turma/tema/descrição recém-postos.
+  // Tema de atualidades escolhido (boletim aprovado): contexto
+  // com fonte citada para a geração existente — sem chamada
+  // extra de IA, quota intacta. Limpar aqui tira do gerador.
+  const [temaAtualidadeContexto, setTemaAtualidadeContexto] = useState(null);
   const preserveNovoPlanoRef = React.useRef(false);
   const preserveNovoPlanoForm = React.useCallback(() => {
     preserveNovoPlanoRef.current = true;
   }, []);
+
+  // "Usar no plano de aula" (Temas de atualidades): habilidade
+  // ligada entra na cesta existente (união, sem apagar o que já
+  // estava), tema/componente/ano pré-preenchem o gerador e o
+  // contexto com fonte citada acompanha a geração.
+  const usarTemaAtualidade = (tema, boletim) => {
+    if (!tema || !window.TemasAtualidades) return;
+    const lig = tema.ligacao_curricular || {};
+    const codigos = Array.isArray(lig.habilidades) ? lig.habilidades : [];
+    // Ligada primeiro: o componente deriva da 1ª habilidade da
+    // cesta, então o gerador abre no componente do tema sem
+    // aviso de divergência; o resto da cesta é preservado.
+    setBasket(prev => Array.from(new Set([...codigos, ...(prev || [])])));
+    setTemaAtualidadeContexto(window.TemasAtualidades.contextoParaPlano(tema, boletim));
+    const ano = (lig.anos || [])[0];
+    setNovoPlanoForm(prev => ({
+      ...prev,
+      tema: tema.titulo || prev.tema,
+      disciplina: lig.componente || prev.disciplina,
+      disciplinaTouched: !!lig.componente,
+      serie: ano ? `${ano}º Ano - Ensino Fundamental` : prev.serie
+    }));
+    preserveNovoPlanoForm();
+    setCurrentView('novo_plano');
+    showNotification(`Tema de atualidades no gerador: ${codigos.join(', ')} na cesta, fonte citada no contexto.`);
+  };
   const [isDurationDropdownOpen, setIsDurationDropdownOpen] = useState(false);
   const [isMethodologyDropdownOpen, setIsMethodologyDropdownOpen] = useState(false);
   const [isBloomDropdownOpen, setIsBloomDropdownOpen] = useState(false);
@@ -1249,6 +1279,7 @@ function App() {
       setRagDocTables(0);
       setRagDocId(null);
       setIsRagPreviewOpen(false);
+      setTemaAtualidadeContexto(null);
     }
   }, [currentView]);
 
@@ -1893,7 +1924,8 @@ function App() {
         provider: aiSettings.provider || 'auto',
         bloom_level: novoPlanoForm.bloom_level || 'compreender',
         bloom_label: bloomLabel,
-        dua_ativo: !!novoPlanoForm.dua_ativo
+        dua_ativo: !!novoPlanoForm.dua_ativo,
+        custom_prompt: window.TemasAtualidades && temaAtualidadeContexto ? window.TemasAtualidades.instrucaoContexto(temaAtualidadeContexto) : ''
       };
       const factory = await getEduPlanFactory();
       if (factory && typeof factory.generateObjectives === 'function') {
@@ -1975,7 +2007,7 @@ function App() {
         bloom_level: novoPlanoForm.bloom_level || 'compreender',
         bloom_label: bloomLabel,
         dua_ativo: !!novoPlanoForm.dua_ativo,
-        custom_instructions: `Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Objetivos e ticket de saída nesse nível cognitivo; atividades progridem até ele (sondagem pode ficar abaixo).`,
+        custom_instructions: `${window.TemasAtualidades && temaAtualidadeContexto ? window.TemasAtualidades.instrucaoContexto(temaAtualidadeContexto) + ' ' : ''}Tema: ${novoPlanoForm.tema}. Recursos: ${novoPlanoForm.recursos}. Nível da Taxonomia de Bloom escolhido pelo usuário: ${bloomLabel}. Objetivos e ticket de saída nesse nível cognitivo; atividades progridem até ele (sondagem pode ficar abaixo).`,
         classroom_description: turmaDescricao,
         curated_objectives: sugestedObjectives,
         document_id: ragDocId || null,
@@ -2123,7 +2155,8 @@ function App() {
             eixo: found?.eixo || ''
           };
         }),
-        recursos_digitais: recursosDigitais
+        recursos_digitais: recursosDigitais,
+        tema_atualidade: temaAtualidadeContexto || null
       };
       setSavedPlans(prev => [newPlanObj, ...prev]);
       setActivePlanView(newPlanObj);
@@ -3301,7 +3334,9 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
     turmaDescricao: turmaDescricao,
     isGenerating: isGenerating,
     generatingStep: generatingStep,
-    allLocalSkills: allLocalSkills
+    allLocalSkills: allLocalSkills,
+    temaAtualidadeContexto: temaAtualidadeContexto,
+    onRemoverTemaAtualidade: () => setTemaAtualidadeContexto(null)
   }), currentView === 'edit_plan' && editPlanData && /*#__PURE__*/React.createElement(window.EditPlan, {
     setCurrentView: setCurrentView,
     editPlanData: editPlanData,
@@ -3409,6 +3444,9 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
     QUICK_PEDAGOGICAL_SUGGESTIONS: window.QUICK_PEDAGOGICAL_SUGGESTIONS || QUICK_PEDAGOGICAL_SUGGESTIONS,
     novoPlanoForm: novoPlanoForm,
     setNovoPlanoForm: setNovoPlanoForm
+  }), currentView === 'temas_atualidades' && window.TemasAtualidadesView && /*#__PURE__*/React.createElement(window.TemasAtualidadesView, {
+    basket: basket,
+    onUsarNoPlano: usarTemaAtualidade
   }), currentView === 'saved_plans' && /*#__PURE__*/React.createElement(SavedPlansErrorBoundary, null, /*#__PURE__*/React.createElement(window.SavedPlans, {
     currentView: currentView,
     setCurrentView: setCurrentView,

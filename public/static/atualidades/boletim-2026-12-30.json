@@ -1,0 +1,99 @@
+{
+  "versao_esquema": 1,
+  "data": "2026-12-30",
+  "gerado_em": "2026-12-30T18:32:32-03:00",
+  "gerador": "rotina-Muse",
+  "status": "aprovado",
+  "expira_em": "2027-01-06",
+  "temas": [
+    {
+      "fonte": {
+        "nome": "ONU News",
+        "publicado_em": "2026-12-30",
+        "url": "https://news.un.org/pt/story/2026/12/1855270"
+      },
+      "id": "2026-12-30-transicao-onu",
+      "idade_minima_sugerida": 14,
+      "ligacao_curricular": {
+        "anos": [
+          9
+        ],
+        "componente": "História",
+        "habilidades": [
+          "EF09HI15"
+        ],
+        "justificativa": "A transição no comando da ONU permite discutir os propósitos da organização criada no pós-guerra e seu papel atual na mediação de conflitos."
+      },
+      "resumo": "António Guterres encerra o mandato de secretário-geral da ONU em 31 de dezembro e defende a mediação e o direito internacional diante da divisão geopolítica. Catherine Pollard assume interinamente em 1º de janeiro e será a primeira mulher a comandar a organização.",
+      "sensibilidade": "livre",
+      "titulo": "Países lusófonos são pontes contra agravamento de conflitos no mundo, diz Guterres"
+    },
+    {
+      "fonte": {
+        "nome": "ONU News",
+        "publicado_em": "2026-12-28",
+        "url": "https://news.un.org/pt/story/2026/12/1855260"
+      },
+      "id": "2026-12-30-ataque-cuba-onu",
+      "idade_minima_sugerida": 13,
+      "ligacao_curricular": {
+        "anos": [
+          8
+        ],
+        "componente": "Geografia",
+        "habilidades": [
+          "EF08GE05"
+        ],
+        "justificativa": "O caso permite aplicar os conceitos de Estado, território, governo e país ao entendimento de uma tensão geopolítica contemporânea na América."
+      },
+      "resumo": "O secretário-geral da ONU condenou os ataques militares dos Estados Unidos contra Cuba e afirmou que a ação viola o direito internacional. Guterres pediu máxima contenção, diálogo e diplomacia para evitar uma escalada.",
+      "sensibilidade": "revisao-obrigatoria",
+      "titulo": "Líder da ONU condena ataque a Cuba e diz que mundo não pode ter mais um conflito"
+    },
+    {
+      "fonte": {
+        "nome": "UNICEF Brasil",
+        "publicado_em": "2026-12-21",
+        "url": "https://www.unicef.org/brazil/historias/com-apoio-do-unicef-infancia-ganha-espaco-no-planejamento-de-resposta-a-estiagem-em"
+      },
+      "id": "2026-12-30-estiagem-uiramuta-unicef",
+      "idade_minima_sugerida": 13,
+      "ligacao_curricular": {
+        "anos": [
+          8
+        ],
+        "componente": "Ciências",
+        "habilidades": [
+          "EF08CI16"
+        ],
+        "justificativa": "A resposta municipal à estiagem ilustra iniciativas de adaptação e equilíbrio ambiental diante de alterações climáticas regionais."
+      },
+      "resumo": "Uiramutã, em Roraima, decretou situação de emergência por 90 dias diante da estiagem e reuniu setores municipais para planejar a resposta com foco em crianças e adolescentes. A oficina definiu compromissos para janeiro a março de 2027.",
+      "sensibilidade": "livre",
+      "titulo": "Com apoio do UNICEF, infância ganha espaço no planejamento de resposta à estiagem em Uiramutã"
+    },
+    {
+      "fonte": {
+        "nome": "ONU News",
+        "publicado_em": "2026-12-09",
+        "url": "https://news.un.org/pt/node/1855113"
+      },
+      "id": "2026-12-30-unesco-ia-juventude",
+      "idade_minima_sugerida": 14,
+      "ligacao_curricular": {
+        "anos": [
+          9
+        ],
+        "componente": "Computação",
+        "habilidades": [
+          "EF09CO07",
+          "EF09CO11RN"
+        ],
+        "justificativa": "As diretrizes em preparação permitem avaliar implicações políticas, sociais e éticas das tecnologias digitais e refletir criticamente sobre os usos da inteligência artificial."
+      },
+      "resumo": "A Unesco prepara uma recomendação global sobre jovens, ambientes digitais e inteligência artificial, a ser analisada pelos Estados-membros no fim de janeiro de 2027. A proposta busca proteger o bem-estar da juventude e incentivar o pensamento crítico.",
+      "sensibilidade": "livre",
+      "titulo": "Unesco prepara diretrizes internacionais sobre inteligência artificial e juventude"
+    }
+  ]
+}
