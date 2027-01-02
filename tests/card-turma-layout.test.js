@@ -18,7 +18,8 @@ test('medidores sem numeração, textos honestos da matriz intactos', () => {
   expect(secondBrain).not.toContain('1. BNCC Geral');
   expect(secondBrain).toContain('das 141 habilidades de');
   expect(secondBrain).toContain('Eixo cognitivo é operação predominante, não nível.');
-  expect(secondBrain).toContain("obj.pct === null ? 'Não se aplica'");
+  expect(secondBrain).toContain('nb-edm__na');
+  expect(secondBrain).toContain('Não se aplica');
   expect(secondBrain).toContain('className="nb-edm__eixo"');
   expect(secondBrain).toContain('className="nb-connected"');
 });

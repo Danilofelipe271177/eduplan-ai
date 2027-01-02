@@ -1817,27 +1817,44 @@ window.SecondBrain = function SecondBrain(props) {
           className: "nb-edm__objetos"
         }, cobEdm.objetos.map(obj => /*#__PURE__*/React.createElement("li", {
           key: obj.nome,
-          className: "nb-edm__objeto"
+          className: "nb-edm__objeto",
+          "aria-label": obj.pct === null ? `${obj.nome}: não se aplica nesta etapa` : `${obj.nome}: ${obj.trabalhadas} de ${obj.total} registradas, ${fmtPct(obj.pct)}`
         }, /*#__PURE__*/React.createElement("span", {
-          className: "nb-edm__objeto-nome"
-        }, obj.nome), /*#__PURE__*/React.createElement("span", {
-          className: "nb-edm__objeto-num"
-        }, obj.pct === null ? 'Não se aplica' : `${obj.trabalhadas}/${obj.total} · ${fmtPct(obj.pct)}`), /*#__PURE__*/React.createElement("span", {
-          className: "nb-edm__track",
+          className: "nb-edm__objeto-nome",
           "aria-hidden": "true"
-        }, /*#__PURE__*/React.createElement("span", {
-          className: "nb-edm__fill",
-          style: {
-            '--pct': (obj.pct || 0) / 100
-          }
-        }))))), /*#__PURE__*/React.createElement("div", {
+        }, obj.nome), /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__objeto-num",
+          "aria-hidden": "true"
+        }, obj.pct === null ? '' : `${obj.trabalhadas}/${obj.total} · ${fmtPct(obj.pct)}`), obj.pct === null ? /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__na",
+          "aria-hidden": "true"
+        }, "N\xE3o se aplica") : /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__celulas",
+          "aria-hidden": "true"
+        }, Array.from({
+          length: obj.total
+        }, (_, i) => /*#__PURE__*/React.createElement("span", {
+          key: i,
+          className: `nb-edm__celula${i < obj.trabalhadas ? ' is-on' : ''}`
+        })))))), /*#__PURE__*/React.createElement("div", {
           className: "nb-edm__eixos"
         }, /*#__PURE__*/React.createElement("span", {
           className: "nb-edm__eixos-label"
         }, "Por eixo cognitivo"), cobEdm.eixos_cognitivos.map(eixo => /*#__PURE__*/React.createElement("span", {
           key: eixo.valor,
-          className: "nb-edm__eixo"
-        }, eixo.valor, " ", /*#__PURE__*/React.createElement("strong", null, eixo.trabalhadas, "/", eixo.total)))));
+          className: "nb-edm__eixo",
+          "aria-label": `${eixo.valor}: ${eixo.trabalhadas} de ${eixo.total} registradas`
+        }, /*#__PURE__*/React.createElement("span", {
+          "aria-hidden": "true"
+        }, eixo.valor, " ", /*#__PURE__*/React.createElement("strong", null, eixo.trabalhadas, "/", eixo.total)), /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__pontos",
+          "aria-hidden": "true"
+        }, Array.from({
+          length: eixo.total
+        }, (_, i) => /*#__PURE__*/React.createElement("span", {
+          key: i,
+          className: `nb-edm__ponto${i < eixo.trabalhadas ? ' is-on' : ''}`
+        })))))));
       })(), /*#__PURE__*/React.createElement("div", {
         className: "nb-connected"
       }, /*#__PURE__*/React.createElement("span", {

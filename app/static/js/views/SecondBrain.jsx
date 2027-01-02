@@ -1576,24 +1576,53 @@ window.SecondBrain = function SecondBrain(props) {
                                         {' '}{cobEdm.trabalhadas} de {cobEdm.total} registradas.
                                         Eixo cognitivo é operação predominante, não nível.
                                       </p>
+                                      {/* Opção A (2027-01-01): células por habilidade —
+                                          cada quadradinho é uma habilidade da matriz. */}
                                       <ul className="nb-edm__objetos">
                                         {cobEdm.objetos.map((obj) => (
-                                          <li key={obj.nome} className="nb-edm__objeto">
-                                            <span className="nb-edm__objeto-nome">{obj.nome}</span>
-                                            <span className="nb-edm__objeto-num">
-                                              {obj.pct === null ? 'Não se aplica' : `${obj.trabalhadas}/${obj.total} · ${fmtPct(obj.pct)}`}
+                                          <li
+                                            key={obj.nome}
+                                            className="nb-edm__objeto"
+                                            aria-label={obj.pct === null
+                                              ? `${obj.nome}: não se aplica nesta etapa`
+                                              : `${obj.nome}: ${obj.trabalhadas} de ${obj.total} registradas, ${fmtPct(obj.pct)}`}
+                                          >
+                                            <span className="nb-edm__objeto-nome" aria-hidden="true">{obj.nome}</span>
+                                            <span className="nb-edm__objeto-num" aria-hidden="true">
+                                              {obj.pct === null ? '' : `${obj.trabalhadas}/${obj.total} · ${fmtPct(obj.pct)}`}
                                             </span>
-                                            <span className="nb-edm__track" aria-hidden="true">
-                                              <span className="nb-edm__fill" style={{ '--pct': (obj.pct || 0) / 100 }} />
-                                            </span>
+                                            {obj.pct === null ? (
+                                              <span className="nb-edm__na" aria-hidden="true">Não se aplica</span>
+                                            ) : (
+                                              <span className="nb-edm__celulas" aria-hidden="true">
+                                                {Array.from({ length: obj.total }, (_, i) => (
+                                                  <span
+                                                    key={i}
+                                                    className={`nb-edm__celula${i < obj.trabalhadas ? ' is-on' : ''}`}
+                                                  />
+                                                ))}
+                                              </span>
+                                            )}
                                           </li>
                                         ))}
                                       </ul>
                                       <div className="nb-edm__eixos">
                                         <span className="nb-edm__eixos-label">Por eixo cognitivo</span>
                                         {cobEdm.eixos_cognitivos.map((eixo) => (
-                                          <span key={eixo.valor} className="nb-edm__eixo">
-                                            {eixo.valor} <strong>{eixo.trabalhadas}/{eixo.total}</strong>
+                                          <span
+                                            key={eixo.valor}
+                                            className="nb-edm__eixo"
+                                            aria-label={`${eixo.valor}: ${eixo.trabalhadas} de ${eixo.total} registradas`}
+                                          >
+                                            <span aria-hidden="true">{eixo.valor} <strong>{eixo.trabalhadas}/{eixo.total}</strong></span>
+                                            <span className="nb-edm__pontos" aria-hidden="true">
+                                              {Array.from({ length: eixo.total }, (_, i) => (
+                                                <span
+                                                  key={i}
+                                                  className={`nb-edm__ponto${i < eixo.trabalhadas ? ' is-on' : ''}`}
+                                                />
+                                              ))}
+                                            </span>
                                           </span>
                                         ))}
                                       </div>
