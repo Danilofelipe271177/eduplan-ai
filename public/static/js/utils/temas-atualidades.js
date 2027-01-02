@@ -118,6 +118,33 @@
     };
   }
 
+  // Turma cadastrada correspondente ao card (ano + disciplina).
+  // Pedido de Danilo (2027-01-02): ao usar o tema, disciplina e
+  // turma do card já vêm selecionadas no plano. Correspondência
+  // exata nos dois eixos; sem ela, null — o App limpa a turma
+  // anterior (inconsistente com o card) e mantém disciplina +
+  // ano/série do card. Nunca adivinha turma de outro ano/disciplina.
+  function selecionarTurma(turmas, ligacao, turmaAtualId) {
+    var lig = ligacao || {};
+    var componente = normalizar(lig.componente);
+    var anos = (lig.anos || []).map(Number).filter(Boolean);
+    if (!componente || !anos.length) return null;
+    var candidatas = (Array.isArray(turmas) ? turmas : []).filter(
+      function (turma) {
+        if (!turma || !turma.id) return false;
+        if (normalizar(turma.subject) !== componente) return false;
+        var m = /(\d{1,2})\s*[ºª°]/.exec(
+          String(turma.grade || turma.name || ''));
+        return !!m && anos.indexOf(Number(m[1])) !== -1;
+      });
+    if (!candidatas.length) return null;
+    // Já estava numa turma que também serve: mantém a do professor.
+    var atual = candidatas.filter(function (t) {
+      return t.id === turmaAtualId;
+    })[0];
+    return atual || candidatas[0];
+  }
+
   function instrucaoContexto(ctx) {
     if (!ctx || !ctx.titulo) return '';
     return 'Tema de atualidades escolhido pelo professor: "'
@@ -164,6 +191,7 @@
     filtrarTemas: filtrarTemas,
     opcoesFiltro: opcoesFiltro,
     contextoParaPlano: contextoParaPlano,
+    selecionarTurma: selecionarTurma,
     instrucaoContexto: instrucaoContexto,
     formatarData: formatarData,
     expirado: expirado,

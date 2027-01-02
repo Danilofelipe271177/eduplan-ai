@@ -769,16 +769,25 @@ function App() {
     setBasket(prev => Array.from(new Set([...codigos, ...(prev || [])])));
     setTemaAtualidadeContexto(window.TemasAtualidades.contextoParaPlano(tema, boletim));
     const ano = (lig.anos || [])[0];
+    // Disciplina e turma do card já selecionadas (Danilo,
+    // 2027-01-02): turma cadastrada do mesmo ano + disciplina
+    // entra vinculada; sem correspondência exata, a turma
+    // anterior é limpa (ficaria inconsistente com o card) e
+    // disciplina + ano/série do card ficam selecionados.
+    const turma = window.TemasAtualidades.selecionarTurma(classesList, lig, novoPlanoForm.class_id);
     setNovoPlanoForm(prev => ({
       ...prev,
       tema: tema.titulo || prev.tema,
       disciplina: lig.componente || prev.disciplina,
       disciplinaTouched: !!lig.componente,
-      serie: ano ? `${ano}º Ano - Ensino Fundamental` : prev.serie
+      serie: ano ? `${ano}º Ano - Ensino Fundamental` : prev.serie,
+      class_id: turma ? turma.id : '',
+      class_name: turma ? turma.name || '' : ''
     }));
+    setTurmaDescricao(turma ? `Turma: ${turma.name} (${turma.students_count || 25} alunos, turno ${turma.shift || 'Matutino'}). Requisitos DUA: ${turma.aee_notes || ''} | Estilo Didático: ${turma.pedagogical_style || ''}` : '');
     preserveNovoPlanoForm();
     setCurrentView('novo_plano');
-    showNotification(`Tema de atualidades no gerador: ${codigos.join(', ')} na cesta, fonte citada no contexto.`);
+    showNotification(turma ? `Tema no gerador: ${lig.componente} · ${ano}º ano, turma "${turma.name}" selecionada, ${codigos.join(', ')} na cesta.` : `Tema no gerador: ${lig.componente || ''} · ${ano ? ano + 'º ano' : ''} selecionados, ${codigos.join(', ')} na cesta. Nenhuma turma cadastrada desse ano e disciplina — plano geral.`);
   };
   const [isDurationDropdownOpen, setIsDurationDropdownOpen] = useState(false);
   const [isMethodologyDropdownOpen, setIsMethodologyDropdownOpen] = useState(false);
