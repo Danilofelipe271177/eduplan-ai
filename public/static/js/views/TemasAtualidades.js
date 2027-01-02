@@ -43,7 +43,7 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
   }) : [], [boletins, busca, componente, ano, boletimData]);
   const cesta = new Set(basket || []);
   return /*#__PURE__*/React.createElement("div", {
-    className: "temas-view max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full"
+    className: "temas-view max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-6 w-full"
   }, /*#__PURE__*/React.createElement(window.PageHero, {
     badgeIcon: "newspaper",
     badge: "Atualidades",
@@ -51,6 +51,8 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
     titleId: "temas-atualidades-title",
     subtitle: "Temas recentes de fontes oficiais, ligados a uma habilidade do cat\xE1logo. S\xF3 boletins aprovados na revis\xE3o aparecem aqui."
   }), /*#__PURE__*/React.createElement("div", {
+    className: "temas-toolbar"
+  }, /*#__PURE__*/React.createElement("div", {
     className: "temas-filtros",
     role: "search"
   }, /*#__PURE__*/React.createElement("div", {
@@ -90,7 +92,7 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
     key: a,
     value: String(a)
   }, a, "\xBA ano")))), /*#__PURE__*/React.createElement("div", {
-    className: "temas-campo"
+    className: "temas-campo temas-campo--boletim"
   }, /*#__PURE__*/React.createElement("label", {
     htmlFor: "temas-boletim"
   }, "Boletim"), /*#__PURE__*/React.createElement("select", {
@@ -102,10 +104,21 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
   }, "Todos"), opcoes.boletins.map(d => /*#__PURE__*/React.createElement("option", {
     key: d,
     value: d
-  }, api ? api.formatarData(d) : d))))), /*#__PURE__*/React.createElement("p", {
+  }, api ? api.formatarData(d) : d))))), /*#__PURE__*/React.createElement("div", {
+    className: "temas-toolbar-rodape"
+  }, /*#__PURE__*/React.createElement("p", {
     className: "temas-contagem",
     "aria-live": "polite"
-  }, boletins === null ? 'Carregando boletins aprovados…' : `${itens.length} tema(s) de boletim aprovado`), boletins !== null && itens.length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, boletins === null ? 'Carregando boletins aprovados…' : itens.length === 1 ? '1 tema de boletim aprovado' : `${itens.length} temas de boletim aprovado`), (busca || componente !== 'todos' || ano !== 'todos' || boletimData !== 'todos') && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "temas-limpar",
+    onClick: () => {
+      setBusca('');
+      setComponente('todos');
+      setAno('todos');
+      setBoletimData('todos');
+    }
+  }, "Limpar filtros"))), boletins !== null && itens.length === 0 && /*#__PURE__*/React.createElement("div", {
     className: "temas-vazio"
   }, /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, "Nenhum tema aprovado para esses filtros.")), /*#__PURE__*/React.createElement("p", null, "Boletins aguardando revis\xE3o n\xE3o aparecem para o professor. Limpe a busca ou escolha outro componente, ano ou boletim.")), /*#__PURE__*/React.createElement("div", {
     className: "temas-grid"
@@ -127,7 +140,10 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
       className: "temas-chip"
     }, lig.componente, (lig.anos || []).length > 0 ? ` · ${lig.anos.map(a => `${a}º ano`).join(', ')}` : ''), /*#__PURE__*/React.createElement("span", {
       className: `temas-status${vencido ? ' is-expirado' : ''}`
-    }, api ? api.statusRotulo(boletim.status) : boletim.status, ' · ', vencido ? `expirado em ${api.formatarData(boletim.expira_em)}` : `válido até ${api.formatarData(boletim.expira_em)}`)), /*#__PURE__*/React.createElement("h3", {
+    }, /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": "true",
+      className: "temas-status-dot"
+    }), api ? api.statusRotulo(boletim.status) : boletim.status, ' · ', vencido ? `expirado em ${api.formatarData(boletim.expira_em)}` : `válido até ${api.formatarData(boletim.expira_em)}`)), /*#__PURE__*/React.createElement("h3", {
       className: "temas-titulo"
     }, tema.titulo), /*#__PURE__*/React.createElement("p", {
       className: "temas-resumo"
@@ -146,15 +162,17 @@ window.TemasAtualidadesView = function TemasAtualidadesView({
     }, fonte.nome), fonte.publicado_em ? ` · publicado em ${api.formatarData(fonte.publicado_em)}` : '', ` · boletim de ${api.formatarData(boletim.data)}`), /*#__PURE__*/React.createElement("div", {
       className: "temas-ligacao"
     }, /*#__PURE__*/React.createElement("p", {
+      className: "temas-ligacao-rotulo"
+    }, "Habilidade ligada"), /*#__PURE__*/React.createElement("p", {
       className: "temas-ligacao-codigos"
     }, (lig.habilidades || []).map(codigo => /*#__PURE__*/React.createElement("span", {
       key: codigo,
-      className: "temas-codigo"
+      className: `temas-codigo${cesta.has(codigo) ? ' is-na-cesta' : ''}`
     }, codigo, cesta.has(codigo) ? ' · na cesta' : ''))), /*#__PURE__*/React.createElement("p", {
       className: "temas-justificativa"
     }, lig.justificativa)), /*#__PURE__*/React.createElement("button", {
       type: "button",
-      className: "temas-usar",
+      className: `temas-usar${naCesta && !vencido ? ' is-na-cesta' : ''}`,
       disabled: vencido,
       onClick: () => onUsarNoPlano && onUsarNoPlano(tema, boletim),
       "aria-label": `Usar no plano de aula: ${tema.titulo}`
