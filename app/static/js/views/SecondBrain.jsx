@@ -1515,12 +1515,12 @@ window.SecondBrain = function SecondBrain(props) {
                                 </header>
 
                                 {/* AS 3 BARRAS DE CONTROLE DE PERCENTUAL CURRICULAR */}
-                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
+                                <div className="nb-meters">
 
                                   {/* 1. MEDIDOR BNCC GERAL */}
                                   <div className="nb-meter" data-tone="bncc">
                                     <div className="nb-meter__head">
-                                      <span>1. BNCC Geral</span>
+                                      <span>BNCC Geral</span>
                                       <strong>{fmtPct(stats.bncc.pct)}</strong>
                                     </div>
                                     <div className="nb-meter__track">
@@ -1532,7 +1532,7 @@ window.SecondBrain = function SecondBrain(props) {
                                   {/* 2. MEDIDOR BNCC COMPUTAÇÃO */}
                                   <div className="nb-meter" data-tone="comp">
                                     <div className="nb-meter__head">
-                                      <span>2. BNCC Computação</span>
+                                      <span>BNCC Computação</span>
                                       <strong>{fmtPct(stats.comp.pct)}</strong>
                                     </div>
                                     <div className="nb-meter__track">
@@ -1544,7 +1544,7 @@ window.SecondBrain = function SecondBrain(props) {
                                   {/* 3. MEDIDOR DIRETRIZES DO RN */}
                                   <div className="nb-meter" data-tone="rn">
                                     <div className="nb-meter__head">
-                                      <span>3. Diretrizes do RN</span>
+                                      <span>Diretrizes do RN</span>
                                       <strong>{fmtPct(stats.rn.pct)}</strong>
                                     </div>
                                     <div className="nb-meter__track">
@@ -1589,21 +1589,21 @@ window.SecondBrain = function SecondBrain(props) {
                                           </li>
                                         ))}
                                       </ul>
-                                      <p className="nb-edm__eixos">
-                                        Por eixo cognitivo:{' '}
-                                        {cobEdm.eixos_cognitivos.map((eixo, idx) => (
-                                          <span key={eixo.valor}>
-                                            {idx > 0 ? ' · ' : ''}{eixo.valor} {eixo.trabalhadas}/{eixo.total}
+                                      <div className="nb-edm__eixos">
+                                        <span className="nb-edm__eixos-label">Por eixo cognitivo</span>
+                                        {cobEdm.eixos_cognitivos.map((eixo) => (
+                                          <span key={eixo.valor} className="nb-edm__eixo">
+                                            {eixo.valor} <strong>{eixo.trabalhadas}/{eixo.total}</strong>
                                           </span>
                                         ))}
-                                      </p>
+                                      </div>
                                     </div>
                                   );
                                 })()}
 
                                 {/* LISTA DE BADGES DAS HABILIDADES TRABALHADAS */}
-                                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
-                                  <span className="text-xs font-bold text-slate-500 mr-1">Habilidades Conectadas:</span>
+                                <div className="nb-connected">
+                                  <span className="nb-connected__label">Habilidades conectadas</span>
                                   {(cls.taught_skills || []).map((code) => {
                                     const base = String(code).split('-')[0].toUpperCase();
                                     const isRN = stats.rn.codes.includes(base);
@@ -1617,7 +1617,7 @@ window.SecondBrain = function SecondBrain(props) {
                                       : 'nb-chip nb-chip--bncc bg-[#1565c0] border-[#1565c0] text-white dark:bg-[#1565c0] dark:border-[#1565c0] dark:text-white';
 
                                     return (
-                                      <span key={code} className={`px-2.5 py-0.5 border rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 ${badgeStyle}`}>
+                                      <span key={code} className={`nb-chip-code ${badgeStyle}`}>
                                         {isRN && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="bank" />}
                                         {isComp && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="monitor" />}
                                         {!isRN && !isComp && <span aria-hidden="true" className="app-icon text-[14px]" data-icon="book-open" />}

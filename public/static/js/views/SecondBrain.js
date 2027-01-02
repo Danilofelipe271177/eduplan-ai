@@ -1757,13 +1757,13 @@ window.SecondBrain = function SecondBrain(props) {
         className: "badge-focus nb-cover-pill",
         "data-subject": cls.subject || ''
       }, cls.taught_skills?.length || 0, " habilidades no total")), /*#__PURE__*/React.createElement("div", {
-        className: "grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1"
+        className: "nb-meters"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter",
         "data-tone": "bncc"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__head"
-      }, /*#__PURE__*/React.createElement("span", null, "1. BNCC Geral"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.bncc.pct))), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement("span", null, "BNCC Geral"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.bncc.pct))), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__track"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__fill",
@@ -1777,7 +1777,7 @@ window.SecondBrain = function SecondBrain(props) {
         "data-tone": "comp"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__head"
-      }, /*#__PURE__*/React.createElement("span", null, "2. BNCC Computa\xE7\xE3o"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.comp.pct))), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement("span", null, "BNCC Computa\xE7\xE3o"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.comp.pct))), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__track"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__fill",
@@ -1791,7 +1791,7 @@ window.SecondBrain = function SecondBrain(props) {
         "data-tone": "rn"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__head"
-      }, /*#__PURE__*/React.createElement("span", null, "3. Diretrizes do RN"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.rn.pct))), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement("span", null, "Diretrizes do RN"), /*#__PURE__*/React.createElement("strong", null, fmtPct(stats.rn.pct))), /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__track"
       }, /*#__PURE__*/React.createElement("div", {
         className: "nb-meter__fill",
@@ -1830,16 +1830,19 @@ window.SecondBrain = function SecondBrain(props) {
           style: {
             '--pct': (obj.pct || 0) / 100
           }
-        }))))), /*#__PURE__*/React.createElement("p", {
+        }))))), /*#__PURE__*/React.createElement("div", {
           className: "nb-edm__eixos"
-        }, "Por eixo cognitivo:", ' ', cobEdm.eixos_cognitivos.map((eixo, idx) => /*#__PURE__*/React.createElement("span", {
-          key: eixo.valor
-        }, idx > 0 ? ' · ' : '', eixo.valor, " ", eixo.trabalhadas, "/", eixo.total))));
+        }, /*#__PURE__*/React.createElement("span", {
+          className: "nb-edm__eixos-label"
+        }, "Por eixo cognitivo"), cobEdm.eixos_cognitivos.map(eixo => /*#__PURE__*/React.createElement("span", {
+          key: eixo.valor,
+          className: "nb-edm__eixo"
+        }, eixo.valor, " ", /*#__PURE__*/React.createElement("strong", null, eixo.trabalhadas, "/", eixo.total)))));
       })(), /*#__PURE__*/React.createElement("div", {
-        className: "flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/40 dark:border-slate-700/40"
+        className: "nb-connected"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "text-xs font-bold text-slate-500 mr-1"
-      }, "Habilidades Conectadas:"), (cls.taught_skills || []).map(code => {
+        className: "nb-connected__label"
+      }, "Habilidades conectadas"), (cls.taught_skills || []).map(code => {
         const base = String(code).split('-')[0].toUpperCase();
         const isRN = stats.rn.codes.includes(base);
         const isComp = stats.comp.codes.includes(base);
@@ -1847,7 +1850,7 @@ window.SecondBrain = function SecondBrain(props) {
         const badgeStyle = isRN ? 'nb-chip nb-chip--rn bg-[#b45309] border-[#b45309] text-white dark:bg-[#b45309] dark:border-[#b45309] dark:text-white' : isComp ? 'nb-chip nb-chip--comp bg-[#0f766e] border-[#0f766e] text-white dark:bg-[#0f766e] dark:border-[#0f766e] dark:text-white' : 'nb-chip nb-chip--bncc bg-[#1565c0] border-[#1565c0] text-white dark:bg-[#1565c0] dark:border-[#1565c0] dark:text-white';
         return /*#__PURE__*/React.createElement("span", {
           key: code,
-          className: `px-2.5 py-0.5 border rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 ${badgeStyle}`
+          className: `nb-chip-code ${badgeStyle}`
         }, isRN && /*#__PURE__*/React.createElement("span", {
           "aria-hidden": "true",
           className: "app-icon text-[14px]",
