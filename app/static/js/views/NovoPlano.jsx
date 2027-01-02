@@ -14,7 +14,9 @@
   turmaDescricao,
   isGenerating, generatingStep,
   allLocalSkills,
-  ragUploadProgress
+  ragUploadProgress,
+  temaAtualidadeContexto,
+  onRemoverTemaAtualidade
 }) {
   const bloomLevels = (BLOOM_LEVELS && BLOOM_LEVELS.length > 0) ? BLOOM_LEVELS : (window.BLOOM_LEVELS || []);
   const resolveBloomInfo = getBloomInfo || window.getBloomInfo || null;
@@ -230,6 +232,29 @@
         onBack={() => setCurrentView('saved_plans')}
         children={<span className="plan-header-meta">COMPONENTE · SÉRIE · DURAÇÃO</span>}
       />
+
+      {temaAtualidadeContexto && (
+        <section className="tema-atualidade-contexto" aria-label="Tema de atualidades no contexto da geração">
+          <h3>Tema de atualidades: {temaAtualidadeContexto.titulo}</h3>
+          <p>{temaAtualidadeContexto.resumo}</p>
+          <p>
+            Fonte:{' '}
+            <a href={temaAtualidadeContexto.fonte_url} target="_blank" rel="noopener noreferrer">
+              {temaAtualidadeContexto.fonte_nome}
+            </a>
+            {temaAtualidadeContexto.fonte_publicado_em
+              ? ` · publicado em ${window.TemasAtualidades ? window.TemasAtualidades.formatarData(temaAtualidadeContexto.fonte_publicado_em) : temaAtualidadeContexto.fonte_publicado_em}` : ''}
+            {' '}— a fonte entra citada no contexto da geração, sem chamada extra de IA.
+          </p>
+          {temaAtualidadeContexto.sensibilidade === 'revisao-obrigatoria' && (
+            <p><strong>Tema sensível — revisão obrigatória antes de usar em sala.</strong></p>
+          )}
+          <button type="button" className="tema-atualidade-remover"
+            onClick={() => onRemoverTemaAtualidade && onRemoverTemaAtualidade()}>
+            Remover tema de atualidades do contexto
+          </button>
+        </section>
+      )}
 
       <form onSubmit={handleGeneratePlan} className="space-y-6">
         {/* Card 1: Contexto da Aula — PlanCard do kit */}

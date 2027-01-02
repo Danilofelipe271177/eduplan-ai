@@ -191,6 +191,19 @@ window.Sidebar = function Sidebar({
               </button>
 
               <button
+                onClick={() => setCurrentView('temas_atualidades')}
+                aria-current={currentView === 'temas_atualidades' ? 'page' : undefined}
+                className={navItemClass(currentView === 'temas_atualidades')}
+              >
+                <span
+                  className="app-icon text-[20px] shrink-0 transition-none"
+                  style={{ fontVariationSettings: currentView === 'temas_atualidades' ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                  aria-hidden="true"
+                 data-icon="newspaper" />
+                <span className="text-left leading-tight">Temas de atualidades</span>
+              </button>
+
+              <button
                 onClick={() => setCurrentView('second_brain')}
                 aria-current={currentView === 'second_brain' ? 'page' : undefined}
                 className={navItemClass(currentView === 'second_brain')}

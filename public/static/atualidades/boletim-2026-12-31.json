@@ -1,0 +1,120 @@
+{
+  "versao_esquema": 1,
+  "data": "2026-12-31",
+  "gerado_em": "2026-12-31T06:57:03-03:00",
+  "gerador": "rotina-Muse",
+  "status": "aguardando-revisao",
+  "expira_em": "2027-01-07",
+  "temas": [
+    {
+      "fonte": {
+        "nome": "ONU News",
+        "publicado_em": "2026-12-29",
+        "url": "https://news.un.org/pt/story/2026/12/1855266"
+      },
+      "id": "2026-12-31-conselho-seguranca-cuba",
+      "idade_minima_sugerida": 13,
+      "ligacao_curricular": {
+        "anos": [
+          8
+        ],
+        "componente": "História",
+        "habilidades": [
+          "EF08HI06"
+        ],
+        "justificativa": "A crise permite aplicar os conceitos de Estado, nação, território, governo e país ao entendimento de um conflito e de uma tensão geopolítica contemporânea."
+      },
+      "resumo": "Em sessão extraordinária do Conselho de Segurança, António Guterres classificou o ataque dos Estados Unidos a Cuba como violação da Carta da ONU e do direito internacional. Ele pediu máxima contenção e contato diplomático direto entre Washington e Havana para evitar novos confrontos.",
+      "sensibilidade": "revisao-obrigatoria",
+      "titulo": "Chefe da ONU diz que \"força da lei\" deve prevalecer na crise entre EUA e Cuba"
+    },
+    {
+      "fonte": {
+        "nome": "IBGE",
+        "publicado_em": "2026-12-29",
+        "url": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/2012-agencia-de-noticias/noticias/49192-desocupacao-cai-para-5-0-no-trimestre-encerrado-em-novembro-a-menor-taxa-da-serie-historica"
+      },
+      "id": "2026-12-31-desocupacao-ibge",
+      "idade_minima_sugerida": 14,
+      "ligacao_curricular": {
+        "anos": [
+          9
+        ],
+        "componente": "Matemática",
+        "habilidades": [
+          "EF09MA23"
+        ],
+        "justificativa": "A PNAD Contínua é uma pesquisa amostral sobre a realidade social do país, com amostra de 211 mil domicílios, e permite discutir amostragem, tabelas e gráficos na comunicação de resultados."
+      },
+      "resumo": "A taxa de desocupação caiu para 5,0% no trimestre encerrado em novembro, a menor da série histórica iniciada em 2012, segundo a PNAD Contínua do IBGE. A população ocupada chegou a 103,8 milhões e o rendimento médio real, a R$ 3.843, também recordes da série.",
+      "sensibilidade": "livre",
+      "titulo": "Desocupação cai para 5,0% no trimestre encerrado em novembro, a menor taxa da série histórica"
+    },
+    {
+      "fonte": {
+        "nome": "ONU News",
+        "publicado_em": "2026-12-18",
+        "url": "https://news.un.org/pt/story/2026/12/1855204"
+      },
+      "id": "2026-12-31-migracao-onu",
+      "idade_minima_sugerida": 13,
+      "ligacao_curricular": {
+        "anos": [
+          8
+        ],
+        "componente": "Geografia",
+        "habilidades": [
+          "EF08GE04"
+        ],
+        "justificativa": "Os números globais de migrantes e remessas permitem discutir fluxos de migração, fatores de expulsão e atração e políticas migratórias, com recorte para a América Latina."
+      },
+      "resumo": "O mundo tem 304 milhões de migrantes, dos quais 168 milhões são trabalhadores fora de seus países de origem, segundo a ONU. A organização afirma que a migração bem gerida impulsiona o crescimento econômico e que as remessas dos migrantes impactam cerca de 1 bilhão de pessoas.",
+      "sensibilidade": "livre",
+      "titulo": "Em Dia Internacional, ONU diz que migração bem gerida é força para o bem"
+    },
+    {
+      "fonte": {
+        "nome": "ONU News",
+        "publicado_em": "2026-12-03",
+        "url": "https://news.un.org/pt/story/2026/12/1855072"
+      },
+      "id": "2026-12-31-el-nino-onu",
+      "idade_minima_sugerida": 11,
+      "ligacao_curricular": {
+        "anos": [
+          6
+        ],
+        "componente": "Geografia",
+        "habilidades": [
+          "EF06GE03"
+        ],
+        "justificativa": "O fenômeno ilustra a relação entre circulação geral da atmosfera, tempo atmosférico e padrões climáticos, com efeitos diferentes de chuva e seca por região."
+      },
+      "resumo": "Segundo a Organização Meteorológica Mundial, o El Niño mais forte já registrado está chegando ao pico e deve seguir afetando temperaturas, chuvas e ecossistemas marinhos. Para dezembro de 2026 a fevereiro de 2027, a previsão indica temperaturas acima do normal em quase todas as áreas terrestres.",
+      "sensibilidade": "livre",
+      "titulo": "El Niño mais forte já registrado vai disseminar calor extremo pelo mundo, diz ONU"
+    },
+    {
+      "fonte": {
+        "nome": "UNESCO",
+        "publicado_em": "2026-12-04",
+        "url": "https://www.unesco.org/pt/articles/unesco-e-mec-lancam-curso-educacao-digital-verde-para-fortalecer-praticas-pedagogicas-sustentaveis"
+      },
+      "id": "2026-12-31-educacao-digital-verde-unesco",
+      "idade_minima_sugerida": 14,
+      "ligacao_curricular": {
+        "anos": [
+          9
+        ],
+        "componente": "Computação",
+        "habilidades": [
+          "EF09CO07"
+        ],
+        "justificativa": "O curso permite avaliar implicações políticas, socioambientais e culturais das tecnologias digitais e propor alternativas a desafios contemporâneos."
+      },
+      "resumo": "A UNESCO e o MEC lançaram o curso Educação Digital Verde para docentes da educação básica, alinhado à BNCC Computação. A formação aborda cidadania digital, consciência climática, sustentabilidade e uso ético das tecnologias, e será ofertada em formato MOOC/EAD no AVAMEC.",
+      "sensibilidade": "livre",
+      "titulo": "UNESCO e MEC lançam curso Educação Digital Verde para fortalecer práticas pedagógicas sustentáveis"
+    }
+  ]
+}

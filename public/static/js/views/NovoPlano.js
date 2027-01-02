@@ -42,7 +42,9 @@ window.NovoPlano = function NovoPlano({
   isGenerating,
   generatingStep,
   allLocalSkills,
-  ragUploadProgress
+  ragUploadProgress,
+  temaAtualidadeContexto,
+  onRemoverTemaAtualidade
 }) {
   const bloomLevels = BLOOM_LEVELS && BLOOM_LEVELS.length > 0 ? BLOOM_LEVELS : window.BLOOM_LEVELS || [];
   const resolveBloomInfo = getBloomInfo || window.getBloomInfo || null;
@@ -251,7 +253,18 @@ window.NovoPlano = function NovoPlano({
     children: /*#__PURE__*/React.createElement("span", {
       className: "plan-header-meta"
     }, "COMPONENTE \xB7 S\xC9RIE \xB7 DURA\xC7\xC3O")
-  }), /*#__PURE__*/React.createElement("form", {
+  }), temaAtualidadeContexto && /*#__PURE__*/React.createElement("section", {
+    className: "tema-atualidade-contexto",
+    "aria-label": "Tema de atualidades no contexto da gera\xE7\xE3o"
+  }, /*#__PURE__*/React.createElement("h3", null, "Tema de atualidades: ", temaAtualidadeContexto.titulo), /*#__PURE__*/React.createElement("p", null, temaAtualidadeContexto.resumo), /*#__PURE__*/React.createElement("p", null, "Fonte:", ' ', /*#__PURE__*/React.createElement("a", {
+    href: temaAtualidadeContexto.fonte_url,
+    target: "_blank",
+    rel: "noopener noreferrer"
+  }, temaAtualidadeContexto.fonte_nome), temaAtualidadeContexto.fonte_publicado_em ? ` · publicado em ${window.TemasAtualidades ? window.TemasAtualidades.formatarData(temaAtualidadeContexto.fonte_publicado_em) : temaAtualidadeContexto.fonte_publicado_em}` : '', ' ', "\u2014 a fonte entra citada no contexto da gera\xE7\xE3o, sem chamada extra de IA."), temaAtualidadeContexto.sensibilidade === 'revisao-obrigatoria' && /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("strong", null, "Tema sens\xEDvel \u2014 revis\xE3o obrigat\xF3ria antes de usar em sala.")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "tema-atualidade-remover",
+    onClick: () => onRemoverTemaAtualidade && onRemoverTemaAtualidade()
+  }, "Remover tema de atualidades do contexto")), /*#__PURE__*/React.createElement("form", {
     onSubmit: handleGeneratePlan,
     className: "space-y-6"
   }, /*#__PURE__*/React.createElement(window.PlanCard, {

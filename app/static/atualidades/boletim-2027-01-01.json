@@ -1,0 +1,98 @@
+{
+  "versao_esquema": 1,
+  "data": "2027-01-01",
+  "gerado_em": "2027-01-01T06:55:47-03:00",
+  "gerador": "rotina-Muse",
+  "status": "aguardando-revisao",
+  "expira_em": "2027-01-08",
+  "temas": [
+    {
+      "id": "2027-01-01-portugal-conselho-seguranca",
+      "titulo": "No Conselho de Segurança, Portugal promoverá diálogo e parcerias",
+      "resumo": "Portugal assume em 1º de janeiro assento rotativo e a Presidência mensal do Conselho de Segurança da ONU, com mandato até 31 de dezembro de 2028. O país defende prevenir, proteger e firmar parcerias, reunindo as partes para diálogo.",
+      "fonte": {
+        "nome": "ONU News",
+        "url": "https://news.un.org/pt/story/2027/01/1855295",
+        "publicado_em": "2027-01-01"
+      },
+      "ligacao_curricular": {
+        "habilidades": [
+          "EF08GE06"
+        ],
+        "componente": "Geografia",
+        "anos": [
+          8
+        ],
+        "justificativa": "A atuação de Portugal no Conselho de Segurança permite analisar o papel das organizações mundiais e da diplomacia multilateral."
+      },
+      "sensibilidade": "livre",
+      "idade_minima_sugerida": 13
+    },
+    {
+      "id": "2027-01-01-orcamento-onu-2027",
+      "titulo": "ONU aprova novo orçamento de US$ 3,39 bilhões e inclui cortes",
+      "resumo": "A Assembleia Geral aprovou orçamento de US$ 3,39 bilhões para a ONU em 2027, com cortes em benefícios de funcionários. O pacote inclui US$ 414,6 milhões para 36 missões políticas especiais e US$ 70 milhões para coordenadores residentes.",
+      "fonte": {
+        "nome": "ONU News",
+        "url": "https://news.un.org/pt/story/2026/12/1855288",
+        "publicado_em": "2026-12-31"
+      },
+      "ligacao_curricular": {
+        "habilidades": [
+          "EF09MA22"
+        ],
+        "componente": "Matemática",
+        "anos": [
+          9
+        ],
+        "justificativa": "Os valores do orçamento permitem escolher e construir gráficos para comparar o total com as parcelas destinadas a missões e equipes nos países."
+      },
+      "sensibilidade": "livre",
+      "idade_minima_sugerida": 14
+    },
+    {
+      "id": "2027-01-01-cheias-equador-el-nino",
+      "titulo": "Unicef: após cheias no Equador, crianças correm risco de doenças",
+      "resumo": "Chuvas intensas associadas ao El Niño provocaram cheias no Equador, limitaram o acesso a água potável e obrigaram escolas a cancelar aulas. Até 21 de dezembro, 189.183 pessoas precisavam de ajuda humanitária, cerca de 30% crianças.",
+      "fonte": {
+        "nome": "ONU News",
+        "url": "https://news.un.org/pt/story/2026/12/1855272",
+        "publicado_em": "2026-12-30"
+      },
+      "ligacao_curricular": {
+        "habilidades": [
+          "EF08CI16"
+        ],
+        "componente": "Ciências",
+        "anos": [
+          8
+        ],
+        "justificativa": "O caso permite discutir alterações climáticas regionais, seus impactos sobre saúde e educação e iniciativas para restabelecer o equilíbrio ambiental."
+      },
+      "sensibilidade": "revisao-obrigatoria",
+      "idade_minima_sugerida": 13
+    },
+    {
+      "id": "2027-01-01-fundeb-valores-2026",
+      "titulo": "Fundeb tem valores mínimos por aluno atualizados para 2026",
+      "resumo": "MEC e Ministério da Fazenda atualizaram os valores mínimos do Fundeb para 2026: VAAF-MIN de R$ 6.032,67 e VAAT-MIN de R$ 10.207,32. Os acertos das complementações VAAT e VAAR serão feitos em janeiro de 2027.",
+      "fonte": {
+        "nome": "MEC",
+        "url": "https://www.gov.br/mec/pt-br/assuntos/noticias/2026/dezembro/fundeb-tem-valores-minimos-por-aluno-atualizados-para-2026",
+        "publicado_em": "2026-12-29"
+      },
+      "ligacao_curricular": {
+        "habilidades": [
+          "EF05HI05"
+        ],
+        "componente": "História",
+        "anos": [
+          5
+        ],
+        "justificativa": "O financiamento da educação básica pública permite associar cidadania à conquista histórica de direitos, incluindo o direito à educação."
+      },
+      "sensibilidade": "livre",
+      "idade_minima_sugerida": 11
+    }
+  ]
+}
