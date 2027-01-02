@@ -1457,17 +1457,10 @@ window.SecondBrain = function SecondBrain(props) {
                     </div>
                   )}
 
-                  {/* PAINEL DE KPIs ESTATÍSTICOS (PANDAS DATA ENGINE) */}
-                  {/* LEGENDA VIBRANTE FUNCIONAL V2 — faixas KPI por cor (Stitch 12fbc752) */}
-                  <div className="nb-tape-legend" role="list" aria-label="Legenda dos indicadores de cobertura">
-                    <span role="listitem"><i aria-hidden="true" data-dot="0" />Acervo total</span>
-                    <span role="listitem"><i aria-hidden="true" data-dot="1" />BNCC Geral</span>
-                    <span role="listitem"><i aria-hidden="true" data-dot="2" />BNCC Computação</span>
-                    <span role="listitem"><i aria-hidden="true" data-dot="3" />Diretrizes do RN</span>
-                  </div>
-                  <div className="nb-tape nb-stagger">
+                  {/* KPIs do acervo: 4 cards em largura total, sem legenda duplicada */}
+                  <div className="nb-tape nb-stagger" role="list" aria-label="Indicadores do acervo">
                     {KPI_LIST.map((k, i) => (
-                      <div key={k.label} className="nb-kpi" data-kpi={i} style={{ '--index': i }}>
+                      <div key={k.label} className="nb-kpi" data-kpi={i} role="listitem" style={{ '--index': i }}>
                         <span className="nb-kpi__label">{k.label}</span>
                         <span className="nb-kpi__value">{k.value} <small>{k.unit}</small></span>
                         <span className="nb-kpi__foot">{k.foot}</span>

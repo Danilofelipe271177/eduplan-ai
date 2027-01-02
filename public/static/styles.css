@@ -2682,53 +2682,48 @@ button.btn-conector-computacao[aria-expanded="true"] {
 .dark .nb-note--good { color: #34d399; }
 .dark .nb-note--improve { color: #fbbf24; }
 
-/* ── Aba Cobertura: fita de KPIs, páginas e medidores ── */
+/* ── Aba Cobertura: KPIs do acervo (Impeccable, 2027-01-01) ──
+   4 indicadores em largura total: a grade antiga tinha 5 colunas e,
+   com a retirada do Mapa de Foco, sobrava uma célula cinza vazia.
+   Sem legenda duplicada: o rótulo colorido vive em cada card. */
 .nb-tape {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
-  background-color: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  overflow: hidden;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
 }
-@media (min-width: 640px) { .nb-tape { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .nb-tape { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .nb-tape { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .nb-kpi {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   background-color: var(--bg-surface);
-  padding: 16px 16px 14px;
-  transition: background-color 150ms ease;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  box-shadow: 0 1px 2px rgba(5, 5, 5, .05), 0 8px 20px -12px rgba(5, 5, 5, .18);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
-.nb-kpi:hover { background-color: var(--bg-surface-subtle); }
-.nb-kpi::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background-color: var(--kpi-tone, var(--primary-strong));
-  background-image: none;
-  opacity: 1;
+.nb-kpi:hover {
+  transform: translateY(-2px);
+  border-color: var(--kpi-tone, var(--primary-strong));
+  box-shadow: 0 2px 4px rgba(5, 5, 5, .06), 0 14px 28px -14px rgba(5, 5, 5, .28);
 }
-/* ── Vibrante Funcional V2: faixas KPI Stitch (data-kpi + nth-child fallback) ── */
+@media (prefers-reduced-motion: reduce) {
+  .nb-kpi { transition: none; }
+  .nb-kpi:hover { transform: none; }
+}
 .nb-kpi[data-kpi='0'], .nb-kpi:nth-child(1) { --kpi-tone: #1565c0; }
 .nb-kpi[data-kpi='1'], .nb-kpi:nth-child(2) { --kpi-tone: #2563eb; }
 .nb-kpi[data-kpi='2'], .nb-kpi:nth-child(3) { --kpi-tone: #0f766e; }
 .nb-kpi[data-kpi='3'], .nb-kpi:nth-child(4) { --kpi-tone: #b45309; }
-.nb-kpi:nth-child(1)::before, .nb-kpi[data-kpi='0']::before { background-color: #1565c0; }
-.nb-kpi:nth-child(2)::before, .nb-kpi[data-kpi='1']::before { background-color: #2563eb; }
-.nb-kpi:nth-child(3)::before, .nb-kpi[data-kpi='2']::before { background-color: #0f766e; }
-.nb-kpi:nth-child(4)::before, .nb-kpi[data-kpi='3']::before { background-color: #b45309; }
 .nb-kpi__label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
   font-size: .6875rem;
   font-weight: 800;
@@ -2736,7 +2731,7 @@ button.btn-conector-computacao[aria-expanded="true"] {
   letter-spacing: .06em;
   color: var(--kpi-tone, var(--primary-strong));
 }
-/* QA a11y: #2563eb como texto no light = 2.94 FAIL — mantém faixa/dot decorativos, força texto AA */
+/* QA a11y: #2563eb como texto no light = 2.94 FAIL — mantém dot decorativo, força texto AA */
 .nb-kpi[data-kpi='1'] .nb-kpi__label, .nb-kpi:nth-child(2) .nb-kpi__label { color: #1565c0; }
 .nb-kpi__label::before {
   content: '';
@@ -2746,41 +2741,30 @@ button.btn-conector-computacao[aria-expanded="true"] {
   background-color: var(--kpi-tone, var(--primary-strong));
   flex: 0 0 auto;
 }
-/* ── Legenda colorida acima do grid (Vibrante Funcional V2) ── */
-.nb-tape-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-bottom: 12px;
-  font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
-  font-size: .75rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-.nb-tape-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.nb-tape-legend i {
-  width: 10px;
-  height: 10px;
-  border-radius: 9999px;
-  display: inline-block;
-}
-.nb-tape-legend i[data-dot='0'] { background-color: #1565c0; }
-.nb-tape-legend i[data-dot='1'] { background-color: #2563eb; }
-.nb-tape-legend i[data-dot='2'] { background-color: #0f766e; }
-.nb-tape-legend i[data-dot='3'] { background-color: #b45309; }
 .nb-kpi__value {
-  font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
-  font-size: 1.25rem;
-  font-weight: 900;
+  font-family: 'Plus Jakarta Sans', 'Open Sans', system-ui, sans-serif;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -.02em;
   color: var(--foreground);
   font-variant-numeric: tabular-nums;
 }
-.nb-kpi__value small { font-size: .75rem; font-weight: 600; color: var(--text-secondary); }
+.nb-kpi__value small { font-size: .75rem; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
 .nb-kpi__foot {
+  margin-top: auto;
   font-size: .75rem;
+  line-height: 1.45;
   color: var(--text-secondary);
   border-top: 1px solid var(--border);
-  padding-top: 8px;
+  padding-top: 10px;
+}
+@media (max-width: 639px) {
+  .nb-tape { gap: 10px; }
+  .nb-kpi { padding: 14px; gap: 6px; }
+  .nb-kpi__label { font-size: .625rem; letter-spacing: .04em; }
+  .nb-kpi__value { font-size: 1.375rem; }
+  .nb-kpi__value small { display: block; margin-top: 2px; }
 }
 
 .nb-page {
