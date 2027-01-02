@@ -618,6 +618,7 @@ function App() {
   const [loginTelaInicial, setLoginTelaInicial] = useState('entrar');
   const [loginEmailInicial, setLoginEmailInicial] = useState('');
   const [isPerfilModalOpen, setIsPerfilModalOpen] = useState(false);
+  const [isManualOpen, setIsManualOpen] = useState(false);
   // Porta de entrada (2026-12-25, pedido do Danilo: retirar o
   // botão de visitante): sem sessão, só boas-vindas e conta —
   // o app não renderiza para visitante, nem com a dispensa antiga
@@ -2596,6 +2597,9 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
                   }}
                 />
               )}
+              {window.ManualBotao && (
+                <window.ManualBotao onClick={() => setIsManualOpen(true)} />
+              )}
               <window.ThemeToggle key={String(isDarkMode)} isDarkMode={isDarkMode} onToggle={() => setIsDarkMode(prev => !prev)} />
             </div>
           </header>
@@ -2642,6 +2646,9 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
                     setCurrentView('novo_plano');
                   }}
                 />
+              )}
+              {window.ManualBotao && (
+                <window.ManualBotao onClick={() => setIsManualOpen(true)} />
               )}
               <window.ThemeToggle key={String(isDarkMode)} isDarkMode={isDarkMode} onToggle={() => setIsDarkMode(prev => !prev)} showLabel={false} />
             </div>
@@ -2873,6 +2880,12 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
         aiTestResult={aiTestResult}
         onRefreshChromeAi={refreshChromeAiStatus}
       />
+      {window.ManualModal && (
+        <window.ManualModal
+          isOpen={isManualOpen}
+          onClose={() => setIsManualOpen(false)}
+        />
+      )}
       {window.PerfilModal && (
         <window.PerfilModal
           isOpen={isPerfilModalOpen}
