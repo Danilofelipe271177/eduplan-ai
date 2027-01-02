@@ -83,6 +83,31 @@ test('carregar lê índice e boletins; arquivo fora do padrão é ignorado', asy
     expect.stringContaining('segredo'));
 });
 
+test('selecionarTurma: ano + disciplina do card, sem adivinhar', () => {
+  const turmas = [
+    { id: 't8geo', name: '8º Ano A - Vespertino', subject: 'Geografia',
+      grade: '8º Ano - Ensino Fundamental' },
+    { id: 't9his', name: '9º Ano B - Matutino', subject: 'História',
+      grade: '9º Ano - Ensino Fundamental' },
+    { id: 't9his2', name: '9º Ano C - Vespertino', subject: 'historia',
+      grade: '9º Ano - Ensino Fundamental' },
+  ];
+  // Card História · 9º ano (print de Danilo): turma correspondente.
+  expect(api.selecionarTurma(turmas,
+    { componente: 'História', anos: [9] }).id).toBe('t9his');
+  // Turma atual que também serve é mantida.
+  expect(api.selecionarTurma(turmas,
+    { componente: 'História', anos: [9] }, 't9his2').id).toBe('t9his2');
+  // Sem correspondência exata: null (App limpa a anterior).
+  expect(api.selecionarTurma(turmas,
+    { componente: 'Computação', anos: [9] })).toBeNull();
+  expect(api.selecionarTurma(turmas,
+    { componente: 'História', anos: [8] })).toBeNull();
+  expect(api.selecionarTurma([], { componente: 'História', anos: [9] }))
+    .toBeNull();
+  expect(api.selecionarTurma(turmas, {})).toBeNull();
+});
+
 test('fiação no App: cesta, contexto e nenhuma chamada nova de IA', () => {
   const app = fs.readFileSync(
     path.join(__dirname, '..', 'app/static/app.jsx'), 'utf8');
@@ -90,6 +115,11 @@ test('fiação no App: cesta, contexto e nenhuma chamada nova de IA', () => {
   expect(app).toContain('usarTemaAtualidade');
   expect(app).toContain('instrucaoContexto(temaAtualidadeContexto)');
   expect(app).toContain('tema_atualidade: temaAtualidadeContexto');
+  // Disciplina e turma do card selecionadas; sem turma
+  // correspondente, a anterior é limpa (class_id vazio).
+  expect(app).toContain('selecionarTurma(');
+  expect(app).toContain("class_id: turma ? turma.id : ''");
+  expect(app).toContain("class_name: turma ? (turma.name || '') : ''");
   const view = fs.readFileSync(path.join(
     __dirname, '..', 'app/static/js/views/TemasAtualidades.jsx'), 'utf8');
   expect(view).toContain('Usar no plano de aula');

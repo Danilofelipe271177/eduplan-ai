@@ -8553,7 +8553,7 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: 104px; }
   outline-offset: 2px;
 }
 html.light .text-primary { color: #0057d9; }
-html.light .text-\[\#00b87a\] { color: #007a52; }
+html.light .text-\[\#00b87a\] { color: #006b47; } /* 5,3:1 no fundo claro (selo Turma Vinculada) */
 html.light .text-\[\#f7b928\] { color: #8a5a00; }
 .sidebar-section-label { opacity: 1; color: #4b5563; }
 .dark .sidebar-section-label { color: var(--muted-foreground); }

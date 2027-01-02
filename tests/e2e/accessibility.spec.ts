@@ -131,6 +131,18 @@ test.describe('A11y Fase 4 — todas as telas', () => {
       .toBeVisible({ timeout: BOOT });
     await expect(page.getByText(/fonte entra citada no contexto/))
       .toBeVisible();
+    // Disciplina e turma do card já selecionadas (Danilo,
+    // 2027-01-02): 1º tema é História · 9º ano e há turma
+    // cadastrada correspondente (9º Ano B - Matutino).
+    const turmaSel = page.locator('#novo-plano-turma');
+    await expect(turmaSel).not.toHaveValue('');
+    await expect(turmaSel.locator('option:checked'))
+      .toContainText(/9º Ano B.*História/);
+    const valores = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('select'))
+        .map((s) => (s as HTMLSelectElement).value));
+    expect(valores).toContain('História');
+    expect(valores).toContain('9º Ano - Ensino Fundamental');
     await auditar(page, 'gerador-com-tema-atualidade');
   });
 
