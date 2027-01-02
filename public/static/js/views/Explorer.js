@@ -259,8 +259,12 @@ window.Explorer = function Explorer(props) {
   }, et))))), /*#__PURE__*/React.createElement("div", {
     className: "pt-2 border-t border-border"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5"
+    className: "explorer-chips",
+    role: "group",
+    "aria-label": "Filtros r\xE1pidos"
   }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-pressed": filters.apenas_bncc,
     onClick: () => {
       setFilters(prev => ({
         ...prev,
@@ -270,12 +274,16 @@ window.Explorer = function Explorer(props) {
       }));
       setCurrentPage(1);
     },
-    className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${filters.apenas_bncc ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
+    className: `explorer-chip${filters.apenas_bncc ? ' explorer-chip--ativo' : ''}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "app-icon text-[14px]",
+    className: "app-icon explorer-chip-icone",
     "data-icon": "book-open"
-  }), /*#__PURE__*/React.createElement("span", null, "BNCC")), /*#__PURE__*/React.createElement("button", {
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "explorer-chip-rotulo"
+  }, "BNCC")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-pressed": filters.apenas_computacao,
     onClick: () => {
       setFilters(prev => ({
         ...prev,
@@ -285,12 +293,16 @@ window.Explorer = function Explorer(props) {
       }));
       setCurrentPage(1);
     },
-    className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${filters.apenas_computacao ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
+    className: `explorer-chip${filters.apenas_computacao ? ' explorer-chip--ativo' : ''}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "app-icon text-[14px]",
+    className: "app-icon explorer-chip-icone",
     "data-icon": "cpu"
-  }), /*#__PURE__*/React.createElement("span", null, "Computa\xE7\xE3o")), /*#__PURE__*/React.createElement("button", {
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "explorer-chip-rotulo"
+  }, "Computa\xE7\xE3o")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-pressed": filters.apenas_rn_comp,
     onClick: () => {
       setFilters(prev => ({
         ...prev,
@@ -300,12 +312,14 @@ window.Explorer = function Explorer(props) {
       }));
       setCurrentPage(1);
     },
-    className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${filters.apenas_rn_comp ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
+    className: `explorer-chip${filters.apenas_rn_comp ? ' explorer-chip--ativo' : ''}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "app-icon text-[14px]",
+    className: "app-icon explorer-chip-icone",
     "data-icon": "tag"
-  }), /*#__PURE__*/React.createElement("span", null, "Diretrizes RN")), /*#__PURE__*/React.createElement("button", {
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "explorer-chip-rotulo"
+  }, "Diretrizes RN")), /*#__PURE__*/React.createElement("button", {
     type: "button",
     "aria-pressed": matrizAtiva,
     "aria-expanded": matrizAtiva,
@@ -322,12 +336,14 @@ window.Explorer = function Explorer(props) {
       });
       setCurrentPage(1);
     },
-    className: `px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center justify-center gap-1 border ${matrizAtiva ? 'bg-primary text-primary-foreground border-primary shadow-xs' : 'border border-border hover:bg-muted text-foreground'}`
+    className: `explorer-chip${matrizAtiva ? ' explorer-chip--ativo' : ''}`
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
-    className: "app-icon text-[14px]",
+    className: "app-icon explorer-chip-icone",
     "data-icon": "grid-nine"
-  }), /*#__PURE__*/React.createElement("span", null, "Matriz EDM (MEC)"))), matrizAtiva && /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "explorer-chip-rotulo"
+  }, "Matriz EDM (MEC)"))), matrizAtiva && /*#__PURE__*/React.createElement("div", {
     className: "matriz-filtro",
     "aria-label": "Filtro da Matriz de Compet\xEAncias Digitais e Midi\xE1ticas"
   }, /*#__PURE__*/React.createElement("p", {

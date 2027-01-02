@@ -5165,6 +5165,76 @@ button.btn-conector-computacao[aria-expanded="true"] {
   color: var(--muted-foreground);
 }
 
+/* Chips de filtro rápido do Explorador: trilho segmentado de largura
+   total (Impeccable, modo Operate). 4 colunas iguais no desktop,
+   2x2 no celular; ativo preenchido na primária do sistema. */
+.explorer-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--muted);
+}
+@media (min-width: 640px) {
+  .explorer-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.explorer-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out,
+    box-shadow 160ms ease-out, transform 120ms ease-out;
+}
+.explorer-chip:hover {
+  background: var(--card);
+  color: var(--foreground);
+}
+/* No escuro, muted-foreground sobre muted fica abaixo de 4.5:1. */
+.dark .explorer-chip { color: var(--secondary-foreground); }
+.dark .explorer-chip--ativo { color: var(--primary-foreground); }
+.explorer-chip:active { transform: scale(0.985); }
+.explorer-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.explorer-chip--ativo,
+.explorer-chip--ativo:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 4px 12px rgba(8, 102, 255, 0.28);
+}
+.explorer-chip-icone {
+  flex: none;
+  font-size: 16px;
+}
+.explorer-chip-rotulo {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 639px) {
+  .explorer-chip { gap: 6px; padding: 8px 6px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer-chip { transition: none; }
+  .explorer-chip:active { transform: none; }
+}
+
 /* Fase 3 MEC: filtro da matriz EDM no Explorador (compacto, só
    aparece com o botão Matriz EDM ativo). */
 .matriz-filtro {
