@@ -1175,6 +1175,12 @@ button.btn-conector-computacao[aria-expanded="true"] {
   line-height: 1rem;
   color: var(--text-secondary);
 }
+.connector-explicacao {
+  margin-top: 0.25rem;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  color: var(--text-secondary);
+}
 .connector-edm-nota {
   margin: 0;
   padding: 0 1.25rem 0.75rem;
