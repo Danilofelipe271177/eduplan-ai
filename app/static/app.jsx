@@ -2002,6 +2002,60 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
     } catch (err) { console.error('Erro ao exportar backup:', err); showNotification('Erro ao gerar backup JSON.'); }
   };
 
+
+  // Exportar meus dados (LGPD): JSON com conta/planos/turmas/diário
+  // (foto fresca da ponte quando online; senão o estado local) +
+  // compartilhamentos/comentários consultados plano a plano, com
+  // teto declarado para não martelar a ponte. Sem senha/token.
+  const handleExportarMeusDados = async () => {
+    if (!window.DocenteExportarDados) throw new Error('Exportação indisponível nesta versão.');
+    const observacoes = [];
+    let planos = savedPlans || [];
+    let turmas = classesList || [];
+    let diario = journalEntries || [];
+    let fonte = 'aparelho (estado local)';
+    if (window.DocenteConta && window.DocenteConta.tokenGuardado()) {
+      try {
+        const remoto = await window.DocenteConta.listarTudo();
+        const converter = (entidade, linhas) => (linhas || []).map((linha) => {
+          try { return JSON.parse(linha.dados_json || ''); } catch (e) { return linha; }
+        }).filter((i) => i && typeof i === 'object');
+        planos = converter('planos', remoto.planos);
+        turmas = converter('turmas', remoto.turmas);
+        diario = converter('diario', remoto.diario);
+        fonte = 'planilha privada via ponte (foto no momento da exportação)';
+      } catch (e) {
+        observacoes.push('Não foi possível consultar a base no servidor; o arquivo traz o estado deste aparelho, que pode estar desatualizado.');
+      }
+    }
+    const compartilhamentos = [];
+    const comentarios = [];
+    const LIMITE_PLANOS_CONSULTA = 50;
+    const planosConsulta = planos.slice(0, LIMITE_PLANOS_CONSULTA);
+    if (planos.length > LIMITE_PLANOS_CONSULTA) {
+      observacoes.push('Compartilhamentos e comentários foram consultados nos primeiros ' + LIMITE_PLANOS_CONSULTA + ' de ' + planos.length + ' planos.');
+    }
+    for (const plano of planosConsulta) {
+      if (!plano || !plano.id || !window.DocenteConta) break;
+      try {
+        const comp = await window.DocenteConta.listarCompartilhamentos(plano.id);
+        (comp.compartilhamentos || comp.acessos || comp.itens || []).forEach((c) => compartilhamentos.push({ plano_id: plano.id, ...c }));
+      } catch (e) { /* plano sem acesso de dono: segue sem travar a exportação */ }
+      try {
+        const com = await window.DocenteConta.listarComentarios(plano.id);
+        (com.comentarios || com.itens || []).forEach((c) => comentarios.push({ plano_id: plano.id, ...c }));
+      } catch (e) { /* idem */ }
+    }
+    window.DocenteExportarDados.baixarExportacao({
+      usuario: authUsuario || {},
+      planos, turmas, diario, compartilhamentos, comentarios,
+      cienciaPrivacidade: window.DocenteConta && authUsuario
+        ? window.DocenteConta.cienciaLocal(authUsuario.email) : null,
+      fonte, observacoes
+    });
+    showNotification('Arquivo com seus dados baixado (JSON).');
+  };
+
   const handleImportBackupJSON = async (fileContent, mode = 'merge') => {
     setIsProcessingBackup(true); setBackupError(null);
     try {
@@ -2897,6 +2951,7 @@ ${plan.dua_ativo ? `<tr><td colspan="2" style="padding-top:4pt;"><span style="ba
             abrirConta('recuperar', authUsuario ? authUsuario.email : '');
           }}
           onLogout={() => { setIsPerfilModalOpen(false); handleLogout(); }}
+          onExportarDados={handleExportarMeusDados}
           onExcluirConta={async (senha) => {
             await window.DocenteConta.excluirConta(senha);
             setIsPerfilModalOpen(false);

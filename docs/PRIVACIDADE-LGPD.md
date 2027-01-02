@@ -39,3 +39,24 @@ permitir nuvem com descrição de turma preenchida é do controlador.
 - [ ] Registrar base legal do tratamento
 - [ ] Prazo de retenção do Fale Conosco
 - [ ] Canal para direitos do titular (acesso, exclusão)
+
+## Produto (adequação código/produto, 2027-01-02)
+
+- Aviso de privacidade no cadastro, no login e no perfil (fonte única:
+  `PrivacidadeModal.jsx`, versão 1.0), resumido na seção 13 do manual.
+  Declara dados, finalidades, onde ficam, o que sai para a IA (com
+  minimização e sem prometer anonimização), compartilhamento só por
+  convite, direitos no produto, retenções reais do código e as
+  definições institucionais pendentes sem inventar campo.
+- Ciência do aviso obrigatória no cadastro (checkbox + versão/data),
+  enviada à ponte e guardada no aparelho; gravar na conta depende de
+  Danilo publicar o trecho em `docs/ponte-lgpd/`. Ciência não é
+  consentimento genérico nem base legal.
+- Exportar meus dados (JSON) no perfil: conta, planos, turmas, diário,
+  compartilhamentos e comentários, sem senha/token.
+- Excluir conta já existia (ponte v6+); tela com confirmação forte
+  (EXCLUIR + senha) e declaração sobre backups/versões.
+- Orientação de não registrar dado identificável de aluno no aviso, no
+  manual, no cadastro e sob o campo "Descreva sua turma".
+- Auditoria de minimização: sem analytics/publicidade no front;
+  `registrar_uso_ia` envia só o token e guarda só contagem/dia.

@@ -1201,7 +1201,9 @@ window.NovoPlano = function NovoPlano({
     rows: 3,
     className: "w-full bg-transparent border-0 text-foreground text-sm leading-relaxed focus:ring-0 focus:outline-none resize-y placeholder:text-muted-foreground",
     placeholder: "Por exemplo, tamanho, recursos dispon\xEDveis, necessidades de aprendizado, interesses"
-  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+  })), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-muted-foreground mt-1.5 leading-relaxed"
+  }, "Descreva a turma de forma geral, sem nome, nota, diagn\xF3stico ou qualquer dado que identifique um aluno. Esta descri\xE7\xE3o vai para a IA ao gerar o plano.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "text-sm font-bold text-foreground mb-2 block"
   }, "Recursos que deseja utilizar na aula (opcional)"), /*#__PURE__*/React.createElement("div", {
     className: "rounded-xl border border-border bg-card p-3.5"

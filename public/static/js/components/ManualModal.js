@@ -76,6 +76,12 @@
     titulo: '12. Acessibilidade, tema e aparelho',
     resumo: 'Recursos para usar a DocenteIA do seu jeito, no computador ou no celular.',
     passos: ['Modo Claro/Escuro: alterne no canto superior direito; a escolha fica salva no aparelho.', 'VLibras: o botão na lateral direita traduz o conteúdo para Libras (serviço oficial do Governo Federal; não substitui intérprete).', 'Instalar: quando o botão “Instalar” aparecer no topo, toque para instalar a DocenteIA como aplicativo no aparelho.', 'Offline: o selo Online/Offline no topo mostra a conexão. Sem internet, o catálogo e o que já está no aparelho continuam acessíveis, e a fila de sincronização envia quando a conexão voltar.', 'Este manual: toque no botão “i” no canto superior direito sempre que precisar rever um passo.']
+  }, {
+    id: 'privacidade',
+    titulo: '13. Privacidade e seus dados (LGPD)',
+    resumo: 'A DocenteIA está em piloto fechado. O aviso de privacidade completo fica no cadastro, na tela de entrar e no seu perfil.',
+    passos: ['Toque no seu nome (ou no avatar, no celular) para abrir “Meu perfil”: lá ficam o aviso de privacidade e o botão “Exportar meus dados (JSON)”, com sua conta, planos, turmas, diário, compartilhamentos e comentários.', 'Seus dados ficam numa planilha privada acessada por script-ponte, com isolamento por professor; a senha é guardada só como código irreversível (hash). Compartilhamento é só com quem você convidar — não existe link público.', 'Ao gerar com IA na nuvem, saem tema, habilidades e a descrição da turma minimizada (CPF, e-mail e telefone removidos automaticamente), sem a sua senha. O registro de uso guarda só a contagem de gerações do dia, nunca o tema nem o texto. No Gemini Nano, a geração roda no seu aparelho.', 'Não registre nome, foto, nota, diagnóstico nem qualquer dado que identifique um aluno em turma, diário, plano ou anexo: descreva a turma de forma geral.', 'Para sair de vez: no perfil, “Excluir minha conta” apaga planos, turmas e diário da base (inclusive compartilhados por você), com confirmação por senha. Exporte antes o que quiser guardar; cópias de segurança seguem prazo formal ainda a definir pela instituição.'],
+    nota: 'Controlador, encarregado, base legal, canal oficial de direitos e prazos formais de retenção estão em definição institucional e serão comunicados no aviso de privacidade. Dúvidas do piloto: canal informado no convite e equipe do NATE.'
   }];
   function normalizar(texto) {
     return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

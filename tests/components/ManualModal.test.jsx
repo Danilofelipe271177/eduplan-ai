@@ -13,9 +13,9 @@ require('../../app/static/js/components/ManualModal.jsx');
 
 afterEach(() => cleanup());
 
-test('estrutura: 12 seções numeradas, cada uma com passos', () => {
+test('estrutura: 13 seções numeradas, cada uma com passos', () => {
   const secoes = window.MANUAL_SECOES;
-  expect(secoes).toHaveLength(12);
+  expect(secoes).toHaveLength(13);
   secoes.forEach((s, i) => {
     expect(s.titulo.startsWith((i + 1) + '.')).toBe(true);
     expect(s.passos.length).toBeGreaterThanOrEqual(3);
@@ -32,6 +32,9 @@ test('declarações honestas: sem visitante, Docs copiar-colar, Nano vazio', () 
   expect(texto).toContain('estado vazio honesto');
   expect(texto).toContain('recorte avaliativo');
   expect(texto).toContain('Não existe link público');
+  expect(texto).toContain('Privacidade e seus dados (LGPD)');
+  expect(texto).toContain('Exportar meus dados (JSON)');
+  expect(texto).toContain('em definição institucional');
 });
 
 test('botão "i" acessível dispara a abertura', () => {

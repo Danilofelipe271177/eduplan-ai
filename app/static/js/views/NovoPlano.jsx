@@ -1267,6 +1267,10 @@
                   placeholder="Por exemplo, tamanho, recursos disponíveis, necessidades de aprendizado, interesses"
                 />
               </div>
+              <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                Descreva a turma de forma geral, sem nome, nota, diagnóstico ou qualquer
+                dado que identifique um aluno. Esta descrição vai para a IA ao gerar o plano.
+              </p>
             </div>
 
             {/* Caixa 3: Recursos que deseja utilizar na aula (opcional) */}
